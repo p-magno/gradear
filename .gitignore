@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 /playwright-report
 /test-results
+
+# Orca dev container: the local SSH key never enters git
+scripts/orca-vm/.ssh/

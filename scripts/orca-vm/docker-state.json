@@ -1,0 +1,6 @@
+{
+  "baseImage": "gradear-orca-base:1",
+  "authImage": "gradear-orca-auth:1",
+  "username": "agent",
+  "projectRoot": "/home/agent/gradear"
+}

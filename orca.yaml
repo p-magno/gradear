@@ -1,0 +1,11 @@
+environmentRecipes:
+  - id: gradear-docker
+    name: Local Docker (Node 26 + Claude Code)
+    create: ./scripts/orca-vm/docker-create.sh
+    suspend: ./scripts/orca-vm/docker-suspend.sh
+    resume: ./scripts/orca-vm/docker-resume.sh
+    destroy: ./scripts/orca-vm/docker-destroy.sh
+    timeoutSeconds:
+      create: 300
+      destroy: 120
+    passEnv: [GRADEAR_ORCA_IMAGE, GRADEAR_PROJECT_ROOT, SSH_AUTH_SOCK, 'DOCKER_*']
