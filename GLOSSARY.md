@@ -1,0 +1,86 @@
+# Gradear
+
+Gradear helps a university student choose next term's schedule: it builds every feasible schedule from the courses still pending, scores each one by the student's own criteria and lets them compare and pick.
+
+## Academic structure
+
+**Course**:
+A subject of a **Curriculum**, identified by its code (Portuguese UI: *disciplina*).
+_Avoid_: subject, matéria
+
+**Section**:
+One offering of a **Course** in a **Term**, with its **Professors**, **Meeting times**, room and seats (UI: *turma*).
+_Avoid_: class, turma
+
+**Meeting time**:
+A weekday and time slot when a **Section** meets, as written in the university's code (for example `24T23`).
+_Avoid_: horário, slot
+
+**Term**:
+An academic semester, such as 2027.1 (UI: *período*).
+_Avoid_: semester, período
+
+**Curriculum**:
+The **Courses** a degree requires and the prerequisites between them (UI: *fluxograma*).
+_Avoid_: flowchart, fluxograma
+
+**Transcript**:
+The record of the **Courses** a **Student** has taken and passed (UI: *histórico*).
+_Avoid_: histórico, record
+
+**Pending course**:
+A **Course** of the **Curriculum** not yet passed whose prerequisites the **Transcript** meets.
+
+**Campus**:
+A university site where a **Section** meets; Gama (FCTE) and Darcy Ribeiro are far apart.
+
+**Professor**:
+A teacher of a **Section**, identified by the name the university publishes; nicknames resolve to it.
+
+**Student**:
+The person planning their **Term** in Gradear.
+_Avoid_: user
+
+## Schedules and scores
+
+**Schedule**:
+A set of **Sections**, at most one per **Pending course**, that breaks no **Hard constraint** (UI: *grade*).
+_Avoid_: timetable, grade, combination
+
+**Hard constraint**:
+A rule whose violation makes a **Schedule** impossible: a time clash, a **Campus travel conflict**, credits outside the allowed range, an unmet prerequisite, or a **Course** already passed.
+_Avoid_: filter
+
+**Campus travel conflict**:
+Two consecutive **Meeting times** on different **Campuses** without enough time to travel between them.
+
+**Criterion**:
+A preference that raises or lowers a **Schedule**'s **Score** without removing it, such as a free lunch hour, a free day or fewer gaps between classes.
+_Avoid_: filter, soft constraint
+
+**Weight**:
+How much one **Criterion** counts in the **Score**.
+
+**Score**:
+A value from 0 to 100 given to a **Schedule**: the weighted sum of its **Criterion** values.
+
+**Score breakdown**:
+The share of the **Score** that each **Criterion** contributes.
+
+**Profile**:
+A ready-made set of **Weights** that the archetype quiz suggests, such as "free-day hunter".
+
+**Duel**:
+A choice between two **Schedules** that the **Student** makes to refine the **Weights**.
+
+**Character sheet**:
+The advanced mode in which the **Student** spends points on **Criteria** like the attributes of a role-playing character.
+
+## Reviews
+
+**Review source**:
+An origin of evaluations of **Professors** and **Courses**: UnDb, the student evaluation spreadsheet, or the **Themes** from student groups.
+
+**Theme**:
+A short statement about a **Professor**'s teaching or a **Course**, rewritten from student group messages without identifying who wrote them.
+_Avoid_: comment, quote
