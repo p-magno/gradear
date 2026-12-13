@@ -4,11 +4,11 @@ ORCA_VM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE="$ORCA_VM_DIR/docker-state.json"
 log() { printf '%s\n' "$*" >&2; }
 json_value() { node -e 'const s=require(process.argv[1]); const v=s[process.argv[2]]; process.stdout.write(v==null?"":String(v))' "$STATE" "$1"; }
-env_value() { local name="$1" key="$2" fallback="${3:-}"; local v="${!name:-}"; [ -n "$v" ] || v="$(json_value "$key")"; printf '%s' "${v:-$fallback}"; }
+env_value() { local name="$1" key="$2" fallback="${3:-}"; local v="${!name:-}"; [[ -n "$v" ]] || v="$(json_value "$key")"; printf '%s' "${v:-$fallback}"; }
 key_file() { printf '%s' "$ORCA_VM_DIR/.ssh/id_ed25519"; }
 ensure_key() {
   local k; k="$(key_file)"
-  if [ ! -f "$k" ]; then mkdir -p "$(dirname "$k")"; chmod 700 "$(dirname "$k")"; ssh-keygen -q -t ed25519 -N '' -C orca-gradear -f "$k"; fi
+  if [[ ! -f "$k" ]]; then mkdir -p "$(dirname "$k")"; chmod 700 "$(dirname "$k")"; ssh-keygen -q -t ed25519 -N '' -C orca-gradear -f "$k"; fi
 }
 container_name() { local id="${1:-${ORCA_VM_INSTANCE_ID:-local}}"; printf 'orca-gradear-%s' "$(printf '%s' "$id" | tr -c 'a-zA-Z0-9_.-' '-' | cut -c1-40)"; }
 published_port() { docker port "$1" 22/tcp | sed -n 's/^127\.0\.0\.1:\([0-9]*\)$/\1/p' | head -1; }

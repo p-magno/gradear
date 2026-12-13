@@ -11,8 +11,8 @@ if ! docker inspect "$name" >/dev/null 2>&1; then
     -e ORCA_SSH_PUBLIC_KEY="$(cat "$(key_file).pub")" "$image" >/dev/null
 fi
 docker start "$name" >/dev/null
-port=""; for i in $(seq 1 30); do port="$(published_port "$name")"; [ -n "$port" ] && break; sleep 1; done
-[ -n "$port" ] || { log "no published SSH port for $name"; exit 1; }
+port=""; for i in $(seq 1 30); do port="$(published_port "$name")"; [[ -n "$port" ]] && break; sleep 1; done
+[[ -n "$port" ]] || { log "no published SSH port for $name"; exit 1; }
 for i in $(seq 1 30); do docker exec "$name" test -f /etc/ssh/ssh_host_ed25519_key.pub && break; sleep 1; done
 record_host_key "$name" "$port"
 wait_ssh "$name" "$port"
