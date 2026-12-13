@@ -8,4 +8,5 @@ environmentRecipes:
     timeoutSeconds:
       create: 300
       destroy: 120
-    passEnv: [GRADEAR_ORCA_IMAGE, GRADEAR_PROJECT_ROOT, SSH_AUTH_SOCK, 'DOCKER_*']
+    passEnv:
+      [GRADEAR_ORCA_IMAGE, GRADEAR_PROJECT_ROOT, SSH_AUTH_SOCK, "DOCKER_*"]
