@@ -7,4 +7,5 @@ package-lock.json
 *.md
 docs
 specs
+.specify
 LICENSE
