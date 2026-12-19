@@ -21,8 +21,17 @@ function codes(value: unknown): string[] {
     : [];
 }
 
+/** Storage can be blocked (private mode, a strict browser): then nothing is kept. */
+function stored(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
 function snapshot(): Record {
-  const text = localStorage.getItem(KEY);
+  const text = stored();
   if (text !== lastText) {
     lastText = text;
     try {
@@ -43,7 +52,11 @@ function subscribe(onChange: () => void) {
 export function useRecord(): [Record, (record: Record) => void] {
   const record = useSyncExternalStore(subscribe, snapshot, () => NO_RECORD);
   const save = useCallback((next: Record) => {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      return;
+    }
     window.dispatchEvent(new Event(CHANGED));
   }, []);
   return [record, save];

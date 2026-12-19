@@ -25,13 +25,15 @@ async function toPng(svg: string): Promise<Blob> {
 }
 
 const STYLE =
-  "min-h-11 rounded-control border border-line-strong px-3 text-sm font-medium hover:bg-surface-2 md:min-h-9";
+  "min-h-11 rounded-control border border-line-strong px-3 text-sm font-medium hover:bg-surface-2 disabled:opacity-50 md:min-h-9";
 
 export function ExportButtons({
   picks,
   names,
   term,
+  disabled,
 }: {
+  disabled: boolean;
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   term: string;
@@ -42,6 +44,7 @@ export function ExportButtons({
       {dates && (
         <button
           type="button"
+          disabled={disabled}
           className={STYLE}
           onClick={() =>
             download(
@@ -57,6 +60,7 @@ export function ExportButtons({
       )}
       <button
         type="button"
+        disabled={disabled}
         className={STYLE}
         onClick={async () =>
           download(

@@ -42,7 +42,7 @@ export function scheduleToIcs(
       const teachers = section.professors.map(personName).join(", ");
       return [
         "BEGIN:VEVENT",
-        `UID:${section.course}-${section.id}-${day}-${starts.replace(":", "")}@gradear`,
+        `UID:${dates.first}-${section.course}-${section.id}-${day}-${starts.replace(":", "")}@gradear`,
         `DTSTAMP:${compact(dates.first, "00:00")}Z`,
         `DTSTART;TZID=${ZONE}:${compact(date, starts)}`,
         `DTEND;TZID=${ZONE}:${compact(date, ends)}`,

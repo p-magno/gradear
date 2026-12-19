@@ -136,4 +136,28 @@ describe("TranscriptPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Apagar o histórico/ }));
     expect(onRecord).toHaveBeenLastCalledWith(NO_RECORD);
   });
+
+  it("ignores an older reading that ends after a newer one", async () => {
+    const answers: ((t: Transcript) => void)[] = [];
+    const onRecord = show(
+      () => new Promise<Transcript>((resolve) => answers.push(resolve)),
+    );
+    upload();
+    upload();
+    answers[1]({ ...transcript, courses: [] });
+    answers[0](transcript);
+    await vi.waitFor(() => expect(onRecord).toHaveBeenCalledTimes(1));
+    expect(onRecord.mock.calls[0][0].passed).toEqual([]);
+  });
+});
+
+describe("recordOf, with equivalences", () => {
+  it("counts a course fulfilled by another as passed, and not as pending", () => {
+    expect(
+      recordOf({
+        ...transcript,
+        equivalences: [{ fulfilled: "TST0004", by: "TST0099" }],
+      }),
+    ).toEqual({ passed: ["TST0001", "TST0004"], pending: ["TST0002"] });
+  });
 });

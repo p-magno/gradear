@@ -142,6 +142,10 @@ function Workspace({
   const open =
     schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
   const liked = new Set(favourites);
+  const offeredCodes = new Set(offering.courses.map(({ code }) => code));
+  const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
+  const shown = new Set(schedules.map(scheduleKey));
+  const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
 
   function select(key: string) {
     setSelected(key);
@@ -195,13 +199,39 @@ function Workspace({
             plan &&
             summary(plan.found, schedules.length)}
         </p>
+        {missing.length > 0 && (
+          <p
+            role="alert"
+            className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
+          >
+            Sem turma em {offering.term}:{" "}
+            {missing.map(({ code }) => code).join(", ")}. Essas disciplinas
+            ficam fora de todas as grades.
+          </p>
+        )}
+        {hiddenFavourites > 0 && !searching && (
+          <p className="mt-2 text-sm text-ink-muted">
+            {plural(
+              hiddenFavourites,
+              "favorita não está",
+              "favoritas não estão",
+            )}{" "}
+            entre as {KEPT} melhores com as escolhas de agora.
+          </p>
+        )}
         {request && !searching && plan && plan.found === 0 && (
           <div className="mt-3 rounded-card border border-line bg-surface p-4">
+            {Object.keys(pinned).length > 0 && (
+              <button
+                type="button"
+                onClick={() => choose({ pinned: {} })}
+                className="mb-3 min-h-11 rounded-control bg-accent px-3 text-sm font-medium text-on-accent md:min-h-9"
+              >
+                Soltar as turmas fixadas
+              </button>
+            )}
             {plan.drops.length === 0 ? (
-              <p>
-                Nem tirando uma obrigatória aparece grade. Fixou alguma turma
-                que choca?
-              </p>
+              <p>Nem tirando uma obrigatória aparece grade.</p>
             ) : (
               <>
                 <p className="font-medium">
@@ -271,6 +301,7 @@ function Workspace({
                   }
                 />
                 <ExportButtons
+                  disabled={searching}
                   picks={open.picks}
                   names={names}
                   term={offering.term}

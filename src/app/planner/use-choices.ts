@@ -5,7 +5,12 @@ const SAVED = "gradear.choices";
 
 /** The address wins: a shared link must open as it was sent. */
 function readHash(): string {
-  return window.location.hash || (localStorage.getItem(SAVED) ?? "");
+  if (window.location.hash) return window.location.hash;
+  try {
+    return localStorage.getItem(SAVED) ?? "";
+  } catch {
+    return "";
+  }
 }
 
 let lastHash = "";
@@ -31,7 +36,11 @@ export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
   const choices = useSyncExternalStore(subscribe, snapshot, () => NO_CHOICES);
   const choose = useCallback((change: Partial<Choices>) => {
     const hash = toHash({ ...snapshot(), ...change });
-    localStorage.setItem(SAVED, hash);
+    try {
+      localStorage.setItem(SAVED, hash);
+    } catch {
+      // Blocked storage: the address still carries the choices.
+    }
     const { pathname, search } = window.location;
     window.history.replaceState(null, "", pathname + search + hash);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
