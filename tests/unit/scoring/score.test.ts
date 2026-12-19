@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { parseMeetingTimes } from "../../../src/adapters/unb/meeting-time";
+import { type CriterionId, NO_CONTEXT } from "../../../src/criteria/criteria";
+import { factsOf } from "../../../src/criteria/facts";
+import { breakdownOf, scoreOf } from "../../../src/scoring/score";
+import {
+  type Weights,
+  NO_WEIGHTS,
+  weightsFromPoints,
+  weightsFromTiers,
+} from "../../../src/scoring/weights";
+
+const facts = (times: string) =>
+  factsOf([
+    {
+      course: "A",
+      id: "01",
+      campus: "gama",
+      professors: [],
+      seats: null,
+      ...parseMeetingTimes(times),
+    },
+  ]);
+const only = (weights: Partial<Weights>): Weights => ({
+  ...NO_WEIGHTS,
+  ...weights,
+});
+
+describe("scoreOf", () => {
+  it("is 100 when every chosen criterion is full", () => {
+    expect(scoreOf(facts("24M12"), NO_CONTEXT, only({ noWeekend: 4 }))).toBe(
+      100,
+    );
+  });
+  it("weighs one criterion against another", () => {
+    const weights = only({ noWeekend: 3, freeLunch: 1 });
+    expect(scoreOf(facts("7M12"), NO_CONTEXT, weights)).toBe(25);
+  });
+  it("is 0 when no criterion was chosen", () => {
+    expect(scoreOf(facts("24M12"), NO_CONTEXT, NO_WEIGHTS)).toBe(0);
+  });
+});
+
+describe("breakdownOf", () => {
+  it("shows the points each chosen criterion won, out of what it could", () => {
+    const weights = only({ noWeekend: 3, freeLunch: 1 });
+    expect(breakdownOf(facts("7M12"), NO_CONTEXT, weights)).toEqual([
+      {
+        id: "noWeekend",
+        label: "Sem sábado",
+        value: 0,
+        points: 0,
+        max: 75,
+        explanation: "Tem aula no sábado",
+      },
+      {
+        id: "freeLunch",
+        label: "Almoço livre",
+        value: 1,
+        points: 25,
+        max: 25,
+        explanation: "Almoço livre em 1 de 1 dia com aula",
+      },
+    ]);
+  });
+  it("is empty when no criterion was chosen", () => {
+    expect(breakdownOf(facts("24M12"), NO_CONTEXT, NO_WEIGHTS)).toEqual([]);
+  });
+});
+
+describe("weights", () => {
+  it("makes each tier worth twice the next one", () => {
+    const weights = weightsFromTiers({
+      noWeekend: "S",
+      freeLunch: "A",
+      freeDays: "B",
+      fewGaps: "C",
+      unlocks: "off",
+    });
+    expect(weights).toEqual(
+      only({ noWeekend: 8, freeLunch: 4, freeDays: 2, fewGaps: 1 }),
+    );
+  });
+  it("uses the points of the character sheet as they are", () => {
+    expect(weightsFromPoints({ seatsLeft: 7 })).toEqual(only({ seatsLeft: 7 }));
+  });
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "refuses %s points",
+    (points) => {
+      expect(() =>
+        weightsFromPoints({ seatsLeft: points } as Record<CriterionId, number>),
+      ).toThrow(RangeError);
+    },
+  );
+});
