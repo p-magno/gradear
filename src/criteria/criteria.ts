@@ -301,6 +301,7 @@ export const CRITERIA = {
     explain: (facts, context) => {
       const { hits, marked } = avoided(facts, context);
       if (marked === 0) return "Você não marcou horário para evitar";
+      if (hits === 0) return "Nenhuma aula nos horários que você quer evitar";
       return `${hits} de ${count(marked, "horário", "horários")} que você quer evitar ${hits === 1 ? "tem" : "têm"} aula`;
     },
   },

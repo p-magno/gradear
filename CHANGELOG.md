@@ -22,3 +22,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Offering read from `gradear-dados` at build time, or an invented sample without a token (#24, ADR 0016).
 - First screen: pick courses, see the best schedules and where each score comes from (#19).
 - Official design system and its tokens (#2, ADR 0027).
+- Weekly calendar with an equivalent table, and slots to avoid marked on it (#20).
