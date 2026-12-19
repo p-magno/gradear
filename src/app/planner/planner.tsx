@@ -9,6 +9,7 @@ import type { PlanRequest } from "../../planner/plan";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import type { Choices } from "./choices";
+import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
 import { plural } from "../../text/format";
@@ -107,6 +108,7 @@ function Workspace({
   const [choices, choose] = useChoices();
   const [record, saveRecord] = useRecord();
   const [selected, setSelected] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<readonly string[]>([]);
   const detail = useRef<HTMLDivElement>(null);
   const { wanted, avoid, tiers, shift, pinned, favourites } = choices;
 
@@ -146,6 +148,9 @@ function Workspace({
   const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
   const shown = new Set(schedules.map(scheduleKey));
   const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
+  const compared = comparing.flatMap(
+    (key) => schedules.find((s) => scheduleKey(s) === key) ?? [],
+  );
 
   function select(key: string) {
     setSelected(key);
@@ -268,6 +273,18 @@ function Workspace({
             A busca falhou. Tire uma disciplina e tente de novo.
           </p>
         )}
+        {compared.length > 1 && (
+          <Compare
+            schedules={compared}
+            names={names}
+            onClose={() => setComparing([])}
+          />
+        )}
+        {compared.length === 1 && (
+          <p role="status" className="mt-3 text-sm">
+            Marque mais uma grade para comparar.
+          </p>
+        )}
         {open && (
           <div
             aria-busy={searching}
@@ -282,7 +299,9 @@ function Workspace({
               names={names}
               selected={scheduleKey(open)}
               liked={liked}
+              comparing={compared.map(scheduleKey)}
               onSelect={select}
+              onCompare={(key) => setComparing(toggled(comparing, key))}
             />
             <div
               ref={detail}

@@ -27,3 +27,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Priority list that changes the score at once, preferred shift, pinned sections, favourites and an address that carries every choice (#22).
 - Transcript read on the device: courses already passed leave the schedules, and the pending mandatory ones with a section can be added at once (#18).
 - Open schedule exported to a calendar file and to a picture, and the required course to let go when nothing fits (#23).
+- Two or three schedules compared side by side, with the differences marked (#21).
