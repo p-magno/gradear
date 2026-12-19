@@ -11,3 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Reader of UnB's meeting-time codes (`24T23`, `35M5 35T1`) that refuses a code it does not
   know, and a time-clash check with one bit mask per weekday (#11).
+- Hard constraints: campus travel, credits, prerequisites and courses already passed (#12).
+- Schedule generator that tries every possibility and keeps the best ones (#13).
+- Twelve criteria, each with a value and a sentence in Portuguese (#15, ADR 0026).
+- Score from 0 to 100 with its breakdown, from a priority list or from points (#16).
+- Reader of the UnB transcript PDF on the student's own device (#17, ADR 0009).
+- Documentation site, security policy and true badges (#9).
+- Weekly mutation testing with a floor per group (#7) and monthly DORA metrics (#10).
