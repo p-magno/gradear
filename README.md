@@ -9,7 +9,7 @@ the reason behind every point, and helps them compare and choose. It starts at t
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app> (invented sample data until the real offering is published).
+**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of UnB's FCTE campus (133 courses, 229 sections, read from SIGAA on 2026-12-19).
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student, with the FCTE 2027.1 offering. Next: deploy and
 > five classmates (v1).

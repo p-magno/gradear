@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Real 2027.1 offering on the public site: 133 courses and 229 sections, every one compared with SIGAA's page (#31, ADR 0028).
+- Side navigation on computers and tabs on phones, with the score always in view (#2).
+- Installable app that opens offline with the last term data (#29).
 - Start the priority list with a profile quiz and refine it by choosing between two schedules (#26, #27).
 - System design page: today's architecture, enrollment day, the first bottlenecks and what v2 adds.
 - Privacy page, a footer on every page and a public issue form to ask for corrections (#28, ADR 0029).
