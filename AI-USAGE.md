@@ -9,3 +9,4 @@
 | 2026-12-13 | Read why the TypeScript 7 pull request (#48) failed, laid out the options, wrote ADR 0024 and the Dependabot `ignore` rule (#54) | Chose to stay on TypeScript 5 with the rule and a reminder issue (#55); reviewed and merges |
 | 2026-12-14 | Gemini 4 Neon second review of #44, #47 and #56: `sonar.qualitygate.wait=true` so the required check (ADR 0015) enforces the gate, and `engines.node` 26.x as ADR 0019 says | Ran the review, checked the findings and wrote the change | Asked for the review and its fixes; reviews and merges |
 | 2026-12-18 | Added application health, runtime error signals, smoke tests and the scheduled uptime check (#59) | Chose existing monitoring tools. Review pending. |
+| 2026-12-19 | Wrote the tests, the meeting-time parser and the bit-mask clash check (#11, ADR 0004), and broke the code by hand in 12 ways to check the tests | Set the priority (a version he would use for his own 2027.1 enrolment). Review pending. |
