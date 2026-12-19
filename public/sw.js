@@ -44,6 +44,26 @@ async function precache() {
   await Promise.allSettled(files.map((file) => cache.add(file)));
 }
 
+async function keepListed(urls) {
+  const cache = await caches.open(CACHE);
+  await Promise.allSettled(
+    urls.map(async (href) => {
+      const url = new URL(href, self.location.origin);
+      const wanted =
+        url.origin === self.location.origin &&
+        (url.pathname === DATA || url.pathname.startsWith(STATIC));
+      if (wanted && !(await caches.match(url.href))) await cache.add(url.href);
+    }),
+  );
+}
+
+self.addEventListener("message", (event) => {
+  const { data } = event;
+  if (data?.type === "keep" && Array.isArray(data.urls)) {
+    event.waitUntil(keepListed(data.urls));
+  }
+});
+
 self.addEventListener("install", (event) => {
   event.waitUntil(precache().then(() => self.skipWaiting()));
 });

@@ -1,6 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1f6feb"/>
-  <path transform="translate(256 256) scale(1) translate(-256 -256)"
-    d="M347.9 178.9 A120 120 0 1 0 376 256 L256 256"
-    fill="none" stroke="#ffffff" stroke-width="56" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="112" fill="#f6f5f1"/>
+  <rect x="3" y="3" width="506" height="506" rx="112" fill="none" stroke="#dfdcd2" stroke-width="6"/>
+  <rect x="106" y="106" width="84" height="84" rx="18.48" fill="#1f6feb"/>
+  <rect x="214" y="106" width="84" height="84" rx="18.48" fill="#c8c3b6"/>
+  <rect x="322" y="106" width="84" height="84" rx="18.48" fill="#c8c3b6"/>
+  <rect x="106" y="214" width="84" height="84" rx="18.48" fill="#c8c3b6"/>
+  <rect x="214" y="214" width="84" height="84" rx="18.48" fill="#1f6feb"/>
+  <rect x="322" y="214" width="84" height="84" rx="18.48" fill="#c8c3b6"/>
+  <rect x="106" y="322" width="84" height="84" rx="18.48" fill="#c8c3b6"/>
+  <rect x="214" y="322" width="84" height="84" rx="18.48" fill="#c8c3b6"/>
+  <rect x="322" y="322" width="84" height="84" rx="18.48" fill="#1f6feb"/>
 </svg>

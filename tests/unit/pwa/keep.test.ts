@@ -38,7 +38,7 @@ function fakeWorker(reply: "plan" | "error" | "silent") {
   const worker = {
     onmessage: null as null | (() => void),
     onerror: null as null | (() => void),
-    postMessage: vi.fn(() => {
+    postMessage: vi.fn((...[,]: [unknown?]) => {
       if (reply === "plan") worker.onmessage?.();
       if (reply === "error") worker.onerror?.();
     }),

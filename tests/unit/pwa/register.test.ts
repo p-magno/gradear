@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { registerServiceWorker } from "../../../src/pwa/register";
 
-function page(loaded: boolean, controller: object | null = {}) {
+function page(
+  loaded: boolean,
+  controller: { postMessage(): void } | null = { postMessage() {} },
+) {
   const register = vi.fn().mockResolvedValue({});
   const listeners: Record<string, () => void> = {};
   const worker: Record<string, () => void> = {};
@@ -66,7 +69,7 @@ describe("registerServiceWorker", () => {
   });
 
   it("hands the controlling worker to the callback once the page is controlled", async () => {
-    const controller = { id: "sw" };
+    const controller = { id: "sw", postMessage() {} };
     const { win, nav } = page(true, controller);
     const onControlled = vi.fn();
     registerServiceWorker(nav, win, "production", onControlled);
@@ -77,16 +80,13 @@ describe("registerServiceWorker", () => {
 
   it("waits for the first claim when the page was not controlled yet", async () => {
     const { win, nav, worker } = page(true, null);
+    const late = { id: "late", postMessage() {} };
     const onControlled = vi.fn();
     registerServiceWorker(nav, win, "production", onControlled);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onControlled).not.toHaveBeenCalled();
-    (nav.serviceWorker as { controller: object | null }).controller = {
-      id: "late",
-    };
+    (nav.serviceWorker as { controller: unknown }).controller = late;
     worker.controllerchange();
-    await vi.waitFor(() =>
-      expect(onControlled).toHaveBeenCalledWith({ id: "late" }),
-    );
+    await vi.waitFor(() => expect(onControlled).toHaveBeenCalledWith(late));
   });
 });

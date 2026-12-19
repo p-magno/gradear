@@ -1,3 +1,5 @@
+import { spawnPlanWorker } from "./planner/planner";
+import { keepLoaded, warmPlanner } from "./pwa/keep";
 import { registerServiceWorker } from "./pwa/register";
 
 let lastReport = -Infinity;
@@ -15,5 +17,16 @@ function signalFailure() {
 }
 window.addEventListener("error", signalFailure);
 window.addEventListener("unhandledrejection", signalFailure);
-registerServiceWorker(navigator, window, process.env.NODE_ENV);
+registerServiceWorker(
+  navigator,
+  window,
+  process.env.NODE_ENV,
+  (controller) =>
+    void keepLoaded(
+      controller,
+      performance.getEntriesByType("resource"),
+      location.origin,
+      () => warmPlanner(spawnPlanWorker),
+    ),
+);
 export {};
