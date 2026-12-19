@@ -16,6 +16,8 @@ import { ScheduleList, scheduleKey } from "./schedule-list";
 import { ScoreBreakdown } from "./score";
 import { SectionDetails } from "./section-details";
 import { useChoices } from "./use-choices";
+import { TranscriptPanel } from "./transcript-panel";
+import { useRecord } from "./use-transcript";
 import { useTerm } from "./use-term";
 import { usePlan } from "./use-plan";
 import { Week } from "./week";
@@ -102,13 +104,17 @@ function Workspace({
   spawn?: () => Worker;
 }) {
   const [choices, choose] = useChoices();
+  const [record, saveRecord] = useRecord();
   const [selected, setSelected] = useState<string | null>(null);
   const detail = useRef<HTMLDivElement>(null);
   const { wanted, avoid, tiers, shift, pinned, favourites } = choices;
 
   const request = useMemo<PlanRequest | null>(() => {
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
-    const offered = wanted.filter(({ code }) => byCode.has(code));
+    const passed = new Set(record.passed);
+    const offered = wanted.filter(
+      ({ code }) => byCode.has(code) && !passed.has(code),
+    );
     if (offered.length === 0) return null;
     const candidates = offered.map(({ code }) => {
       const course = byCode.get(code) as OfferedCourse;
@@ -124,7 +130,7 @@ function Workspace({
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
     };
-  }, [offering, reviews, choices, wanted, pinned, tiers]);
+  }, [offering, reviews, choices, wanted, pinned, tiers, record]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
@@ -151,7 +157,22 @@ function Workspace({
         <CoursePicker
           courses={offering.courses}
           wanted={wanted}
+          passed={record.passed}
           onChange={(next) => choose({ wanted: next })}
+        />
+        <TranscriptPanel
+          record={record}
+          courses={offering.courses}
+          wanted={wanted.map(({ code }) => code)}
+          onRecord={saveRecord}
+          onAdd={(codes) =>
+            choose({
+              wanted: [
+                ...wanted,
+                ...codes.map((code) => ({ code, required: false })),
+              ],
+            })
+          }
         />
         <Priorities
           tiers={tiers}
