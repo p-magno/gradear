@@ -1,4 +1,4 @@
-import type { Meeting, Section } from "../../engine/section";
+import type { Meeting, Section } from "../engine/section";
 
 const DAYS = ["seg", "ter", "qua", "qui", "sex", "sáb"];
 export const DAY_NAMES = [

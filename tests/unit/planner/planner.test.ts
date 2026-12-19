@@ -3,7 +3,7 @@ import type { Plan } from "../../../src/planner/plan";
 import { createPlanner } from "../../../src/planner/planner";
 import { request } from "./plan.test";
 
-const result: Plan = { schedules: [], found: 7 };
+const result: Plan = { schedules: [], found: 7, drops: [] };
 
 function fakeWorkers() {
   const workers: {

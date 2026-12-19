@@ -33,3 +33,17 @@ test("nothing is wider than a phone", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("the open schedule goes to a calendar file and to a picture", async ({
+  page,
+}) => {
+  await page.goto("/#d=FGA0146,FGA0157");
+  const calendar = page.waitForEvent("download");
+  await page.getByRole("button", { name: /calendário/ }).click();
+  expect((await calendar).suggestedFilename()).toBe("gradear-2027.1.ics");
+  const picture = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar imagem" }).click();
+  const path = await (await picture).path();
+  const { readFileSync } = await import("node:fs");
+  expect(readFileSync(path).subarray(1, 4).toString()).toBe("PNG");
+});

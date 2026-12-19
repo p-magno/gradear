@@ -8,7 +8,7 @@ import {
   personName,
   spansOf,
   type TimeSpan,
-} from "./format";
+} from "../../text/format";
 
 /** Where the evening starts; it is drawn only when there is something in it. */
 const EVENING = DAY_BLOCKS.findIndex(({ starts }) => starts >= "18:00");

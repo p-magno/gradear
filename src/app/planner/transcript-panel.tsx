@@ -1,20 +1,30 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { OfferedCourse } from "../../adapters/unb/offering";
 import {
   NotATranscriptError,
   readTranscript,
 } from "../../adapters/unb/transcript";
 import type { Transcript } from "../../transcript/types";
-import { plural } from "./format";
+import { plural } from "../../text/format";
 import { type Record, NO_RECORD } from "./use-transcript";
 
 type Reading = "idle" | "reading" | "not-a-transcript" | "failed";
 const CODE = /^[A-Z]{2,6}\d{3,4}$/;
 
-export function recordOf({ courses, pending }: Transcript): Record {
+export function recordOf({
+  courses,
+  pending,
+  equivalences,
+}: Transcript): Record {
+  const passed = new Set([
+    ...courses.filter((c) => c.completed).map((c) => c.code),
+    ...equivalences.map(({ fulfilled }) => fulfilled),
+  ]);
   return {
-    passed: courses.filter((c) => c.completed).map((c) => c.code),
-    pending: pending.filter((p) => !p.enrolled).map((p) => p.code),
+    passed: [...passed],
+    pending: pending
+      .filter((p) => !p.enrolled && !passed.has(p.code))
+      .map((p) => p.code),
   };
 }
 
@@ -39,17 +49,26 @@ export function TranscriptPanel({
   const fileId = useId();
   const offered = new Set(courses.map(({ code }) => code));
   const toAdd = record.pending.filter(
-    (code) => offered.has(code) && !wanted.includes(code),
+    (code) =>
+      offered.has(code) &&
+      !wanted.includes(code) &&
+      !record.passed.includes(code),
   );
+  /** Only the last file read counts: an older reading that ends later is dropped. */
+  const latest = useRef(0);
   const hasRecord = record.passed.length + record.pending.length > 0;
 
   async function load(file: File | undefined) {
     if (!file) return;
+    const reading = ++latest.current;
     setReading("reading");
     try {
-      onRecord(recordOf(await read(file)));
+      const transcript = await read(file);
+      if (reading !== latest.current) return;
+      onRecord(recordOf(transcript));
       setReading("idle");
     } catch (error) {
+      if (reading !== latest.current) return;
       setReading(
         error instanceof NotATranscriptError ? "not-a-transcript" : "failed",
       );
@@ -176,7 +195,11 @@ export function TranscriptPanel({
         {hasRecord && (
           <button
             type="button"
-            onClick={() => onRecord(NO_RECORD)}
+            onClick={() => {
+              latest.current += 1;
+              setReading("idle");
+              onRecord(NO_RECORD);
+            }}
             className="mt-3 min-h-11 text-sm text-ink-muted underline md:min-h-9"
           >
             Apagar o histórico deste navegador

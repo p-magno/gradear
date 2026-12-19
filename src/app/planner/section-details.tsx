@@ -1,6 +1,11 @@
 import type { Review, Reviews } from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
-import { describePlace, describeTimes, personName, plural } from "./format";
+import {
+  describePlace,
+  describeTimes,
+  personName,
+  plural,
+} from "../../text/format";
 
 /** Below this, a single opinion moves the mean too much. */
 const ENOUGH_REVIEWS = 5;

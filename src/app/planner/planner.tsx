@@ -10,7 +10,8 @@ import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import type { Choices } from "./choices";
 import { CoursePicker } from "./course-picker";
-import { plural } from "./format";
+import { ExportButtons } from "./export-buttons";
+import { plural } from "../../text/format";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
 import { ScoreBreakdown } from "./score";
@@ -141,6 +142,10 @@ function Workspace({
   const open =
     schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
   const liked = new Set(favourites);
+  const offeredCodes = new Set(offering.courses.map(({ code }) => code));
+  const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
+  const shown = new Set(schedules.map(scheduleKey));
+  const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
 
   function select(key: string) {
     setSelected(key);
@@ -194,6 +199,67 @@ function Workspace({
             plan &&
             summary(plan.found, schedules.length)}
         </p>
+        {missing.length > 0 && (
+          <p
+            role="alert"
+            className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
+          >
+            Sem turma em {offering.term}:{" "}
+            {missing.map(({ code }) => code).join(", ")}. Essas disciplinas
+            ficam fora de todas as grades.
+          </p>
+        )}
+        {hiddenFavourites > 0 && !searching && (
+          <p className="mt-2 text-sm text-ink-muted">
+            {plural(
+              hiddenFavourites,
+              "favorita não está",
+              "favoritas não estão",
+            )}{" "}
+            entre as {KEPT} melhores com as escolhas de agora.
+          </p>
+        )}
+        {request && !searching && plan && plan.found === 0 && (
+          <div className="mt-3 rounded-card border border-line bg-surface p-4">
+            {Object.keys(pinned).length > 0 && (
+              <button
+                type="button"
+                onClick={() => choose({ pinned: {} })}
+                className="mb-3 min-h-11 rounded-control bg-accent px-3 text-sm font-medium text-on-accent md:min-h-9"
+              >
+                Soltar as turmas fixadas
+              </button>
+            )}
+            {plan.drops.length === 0 ? (
+              <p>Nem tirando uma obrigatória aparece grade.</p>
+            ) : (
+              <>
+                <p className="font-medium">
+                  Se uma destas virar “Se couber”, aparecem grades:
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {plan.drops.map(({ course, found }) => (
+                    <li key={course}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          choose({
+                            wanted: wanted.map((w) =>
+                              w.code === course ? { ...w, required: false } : w,
+                            ),
+                          })
+                        }
+                        className="min-h-11 rounded-control border border-line-strong px-3 text-sm md:min-h-9"
+                      >
+                        {names.get(course)} ({plural(found, "grade", "grades")})
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
         {failed && (
           <p
             className="mt-3 rounded-card bg-bad-soft p-4 text-bad"
@@ -225,12 +291,22 @@ function Workspace({
               role="region"
               className="order-first scroll-mt-4 space-y-6 rounded-card border border-line bg-surface p-4 xl:order-none"
             >
-              <FavouriteButton
-                on={liked.has(scheduleKey(open))}
-                onToggle={() =>
-                  choose({ favourites: toggled(favourites, scheduleKey(open)) })
-                }
-              />
+              <div className="flex flex-wrap gap-2">
+                <FavouriteButton
+                  on={liked.has(scheduleKey(open))}
+                  onToggle={() =>
+                    choose({
+                      favourites: toggled(favourites, scheduleKey(open)),
+                    })
+                  }
+                />
+                <ExportButtons
+                  disabled={searching}
+                  picks={open.picks}
+                  names={names}
+                  term={offering.term}
+                />
+              </div>
               <Week
                 picks={open.picks}
                 names={names}
@@ -297,7 +373,7 @@ function FavouriteButton({
 
 function summary(found: number, shown: number): string {
   if (found === 0) {
-    return "Nenhuma grade possível com todas as obrigatórias. Marque alguma como “Se couber” ou tire uma.";
+    return "Nenhuma grade possível com todas as obrigatórias.";
   }
   const possible = plural(found, "grade possível", "grades possíveis");
   return found > shown

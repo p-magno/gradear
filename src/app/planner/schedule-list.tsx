@@ -1,5 +1,5 @@
 import type { PlannedSchedule } from "../../planner/plan";
-import { describeDays } from "./format";
+import { describeDays } from "../../text/format";
 import { ScoreBadge } from "./score";
 
 export function scheduleKey({ picks }: PlannedSchedule): string {

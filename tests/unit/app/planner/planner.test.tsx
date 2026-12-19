@@ -140,9 +140,11 @@ describe("Planner", () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0146");
     await choose("FGA0313");
-    expect(
-      await screen.findByText(/Nenhuma grade possível .*“Se couber”/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^Nenhuma grade possível/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Requisitos de Software (1 grade)" }),
+    );
+    expect(await screen.findByText("1 grade possível.")).toBeTruthy();
   });
   it("asks for a course first, and again when the last one leaves", async () => {
     render(<Planner spawn={spawn} />);
@@ -272,5 +274,38 @@ describe("Planner", () => {
       screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
     );
     expect(window.location.hash).toBe("#d=FGA0146,FGA0108,FGA0313~");
+  });
+
+  it("warns about a course in the address that has no section", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0146,ZZZ9999");
+    render(<Planner spawn={spawn} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Sem turma em 2027.1: ZZZ9999/,
+    );
+  });
+  it("offers to let go of the pinned sections when nothing fits", async () => {
+    // Both pinned sections meet on Tuesdays and Thursdays at 14:00.
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0146,MAT0026&f=FGA0146-02,MAT0026-02",
+    );
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Soltar as turmas fixadas" }),
+    );
+    expect(await screen.findByText(/^\d+ grades? possíve/)).toBeTruthy();
+  });
+  it("keeps working when the browser blocks storage", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    render(<Planner spawn={spawn} />);
+    await choose("FGA0146");
+    expect(await screen.findByText(/grades? possíve/)).toBeTruthy();
+    vi.restoreAllMocks();
   });
 });
