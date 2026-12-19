@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import { parseMeetingTimes } from "../../../src/adapters/unb/meeting-time";
 import {
   campusName,
   describeDays,
@@ -7,8 +7,8 @@ import {
   listOf,
   personName,
   plural,
-} from "../../../../src/app/planner/format";
-import type { Section } from "../../../../src/engine/section";
+} from "../../../src/text/format";
+import type { Section } from "../../../src/engine/section";
 
 const section = (times: string): Section => ({
   course: "A",

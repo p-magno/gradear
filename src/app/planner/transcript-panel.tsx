@@ -5,7 +5,7 @@ import {
   readTranscript,
 } from "../../adapters/unb/transcript";
 import type { Transcript } from "../../transcript/types";
-import { plural } from "./format";
+import { plural } from "../../text/format";
 import { type Record, NO_RECORD } from "./use-transcript";
 
 type Reading = "idle" | "reading" | "not-a-transcript" | "failed";

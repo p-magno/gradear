@@ -140,9 +140,11 @@ describe("Planner", () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0146");
     await choose("FGA0313");
-    expect(
-      await screen.findByText(/Nenhuma grade possível .*“Se couber”/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^Nenhuma grade possível/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Requisitos de Software (1 grade)" }),
+    );
+    expect(await screen.findByText("1 grade possível.")).toBeTruthy();
   });
   it("asks for a course first, and again when the last one leaves", async () => {
     render(<Planner spawn={spawn} />);

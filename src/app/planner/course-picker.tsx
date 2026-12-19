@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { OfferedCourse } from "../../adapters/unb/offering";
-import { plural } from "./format";
+import { plural } from "../../text/format";
 
 /** A course the student wants; `required` means no schedule without it. */
 export interface Wanted {

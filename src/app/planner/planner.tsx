@@ -10,7 +10,8 @@ import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import type { Choices } from "./choices";
 import { CoursePicker } from "./course-picker";
-import { plural } from "./format";
+import { ExportButtons } from "./export-buttons";
+import { plural } from "../../text/format";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
 import { ScoreBreakdown } from "./score";
@@ -194,6 +195,41 @@ function Workspace({
             plan &&
             summary(plan.found, schedules.length)}
         </p>
+        {request && !searching && plan && plan.found === 0 && (
+          <div className="mt-3 rounded-card border border-line bg-surface p-4">
+            {plan.drops.length === 0 ? (
+              <p>
+                Nem tirando uma obrigatória aparece grade. Fixou alguma turma
+                que choca?
+              </p>
+            ) : (
+              <>
+                <p className="font-medium">
+                  Se uma destas virar “Se couber”, aparecem grades:
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {plan.drops.map(({ course, found }) => (
+                    <li key={course}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          choose({
+                            wanted: wanted.map((w) =>
+                              w.code === course ? { ...w, required: false } : w,
+                            ),
+                          })
+                        }
+                        className="min-h-11 rounded-control border border-line-strong px-3 text-sm md:min-h-9"
+                      >
+                        {names.get(course)} ({plural(found, "grade", "grades")})
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
         {failed && (
           <p
             className="mt-3 rounded-card bg-bad-soft p-4 text-bad"
@@ -225,12 +261,21 @@ function Workspace({
               role="region"
               className="order-first scroll-mt-4 space-y-6 rounded-card border border-line bg-surface p-4 xl:order-none"
             >
-              <FavouriteButton
-                on={liked.has(scheduleKey(open))}
-                onToggle={() =>
-                  choose({ favourites: toggled(favourites, scheduleKey(open)) })
-                }
-              />
+              <div className="flex flex-wrap gap-2">
+                <FavouriteButton
+                  on={liked.has(scheduleKey(open))}
+                  onToggle={() =>
+                    choose({
+                      favourites: toggled(favourites, scheduleKey(open)),
+                    })
+                  }
+                />
+                <ExportButtons
+                  picks={open.picks}
+                  names={names}
+                  term={offering.term}
+                />
+              </div>
               <Week
                 picks={open.picks}
                 names={names}
@@ -297,7 +342,7 @@ function FavouriteButton({
 
 function summary(found: number, shown: number): string {
   if (found === 0) {
-    return "Nenhuma grade possível com todas as obrigatórias. Marque alguma como “Se couber” ou tire uma.";
+    return "Nenhuma grade possível com todas as obrigatórias.";
   }
   const possible = plural(found, "grade possível", "grades possíveis");
   return found > shown
