@@ -1,7 +1,9 @@
 import { extractPdfLines } from "../../transcript/pdf-lines";
 import {
   type CourseStatus,
+  type Equivalence,
   NotATranscriptError,
+  type PendingCourse,
   type Transcript,
   type TranscriptCourse,
 } from "../../transcript/types";
@@ -29,15 +31,25 @@ const CODE = String.raw`[A-Z]{2,4}\d{3,4}[A-Z]?`;
 const FREQUENCY = String.raw`(?:\d{1,3},\d|--)`;
 const MENTION = String.raw`[A-Z-]{1,3}[*#e]*`;
 
-/** "2024.1 * TST0011 60 02 96,0 SS APR": everything in one line, name on the line before. */
+/** SIGAA's legend: optional, elective, equivalent or complementary course. */
+const MARK = String.raw`[*#e&@§%]?`;
+/** "2024.1 * TST0011 60 02 96,0 SS APR": the name comes after the code or on the line before. */
 const DIRECT = new RegExp(
-  String.raw`^(\d{4})[./-](\d)\s*[*#e]?\s*(${CODE})\s+(\d{1,3})\s+(?:\d{2}|--)\s+${FREQUENCY}\s+${MENTION}\s+([A-Z]+)$`,
+  String.raw`^(\d{4})[./-](\d)\s*${MARK}\s*(${CODE})(?:\s+(\S.*?))?\s+(\d{1,3})\s+(?:\d{2}|--)\s+${FREQUENCY}\s+${MENTION}\s+([A-Z]+)$`,
 );
 /** "2024.1 NAME OF THE COURSE" */
 const TERM_AND_NAME = /^(\d{4})[./-](\d)\s*([^\d\s].{2,})$/;
 /** "09 APRTST0001 60 96,0 MS*", also after a professor on the same line. */
 const DATA = new RegExp(
   String.raw`(?:^|\s)(?:\d{2}|--)\s+([A-Z]+(?:\s+[A-Z]+)?\d{3,4}[A-Z]?)\s+(\d{1,3})\s+${FREQUENCY}\s+${MENTION}$`,
+);
+/** "TST0103 NAME OF THE COURSE Matriculado 60 h", in the list of pending mandatory courses. */
+const PENDING = new RegExp(
+  String.raw`^(${CODE})\s+(\S.*?)(\s+Matriculado)?\s+(\d{1,3})\s*h$`,
+);
+/** "Cumpriu TST0105 - NAME (60h) através de TST0106 - NAME (60h)" */
+const EQUIVALENCE = new RegExp(
+  String.raw`^Cumpriu\s+(${CODE})\s.*através de\s+(${CODE})\s`,
 );
 const HOURS_OF_PROFESSOR = /\(\s*\d+\s*h\s*\)/;
 const HEADING = /hist[óo]rico\s+escolar/i;
@@ -74,6 +86,8 @@ function splitStatusAndCode(token: string): [string, string] | undefined {
 export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
   const lines = rawLines.map(clean).filter((line) => line !== "");
   const courses: TranscriptCourse[] = [];
+  const pendingCourses: PendingCourse[] = [];
+  const equivalences: Equivalence[] = [];
   const warnings: string[] = [];
   let degree: string | undefined;
   let curriculum: string | undefined;
@@ -118,20 +132,32 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
     const direct = DIRECT.exec(line);
     const named = direct ? undefined : TERM_AND_NAME.exec(line);
     const data = direct || named ? undefined : DATA.exec(line);
+    const listed = PENDING.exec(line);
+    const equivalence = EQUIVALENCE.exec(line);
     if (direct) {
       dropPending();
-      const [, year, half, code, hours, status] = direct;
-      const isName = previous !== "" && !HOURS_OF_PROFESSOR.test(previous);
-      if (!isName)
-        warnings.push(`No name found for ${code} (${year}.${half}).`);
-      addCourse(`${year}.${half}`, isName ? previous : "", status, code, hours);
+      const [, year, half, code, sameLine, hours, status] = direct;
+      const name = sameLine ?? previous;
+      if (!name) warnings.push(`No name found for ${code} (${year}.${half}).`);
+      addCourse(`${year}.${half}`, name, status, code, hours);
+    } else if (listed) {
+      const [, code, name, enrolled, hours] = listed;
+      pendingCourses.push({
+        code,
+        name,
+        hours: Number(hours),
+        enrolled: enrolled !== undefined,
+      });
+    } else if (equivalence) {
+      equivalences.push({ fulfilled: equivalence[1], by: equivalence[2] });
     } else if (named) {
       dropPending();
       pending = { term: `${named[1]}.${named[2]}`, name: named[3] };
     } else if (data) {
       const split = splitStatusAndCode(data[1]);
       if (!pending) {
-        warnings.push(`Course line without a term line: "${line}".`);
+        // Never the line itself: it holds the mark and the professor.
+        warnings.push("Course line without a term line; it was not read.");
       } else if (!split) {
         warnings.push(`Could not tell status and code apart in "${data[1]}".`);
         pending = undefined;
@@ -160,6 +186,8 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
   }
   return {
     courses,
+    pending: pendingCourses,
+    equivalences,
     ...(degree && { degree }),
     ...(curriculum && { curriculum }),
     warnings,

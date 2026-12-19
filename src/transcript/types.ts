@@ -19,9 +19,26 @@ export interface TranscriptCourse {
   readonly completed: boolean;
 }
 
+/** A mandatory course of the Curriculum that the transcript lists as not yet passed. */
+export interface PendingCourse {
+  readonly code: string;
+  readonly name: string;
+  readonly hours: number;
+  /** True when the student is taking it in the current Term. */
+  readonly enrolled: boolean;
+}
+
+/** A course of the Curriculum fulfilled by another one. */
+export interface Equivalence {
+  readonly fulfilled: string;
+  readonly by: string;
+}
+
 /** What is kept of a transcript. Nothing about the student as a person. */
 export interface Transcript {
   readonly courses: readonly TranscriptCourse[];
+  readonly pending: readonly PendingCourse[];
+  readonly equivalences: readonly Equivalence[];
   readonly degree?: string;
   readonly curriculum?: string;
   /** Lines or values the reader could not understand; never dropped silently. */

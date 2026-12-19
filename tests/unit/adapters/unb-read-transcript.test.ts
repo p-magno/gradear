@@ -29,6 +29,8 @@ describe("readTranscript", () => {
           completed: true,
         },
       ],
+      pending: [],
+      equivalences: [],
       degree: "CURSO DE TESTES - BACHARELADO",
       warnings: [],
     });

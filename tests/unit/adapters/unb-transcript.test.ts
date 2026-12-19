@@ -216,6 +216,8 @@ describe("parseTranscriptLines", () => {
       "courses",
       "curriculum",
       "degree",
+      "equivalences",
+      "pending",
       "warnings",
     ]);
     for (const course of result.courses) {
