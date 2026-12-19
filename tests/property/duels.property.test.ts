@@ -81,7 +81,9 @@ describe("duels", () => {
         ) as Record<CriterionId, Tier>;
         const forward = resolveDuel(middle, a, b);
         const backward = resolveDuel(middle, b, a);
-        expect(backward.raised.sort()).toEqual(forward.lowered.sort());
+        expect([...backward.raised].sort()).toEqual(
+          [...forward.lowered].sort(),
+        );
       }),
     );
   });
