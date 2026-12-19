@@ -52,7 +52,7 @@ export function resolveDuel(
 }
 
 export function duelKey(a: DuelCandidate, b: DuelCandidate): string {
-  return [a.key, b.key].sort().join("|");
+  return a.key < b.key ? `${a.key}|${b.key}` : `${b.key}|${a.key}`;
 }
 
 function distance(
