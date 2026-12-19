@@ -279,6 +279,12 @@ describe("slots to avoid", () => {
       judge("avoidedSlots", [section("A", "2M1 3M1")], { avoid: week }),
     ).toEqual([0.75, "1 de 4 horários que você quer evitar tem aula"]);
   });
+  it("says so when none of the marked slots is taken", () => {
+    const { week } = parseMeetingTimes("6T45");
+    expect(
+      judge("avoidedSlots", [section("A", "2M1")], { avoid: week }),
+    ).toEqual([1, "Nenhuma aula nos horários que você quer evitar"]);
+  });
   it("is full when nothing is marked", () => {
     expect(judge("avoidedSlots", [section("A", "2M1")])).toEqual([
       1,

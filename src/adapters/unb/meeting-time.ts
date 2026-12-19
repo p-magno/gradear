@@ -25,6 +25,12 @@ const TIMETABLE = [
   ["N4", "21:40", "22:30"],
 ] as const;
 
+/** The hours of each block of a day, for drawing the week. */
+export const DAY_BLOCKS = TIMETABLE.map(([, starts, ends]) => ({
+  starts,
+  ends,
+}));
+
 /** Weekdays (2 is Monday, 7 is Saturday), the shift and its blocks: "24T23". */
 const CODE = /^([2-7]+)(?:(M)([1-5]+)|(T)([1-6]+)|(N)([1-4]+))$/;
 

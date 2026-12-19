@@ -32,6 +32,9 @@ export function personName(name: string): string {
 
 export interface TimeSpan {
   readonly day: number;
+  /** The first and the last block it takes. */
+  readonly first: number;
+  readonly last: number;
   readonly starts: string;
   readonly ends: string;
 }
@@ -41,16 +44,16 @@ export function spansOf(meetings: readonly Meeting[]): TimeSpan[] {
   const sorted = [...meetings].sort(
     (a, b) => a.day - b.day || a.block - b.block,
   );
-  const spans: (TimeSpan & { last: number })[] = [];
+  const spans: TimeSpan[] = [];
   for (const { day, block, starts, ends } of sorted) {
     const open = spans.at(-1);
     if (open && open.day === day && open.last + 1 === block) {
       spans[spans.length - 1] = { ...open, ends, last: block };
     } else {
-      spans.push({ day, starts, ends, last: block });
+      spans.push({ day, first: block, last: block, starts, ends });
     }
   }
-  return spans.map(({ day, starts, ends }) => ({ day, starts, ends }));
+  return spans;
 }
 
 /** "ter e qui 14:00–15:50" */
@@ -80,4 +83,9 @@ const CAMPUSES: Record<string, string> = {
 
 export function campusName(campus: string): string {
   return CAMPUSES[campus] ?? "campus não informado";
+}
+
+/** "Gama, sala S1" */
+export function describePlace({ campus, room }: Section): string {
+  return room ? `${campusName(campus)}, sala ${room}` : campusName(campus);
 }

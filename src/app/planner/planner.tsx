@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Offering } from "../../adapters/unb/offering";
-import { NO_CONTEXT } from "../../criteria/criteria";
+import { type CriterionId, NO_CONTEXT } from "../../criteria/criteria";
+import { EMPTY_WEEK } from "../../engine/week-mask";
 import type { PlanRequest } from "../../planner/plan";
 import { type Tier, weightsFromTiers } from "../../scoring/weights";
-import type { CriterionId } from "../../criteria/criteria";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import { CoursePicker, type Wanted } from "./course-picker";
 import { plural } from "./format";
@@ -13,6 +13,7 @@ import { ScheduleList, scheduleKey } from "./schedule-list";
 import { ScoreBreakdown } from "./score";
 import { useOffering } from "./use-offering";
 import { usePlan } from "./use-plan";
+import { Week } from "./week";
 
 const KEPT = 20;
 const MAX_CREDITS = 32;
@@ -32,7 +33,7 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
   return (
     <>
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 md:px-6">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 md:px-6">
           <h1 className="text-xl font-bold tracking-tight">{SITE_NAME}</h1>
           {state.status === "ready" && (
             <>
@@ -48,7 +49,7 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
           )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-6">
         <p className="max-w-2xl text-ink-muted">{SITE_DESCRIPTION}</p>
         {state.status === "loading" && (
           <p className="mt-6" role="status">
@@ -81,6 +82,8 @@ function Workspace({
 }) {
   const [wanted, setWanted] = useState<readonly Wanted[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [avoid, setAvoid] = useState(EMPTY_WEEK);
+  const detail = useRef<HTMLDivElement>(null);
 
   const request = useMemo<PlanRequest | null>(() => {
     if (wanted.length === 0) return null;
@@ -90,10 +93,13 @@ function Workspace({
       credits: { min: 1, max: MAX_CREDITS },
       required: wanted.filter((w) => w.required).map((w) => w.code),
       keep: KEPT,
-      weights: weightsFromTiers(STARTING_TIERS),
-      context: NO_CONTEXT,
+      weights: weightsFromTiers({
+        ...STARTING_TIERS,
+        avoidedSlots: avoid.some((day) => day !== 0) ? "S" : "off",
+      }),
+      context: { ...NO_CONTEXT, avoid },
     };
-  }, [offering, wanted]);
+  }, [avoid, offering, wanted]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
@@ -105,7 +111,7 @@ function Workspace({
     schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <CoursePicker
         courses={offering.courses}
         wanted={wanted}
@@ -133,19 +139,34 @@ function Workspace({
         )}
         {open && (
           <div
-            className={`mt-4 grid grid-cols-1 items-start gap-6 xl:grid-cols-2 ${searching ? "opacity-60" : ""}`}
+            className={`mt-4 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] ${searching ? "opacity-60" : ""}`}
           >
             <ScheduleList
               schedules={schedules}
               names={names}
               selected={scheduleKey(open)}
-              onSelect={setSelected}
+              onSelect={(key) => {
+                setSelected(key);
+                // On a phone the week is above the list, out of sight.
+                detail.current?.scrollIntoView?.({ block: "nearest" });
+              }}
             />
-            <div className="rounded-card border border-line bg-surface p-4 xl:sticky xl:top-4">
-              <h3 className="font-semibold">
-                De onde vem a nota {Math.round(open.score)}
-              </h3>
-              <ScoreBreakdown parts={open.parts} />
+            <div
+              ref={detail}
+              className="order-first scroll-mt-4 space-y-6 rounded-card border border-line bg-surface p-4 xl:order-none"
+            >
+              <Week
+                picks={open.picks}
+                names={names}
+                avoid={avoid}
+                onAvoid={setAvoid}
+              />
+              <div>
+                <h3 className="font-semibold">
+                  De onde vem a nota {Math.round(open.score)}
+                </h3>
+                <ScoreBreakdown parts={open.parts} />
+              </div>
             </div>
           </div>
         )}

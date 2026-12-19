@@ -1,5 +1,5 @@
 import type { PlannedSchedule } from "../../planner/plan";
-import { describeDays, describeTimes, personName } from "./format";
+import { describeDays } from "./format";
 import { ScoreBadge } from "./score";
 
 export function scheduleKey({ picks }: PlannedSchedule): string {
@@ -45,11 +45,7 @@ export function ScheduleList({
                     <span className="font-medium">
                       {names.get(section.course) ?? section.course}
                     </span>{" "}
-                    <span className="text-ink-muted">
-                      turma {section.id} · {describeTimes(section)}
-                      {section.professors.length > 0 &&
-                        ` · ${section.professors.map(personName).join(", ")}`}
-                    </span>
+                    <span className="text-ink-muted">turma {section.id}</span>
                   </span>
                 ))}
               </span>
