@@ -1,0 +1,84 @@
+site_name: Gradear
+site_description: Every conflict-free schedule a student can take next term, scored from 0 to 100 with the reason behind every point.
+site_url: https://p-magno.github.io/gradear/
+repo_name: p-magno/gradear
+repo_url: https://github.com/p-magno/gradear
+copyright: Copyright &copy; 2026 Pedro Magno &mdash; GNU AGPL-3.0
+
+strict: true
+docs_dir: docs
+exclude_docs: |
+  _hooks.py
+  __pycache__/
+
+hooks:
+  - docs/_hooks.py
+
+watch:
+  - GLOSSARY.md
+  - SECURITY.md
+  - CHANGELOG.md
+  - AI-USAGE.md
+  - specs
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Glossary: glossary.md
+  - Architecture decisions:
+      # docs/_hooks.py appends every docs/adr/NNNN-*.md after the index, titled by its own heading.
+      - adr/index.md
+  - Specs:
+      - "001 v0.1 engine, scores and sources":
+          - specs/001-v0-1-engine-scores-and-sources/spec.md
+          - specs/001-v0-1-engine-scores-and-sources/plan.md
+          - specs/001-v0-1-engine-scores-and-sources/tasks.md
+      - "002 v1 classmates release":
+          - specs/002-v1-classmates-release/spec.md
+          - specs/002-v1-classmates-release/tasks.md
+      - "003 v2 graduation, crowd and university":
+          - specs/003-v2-graduation-crowd-and-university/spec.md
+          - specs/003-v2-graduation-crowd-and-university/tasks.md
+  - Project:
+      - Application health: health.md
+      - Security policy: security.md
+      - Changelog: changelog.md
+      - AI usage: ai-usage.md

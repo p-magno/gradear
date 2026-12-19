@@ -44,3 +44,8 @@ next-env.d.ts
 
 # Orca dev container: the local SSH key never enters git
 scripts/orca-vm/.ssh/
+
+# documentation build
+/site/
+__pycache__/
+.venv/

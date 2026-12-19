@@ -1,9 +1,13 @@
 # Gradear
 
 [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
 Gradear builds every conflict-free schedule a student can take next term, gives each one a score from 0 to 100 with
 the reason behind every point, and helps them compare and choose. It starts at the University of Brasília (FCTE).
+
+**Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
 > **Status:** building v0.1, starting with the quality pipeline. The decisions are recorded in [`docs/adr/`](docs/adr/) and the vocabulary in [`GLOSSARY.md`](GLOSSARY.md).
 
@@ -26,6 +30,10 @@ npm run test:e2e  # run the end-to-end tests in a real browser
 
 The Node.js version is pinned in `.nvmrc`.
 
+## Security
+
+Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Data from UnDb and the evaluation spreadsheet
@@ -33,15 +41,4 @@ are used with their owners' permission and are not part of this repository.
 
 ## Application health
 
-GET /api/health returns a non-cached status and public feature switches.
-GRADEAR_EXPERIMENTAL_CRITERIA=1 enables the experimental criteria flag. The
-future criteria UI must read the flag before rendering. Vercel environment changes
-apply to new deployments. Never put personal data or tokens in flags.
-
-To check the production deployment, set the Actions variable GRADEAR_HEALTH_URL
-to the complete HTTPS URL ending in /api/health. The Vercel health workflow probes
-twice an hour on the default branch. A failure uses GitHub Actions notifications.
-Unset the variable to disable. No production URL is assumed.
-
-In Vercel runtime logs filter for app_failure. Only client or server labels are
-reported by the application. Check with npm run test:coverage and npm run test:e2e.
+The health endpoint, the feature switches and the production check are described in [Application health](https://p-magno.github.io/gradear/health/).
