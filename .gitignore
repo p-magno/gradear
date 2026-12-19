@@ -19,6 +19,9 @@ dados/
 !.yarn/versions
 # testing
 /coverage
+# mutation testing
+/reports
+/.stryker-tmp
 # next.js
 /.next/
 /out/
