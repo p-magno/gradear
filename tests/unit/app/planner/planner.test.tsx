@@ -467,4 +467,37 @@ describe("Planner", () => {
     const row = screen.getByText("Professores bem avaliados").closest("li");
     expect(row?.textContent).toMatch(/ainda não conta/);
   });
+
+  it("sets the priorities from the quiz and refines them with a duel", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157,FGA0146&s=prioridades");
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Descobrir meu perfil" }),
+    );
+    for (let i = 0; i < 6; i += 1) {
+      const options = screen.queryAllByRole("radio");
+      if (options.length === 0) break;
+      fireEvent.click(options[0]);
+      const next = screen.queryByRole("button", {
+        name: /Próxima|Ver resultado/,
+      });
+      if (next) fireEvent.click(next);
+    }
+    const apply = await screen.findByRole("button", {
+      name: /Usar este perfil/,
+    });
+    const before = window.location.hash;
+    fireEvent.click(apply);
+    await waitFor(() => expect(window.location.hash).not.toBe(before));
+    expect(window.location.hash).toMatch(/[&#]p=/);
+    fireEvent.click(screen.getByRole("button", { name: "Refinar com duelos" }));
+    const options = await screen.findAllByRole("button", {
+      name: /^Prefiro esta/,
+    });
+    expect(options).toHaveLength(2);
+    const profile = window.location.hash;
+    fireEvent.click(options[0]);
+    await waitFor(() => expect(window.location.hash).not.toBe(profile));
+    expect(await screen.findByText(/Subiu:|Desceu:/)).toBeTruthy();
+  });
 });

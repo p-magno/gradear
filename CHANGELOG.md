@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Start the priority list with a profile quiz and refine it by choosing between two schedules (#26, #27).
 - System design page: today's architecture, enrollment day, the first bottlenecks and what v2 adds.
 - Privacy page, a footer on every page and a public issue form to ask for corrections (#28, ADR 0029).
 - Professor ratings kept off the public site until `GRADEAR_PUBLISH_REVIEWS` is turned on (ADR 0028).
