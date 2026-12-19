@@ -1,3 +1,4 @@
+import { minutes } from "./clock";
 import type { Meeting, Section } from "./section";
 import { clashes } from "./week-mask";
 
@@ -13,11 +14,6 @@ export interface Requirement {
   readonly code: string;
   /** Alternatives: every Course of at least one of them must be passed. */
   readonly prerequisites: readonly (readonly string[])[];
-}
-
-function minutes(clock: string): number {
-  const [hours, rest] = clock.split(":").map(Number);
-  return hours * 60 + rest;
 }
 
 /**

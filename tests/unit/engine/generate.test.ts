@@ -19,6 +19,8 @@ function section(id: string, day: number, block: number): Section {
     campus: "gama",
     meetings,
     week: weekOf(meetings),
+    professors: [],
+    seats: null,
   };
 }
 function course(code: string, credits: number, ...sections: Section[]) {
