@@ -3,17 +3,25 @@
 import { useMemo, useRef, useState } from "react";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
 import type { Reviews } from "../../adapters/unb/reviews";
-import { type Context, NO_CONTEXT } from "../../criteria/criteria";
+import { type Context, CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
+import { factsOf } from "../../criteria/facts";
 import type { Candidate } from "../../engine/generate";
 import type { PlanRequest } from "../../planner/plan";
-import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
+import {
+  CRITERION_IDS,
+  relevantWeights,
+  weightsFromTiers,
+} from "../../scoring/weights";
+import type { Values } from "../../scoring/duels";
 import { OfflineNotice } from "../offline-notice";
 import { SITE_DESCRIPTION } from "../site";
 import type { Choices, Panel } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
-import { plural } from "../../text/format";
+import { describeTimes, plural } from "../../text/format";
+import { Duel, type DuelOption } from "./duel";
+import { Quiz } from "./quiz";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
 import { Brand, Navigation, MobileTabs } from "./navigation";
@@ -123,6 +131,25 @@ function Workspace({
   );
 
   const schedules = plan?.schedules ?? [];
+  const [helper, setHelper] = useState<Helper | null>(null);
+  /** Only computed while a duel is open: twelve schedules, twelve criteria each. */
+  const duelOptions = useMemo<DuelOption[]>(() => {
+    if (helper !== "duel" || !request) return [];
+    return (plan?.schedules ?? []).slice(0, DUEL_POOL).map((s) => {
+      const facts = factsOf(s.picks);
+      return {
+        key: scheduleKey(s),
+        score: s.score,
+        summary: `Nota ${Math.round(s.score)} · aulas ${s.picks.map(describeTimes).join(" · ")}`,
+        values: Object.fromEntries(
+          CRITERION_IDS.map((id) => [
+            id,
+            CRITERIA[id].measure(facts, request.context),
+          ]),
+        ) as Values,
+      };
+    });
+  }, [helper, request, plan]);
   const open =
     schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
   const liked = new Set(favourites);
@@ -328,7 +355,29 @@ function Workspace({
               }
             />
           </div>
-          <div hidden={panel !== "priorities"}>
+          <div hidden={panel !== "priorities"} className="space-y-4">
+            <PriorityHelpers
+              helper={helper}
+              canDuel={schedules.length > 1}
+              onHelper={setHelper}
+            />
+            {helper === "quiz" && (
+              <Quiz
+                onClose={() => setHelper(null)}
+                onApply={(next, nextShift) => {
+                  choose({ tiers: next, shift: nextShift });
+                  setHelper(null);
+                }}
+              />
+            )}
+            {helper === "duel" && (
+              <Duel
+                options={duelOptions}
+                tiers={tiers}
+                onApply={(next) => choose({ tiers: next })}
+                onClose={() => setHelper(null)}
+              />
+            )}
             <Priorities
               tiers={tiers}
               shift={shift}
@@ -500,4 +549,47 @@ function summary(found: number, shown: number): string {
   return found > shown
     ? `${possible}. Estas são as ${shown} melhores.`
     : `${possible}.`;
+}
+
+type Helper = "quiz" | "duel";
+const DUEL_POOL = 12;
+
+/** Two ways in to the priority list (ADR 0003): a quiz to start, duels to refine. */
+function PriorityHelpers({
+  helper,
+  canDuel,
+  onHelper,
+}: {
+  helper: Helper | null;
+  canDuel: boolean;
+  onHelper: (helper: Helper | null) => void;
+}) {
+  const style = (on: boolean) =>
+    `min-h-11 rounded-control border px-4 text-sm font-medium transition-transform active:scale-[0.97] md:min-h-9 ${on ? "border-accent bg-accent-soft" : "border-line-strong hover:bg-surface-2"}`;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        aria-pressed={helper === "quiz"}
+        onClick={() => onHelper(helper === "quiz" ? null : "quiz")}
+        className={style(helper === "quiz")}
+      >
+        Descobrir meu perfil
+      </button>
+      <button
+        type="button"
+        aria-pressed={helper === "duel"}
+        disabled={!canDuel && helper !== "duel"}
+        onClick={() => onHelper(helper === "duel" ? null : "duel")}
+        className={`${style(helper === "duel")} disabled:opacity-50`}
+      >
+        Refinar com duelos
+      </button>
+      {!canDuel && helper !== "duel" && (
+        <p className="w-full text-sm text-ink-muted">
+          Os duelos aparecem quando houver pelo menos duas grades.
+        </p>
+      )}
+    </div>
+  );
 }
