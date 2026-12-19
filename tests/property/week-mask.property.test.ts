@@ -1,9 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import {
-  type UnbMeeting,
-  parseMeetingTimes,
-} from "../../src/adapters/unb/meeting-time";
+import { parseMeetingTimes } from "../../src/adapters/unb/meeting-time";
+import type { Meeting } from "../../src/engine/section";
 import { clashes } from "../../src/engine/week-mask";
 
 const part = fc
@@ -22,8 +20,8 @@ const code = fc
 
 /** The slow, obvious answer: compare the clock of every pair of meetings. */
 function overlapOnTheClock(
-  a: readonly UnbMeeting[],
-  b: readonly UnbMeeting[],
+  a: readonly Meeting[],
+  b: readonly Meeting[],
 ): boolean {
   return a.some((x) =>
     b.some((y) => x.day === y.day && x.starts < y.ends && y.starts < x.ends),
