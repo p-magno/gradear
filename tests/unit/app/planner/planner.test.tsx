@@ -13,7 +13,10 @@ import Home from "../../../../src/app/page";
 import { Planner } from "../../../../src/app/planner/planner";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
-const offering = JSON.parse(readFileSync("data/sample/offering.json", "utf8"));
+const sampleOf = (name: string) =>
+  JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const offering = sampleOf("offering");
+const reviews = [sampleOf("reviews-undb")];
 
 /** Answers like the real worker, on the same thread. */
 function spawn(): Worker {
@@ -40,7 +43,7 @@ async function choose(query: string, name: RegExp) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
-beforeEach(() => serve({ sample: true, offering }));
+beforeEach(() => serve({ sample: true, offering, reviews }));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -56,7 +59,7 @@ describe("Planner", () => {
     expect(screen.getByText("2027.1")).toBeTruthy();
   });
   it("does not call real data an example", async () => {
-    serve({ sample: false, offering });
+    serve({ sample: false, offering, reviews });
     render(<Planner spawn={spawn} />);
     await screen.findByText("2027.1");
     expect(screen.queryByText("dados de exemplo")).toBeNull();
@@ -89,6 +92,24 @@ describe("Planner", () => {
     fireEvent.click(within(list).getAllByRole("button")[1]);
     expect(screen.getByText("Tem aula no sábado")).toBeTruthy();
   });
+  it("shows what each source says of the professor, and counts it in the score", async () => {
+    render(<Planner spawn={spawn} />);
+    await choose("FGA0157", /Probabilidade/);
+    expect(
+      await screen.findByText(
+        "UnDb: didática 4,7 de 5, 93% recomendam · 14 avaliações",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Professores bem avaliados")).toBeTruthy();
+  });
+  it("is neutral about a professor without reviews, and says when they are few", async () => {
+    render(<Planner spawn={spawn} />);
+    await choose("FGA0313", /Requisitos/);
+    const list = await screen.findByRole("list", { name: "Melhores grades" });
+    expect(screen.getByText(/4 avaliações \(poucas\)/)).toBeTruthy();
+    fireEvent.click(within(list).getAllByRole("button")[1]);
+    expect(screen.getByText(/sem avaliações/)).toBeTruthy();
+  });
   it("offers more schedules when a course becomes optional", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0313", /Requisitos/);
@@ -107,6 +128,7 @@ describe("Planner", () => {
     });
     serve({
       sample: true,
+      reviews,
       offering: {
         ...offering,
         courses: [onlyAt(ed1, "24T23"), onlyAt(requisitos, "4T3")],

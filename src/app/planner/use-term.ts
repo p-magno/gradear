@@ -1,28 +1,32 @@
 import { useEffect, useState } from "react";
 import { type Offering, readOffering } from "../../adapters/unb/offering";
+import { type Reviews, readReviews } from "../../adapters/unb/reviews";
 
-export type OfferingState =
+export type TermState =
   | { readonly status: "loading" }
   | { readonly status: "failed" }
   | {
       readonly status: "ready";
       readonly offering: Offering;
+      readonly reviews: Reviews;
       readonly sample: boolean;
     };
 
 /** Reads the file `scripts/fetch-data.mts` placed in the site. */
-export function useOffering(): OfferingState {
-  const [state, setState] = useState<OfferingState>({ status: "loading" });
+export function useTerm(): TermState {
+  const [state, setState] = useState<TermState>({ status: "loading" });
   useEffect(() => {
     let active = true;
-    fetch("/data/offering.json")
+    fetch("/data/term.json")
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json();
       })
-      .then(({ sample, offering }) => {
-        const read = readOffering(offering);
-        if (active) setState({ status: "ready", offering: read, sample });
+      .then((data) => {
+        const offering = readOffering(data.offering);
+        const reviews = readReviews(data.reviews);
+        if (!active) return;
+        setState({ status: "ready", offering, reviews, sample: data.sample });
       })
       .catch(() => active && setState({ status: "failed" }));
     return () => {

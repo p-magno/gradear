@@ -6,6 +6,7 @@ import { breakdownOf, scoreOf } from "../../../src/scoring/score";
 import {
   type Weights,
   NO_WEIGHTS,
+  relevantWeights,
   weightsFromPoints,
   weightsFromTiers,
 } from "../../../src/scoring/weights";
@@ -93,4 +94,17 @@ describe("weights", () => {
       ).toThrow(RangeError);
     },
   );
+
+  it("turns off what has no data to judge by", () => {
+    const weights = only({ noWeekend: 2, professorRating: 8, avoidedSlots: 4 });
+    expect(relevantWeights(weights, NO_CONTEXT)).toEqual(
+      only({ noWeekend: 2 }),
+    );
+    const context = {
+      ...NO_CONTEXT,
+      ratings: new Map([["ANA", { value: 1, reviews: 3 }]]),
+      avoid: parseMeetingTimes("2M1").week,
+    };
+    expect(relevantWeights(weights, context)).toEqual(weights);
+  });
 });
