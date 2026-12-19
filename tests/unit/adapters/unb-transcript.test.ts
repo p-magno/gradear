@@ -230,3 +230,72 @@ describe("parseTranscriptLines", () => {
     }
   });
 });
+
+describe("lines found in a real transcript", () => {
+  const read = (...lines: string[]) =>
+    parseTranscriptLines(["Histórico Escolar", ...lines]);
+
+  it("reads a credited course that has code and name on one line", () => {
+    const { courses, warnings } = read(
+      "2031.2 # TST0101 IDIOMA INVENTADO 3 90 -- -- - CUMP",
+    );
+    expect(courses).toEqual([
+      {
+        code: "TST0101",
+        name: "IDIOMA INVENTADO 3",
+        hours: 90,
+        term: "2031.2",
+        status: "credited",
+        completed: true,
+      },
+    ]);
+    expect(warnings).toEqual([]);
+  });
+  it("reads an enrolled course that has code and name on one line", () => {
+    expect(
+      read("2031.2 TST0108 CURSO INVENTADO 60 02 100,0 - MATR").courses,
+    ).toMatchObject([
+      { code: "TST0108", name: "CURSO INVENTADO", hours: 60, completed: false },
+    ]);
+  });
+  it.each(["*", "#", "e", "&", "@", "§", "%"])(
+    "accepts the mark %s between the term and the code",
+    (mark) => {
+      const { courses, warnings } = read(
+        "CURSO INVENTADO",
+        `2031.2 ${mark} TST0102 60 02 100,0 - MATR`,
+      );
+      expect(courses).toMatchObject([
+        { code: "TST0102", name: "CURSO INVENTADO", status: "enrolled" },
+      ]);
+      expect(warnings).toEqual([]);
+    },
+  );
+  it("reads the mandatory courses still pending", () => {
+    expect(
+      read(
+        "TST0103 CURSO PENDENTE 1 60 h",
+        "TST0104 CURSO EM ANDAMENTO Matriculado 90 h",
+      ).pending,
+    ).toEqual([
+      { code: "TST0103", name: "CURSO PENDENTE 1", hours: 60, enrolled: false },
+      {
+        code: "TST0104",
+        name: "CURSO EM ANDAMENTO",
+        hours: 90,
+        enrolled: true,
+      },
+    ]);
+  });
+  it("reads which course was fulfilled by another", () => {
+    expect(
+      read("Cumpriu TST0105 - CURSO A (60h) através de TST0106 - CURSO B (60h)")
+        .equivalences,
+    ).toEqual([{ fulfilled: "TST0105", by: "TST0106" }]);
+  });
+  it("never copies a line it could not place into a warning", () => {
+    expect(read("09 APRTST0107 60 96,0 MS*").warnings).toEqual([
+      "Course line without a term line; it was not read.",
+    ]);
+  });
+});
