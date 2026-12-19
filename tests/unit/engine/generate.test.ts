@@ -20,6 +20,7 @@ function section(id: string, day: number, block: number): Section {
     meetings,
     week: weekOf(meetings),
     professors: [],
+    room: null,
     seats: null,
   };
 }

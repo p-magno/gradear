@@ -11,6 +11,7 @@ function section(course: string, id: string, times: string): Section {
     id,
     campus: "gama",
     professors: [],
+    room: null,
     seats: null,
     ...parseMeetingTimes(times),
   };

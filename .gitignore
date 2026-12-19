@@ -55,3 +55,6 @@ __pycache__/
 # DORA report
 dora-report.md
 dora-report.json
+
+# data placed by scripts/fetch-data.mts
+/public/data/

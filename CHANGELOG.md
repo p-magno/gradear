@@ -18,3 +18,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reader of the UnB transcript PDF on the student's own device (#17, ADR 0009).
 - Documentation site, security policy and true badges (#9).
 - Weekly mutation testing with a floor per group (#7) and monthly DORA metrics (#10).
+- Background search in a Web Worker, cancelled by the next one (#14).
+- Offering read from `gradear-dados` at build time, or an invented sample without a token (#24, ADR 0016).

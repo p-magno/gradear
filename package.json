@@ -6,7 +6,10 @@
     "node": "26.x"
   },
   "scripts": {
+    "data": "node scripts/fetch-data.mts",
+    "predev": "npm run data",
     "dev": "next dev",
+    "prebuild": "npm run data",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

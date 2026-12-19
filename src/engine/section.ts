@@ -15,6 +15,8 @@ export interface Section {
   readonly meetings: readonly Meeting[];
   readonly week: WeekMask;
   readonly professors: readonly string[];
+  /** Null when the university does not publish it. */
+  readonly room: string | null;
   /** Null when the university does not publish them. */
   readonly seats: { readonly offered: number; readonly taken: number } | null;
 }

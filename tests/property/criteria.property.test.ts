@@ -23,6 +23,7 @@ const picks: fc.Arbitrary<Section[]> = fc.array(
       ...rest,
       id: "01",
       campus: "gama",
+      room: null,
       ...parseMeetingTimes(times),
     })),
   { minLength: 1, maxLength: 6 },
