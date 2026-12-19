@@ -6,3 +6,30 @@ test("home shows the product name in Portuguese", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gradear");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
 });
+
+test("a student picks courses and gets ranked schedules from the real worker", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const code of ["FGA0146", "FGA0157", "FGA0313"]) {
+    await page.getByRole("searchbox").fill(code);
+    await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
+  }
+  await expect(page.getByText(/^\d+ grades possíveis/)).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Melhores grades" }).getByRole("button"),
+  ).not.toHaveCount(0);
+  await expect(page.getByText(/De onde vem a nota \d+/)).toBeVisible();
+});
+
+test("nothing is wider than a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("prob");
+  await page.getByRole("button", { name: /^FGA0157/ }).click();
+  await expect(page.getByText(/grades possíveis/)).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -20,3 +20,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Weekly mutation testing with a floor per group (#7) and monthly DORA metrics (#10).
 - Background search in a Web Worker, cancelled by the next one (#14).
 - Offering read from `gradear-dados` at build time, or an invented sample without a token (#24, ADR 0016).
+- First screen: pick courses, see the best schedules and where each score comes from (#19).
+- Official design system and its tokens (#2, ADR 0027).
