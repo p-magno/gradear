@@ -90,6 +90,11 @@ describe("generateSchedules", () => {
     );
     expect(found).toBe(0);
   });
+  it("refuses the same course twice, which could count it twice", () => {
+    expect(() => generateSchedules([ed1, ed1], rules, () => 0)).toThrow(
+      /only once/,
+    );
+  });
   it("refuses to keep fewer than one schedule", () => {
     expect(() =>
       generateSchedules([ed1], { ...rules, keep: 0 }, () => 0),

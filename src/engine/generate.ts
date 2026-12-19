@@ -37,6 +37,7 @@ export interface Generated {
 /**
  * Tries the courses one by one: take one of its Sections, or leave it out. A branch stops at
  * the first Hard constraint it breaks, so nothing below it is ever built (ADR 0004).
+ * `score` receives a list the search keeps changing: read it, never store it.
  */
 export function generateSchedules(
   candidates: readonly Candidate[],
@@ -45,6 +46,9 @@ export function generateSchedules(
 ): Generated {
   const best = new Best<Schedule>(keep);
   const offered = new Set(candidates.map(({ code }) => code));
+  if (offered.size < candidates.length) {
+    throw new RangeError("Each course must appear only once");
+  }
   if (!required.every((code) => offered.has(code))) {
     return { schedules: [], found: 0 };
   }

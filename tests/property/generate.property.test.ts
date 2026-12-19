@@ -1,6 +1,5 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { compatible } from "../../src/engine/constraints";
 import {
   type Candidate,
   type Rules,
@@ -63,6 +62,21 @@ const rulesFor = fc
     keep,
   }));
 
+/** Written apart from the engine, so that a mistake there cannot hide here. */
+function fitTogether(a: Section, b: Section): boolean {
+  const clock = (time: string) =>
+    Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const pause = a.campus === b.campus ? 0 : 90;
+  return !a.meetings.some((x) =>
+    b.meetings.some(
+      (y) =>
+        x.day === y.day &&
+        clock(x.starts) < clock(y.ends) + pause &&
+        clock(y.starts) < clock(x.ends) + pause,
+    ),
+  );
+}
+
 /** Every subset, with no pruning: slow, and easy to believe. */
 function bruteForce(courses: Candidate[], rules: Rules): Section[][] {
   let sets: { codes: string[]; credits: number; picks: Section[] }[] = [
@@ -86,7 +100,7 @@ function bruteForce(courses: Candidate[], rules: Rules): Section[][] {
         credits <= rules.credits.max &&
         rules.required.every((code) => codes.includes(code)) &&
         picks.every((a, i) =>
-          picks.slice(i + 1).every((b) => compatible(a, b, travelMinutes)),
+          picks.slice(i + 1).every((b) => fitTogether(a, b)),
         ),
     )
     .map(({ picks }) => picks);
