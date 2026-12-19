@@ -58,7 +58,11 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 
 nav:
   - Home: index.md
@@ -77,6 +81,8 @@ nav:
       - "003 v2 graduation, crowd and university":
           - specs/003-v2-graduation-crowd-and-university/spec.md
           - specs/003-v2-graduation-crowd-and-university/tasks.md
+  - System design: system-design.md
+  - Design system: DESIGN-SYSTEM.md
   - Project:
       - Application health: health.md
       - Security policy: security.md
