@@ -1,0 +1,64 @@
+import { type WeekBlock, type WeekMask, weekOf } from "../../engine/week-mask";
+
+export interface UnbMeeting extends WeekBlock {
+  /** "HH:MM", always two digits, so the text sorts like the clock. */
+  starts: string;
+  ends: string;
+}
+
+export interface UnbMeetingTimes {
+  meetings: UnbMeeting[];
+  week: WeekMask;
+}
+
+/** UnB's timetable, in the order of the day. The position is the block number. */
+const TIMETABLE = [
+  ["M1", "08:00", "08:55"],
+  ["M2", "08:55", "09:50"],
+  ["M3", "10:00", "10:55"],
+  ["M4", "10:55", "11:50"],
+  ["M5", "12:00", "12:55"],
+  ["T1", "12:55", "13:50"],
+  ["T2", "14:00", "14:55"],
+  ["T3", "14:55", "15:50"],
+  ["T4", "16:00", "16:55"],
+  ["T5", "16:55", "17:50"],
+  ["T6", "18:00", "18:55"],
+  ["N1", "19:00", "19:50"],
+  ["N2", "19:50", "20:40"],
+  ["N3", "20:50", "21:40"],
+  ["N4", "21:40", "22:30"],
+] as const;
+
+/** Weekdays (2 is Monday, 7 is Saturday), the shift and its blocks: "24T23". */
+const CODE = /^([2-7]+)(?:(M)([1-5]+)|(T)([1-6]+)|(N)([1-4]+))$/;
+
+function readCode(code: string): UnbMeeting[] {
+  const match = CODE.exec(code);
+  if (!match) throw new Error(`Unknown meeting time "${code}"`);
+  const [days, shift, numbers] = match.slice(1).filter(Boolean);
+  return [...days].flatMap((day) =>
+    TIMETABLE.flatMap(([slot, starts, ends], block) =>
+      slot[0] === shift && numbers.includes(slot[1])
+        ? [{ day: Number(day) - 2, block, starts, ends }]
+        : [],
+    ),
+  );
+}
+
+/**
+ * Reads the Meeting times of a Section as SIGAA writes them, such as "35M5 35T1".
+ * A code it does not know is an error: skipping it would show a Schedule with a
+ * hidden clash.
+ */
+export function parseMeetingTimes(text: string): UnbMeetingTimes {
+  const codes = text.toUpperCase().split(/\s+/).filter(Boolean);
+  if (codes.length === 0) throw new Error("No meeting time to read");
+  const byMoment = new Map(
+    codes.flatMap(readCode).map((m) => [m.day * 100 + m.block, m] as const),
+  );
+  const meetings = [...byMoment]
+    .sort(([a], [b]) => a - b)
+    .map(([, meeting]) => meeting);
+  return { meetings, week: weekOf(meetings) };
+}
