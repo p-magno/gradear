@@ -9,12 +9,12 @@ the reason behind every point, and helps them compare and choose. It starts at t
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app> (invented sample data until the real offering is published).
+**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of UnB's FCTE campus (133 courses, 229 sections, read from SIGAA on 2026-12-19).
 
-> **v0.1.0** (2026-12-19): the whole first version works for one student, with the FCTE 2027.1 offering. Next: deploy and
-> five classmates (v1).
+> **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: the public site, the profile quiz, the
+> duels and the installable app. Next: five classmates test it (v1).
 
-![Gradear on a computer: the courses chosen, the ranked schedules, the week and where each score comes from](docs/img/gradear-computador.png)
+![Gradear on a computer: the navigation, the week of the best of 336 schedules and where its score of 82 comes from](docs/img/gradear-computador.png)
 
 ## What it does
 
@@ -28,7 +28,8 @@ the reason behind every point, and helps them compare and choose. It starts at t
 - **The transcript stays on the device.** The SIGAA PDF is read in the browser; the courses already passed leave the
   schedules and the pending mandatory ones can be added at once ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
 - **Professor ratings from UnDb**, each source with its number of reviews; no data is neutral, never negative
-  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md)).
+  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md)). They are still off on the public site
+  ([ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## How it works
 
