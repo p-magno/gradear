@@ -1,16 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
 import { registerServiceWorker } from "../../../src/pwa/register";
 
-function page(loaded: boolean) {
+function page(loaded: boolean, controller: object | null = {}) {
   const register = vi.fn().mockResolvedValue({});
   const listeners: Record<string, () => void> = {};
+  const worker: Record<string, () => void> = {};
   const win = {
     document: { readyState: loaded ? "complete" : "loading" },
     addEventListener: (name: string, run: () => void) => {
       listeners[name] = run;
     },
   };
-  return { register, listeners, win, nav: { serviceWorker: { register } } };
+  return {
+    register,
+    listeners,
+    win,
+    worker,
+    nav: {
+      serviceWorker: {
+        register,
+        controller,
+        addEventListener: (name: string, run: () => void) => {
+          worker[name] = run;
+        },
+      },
+    },
+  };
 }
 
 describe("registerServiceWorker", () => {
@@ -48,5 +63,30 @@ describe("registerServiceWorker", () => {
     registerServiceWorker(nav, win, "production");
     await Promise.resolve();
     expect(register).toHaveBeenCalled();
+  });
+
+  it("hands the controlling worker to the callback once the page is controlled", async () => {
+    const controller = { id: "sw" };
+    const { win, nav } = page(true, controller);
+    const onControlled = vi.fn();
+    registerServiceWorker(nav, win, "production", onControlled);
+    await vi.waitFor(() =>
+      expect(onControlled).toHaveBeenCalledWith(controller),
+    );
+  });
+
+  it("waits for the first claim when the page was not controlled yet", async () => {
+    const { win, nav, worker } = page(true, null);
+    const onControlled = vi.fn();
+    registerServiceWorker(nav, win, "production", onControlled);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onControlled).not.toHaveBeenCalled();
+    (nav.serviceWorker as { controller: object | null }).controller = {
+      id: "late",
+    };
+    worker.controllerchange();
+    await vi.waitFor(() =>
+      expect(onControlled).toHaveBeenCalledWith({ id: "late" }),
+    );
   });
 });

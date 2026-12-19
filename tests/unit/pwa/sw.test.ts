@@ -259,3 +259,47 @@ describe("service worker requests", () => {
     expect(responded).toBe(false);
   });
 });
+
+describe("service worker keeping what the page loaded", () => {
+  const keep = async (urls: string[]) => {
+    let work: Promise<unknown> = Promise.resolve();
+    handlers.message({
+      data: { type: "keep", urls },
+      waitUntil: (p: Promise<unknown>) => (work = p),
+    });
+    await work;
+  };
+  const kept = () =>
+    [...(stores.get("gradear-v1")?.keys() ?? [])]
+      .map((href) => new URL(href).pathname)
+      .sort();
+
+  it("keeps the listed files of this site, only the kinds it serves", async () => {
+    network.set("/_next/static/media/f.woff2", text("font"));
+    network.set("/api/health", text("{}"));
+    await keep([
+      `${ORIGIN}/_next/static/media/f.woff2`,
+      `${ORIGIN}/data/term.json`,
+      `${ORIGIN}/api/health`,
+      "https://other.test/_next/static/chunks/x.js",
+    ]);
+    expect(kept()).toEqual(["/_next/static/media/f.woff2", "/data/term.json"]);
+    expect(requested).not.toContain("/api/health");
+  });
+
+  it("does not download again what it already has, and survives a failure", async () => {
+    await lifecycle("install");
+    requested.length = 0;
+    network.set("/_next/static/media/gone.woff2", "down");
+    await keep([
+      `${ORIGIN}/_next/static/css/a1.css`,
+      `${ORIGIN}/_next/static/media/gone.woff2`,
+    ]);
+    expect(requested).toEqual(["/_next/static/media/gone.woff2"]);
+  });
+
+  it("ignores other messages", () => {
+    expect(() => handlers.message({ data: { type: "x" } })).not.toThrow();
+    expect(() => handlers.message({ data: null })).not.toThrow();
+  });
+});

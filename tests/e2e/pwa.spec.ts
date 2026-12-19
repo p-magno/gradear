@@ -35,20 +35,26 @@ test("the service worker is never cached by the browser", async ({
   expect(response.headers()["cache-control"]).toContain("no-cache");
 });
 
-test("after one visit the app opens offline with the last term data", async ({
+test("after the very first visit the app opens offline and plans schedules", async ({
   page,
   context,
 }) => {
   await page.goto("/");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  // Reload once so that every file, the planner worker included, passes through the worker.
-  await page.reload();
+  // No reload and no planning online: the worker file and the fonts must already be kept.
   await expect
-    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
-    .toBe(true);
-  await page.getByRole("searchbox").fill("FGA0146");
-  await page.getByRole("button", { name: /^FGA0146/ }).click();
-  await expect(page.getByText(/^\d+ grades? possíve/)).toBeVisible();
+    .poll(() =>
+      page.evaluate(async () => {
+        const keys = await (await caches.open("gradear-v1")).keys();
+        const paths = keys.map((request) => new URL(request.url).pathname);
+        return {
+          controlled: !!navigator.serviceWorker.controller,
+          worker: paths.some((path) => path.includes("turbopack-worker")),
+          font: paths.some((path) => path.endsWith(".woff2")),
+          data: paths.includes("/data/term.json"),
+        };
+      }),
+    )
+    .toEqual({ controlled: true, worker: true, font: true, data: true });
   await expect(page.getByText(/^Sem internet/)).toHaveCount(0);
 
   await context.setOffline(true);
