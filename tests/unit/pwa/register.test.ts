@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { registerServiceWorker } from "../../../src/pwa/register";
+import {
+  registerServiceWorker,
+  shouldRegister,
+} from "../../../src/pwa/register";
 
 function page(
   loaded: boolean,
@@ -32,20 +35,20 @@ function page(
 }
 
 describe("registerServiceWorker", () => {
-  it("does nothing outside production, so development keeps fresh files", () => {
+  it("does nothing when registration is off, so development keeps fresh files", () => {
     const { register, win, nav } = page(true);
-    registerServiceWorker(nav, win, "development");
+    registerServiceWorker(nav, win, false);
     expect(register).not.toHaveBeenCalled();
   });
 
   it("does nothing where the browser has no service workers", () => {
     const { win } = page(true);
-    expect(() => registerServiceWorker({}, win, "production")).not.toThrow();
+    expect(() => registerServiceWorker({}, win, true)).not.toThrow();
   });
 
   it("registers /sw.js for the whole site, never from the HTTP cache", () => {
     const { register, win, nav } = page(true);
-    registerServiceWorker(nav, win, "production");
+    registerServiceWorker(nav, win, true);
     expect(register).toHaveBeenCalledWith("/sw.js", {
       scope: "/",
       updateViaCache: "none",
@@ -54,7 +57,7 @@ describe("registerServiceWorker", () => {
 
   it("waits for the page to finish loading before it competes for the network", () => {
     const { register, listeners, win, nav } = page(false);
-    registerServiceWorker(nav, win, "production");
+    registerServiceWorker(nav, win, true);
     expect(register).not.toHaveBeenCalled();
     listeners.load();
     expect(register).toHaveBeenCalledTimes(1);
@@ -63,7 +66,7 @@ describe("registerServiceWorker", () => {
   it("swallows a refused registration; the app works without it", async () => {
     const { register, win, nav } = page(true);
     register.mockRejectedValue(new Error("blocked"));
-    registerServiceWorker(nav, win, "production");
+    registerServiceWorker(nav, win, true);
     await Promise.resolve();
     expect(register).toHaveBeenCalled();
   });
@@ -72,7 +75,7 @@ describe("registerServiceWorker", () => {
     const controller = { id: "sw", postMessage() {} };
     const { win, nav } = page(true, controller);
     const onControlled = vi.fn();
-    registerServiceWorker(nav, win, "production", onControlled);
+    registerServiceWorker(nav, win, true, onControlled);
     await vi.waitFor(() =>
       expect(onControlled).toHaveBeenCalledWith(controller),
     );
@@ -82,11 +85,26 @@ describe("registerServiceWorker", () => {
     const { win, nav, worker } = page(true, null);
     const late = { id: "late", postMessage() {} };
     const onControlled = vi.fn();
-    registerServiceWorker(nav, win, "production", onControlled);
+    registerServiceWorker(nav, win, true, onControlled);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onControlled).not.toHaveBeenCalled();
     (nav.serviceWorker as { controller: unknown }).controller = late;
     worker.controllerchange();
     await vi.waitFor(() => expect(onControlled).toHaveBeenCalledWith(late));
+  });
+});
+
+describe("shouldRegister", () => {
+  it.each([
+    ["production", undefined, true],
+    ["production", "", true],
+    ["production", "production", true],
+    ["production", "preview", false],
+    ["production", "development", false],
+    ["development", undefined, false],
+    ["development", "production", false],
+    ["test", "production", false],
+  ])("node %s, vercel %s -> %s", (node, vercel, expected) => {
+    expect(shouldRegister(node, vercel)).toBe(expected);
   });
 });
