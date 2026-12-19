@@ -1,5 +1,7 @@
 /** Builds a tiny PDF with one text line per row, so tests need no binary file. */
-export function makePdf(pages: readonly (readonly string[])[]): Uint8Array {
+export function makePdf(
+  pages: readonly (readonly string[])[],
+): Uint8Array<ArrayBuffer> {
   const escape = (text: string) =>
     text
       .replace(/[\\()]/g, (c) => `\\${c}`)

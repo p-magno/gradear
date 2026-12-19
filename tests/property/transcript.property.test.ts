@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseTranscriptLines } from "../../src/adapters/unb/transcript";
 
 describe("parseTranscriptLines properties", () => {
-  it("never throws anything but the not-a-transcript error, and never loses a line silently", () => {
+  it("never throws on a document with the transcript heading, and only returns well-formed codes", () => {
     fc.assert(
       fc.property(fc.array(fc.string(), { maxLength: 12 }), (lines) => {
         try {

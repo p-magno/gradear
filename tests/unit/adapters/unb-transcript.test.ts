@@ -156,6 +156,27 @@ describe("parseTranscriptLines", () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it("warns about a direct line with no name before it", () => {
+    const { courses, warnings } = parseTranscriptLines([
+      "HISTÓRICO ESCOLAR",
+      "2023.2 * TST0040 60 02 96,0 SS APR",
+    ]);
+    expect(courses).toMatchObject([{ code: "TST0040", name: "" }]);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("warns about a course line with no term line and about a status glued to an unknown word", () => {
+    const { courses, warnings } = parseTranscriptLines([
+      "HISTÓRICO ESCOLAR",
+      "01 APRTST0050 60 90,0 SS",
+      "2024.1 DISCIPLINA GRUDADA",
+      "01 ZZZTST0051 60 90,0 SS",
+    ]);
+    expect(courses).toEqual([]);
+    expect(warnings).toHaveLength(2);
+    expect(warnings[1]).toContain("ZZZTST0051");
+  });
+
   it("returns an empty list, with the heading, for a student with no courses", () => {
     const result = parseTranscriptLines(["HISTÓRICO ESCOLAR", "Curso: X"]);
     expect(result.courses).toEqual([]);
