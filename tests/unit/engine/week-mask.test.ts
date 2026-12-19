@@ -28,6 +28,11 @@ describe("weekOf", () => {
   ])("rejects a block outside the week: %o", (block) => {
     expect(() => weekOf([block])).toThrow(RangeError);
   });
+  it("names the block and the day it rejects", () => {
+    expect(() => weekOf([{ day: 6, block: 3 }])).toThrow(
+      "No block 3 on day 6 of the week",
+    );
+  });
 });
 
 describe("WeekMask", () => {

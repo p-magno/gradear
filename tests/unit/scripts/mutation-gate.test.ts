@@ -3,7 +3,7 @@ import {
   evaluate,
   format,
   type Report,
-} from "../../../scripts/mutation-gate";
+} from "../../../scripts/mutation-gate.mjs";
 
 function mutants(killed: number, survived: number, extra: string[] = []) {
   const make = (status: string, line: number) => ({
@@ -87,7 +87,11 @@ describe("mutation gate", () => {
   it("ignores mutants that never ran as a test (compile errors, ignored)", () => {
     const results = evaluate(
       report({
-        "src/engine/a.ts": mutants(1, 0, ["CompileError", "Ignored", "RuntimeError"]),
+        "src/engine/a.ts": mutants(1, 0, [
+          "CompileError",
+          "Ignored",
+          "RuntimeError",
+        ]),
       }),
     );
     expect(domain(results).score).toBe(100);
@@ -107,7 +111,11 @@ describe("mutation gate", () => {
     ]);
     const text = format(results);
     expect(text).toContain("| rest of src | 0.00% | 50% | 1 | FAIL |");
-    expect(text).toContain("| domain (src/engine, src/criteria) | no mutants | 70% | 0 | pass |");
-    expect(text).toContain("- src/health.ts:100 ConditionalExpression (Survived)");
+    expect(text).toContain(
+      "| domain (src/engine, src/criteria) | no mutants | 70% | 0 | pass |",
+    );
+    expect(text).toContain(
+      "- src/health.ts:100 ConditionalExpression (Survived)",
+    );
   });
 });
