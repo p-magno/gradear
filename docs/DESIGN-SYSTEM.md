@@ -1,0 +1,263 @@
+# Design system
+
+> Official source for Gradear's screens (ADR 0027). Written in Portuguese, like the interface (ADR 0014).
+> The tokens live in `src/app/globals.css`; when the two disagree, the code is right and this page is fixed.
+> Differences from the prototypes it came from: the font is Geist, already loaded by the app, and `--mid` is a little darker for contrast.
+
+## 1. Direção visual e princípios
+
+O Gradear ajuda estudantes da UnB (FCTE / Gama e Darcy Ribeiro) a montar a grade do próximo período sem esconder opções viáveis. A linguagem visual une o melhor dos quatro protótipos originais:
+
+- **Base clara de papel quente (G1 + G3):** fundo off-white quente (`#f6f5f1`) com cartões brancos nítidos e bordas suaves, confortável para sessões longas de decisão sem parecer planilha fria nem dashboard genérico.
+- **Precisão tabular e grade semanal limpa (G2):** números alinhados (`tabular-nums`), códigos SIGAA (`FGA0157`, `24T23`) em monoespaçada e blocos de aula proporcionais ao tempo.
+- **Transparência sobre a conta e a incerteza (G3):** toda nota (0–100 da grade ou 0–10 do professor) explica de onde veio; incerteza aparece como faixa visual e borda tracejada; comentários crus nunca aparecem, só temas agregados.
+- **Modo escuro nativo opcional (G4):** paleta escura de alto contraste derivada do G4 para quem monta a grade de madrugada, sem perder hierarquia nem leitura das cores de disciplina.
+
+### Regras de produto refletidas na interface
+1. **Impossível ≠ penalidade (ADR 0002):** só o que viola restrição rígida (choque de horário, viagem Gama ↔ Darcy sem tempo, créditos fora da faixa, pré-requisito não cumprido, disciplina já cursada) aparece como bloqueio/erro. Preferências (almoço livre, dia livre, sem sábado, buracos, nota do professor, dificuldade) só alteram a nota de 0 a 100 — e marcar um horário como *"prefiro não ter aula aqui"* usa estilo de penalidade (hachura/tracejado âmbar), nunca vermelho de erro.
+2. **Nota sempre explicada (ADR 0003 / 0005):** toda nota de 0 a 100 vem acompanhada da contribuição por critério (barras individuais ou barra segmentada expansível), com soma exata de 100% nas participações.
+3. **Cor nunca é a única pista:** todo estado, faixa de nota, disciplina no calendário e diferença na comparação combina cor com texto, símbolo, padrão de borda ou posição.
+4. **Vocabulário da UI em pt-BR (ADR 0014 + GLOSSARY.md):** usar *disciplina* (não "matéria"), *turma*, *horário*, *período*, *fluxograma*, *histórico*, *grade*, *critério*, *peso*, *nota*, *perfil*, *duelo*, *ficha de personagem*, *tema*.
+
+---
+
+## 2. Cores e tokens semânticos
+
+Todos os pares de texto/fundo abaixo cumprem **WCAG AA** (`>= 4.5:1` para texto normal, `>= 3:1` para texto grande e elementos gráficos).
+
+> **Ajuste em relação a G1–G3:** em `base.css`, `--faint: #8b8e96` tinha contraste ~3.3:1 sobre `#ffffff`, e `--medio: #a96b00` ficava no limite. Os tokens abaixo preservam o tom visual e garantem contraste >= 4.5:1.
+
+### 2.1 Tema claro (padrão)
+
+```css
+:root {
+  /* Superfícies */
+  --bg: #f6f5f1;              /* fundo da página (papel quente, G1) */
+  --surface: #ffffff;         /* cartões, painéis, grade semanal */
+  --surface-2: #f0eee8;       /* cabeçalhos de tabela, trilhos de barra, pills neutras */
+  --surface-warm: #f7f3ec;    /* destaque editorial / bloco de explicação (G3) */
+  --border: #dfdcd2;          /* divisórias e bordas padrão */
+  --border-strong: #c8c3b6;   /* hover de borda e controles interativos */
+
+  /* Texto */
+  --tx: #1d1f24;              /* principal (contraste ~16:1 em #fff) */
+  --tx-muted: #525660;        /* secundário (contraste ~7.3:1 em #fff) */
+  --tx-faint: #666a73;        /* metadados e rótulos auxiliares (contraste ~5.3:1 em #fff) */
+
+  /* Acento principal (interação, seleção, foco) */
+  --accent: #1f6feb;          /* ações primárias, selecionado (contraste ~4.6:1 em #fff) */
+  --accent-hover: #1759c4;    /* hover do botão primário */
+  --accent-soft: rgba(31, 111, 235, 0.10);
+  --accent-border: rgba(31, 111, 235, 0.35);
+  --focus-ring: #1f6feb;
+
+  /* Semântica de nota e status */
+  --good: #167947;            /* nota alta (>= 75/100 ou >= 7,5/10), contraste ~5.4:1 */
+  --good-soft: #e8f5ee;
+  --mid: #925800;             /* nota média (50–74/100) e penalidade suave, contraste ~5.7:1 */
+  --mid-soft: #fdf3e1;
+  --bad: #b42318;             /* nota baixa (< 50/100) e restrição impossível, contraste ~6.1:1 */
+  --bad-soft: #fdeceb;
+
+  /* Paleta categórica para critérios (breakdown) e disciplinas na semana */
+  /* Todas com contraste >= 4.5:1 com texto branco (#fff) */
+  --cat-1: #2563a6;           /* azul cobalto */
+  --cat-2: #1f7a4c;           /* verde pinho */
+  --cat-3: #8f5614;           /* ocre escuro */
+  --cat-4: #9b2c2c;           /* vinho */
+  --cat-5: #6441b5;           /* roxo */
+  --cat-6: #1e6e70;           /* petróleo */
+  --cat-7: #a13d63;           /* ameixa */
+}
+```
+
+### 2.2 Tema escuro (derivado do G4)
+
+Ativado via `[data-theme="dark"]` ou `@media (prefers-color-scheme: dark)` quando o protótipo oferecer alternância.
+
+```css
+[data-theme="dark"] {
+  --bg: #0e1117;
+  --surface: #141922;
+  --surface-2: #1b2230;
+  --surface-warm: #171d28;
+  --border: #273042;
+  --border-strong: #3a4760;
+
+  --tx: #e6e9ef;
+  --tx-muted: #a3aab8;
+  --tx-faint: #848d9f;
+
+  --accent: #7cc4ff;
+  --accent-hover: #9bd3ff;
+  --accent-soft: rgba(124, 196, 255, 0.14);
+  --accent-border: rgba(124, 196, 255, 0.42);
+  --focus-ring: #7cc4ff;
+
+  --good: #7fd1a8;
+  --good-soft: rgba(127, 209, 168, 0.14);
+  --mid: #e7c66b;
+  --mid-soft: rgba(231, 198, 107, 0.14);
+  --bad: #f08d8d;
+  --bad-soft: rgba(240, 141, 141, 0.14);
+
+  /* No tema escuro, blocos de disciplina usam fundo translúcido (16%) + borda esquerda 3px + texto claro */
+  --cat-1: #7cc4ff;
+  --cat-2: #7fd1a8;
+  --cat-3: #e7c66b;
+  --cat-4: #f08d8d;
+  --cat-5: #c9a7ff;
+  --cat-6: #7fd4d8;
+  --cat-7: #f2a7c8;
+}
+```
+
+### 2.3 Regras de uso de cor
+- **Faixas da nota da grade (0–100):** `75–100` → `--good` (`▲` ou selo "Forte"); `50–74` → `--mid` (`●` ou selo "Equilibrada"); `0–49` → `--bad` (`▼` ou selo "Apertada").
+- **Preferência vs. impossibilidade:** horário marcado como *"prefiro não ter aula aqui"* usa `--mid-soft` com borda tracejada `--mid` e ícone/texto de aviso suave; choque de horário ou conflito de deslocamento Gama ↔ Darcy usa `--bad-soft`, borda sólida `--bad` e rótulo explícito (*"Choque"* / *"Sem tempo Gama ↔ Darcy"*).
+
+---
+
+## 3. Tipografia
+
+Sem CDN obrigatória nos protótipos: pilhas nativas que funcionam offline com duplo clique e casam com `Inter` + `JetBrains Mono` quando instalados.
+
+```css
+:root {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+```
+
+> **Nota sobre serifada (G3):** `Georgia` fica restrita a experimentos editoriais de ficha de professor; nas telas operacionais (lista de grades, calendário, comparação, pesos), usar exclusivamente `--font-sans` + `--font-mono`.
+
+| Papel | Tamanho | Peso | Altura de linha | Fonte / Recurso | Uso |
+|---|---|---|---|---|---|
+| `score-hero` | `32px` (mobile `28px`) | `800` | `1.0` | `--font-sans`, `tabular-nums` | Nota principal da grade (`87`) |
+| `h1` | `24px` (mobile `21px`) | `700` | `1.2` | `--font-sans`, `-0.02em` | Título da tela |
+| `h2` | `18px` | `700` | `1.25` | `--font-sans`, `-0.01em` | Título de seção / disciplina |
+| `card-title` | `16px` | `600` | `1.3` | `--font-sans` | Nome da grade, professor, painel |
+| `body` | `15px` | `400` | `1.45` | `--font-sans` | Texto corrido, descrições |
+| `body-sm` | `13.5px` | `400–500` | `1.4` | `--font-sans` | Metadados de turma, critérios, chips |
+| `caption` | `12px` | `500` | `1.35` | `--font-sans` | Selos, contagens, legendas |
+| `code` | `12.5px` | `500` | `1.3` | `--font-mono`, `tabular-nums` | Códigos (`FGA0157`, `24T23`), horas (`08:00`) |
+
+**Regra obrigatória:** todo valor numérico comparável (notas, pesos, créditos, percentuais, horários) usa `font-variant-numeric: tabular-nums`.
+
+---
+
+## 4. Espaçamentos, layout e raios
+
+### 4.1 Escala de espaçamento (base 4 px)
+
+```css
+:root {
+  --sp-1: 4px;    /* micro: ícone-texto, barra-rótulo */
+  --sp-2: 8px;    /* compacto: chips, itens de lista internos */
+  --sp-3: 12px;   /* padrão interno de controles e linhas */
+  --sp-4: 16px;   /* padding de cartões e gap entre cartões */
+  --sp-5: 20px;   /* separação de blocos relacionados */
+  --sp-6: 24px;   /* margem entre seções */
+  --sp-8: 32px;   /* respiro principal no desktop */
+}
+```
+
+### 4.2 Grid e breakpoints
+- **Container principal:** `max-width: 1120px`, centralizado, padding horizontal `16px` no celular e `24px` no desktop.
+- **Breakpoints padrão dos protótipos:**
+  - **Mobile:** `390px` (coluna única, ações de toque `>= 44px`, calendário alterna fácil para tabela equivalente).
+  - **Tablet / médio:** `768px` (controles e lista começam a dividir 2 colunas quando fizer sentido).
+  - **Desktop:** `1280px` (sidebar ou painel de pesos/comparação lado a lado com a lista/calendário).
+
+### 4.3 Raios de borda e elevação
+
+```css
+:root {
+  --radius-sm: 6px;     /* blocos de aula na semana, tags internas */
+  --radius-md: 10px;    /* botões, inputs, seletores de opção */
+  --radius-lg: 14px;    /* cartões principais, calendário semanal */
+  --radius-pill: 999px; /* chips, selos de confiança, barras de progresso */
+
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgba(20, 22, 28, 0.06);
+  --shadow-md: 0 6px 20px rgba(20, 22, 28, 0.10);
+}
+```
+
+**Regra de elevação:** superfícies em repouso preferem **borda `1px solid var(--border)`** em vez de sombra pesada. Sombras ficam para elementos flutuantes (barra fixa de comparação, popovers, drawers).
+
+---
+
+## 5. Motion e transições
+
+Inspirado no comportamento do componente `44847` (*Breakdown Stat Card*, 21st.dev) e nas regras do projeto:
+
+- **Nunca animar a partir de `scale(0)`.** Entradas usam `opacity` + `translateY(6px–10px)` ou crescimento horizontal (`width` / `scaleX` a partir de `0` só em barras de progresso, nunca em cartões/modais).
+- **Curva padrão (`ease-out`):** `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`.
+- **Durações:**
+  - Micro-interações (hover, borda, foco, toggle): `140ms var(--ease-out)`.
+  - Abertura de detalhes / breakdown / barra de critério: `260ms var(--ease-out)`.
+  - Reordenação suave ou troca de grade: `320ms var(--ease-out)`.
+- **Movimento reduzido obrigatório:**
+  ```css
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  ```
+
+---
+
+## 6. Acessibilidade (checklist obrigatório em toda tela)
+
+1. **Alvo de toque mínimo:** botões, chips, checkboxes clicáveis, abas e linhas interativas têm área clicável mínima de **`44×44px`** em telas menores que `768px` (no desktop, mínimo `36px` de altura).
+2. **Foco visível no teclado:** nunca remover outline sem substituto. Padrão:
+   ```css
+   :focus-visible {
+     outline: 2px solid var(--focus-ring);
+     outline-offset: 2px;
+   }
+   ```
+3. **Semântica ARIA:** toggles usam `aria-pressed`, painéis expansíveis usam `aria-expanded` + `aria-controls`, atualizações ao vivo de nota/contagem usam `aria-live="polite"`.
+4. **Cor + segunda pista:** toda barra ou selo colorido carrega número, ícone ou texto legível; o calendário semanal sempre oferece uma **tabela equivalente** (ADR 0005) acessível para leitores de tela e telas estreitas.
+
+---
+
+## 7. Catálogo de componentes do Gradear
+
+| Componente | Origem / Referência | Estrutura e comportamento |
+|---|---|---|
+| **Topo (`sg-header`)** | G1–G4 | Marca `Gradear` + período (`2027.1`) + selo discreto de dados de exemplo quando protótipo + navegação principal (Lista, Semana, Comparar, Pesos). |
+| **Cartão de grade (`schedule-card`)** | G1 + 21st `44847` | Exibe posição (`#1`), nota `0–100` (`score-hero` + faixa textual), resumo rápido (dias no campus, janelas, créditos, campus), ações (*Favoritar*, *Comparar*, *Abrir semana*) e o **Score breakdown**. |
+| **Explicação da nota (`score-breakdown`)** | G2/G3 + 21st `44847` | Dois modos compatíveis: **(a) barra segmentada** cujo total fecha em 100% com destaque ao passar/focar cada critério, e **(b) lista de barras por critério** (nome, peso, barra, pontos somados `+24`). |
+| **Chip de disciplina / filtro (`chip`)** | G1/G2 + 21st `22213` | Pílula com código em `--font-mono` e nome curto. `aria-pressed="true"` ativa fundo `--accent-soft`, borda `--accent` e marcador visual (`✓`). |
+| **Selo de confiança (`confidence-badge`)** | G1/G3 | Mostra `n avaliações`. Com `n < 5`, usa borda **tracejada** (`border-style: dashed`) e texto *"poucas avaliações"*. |
+| **Faixa de incerteza (`uncertainty-band`)** | G3 | Eixo `0–10` com banda translúcida de incerteza, linha vertical tracejada na média geral e ponto sólido na nota ajustada (média bayesiana). |
+| **Calendário semanal + tabela (`week-grid`)** | G2/G4 + 21st `46526`, `24924` | Grade `Seg–Sáb` × horários (`08:00–22:00`, ocultando noite se vazia). Blocos usam `--cat-1..7` com código, turma e sala. Célula vazia aceita clique para marcar *"prefiro não ter aula aqui"* (hachura `--mid`). Alternador visível para **Tabela equivalente**. |
+| **Controle de peso (`weight-control`)** | G2 + 21st `317` | Slider ou seletor por nível (Baixo / Médio / Alto / Máximo) com valor numérico visível e atualização imediata da lista de grades. |
+| **Barra de comparação (`compare-tray`)** | ADR 0005 | Barra fixa inferior (`position: sticky/fixed`, `--shadow-md`) quando 1 a 3 grades estão marcadas para comparar, com contador (`2/3 selecionadas`) e botão *Comparar lado a lado*. |
+| **Botão primário / secundário / fantasma** | G1 | Primário preenchido (`--accent`, texto `#fff`), secundário com borda (`--border-strong`), fantasma transparente para ações de ícone (favoritar, fixar turma). |
+
+---
+
+## 8. Estados obrigatórios
+
+Todo componente interativo e toda tela de protótipo devem prever visualmente estes estados:
+
+| Estado | Como aparece |
+|---|---|
+| **Padrão (default)** | Superfície `--surface`, borda `1px solid var(--border)`. |
+| **Hover** | Borda `--border-strong` (ou `--accent-border` em cartões clicáveis), transição `140ms var(--ease-out)`. |
+| **Focus (teclado)** | `outline: 2px solid var(--focus-ring); outline-offset: 2px`. |
+| **Selecionado / Ativo** | Borda `--accent`, fundo `--accent-soft` ou halo `0 0 0 3px var(--accent-soft)` + ícone/rótulo de estado. |
+| **Turma fixada (pinned)** | Selo explícito *"Fixada"* + ícone de alfinete em `--accent-soft`; a grade mantém aquela turma ao recalcular. |
+| **Preferência / Penalidade** | Fundo `--mid-soft`, borda tracejada `--mid`, rótulo de impacto na nota (ex.: `−8 pts · almoço apertado`). Nunca bloqueia a grade. |
+| **Impossível / Conflito** | Fundo `--bad-soft`, borda sólida `--bad`, texto explicando a causa (*"Choque 24T23"* ou *"Gama → Darcy sem tempo"*). |
+| **Incerteza (poucas avaliações)** | Borda tracejada `--border-strong` no selo + nota explicativa de ajuste bayesiano. |
+| **Vazio (nenhuma grade viável)** | Cartão calmo explicando qual restrição rígida zerou as opções + **sugestão concreta de qual disciplina retirar** para destravar grades (ADR 0005). |
+
+---

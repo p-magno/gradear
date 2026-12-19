@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
+/* Tokens of docs/DESIGN-SYSTEM.md (ADR 0027). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --page: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f0eee8;
+  --line: #dfdcd2;
+  --line-strong: #c8c3b6;
+  --ink: #1d1f24;
+  --ink-muted: #525660;
+  --ink-faint: #666a73;
+  --accent: #1f6feb;
+  --accent-hover: #1759c4;
+  --accent-soft: #e9f0fd;
+  --on-accent: #ffffff;
+  --good: #167947;
+  --good-soft: #e8f5ee;
+  --mid: #8a5200;
+  --mid-soft: #fdf3e1;
+  --bad: #b42318;
+  --bad-soft: #fdeceb;
+  --cat-1: #2563a6;
+  --cat-2: #1f7a4c;
+  --cat-3: #8f5614;
+  --cat-4: #9b2c2c;
+  --cat-5: #6441b5;
+  --cat-6: #1e6e70;
+  --cat-7: #a13d63;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --page: #0e1117;
+    --surface: #141922;
+    --surface-2: #1b2230;
+    --line: #273042;
+    --line-strong: #3a4760;
+    --ink: #e6e9ef;
+    --ink-muted: #a3aab8;
+    --ink-faint: #8f98aa;
+    --accent: #7cc4ff;
+    --accent-hover: #9bd3ff;
+    --accent-soft: #1a2a3d;
+    --on-accent: #0e1117;
+    --good: #7fd1a8;
+    --good-soft: #17291f;
+    --mid: #e7c66b;
+    --mid-soft: #2b2616;
+    --bad: #f08d8d;
+    --bad-soft: #2f1c1e;
   }
 }
 
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-mid: var(--mid);
+  --color-mid-soft: var(--mid-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-card: 14px;
+  --radius-control: 10px;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
