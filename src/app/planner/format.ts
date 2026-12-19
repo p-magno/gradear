@@ -68,7 +68,7 @@ export function describeTimes({ meetings }: Section): string {
 /** "seg, ter e qui" */
 export function describeDays(picks: readonly Section[]): string {
   const days = new Set(picks.flatMap((s) => s.meetings.map((m) => m.day)));
-  return listOf([...days].sort().map((day) => DAYS[day]));
+  return listOf([...days].sort((a, b) => a - b).map((day) => DAYS[day]));
 }
 
 const CAMPUSES: Record<string, string> = {
