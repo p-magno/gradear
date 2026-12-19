@@ -6,6 +6,7 @@ export type ProfileId =
   | "balanced"
   | "freeDayHunter"
   | "earlyBird"
+  | "afternoonPerson"
   | "nightOwl"
   | "lunchLover"
   | "intern"
@@ -37,6 +38,11 @@ export const PROFILES: readonly Profile[] = [
     id: "earlyBird",
     name: "Madrugador",
     description: "Rende mais de manhã e quer a tarde livre.",
+  },
+  {
+    id: "afternoonPerson",
+    name: "Tardista",
+    description: "Rende melhor à tarde e prefere deixar a manhã livre.",
   },
   {
     id: "nightOwl",
@@ -130,7 +136,12 @@ export const QUESTIONS: readonly Question[] = [
         leans: "earlyBird",
         shift: "morning",
       },
-      { label: "Tarde", moves: { preferredShift: 2 }, shift: "afternoon" },
+      {
+        label: "Tarde",
+        moves: { preferredShift: 2 },
+        leans: "afternoonPerson",
+        shift: "afternoon",
+      },
       {
         label: "Noite",
         moves: { preferredShift: 2 },

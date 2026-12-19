@@ -6,6 +6,13 @@ const ROWS = Object.keys(TIERS) as Tier[];
 /** A Criterion only counts as different when the values are at least this far apart (0 to 1). */
 export const MARGIN = 0.2;
 const BEST_SCHEDULES = 6;
+/** 3/5 - 2/5 is a hair under 0.2 in floating point. */
+const EPSILON = 1e-9;
+
+/** Whether two values of a Criterion are far enough apart to matter. */
+export function isRelevant(gap: number): boolean {
+  return Math.abs(gap) >= MARGIN - EPSILON;
+}
 
 /** From 0 to 1 for each Criterion, as `CRITERIA[id].measure` gives. */
 export type Values = Readonly<Record<CriterionId, number>>;
@@ -44,7 +51,7 @@ export function resolveDuel(
   const lowered: CriterionId[] = [];
   for (const id of CRITERION_IDS) {
     const gap = chosen[id] - other[id];
-    const steps = gap >= MARGIN ? 1 : gap <= -MARGIN ? -1 : 0;
+    const steps = !isRelevant(gap) ? 0 : gap > 0 ? 1 : -1;
     next[id] = moveTier(tiers[id], steps);
     if (next[id] !== tiers[id]) (steps > 0 ? raised : lowered).push(id);
   }
@@ -89,9 +96,7 @@ export function pickDuel(
     for (const b of best.slice(i + 1)) {
       if (asked.has(duelKey(a, b))) continue;
       const apart = distance(a, b, ids);
-      const differs = ids.some(
-        (id) => Math.abs(a.values[id] - b.values[id]) >= MARGIN,
-      );
+      const differs = ids.some((id) => isRelevant(a.values[id] - b.values[id]));
       if (differs && apart > widest) {
         widest = apart;
         pair = [a, b];

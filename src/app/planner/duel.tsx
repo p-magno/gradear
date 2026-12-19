@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { type CriterionId, CRITERIA } from "../../criteria/criteria";
 import {
   type DuelCandidate,
-  MARGIN,
   duelKey,
+  isRelevant,
   pickDuel,
   resolveDuel,
 } from "../../scoring/duels";
@@ -25,7 +25,9 @@ function names(ids: readonly CriterionId[]): string {
 
 function betterAt(mine: DuelOption, other: DuelOption): CriterionId[] {
   return CRITERION_IDS.filter(
-    (id) => mine.values[id] - other.values[id] >= MARGIN,
+    (id) =>
+      mine.values[id] - other.values[id] > 0 &&
+      isRelevant(mine.values[id] - other.values[id]),
   );
 }
 
@@ -45,10 +47,15 @@ export function Duel({
   const [asked, setAsked] = useState<ReadonlySet<string>>(new Set());
   const [said, setSaid] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const pair = pickDuel(options, { asked }) as
     readonly [DuelOption, DuelOption] | null;
   const key = pair ? duelKey(pair[0], pair[1]) : "";
-  useEffect(() => heading.current?.focus(), [key]);
+  const asking = pair !== null;
+  useEffect(
+    () => (asking ? heading.current : end.current)?.focus(),
+    [key, asking],
+  );
 
   function choose(chosen: DuelOption, other: DuelOption) {
     const result = resolveDuel(tiers, chosen.values, other.values);
@@ -74,11 +81,11 @@ export function Duel({
           Fechar
         </button>
       </div>
-      <p role="status" className="mt-1 text-sm text-ink-muted">
-        {said}
-      </p>
       {pair ? (
         <>
+          <p role="status" className="mt-1 text-sm text-ink-muted">
+            {said}
+          </p>
           <h3 ref={heading} tabIndex={-1} className="sr-only">
             Escolha uma das duas grades
           </h3>
@@ -102,7 +109,7 @@ export function Duel({
                   </p>
                   <button
                     type="button"
-                    aria-label={`Escolher a ${label}`}
+                    aria-label={`Prefiro esta: ${label}`}
                     onClick={() => choose(option, other)}
                     className={`${primary} mt-3`}
                   >
@@ -121,10 +128,17 @@ export function Duel({
           </button>
         </>
       ) : (
-        <p className="mt-3 text-sm">
-          Não há mais perguntas: as melhores grades já são parecidas para o que
-          você escolheu.
-        </p>
+        <div ref={end} role="status" tabIndex={-1} className="mt-3 text-sm">
+          {said && <p>{said}</p>}
+          <p>
+            {asked.size === 0
+              ? "As melhores grades são parecidas para o que você escolheu: não há o que perguntar."
+              : "Acabaram os pares diferentes para perguntar."}
+          </p>
+          <button type="button" onClick={onClose} className={`${primary} mt-3`}>
+            Voltar para as prioridades
+          </button>
+        </div>
       )}
     </section>
   );

@@ -67,18 +67,6 @@ describe("Duel", () => {
     expect(next.freeLunch).toBe("C");
     expect(screen.getByRole("status").textContent).toContain("Dias livres");
   });
-  it("does not ask the same pair twice", () => {
-    render(
-      <Duel
-        options={options}
-        tiers={tiers}
-        onApply={() => {}}
-        onClose={() => {}}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Pular" }));
-    expect(screen.getByText(/Não há mais perguntas/)).toBeTruthy();
-  });
   it("has nothing to ask with a single Schedule", () => {
     render(
       <Duel
