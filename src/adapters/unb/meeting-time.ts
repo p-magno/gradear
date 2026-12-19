@@ -1,13 +1,8 @@
-import { type WeekBlock, type WeekMask, weekOf } from "../../engine/week-mask";
-
-export interface UnbMeeting extends WeekBlock {
-  /** "HH:MM", always two digits, so the text sorts like the clock. */
-  readonly starts: string;
-  readonly ends: string;
-}
+import type { Meeting } from "../../engine/section";
+import { type WeekMask, weekOf } from "../../engine/week-mask";
 
 export interface UnbMeetingTimes {
-  readonly meetings: readonly UnbMeeting[];
+  readonly meetings: readonly Meeting[];
   readonly week: WeekMask;
 }
 
@@ -33,7 +28,7 @@ const TIMETABLE = [
 /** Weekdays (2 is Monday, 7 is Saturday), the shift and its blocks: "24T23". */
 const CODE = /^([2-7]+)(?:(M)([1-5]+)|(T)([1-6]+)|(N)([1-4]+))$/;
 
-function readCode(code: string): UnbMeeting[] {
+function readCode(code: string): Meeting[] {
   const match = CODE.exec(code);
   if (!match) throw new Error(`Unknown meeting time "${code}"`);
   const [days, shift, numbers] = match.slice(1).filter(Boolean);
