@@ -17,6 +17,7 @@ const facts = (times: string) =>
       id: "01",
       campus: "gama",
       professors: [],
+      room: null,
       seats: null,
       ...parseMeetingTimes(times),
     },

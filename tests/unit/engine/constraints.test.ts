@@ -17,6 +17,7 @@ function section(campus: string, ...meetings: Meeting[]): Section {
     meetings,
     week: weekOf(meetings),
     professors: [],
+    room: null,
     seats: null,
   };
 }

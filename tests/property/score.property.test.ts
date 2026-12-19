@@ -23,6 +23,7 @@ const facts = fc
         id: "01",
         campus: "gama",
         professors: [],
+        room: null,
         seats: null,
         ...parseMeetingTimes(time),
       })),

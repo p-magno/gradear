@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "university": "unb",
+  "term": "2027.1",
+  "collectedAt": "2026-12-19",
+  "courses": [
+    {
+      "code": "FGA0146",
+      "name": "ESTRUTURAS DE DADOS 1",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["LIA NOGUEIRA"],
+          "meetingTimes": "35M5 35T1",
+          "campus": "gama",
+          "room": "S3",
+          "seats": {
+            "offered": 40,
+            "taken": 12
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["OTTO BRAGA"],
+          "meetingTimes": "35T23",
+          "campus": "gama",
+          "room": "S3",
+          "seats": {
+            "offered": 40,
+            "taken": 40
+          }
+        }
+      ]
+    },
+    {
+      "code": "FGA0108",
+      "name": "MATEMÁTICA DISCRETA 2",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["RUI SAMPAIO"],
+          "meetingTimes": "7M1234",
+          "campus": "gama",
+          "room": "S1",
+          "seats": {
+            "offered": 40,
+            "taken": 5
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["INÊS PRADO"],
+          "meetingTimes": "35T45",
+          "campus": "gama",
+          "room": "S2",
+          "seats": {
+            "offered": 40,
+            "taken": 31
+          }
+        }
+      ]
+    },
+    {
+      "code": "FGA0157",
+      "name": "PROBABILIDADE E ESTATÍSTICA APLICADO A ENGENHARIA",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["TÂNIA ROCHA"],
+          "meetingTimes": "46M34",
+          "campus": "gama",
+          "room": "I4",
+          "seats": {
+            "offered": 40,
+            "taken": 20
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["TÂNIA ROCHA"],
+          "meetingTimes": "46M5 46T1",
+          "campus": "gama",
+          "room": "I4",
+          "seats": {
+            "offered": 40,
+            "taken": 8
+          }
+        },
+        {
+          "id": "03",
+          "professors": ["CAIO FERRAZ"],
+          "meetingTimes": "24M5 24T1",
+          "campus": "gama",
+          "room": "I5",
+          "seats": {
+            "offered": 40,
+            "taken": 3
+          }
+        }
+      ]
+    },
+    {
+      "code": "FGA0313",
+      "name": "REQUISITOS DE SOFTWARE",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["JONAS MEIRELES"],
+          "meetingTimes": "35M34",
+          "campus": "gama",
+          "room": "S4",
+          "seats": {
+            "offered": 40,
+            "taken": 22
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["DORA LIMA"],
+          "meetingTimes": "24T45",
+          "campus": "gama",
+          "room": "S4",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        }
+      ]
+    },
+    {
+      "code": "FGA0073",
+      "name": "ELETRÔNICA DIGITAL 1",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["RENATA VIDAL"],
+          "meetingTimes": "46M12",
+          "campus": "gama",
+          "room": "S9",
+          "seats": {
+            "offered": 40,
+            "taken": 14
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["RENATA VIDAL"],
+          "meetingTimes": "46T23",
+          "campus": "gama",
+          "room": "S9",
+          "seats": {
+            "offered": 40,
+            "taken": 37
+          }
+        }
+      ]
+    },
+    {
+      "code": "FGA0071",
+      "name": "PRÁTICA DE ELETRÔNICA DIGITAL 1",
+      "hours": 30,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["HUGO SERRA"],
+          "meetingTimes": "3M12",
+          "campus": "gama",
+          "room": "LAB SS",
+          "seats": {
+            "offered": 20,
+            "taken": 9
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["HUGO SERRA"],
+          "meetingTimes": "3T23",
+          "campus": "gama",
+          "room": "LAB SS",
+          "seats": {
+            "offered": 20,
+            "taken": 20
+          }
+        },
+        {
+          "id": "03",
+          "professors": ["MILA TORRES"],
+          "meetingTimes": "2M34",
+          "campus": "gama",
+          "room": "LAB SS",
+          "seats": {
+            "offered": 20,
+            "taken": 4
+          }
+        }
+      ]
+    },
+    {
+      "code": "MAT0026",
+      "name": "CÁLCULO 2",
+      "hours": 90,
+      "sections": [
+        {
+          "id": "02",
+          "professors": ["IGOR VALE"],
+          "meetingTimes": "235T23",
+          "campus": "gama",
+          "room": "S10",
+          "seats": {
+            "offered": 60,
+            "taken": 48
+          }
+        },
+        {
+          "id": "14",
+          "professors": ["NARA PINHO"],
+          "meetingTimes": "246M12",
+          "campus": "gama",
+          "room": "S10",
+          "seats": {
+            "offered": 60,
+            "taken": 33
+          }
+        },
+        {
+          "id": "21",
+          "professors": ["SAULO REIS"],
+          "meetingTimes": "246N12",
+          "campus": "darcy-ribeiro",
+          "room": "BSA S B1",
+          "seats": {
+            "offered": 60,
+            "taken": 10
+          }
+        }
+      ]
+    },
+    {
+      "code": "CIC0135",
+      "name": "INTRODUÇÃO À INTELIGÊNCIA ARTIFICIAL",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["GAEL MOTTA"],
+          "meetingTimes": "35N12",
+          "campus": "darcy-ribeiro",
+          "room": "PJC BT 045",
+          "seats": {
+            "offered": 40,
+            "taken": 25
+          }
+        }
+      ]
+    }
+  ]
+}
