@@ -1,0 +1,96 @@
+import type { Context } from "../../criteria/criteria";
+
+/** The files `gradear-dados` publishes, one per Review source (ADR 0010). */
+interface ReviewsFile {
+  readonly schemaVersion: 1;
+  readonly source: keyof typeof SOURCE_NAMES;
+  readonly collectedAt: string;
+  /** Every value goes from 0 to 1, and is null when the reviews are too few to show. */
+  readonly reviews: readonly {
+    readonly course: string;
+    readonly professor: string;
+    readonly count: number;
+    readonly teaching: number | null;
+    readonly recommend: number | null;
+    readonly difficulty: number | null;
+  }[];
+}
+
+const SOURCE_NAMES = { undb: "UnDb" } as const;
+
+/** What one source says of a Professor in a Course. */
+export interface Review {
+  readonly source: string;
+  readonly count: number;
+  readonly teaching: number | null;
+  readonly recommend: number | null;
+}
+
+export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {
+  readonly of: (course: string, professor: string) => readonly Review[];
+}
+
+function isReviews(json: unknown): json is ReviewsFile {
+  const file = json as Partial<ReviewsFile> | null;
+  return (
+    file?.schemaVersion === 1 &&
+    file.source !== undefined &&
+    file.source in SOURCE_NAMES &&
+    Array.isArray(file.reviews)
+  );
+}
+
+/** A mean that can grow one value at a time, each with its weight. */
+class WeightedMeans {
+  private readonly sums = new Map<string, { total: number; weight: number }>();
+
+  add(key: string, value: number, weight: number) {
+    const { total, weight: before } = this.sums.get(key) ?? {
+      total: 0,
+      weight: 0,
+    };
+    this.sums.set(key, {
+      total: total + value * weight,
+      weight: before + weight,
+    });
+  }
+
+  entries() {
+    return [...this.sums].map(
+      ([key, { total, weight }]) => [key, total / weight, weight] as const,
+    );
+  }
+}
+
+export function readReviews(files: readonly unknown[]): Reviews {
+  const professors = new WeightedMeans();
+  const courses = new WeightedMeans();
+  const shown = new Map<string, Review[]>();
+  for (const file of files) {
+    if (!isReviews(file)) {
+      throw new Error("This is not a reviews file of version 1");
+    }
+    const source = SOURCE_NAMES[file.source];
+    for (const { course, professor, difficulty, ...review } of file.reviews) {
+      const { count, teaching, recommend } = review;
+      if (count === 0) continue;
+      const key = `${course}|${professor}`;
+      shown.set(key, [...(shown.get(key) ?? []), { source, ...review }]);
+      if (teaching !== null && recommend !== null) {
+        professors.add(professor, (teaching + recommend) / 2, count);
+      }
+      if (difficulty !== null) courses.add(course, difficulty, count);
+    }
+  }
+  return {
+    ratings: new Map(
+      professors
+        .entries()
+        .map(([name, value, reviews]) => [name, { value, reviews }]),
+    ),
+    difficulty: new Map(
+      courses.entries().map(([course, value]) => [course, value]),
+    ),
+    of: (course, professor) => shown.get(`${course}|${professor}`) ?? [],
+  };
+}

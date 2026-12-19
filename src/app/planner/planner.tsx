@@ -2,34 +2,43 @@
 
 import { useMemo, useRef, useState } from "react";
 import type { Offering } from "../../adapters/unb/offering";
+import type { Reviews } from "../../adapters/unb/reviews";
 import { type CriterionId, NO_CONTEXT } from "../../criteria/criteria";
 import { EMPTY_WEEK } from "../../engine/week-mask";
 import type { PlanRequest } from "../../planner/plan";
-import { type Tier, weightsFromTiers } from "../../scoring/weights";
+import {
+  type Tier,
+  relevantWeights,
+  weightsFromTiers,
+} from "../../scoring/weights";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import { CoursePicker, type Wanted } from "./course-picker";
 import { plural } from "./format";
 import { ScheduleList, scheduleKey } from "./schedule-list";
+import { SectionDetails } from "./section-details";
 import { ScoreBreakdown } from "./score";
-import { useOffering } from "./use-offering";
+import { useTerm } from "./use-term";
 import { usePlan } from "./use-plan";
 import { Week } from "./week";
 
 const KEPT = 20;
 const MAX_CREDITS = 32;
-/** Only criteria that already have data; the others join with their sources. */
+/** Where the priority list starts; what has no data yet does not count. */
 const STARTING_TIERS: Partial<Record<CriterionId, Tier>> = {
   noWeekend: "S",
+  professorRating: "S",
+  avoidedSlots: "S",
   freeLunch: "A",
   fewGaps: "A",
   freeDays: "A",
   shortRuns: "B",
   compactDays: "B",
   seatsLeft: "C",
+  difficultyBalance: "C",
 };
 
 export function Planner({ spawn }: { spawn?: () => Worker }) {
-  const state = useOffering();
+  const state = useTerm();
   return (
     <>
       <header className="border-b border-line bg-surface">
@@ -66,7 +75,11 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
           </p>
         )}
         {state.status === "ready" && (
-          <Workspace offering={state.offering} spawn={spawn} />
+          <Workspace
+            offering={state.offering}
+            reviews={state.reviews}
+            spawn={spawn}
+          />
         )}
       </main>
     </>
@@ -75,9 +88,11 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
 
 function Workspace({
   offering,
+  reviews,
   spawn,
 }: {
   offering: Offering;
+  reviews: Reviews;
   spawn?: () => Worker;
 }) {
   const [wanted, setWanted] = useState<readonly Wanted[]>([]);
@@ -88,18 +103,17 @@ function Workspace({
   const request = useMemo<PlanRequest | null>(() => {
     if (wanted.length === 0) return null;
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
+    const { ratings, difficulty } = reviews;
+    const context = { ...NO_CONTEXT, avoid, ratings, difficulty };
     return {
       candidates: wanted.flatMap(({ code }) => byCode.get(code) ?? []),
       credits: { min: 1, max: MAX_CREDITS },
       required: wanted.filter((w) => w.required).map((w) => w.code),
       keep: KEPT,
-      weights: weightsFromTiers({
-        ...STARTING_TIERS,
-        avoidedSlots: avoid.some((day) => day !== 0) ? "S" : "off",
-      }),
-      context: { ...NO_CONTEXT, avoid },
+      weights: relevantWeights(weightsFromTiers(STARTING_TIERS), context),
+      context,
     };
-  }, [avoid, offering, wanted]);
+  }, [avoid, offering, reviews, wanted]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
@@ -160,6 +174,11 @@ function Workspace({
                 names={names}
                 avoid={avoid}
                 onAvoid={setAvoid}
+              />
+              <SectionDetails
+                picks={open.picks}
+                names={names}
+                reviews={reviews}
               />
               <div>
                 <h3 className="font-semibold">

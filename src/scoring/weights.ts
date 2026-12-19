@@ -1,4 +1,4 @@
-import { type CriterionId, CRITERIA } from "../criteria/criteria";
+import { type Context, type CriterionId, CRITERIA } from "../criteria/criteria";
 
 /** How much each Criterion counts; only the proportion between them matters. */
 export type Weights = Readonly<Record<CriterionId, number>>;
@@ -31,6 +31,28 @@ export function weightsFromTiers(
   return weightsFromPoints(
     Object.fromEntries(
       Object.entries(tiers).map(([id, tier]) => [id, TIERS[tier]]),
+    ),
+  );
+}
+
+/** Whether each Criterion has anything to judge by; the ones not listed always have. */
+const HAS_DATA: Partial<Record<CriterionId, (context: Context) => boolean>> = {
+  preferredShift: ({ shift }) => shift !== null,
+  professorRating: ({ ratings }) => ratings.size > 0,
+  difficultyBalance: ({ difficulty }) => difficulty.size > 0,
+  unlocks: ({ locked }) => locked.length > 0,
+  avoidedSlots: ({ avoid }) => avoid.some((day) => day !== 0),
+};
+
+export function hasData(id: CriterionId, context: Context): boolean {
+  return HAS_DATA[id]?.(context) ?? true;
+}
+
+/** Turns off the Criteria with no data: the same value for all would only flatten the Score. */
+export function relevantWeights(weights: Weights, context: Context): Weights {
+  return weightsFromPoints(
+    Object.fromEntries(
+      CRITERION_IDS.map((id) => [id, hasData(id, context) ? weights[id] : 0]),
     ),
   );
 }
