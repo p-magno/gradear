@@ -34,6 +34,16 @@ describe("quiz", () => {
     expect(result.shift).toBe("morning");
     expect(result.tiers.preferredShift).toBe("S");
   });
+  it("names the afternoon when only that stands out", () => {
+    const picks = QUESTIONS.map((q, i) =>
+      q.id === "shift"
+        ? find(i, /^Tarde/)
+        : q.options.findIndex((o) => o.neutral),
+    );
+    const result = quizResult(picks);
+    expect(result.profile.name).toBe("Tardista");
+    expect(result.shift).toBe("afternoon");
+  });
   it("is balanced when nothing stands out", () => {
     const neutral = QUESTIONS.map((q) => q.options.findIndex((o) => o.neutral));
     expect(quizResult(neutral).profile.name).toBe("Equilibrado");

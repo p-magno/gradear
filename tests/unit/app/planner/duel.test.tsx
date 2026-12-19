@@ -59,7 +59,9 @@ describe("Duel", () => {
         onClose={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Escolher a Grade A" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Prefiro esta: Grade A" }),
+    );
     const next = onApply.mock.calls[0][0];
     expect(next.freeDays).toBe("A");
     expect(next.freeLunch).toBe("C");
@@ -86,7 +88,7 @@ describe("Duel", () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getByText(/Não há mais perguntas/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("parecidas");
   });
   it("closes", () => {
     const onClose = vi.fn();

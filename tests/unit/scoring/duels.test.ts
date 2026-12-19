@@ -78,6 +78,22 @@ describe("resolveDuel", () => {
   });
 });
 
+describe("floating point", () => {
+  it("sees 3/5 against 2/5 as a real difference", () => {
+    const result = resolveDuel(
+      tiers("B"),
+      { ...all(0.5), freeLunch: 3 / 5 },
+      { ...all(0.5), freeLunch: 2 / 5 },
+    );
+    expect(result.tiers.freeLunch).toBe("A");
+    const pair = pickDuel([
+      candidate("a", 90, { freeLunch: 3 / 5 }),
+      candidate("b", 89, { freeLunch: 2 / 5 }),
+    ]);
+    expect(pair).not.toBeNull();
+  });
+});
+
 describe("pickDuel", () => {
   it("needs two Schedules", () => {
     expect(pickDuel([])).toBeNull();
@@ -117,7 +133,8 @@ describe("pickDuel", () => {
           .join("|"),
       ]),
     });
-    expect(next?.map((c) => c.key)).not.toEqual(first.map((c) => c.key));
+    expect(next).not.toBeNull();
+    expect(next!.map((c) => c.key)).not.toEqual(first.map((c) => c.key));
   });
   it("has nothing to ask when the Schedules are alike", () => {
     expect(
