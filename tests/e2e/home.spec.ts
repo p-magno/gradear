@@ -16,6 +16,10 @@ test("a student picks courses and gets ranked schedules from the real worker", a
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
   }
   await expect(page.getByText(/^\d+ grades possíveis/)).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("button", { name: "Grades", exact: true })
+    .click();
   await expect(
     page.getByRole("list", { name: "Melhores grades" }).getByRole("button"),
   ).not.toHaveCount(0);
@@ -46,4 +50,26 @@ test("the open schedule goes to a calendar file and to a picture", async ({
   const path = await (await picture).path();
   const { readFileSync } = await import("node:fs");
   expect(readFileSync(path).subarray(1, 4).toString()).toBe("PNG");
+});
+
+test("the phone keeps the open score above navigation and explains it on demand", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const address = "/#d=FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071~";
+  await page.goto(address);
+  const nav = page.getByRole("navigation", { name: "Principal" });
+  const score = page.getByRole("button", { name: /Ver nota/ });
+  await expect(score).toBeInViewport({ ratio: 1 });
+  await nav.getByRole("button", { name: "Prioridades" }).click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(score).toBeInViewport({ ratio: 1 });
+  await expect(nav).toBeInViewport({ ratio: 1 });
+  await score.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(/De onde vem a nota/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(score).toBeFocused();
+  await expect(page).toHaveURL(address);
 });

@@ -44,6 +44,11 @@ async function choose(query: string, code = query) {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${code}`) }));
 }
 
+function navigate(name: string) {
+  const nav = within(screen.getByRole("navigation", { name: "Principal" }));
+  fireEvent.click(nav.getByRole("button", { name }));
+}
+
 beforeEach(() => serve({ sample: true, offering, reviews }));
 afterEach(() => {
   cleanup();
@@ -75,11 +80,34 @@ describe("Planner", () => {
     );
   });
 
+  it("opens a shared week and keeps the choices while navigating", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
+    expect(
+      nav.getByRole("button", { name: "Semana" }).getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      nav.getByRole("button", { name: "Disciplinas" }).textContent,
+    ).toContain("1");
+    expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
+      "3",
+    );
+    navigate("Comparar");
+    fireEvent.click(screen.getByRole("button", { name: "Escolher grades" }));
+    expect(screen.getByRole("list", { name: "Melhores grades" })).toBeTruthy();
+    navigate("Histórico");
+    expect(screen.getByText("Seu histórico")).toBeTruthy();
+    expect(window.location.hash).toBe("#d=FGA0157");
+  });
+
   it("finds a course without accents and ranks its schedules", async () => {
     render(<Planner spawn={spawn} />);
     await choose("calculo", "MAT0026");
     await choose("FGA0146");
     expect(await screen.findByText(/grades possíveis\.$/)).toBeTruthy();
+    navigate("Grades");
     const cards = within(
       screen.getByRole("list", { name: "Melhores grades" }),
     ).getAllByRole("button");
@@ -90,6 +118,7 @@ describe("Planner", () => {
   it("shows where the score of the chosen schedule comes from", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0108");
+    navigate("Grades");
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     expect(screen.getByText("Sem aula no sábado")).toBeTruthy();
     fireEvent.click(within(list).getAllByRole("button")[1]);
@@ -98,6 +127,7 @@ describe("Planner", () => {
   it("shows what each source says of the professor, and counts it in the score", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0157");
+    navigate("Semana");
     expect(
       await screen.findByText(
         "UnDb: didática 4,7 de 5, 93% recomendam · 14 avaliações",
@@ -108,6 +138,7 @@ describe("Planner", () => {
   it("is neutral about a professor without reviews, and says when they are few", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0313");
+    navigate("Grades");
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     expect(screen.getByText(/4 avaliações \(poucas\)/)).toBeTruthy();
     fireEvent.click(within(list).getAllByRole("button")[1]);
@@ -180,6 +211,7 @@ describe("Planner", () => {
   it("keeps the choices in the address, and opens a shared one", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0146");
+    navigate("Prioridades");
     fireEvent.click(
       screen.getByRole("button", { name: "Subir Vagas sobrando" }),
     );
@@ -188,11 +220,14 @@ describe("Planner", () => {
     localStorage.clear();
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning");
     render(<Planner spawn={spawn} />);
+    await screen.findByRole("navigation");
+    navigate("Disciplinas");
     expect(
       await screen.findByRole("button", {
         name: "Tirar Requisitos de Software",
       }),
     ).toBeTruthy();
+    navigate("Prioridades");
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(
       "morning",
     );
@@ -203,6 +238,8 @@ describe("Planner", () => {
     cleanup();
     window.history.replaceState(null, "", "/");
     render(<Planner spawn={spawn} />);
+    await screen.findByRole("navigation");
+    navigate("Disciplinas");
     expect(
       await screen.findByRole("button", { name: /^Tirar Estruturas/ }),
     ).toBeTruthy();
@@ -210,8 +247,10 @@ describe("Planner", () => {
   it("changes the score when a priority moves", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0108");
+    navigate("Grades");
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     const before = list.textContent;
+    navigate("Prioridades");
     for (let i = 0; i < 4; i += 1) {
       fireEvent.click(
         screen.getByRole("button", { name: "Descer Sem sábado" }),
@@ -222,11 +261,13 @@ describe("Planner", () => {
         "Sem sábado",
       ),
     ).toBeTruthy();
+    navigate("Grades");
     await waitFor(() => expect(list.textContent).not.toBe(before));
   });
   it("pins a section, so every schedule has it", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0157");
+    navigate("Semana");
     await screen.findByText("3 grades possíveis.");
     fireEvent.click(screen.getByRole("button", { name: /^Fixar/ }));
     expect(await screen.findByText("1 grade possível.")).toBeTruthy();
@@ -236,9 +277,11 @@ describe("Planner", () => {
   it("brings a favourite to the top of the list", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0157");
+    navigate("Grades");
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     fireEvent.click(within(list).getAllByRole("button")[2]);
     fireEvent.click(screen.getByRole("button", { name: /Favorita$/ }));
+    navigate("Grades");
     expect(within(list).getAllByRole("button")[0].textContent).toMatch(
       /★ Favorita/,
     );
@@ -268,8 +311,11 @@ describe("Planner", () => {
     );
     window.history.replaceState(null, "", "/#d=FGA0146,FGA0108");
     render(<Planner spawn={spawn} />);
+    await screen.findByRole("navigation");
+    navigate("Disciplinas");
     expect(await screen.findByText(/Já cursada: fica fora/)).toBeTruthy();
     expect(await screen.findByText("2 grades possíveis.")).toBeTruthy();
+    navigate("Histórico");
     fireEvent.click(
       screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
     );
@@ -311,10 +357,12 @@ describe("Planner", () => {
   it("compares the schedules the student marks", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0157");
+    navigate("Grades");
     const boxes = await screen.findAllByRole("checkbox", { name: "Comparar" });
     fireEvent.click(boxes[0]);
     expect(screen.getByText(/Marque mais uma grade/)).toBeTruthy();
     fireEvent.click(boxes[1]);
+    navigate("Comparar");
     expect(
       screen.getByRole("heading", { name: "Comparar 2 grades" }),
     ).toBeTruthy();
@@ -328,6 +376,7 @@ describe("Planner", () => {
     await choose("FGA0157");
     await screen.findByText(/grades possíveis/);
     expect(screen.queryByText(/sem avaliações|UnDb:/)).toBeNull();
+    navigate("Prioridades");
     const row = screen.getByText("Professores bem avaliados").closest("li");
     expect(row?.textContent).toMatch(/ainda não conta/);
   });
