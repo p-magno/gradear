@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import {
+  type Candidate,
+  type Rules,
+  generateSchedules,
+} from "../../../src/engine/generate";
+import type { Section } from "../../../src/engine/section";
+import { weekOf } from "../../../src/engine/week-mask";
+
+const rules: Rules = {
+  credits: { min: 4, max: 24 },
+  travelMinutes: () => 0,
+  required: [],
+  keep: 10,
+};
+const everyScheduleIsWorthTheSame = () => 0;
+
+function section(id: string, day: number, block: number): Section {
+  const meetings = [{ day, block, starts: "08:00", ends: "08:55" }];
+  return { id, campus: "gama", meetings, week: weekOf(meetings) };
+}
+function course(code: string, credits: number, ...sections: Section[]) {
+  return { code, credits, sections };
+}
+function names(schedules: readonly { picks: Candidate["sections"] }[]) {
+  return schedules.map(({ picks }) => picks.map((s) => s.id).join("+")).sort();
+}
+
+const ed1 = course("ED1", 4, section("ed1-a", 0, 0), section("ed1-b", 1, 0));
+const md2 = course("MD2", 4, section("md2-a", 0, 0));
+
+describe("generateSchedules", () => {
+  it("builds every possible set, with at most one section per course", () => {
+    const { schedules, found } = generateSchedules(
+      [ed1, md2],
+      rules,
+      everyScheduleIsWorthTheSame,
+    );
+    expect(names(schedules)).toEqual([
+      "ed1-a",
+      "ed1-b",
+      "ed1-b+md2-a",
+      "md2-a",
+    ]);
+    expect(found).toBe(4);
+  });
+  it("leaves out the sets outside the credit range", () => {
+    const { schedules } = generateSchedules(
+      [ed1, md2],
+      { ...rules, credits: { min: 8, max: 8 } },
+      everyScheduleIsWorthTheSame,
+    );
+    expect(names(schedules)).toEqual(["ed1-b+md2-a"]);
+  });
+  it("keeps only the schedules that have every required course", () => {
+    const { schedules } = generateSchedules(
+      [ed1, md2],
+      { ...rules, required: ["MD2"] },
+      everyScheduleIsWorthTheSame,
+    );
+    expect(names(schedules)).toEqual(["ed1-b+md2-a", "md2-a"]);
+  });
+  it("keeps the best ones, best first, and still counts them all", () => {
+    const byId = (picks: readonly Section[]) =>
+      ["ed1-a", "md2-a", "ed1-b"].indexOf(picks[0].id) + picks.length * 10;
+    const { schedules, found } = generateSchedules(
+      [ed1, md2],
+      { ...rules, keep: 2 },
+      byId,
+    );
+    expect(schedules.map((s) => s.score)).toEqual([22, 12]);
+    expect(found).toBe(4);
+  });
+  it("finds nothing when a required course is not offered", () => {
+    expect(
+      generateSchedules(
+        [ed1],
+        { ...rules, required: ["MD2"] },
+        everyScheduleIsWorthTheSame,
+      ),
+    ).toEqual({ schedules: [], found: 0 });
+  });
+  it("never returns the empty schedule, even with no minimum of credits", () => {
+    const { found } = generateSchedules(
+      [],
+      { ...rules, credits: { min: 0, max: 24 } },
+      everyScheduleIsWorthTheSame,
+    );
+    expect(found).toBe(0);
+  });
+  it("refuses to keep fewer than one schedule", () => {
+    expect(() =>
+      generateSchedules([ed1], { ...rules, keep: 0 }, () => 0),
+    ).toThrow(RangeError);
+  });
+});
