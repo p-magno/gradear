@@ -53,10 +53,7 @@ export function CoursePicker({
   );
 
   return (
-    <section aria-labelledby={`${searchId}-title`}>
-      <h2 id={`${searchId}-title`} className="sr-only">
-        Disciplinas que você quer
-      </h2>
+    <div>
       <label htmlFor={searchId} className="block text-sm font-semibold">
         Busque pelo nome ou pelo código
       </label>
@@ -165,6 +162,6 @@ export function CoursePicker({
           </p>
         </>
       )}
-    </section>
+    </div>
   );
 }

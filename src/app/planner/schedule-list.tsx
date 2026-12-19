@@ -26,10 +26,17 @@ export function ScheduleList({
   onSelect: (key: string) => void;
   onCompare: (key: string) => void;
 }) {
+  // A favourite moves to the top, but keeps its score rank everywhere.
+  const ordered = schedules
+    .map((schedule, index) => ({
+      schedule,
+      rank: index + 1,
+      key: scheduleKey(schedule),
+    }))
+    .sort((a, b) => Number(liked.has(b.key)) - Number(liked.has(a.key)));
   return (
     <ol className="grid gap-4" aria-label="Melhores grades">
-      {schedules.map((schedule, index) => {
-        const key = scheduleKey(schedule);
+      {ordered.map(({ schedule, rank, key }) => {
         const active = key === selected;
         return (
           <li key={key}>
@@ -47,7 +54,7 @@ export function ScheduleList({
                       Aberta
                     </span>
                   )}
-                  {liked.has(key) && "★ Favorita "}#{index + 1}
+                  {liked.has(key) && "★ Favorita "}#{rank}
                 </span>
               </span>
               <span className="mt-2 block text-sm text-ink-muted">

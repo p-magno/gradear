@@ -35,7 +35,8 @@ function subscribe(onChange: () => void) {
 export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
   const choices = useSyncExternalStore(subscribe, snapshot, () => NO_CHOICES);
   const choose = useCallback((change: Partial<Choices>) => {
-    const hash = toHash({ ...snapshot(), ...change });
+    const next = { ...snapshot(), ...change };
+    const hash = toHash(next);
     try {
       localStorage.setItem(SAVED, hash);
     } catch {
@@ -43,6 +44,9 @@ export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
     }
     const { pathname, search } = window.location;
     window.history.replaceState(null, "", pathname + search + hash);
+    // A panel or schedule change must not give the search new input references.
+    lastHash = hash;
+    lastChoices = next;
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }, []);
   return [choices, choose];

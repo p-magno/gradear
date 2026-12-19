@@ -41,10 +41,7 @@ export function Priorities({
   onShift: (shift: Shift | null) => void;
 }) {
   return (
-    <section aria-labelledby="priorities-title">
-      <h2 id="priorities-title" className="text-lg font-bold">
-        O que importa para você?
-      </h2>
+    <div>
       <p className="mt-1 text-sm text-ink-muted">
         Suba ou desça cada critério. Uma linha vale o dobro da seguinte, e a
         nota muda na hora.
@@ -110,6 +107,6 @@ export function Priorities({
           <option value="evening">Noite</option>
         </select>
       </label>
-    </section>
+    </div>
   );
 }

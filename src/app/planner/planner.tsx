@@ -9,14 +9,14 @@ import type { PlanRequest } from "../../planner/plan";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import { OfflineNotice } from "../offline-notice";
 import { SITE_DESCRIPTION } from "../site";
-import type { Choices } from "./choices";
+import type { Choices, Panel } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
 import { plural } from "../../text/format";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
-import { Brand, Navigation, type Panel } from "./navigation";
+import { Brand, Navigation, MobileTabs } from "./navigation";
 import { ScorePanel } from "./score";
 import { SectionDetails } from "./section-details";
 import { useChoices } from "./use-choices";
@@ -59,7 +59,7 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
 function contextFor(
   candidates: readonly Candidate[],
   { ratings, difficulty }: Reviews,
-  { avoid, shift }: Choices,
+  { avoid, shift }: Pick<Choices, "avoid" | "shift">,
 ): Context {
   const professors = new Set(
     candidates.flatMap((c) => c.sections.flatMap((s) => s.professors)),
@@ -89,13 +89,10 @@ function Workspace({
 }) {
   const [choices, choose] = useChoices();
   const [record, saveRecord] = useRecord();
-  const [selected, setSelected] = useState<string | null>(null);
   const [comparing, setComparing] = useState<readonly string[]>([]);
-  const [panel, setPanel] = useState<Panel>(
-    choices.wanted.length ? "week" : "courses",
-  );
-  const main = useRef<HTMLElement>(null);
-  const { wanted, avoid, tiers, shift, pinned, favourites } = choices;
+  const title = useRef<HTMLHeadingElement>(null);
+  const { wanted, avoid, tiers, shift, pinned, favourites, selected } = choices;
+  const panel = choices.panel ?? (wanted.length ? "week" : "courses");
 
   const request = useMemo<PlanRequest | null>(() => {
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
@@ -109,7 +106,7 @@ function Workspace({
       const pin = course.sections.filter(({ id }) => id === pinned[code]);
       return pin.length > 0 ? { ...course, sections: pin } : course;
     });
-    const context = contextFor(candidates, reviews, choices);
+    const context = contextFor(candidates, reviews, { avoid, shift });
     return {
       candidates,
       credits: { min: 1, max: MAX_CREDITS },
@@ -118,7 +115,7 @@ function Workspace({
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
     };
-  }, [offering, reviews, choices, wanted, pinned, tiers, record]);
+  }, [offering, reviews, avoid, shift, wanted, pinned, tiers, record]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
@@ -137,28 +134,26 @@ function Workspace({
     (key) => schedules.find((s) => scheduleKey(s) === key) ?? [],
   );
 
-  function go(next: Panel) {
-    setPanel(next);
-    main.current?.focus({ preventScroll: true });
+  function go(next: Panel, key = selected) {
+    choose({ panel: next, selected: key });
+    title.current?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }
 
-  const ranked = [...schedules].sort(
-    (a, b) =>
-      Number(liked.has(scheduleKey(b))) - Number(liked.has(scheduleKey(a))),
-  );
-  const rank = open ? ranked.indexOf(open) + 1 : 0;
+  const rank = open ? schedules.indexOf(open) + 1 : 0;
   const titles = {
     courses: "Escolha as disciplinas",
     schedules: "Suas grades",
     week: open ? `Semana da grade #${rank}` : "Sua semana",
-    compare: "Comparar grades",
+    compare:
+      compared.length > 1
+        ? `Comparar ${compared.length} grades`
+        : "Comparar grades",
     priorities: "Suas prioridades",
     history: "Histórico escolar",
   };
   const needsCourses =
-    !open &&
-    !searching &&
+    (!request || failed) &&
     (panel === "week" || panel === "schedules" || panel === "compare");
 
   return (
@@ -177,8 +172,6 @@ function Workspace({
       />
       <div className="mx-auto grid w-full max-w-[1120px] min-w-0 content-start items-start gap-6 px-4 py-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:py-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <main
-          ref={main}
-          tabIndex={-1}
           className="min-w-0 space-y-4"
           aria-labelledby="panel-title"
           aria-busy={searching}
@@ -187,6 +180,8 @@ function Workspace({
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="panel-title"
+                ref={title}
+                tabIndex={-1}
                 className="text-[21px] leading-tight font-bold tracking-tight lg:text-2xl"
               >
                 {titles[panel]}
@@ -301,7 +296,7 @@ function Workspace({
               courses={offering.courses}
               wanted={wanted}
               passed={record.passed}
-              onChange={(next) => choose({ wanted: next })}
+              onChange={(next) => choose({ wanted: next, panel: "courses" })}
             />
 
             {open && (
@@ -366,15 +361,12 @@ function Workspace({
                 </div>
               )}
               <ScheduleList
-                schedules={ranked}
+                schedules={schedules}
                 names={names}
                 selected={scheduleKey(open)}
                 liked={liked}
                 comparing={compared.map(scheduleKey)}
-                onSelect={(key) => {
-                  setSelected(key);
-                  go("week");
-                }}
+                onSelect={(key) => go("week", key)}
                 onCompare={(key) => setComparing(toggled(comparing, key))}
               />
             </div>
@@ -384,7 +376,7 @@ function Workspace({
             (compared.length > 1 ? (
               <Compare
                 schedules={compared}
-                ranked={ranked}
+                ranked={schedules}
                 names={names}
                 onClose={() => {
                   setComparing([]);
@@ -460,6 +452,7 @@ function Workspace({
           </aside>
         )}
       </div>
+      <MobileTabs active={panel} go={go} />
     </div>
   );
 }

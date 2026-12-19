@@ -106,7 +106,7 @@ describe("Planner", () => {
 
   it("takes a student from an empty week to the list, then to priorities", async () => {
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation");
+    await screen.findByRole("navigation", { name: "Principal" });
     navigate("Semana");
     fireEvent.click(
       screen.getByRole("button", { name: "Escolher disciplinas" }),
@@ -286,7 +286,7 @@ describe("Planner", () => {
     localStorage.clear();
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation");
+    await screen.findByRole("navigation", { name: "Principal" });
     navigate("Disciplinas");
     expect(
       await screen.findByRole("button", {
@@ -304,7 +304,7 @@ describe("Planner", () => {
     cleanup();
     window.history.replaceState(null, "", "/");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation");
+    await screen.findByRole("navigation", { name: "Principal" });
     navigate("Disciplinas");
     expect(
       await screen.findByRole("button", { name: /^Tirar Estruturas/ }),
@@ -355,6 +355,18 @@ describe("Planner", () => {
       /★ Favorita #3/,
     );
   });
+  it("opens the highest score as #1 even when a different favourite is listed first", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&g=FGA0157-03");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("heading", { name: "Semana da grade #1" });
+    navigate("Grades");
+    const list = screen.getByRole("list", { name: "Melhores grades" });
+    const [first] = within(list).getAllByRole("button");
+    expect(first.textContent).toMatch(/★ Favorita #[23]/);
+    expect(
+      within(list).getByRole("button", { pressed: true }).textContent,
+    ).toContain("#1");
+  });
   it("lets go of a slot to avoid even when a class covers it", async () => {
     window.history.replaceState(null, "", "/#d=FGA0313&e=0.4.0.0.0.0");
     render(<Planner spawn={spawn} />);
@@ -380,7 +392,7 @@ describe("Planner", () => {
     );
     window.history.replaceState(null, "", "/#d=FGA0146,FGA0108");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation");
+    await screen.findByRole("navigation", { name: "Principal" });
     navigate("Disciplinas");
     expect(await screen.findByText(/Já cursada: fica fora/)).toBeTruthy();
     expect(await screen.findByText("2 grades possíveis.")).toBeTruthy();

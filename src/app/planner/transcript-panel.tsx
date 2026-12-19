@@ -83,10 +83,7 @@ export function TranscriptPanel({
   }
 
   return (
-    <section aria-labelledby={`${fileId}-title`}>
-      <h2 id={`${fileId}-title`} className="sr-only">
-        Seu histórico
-      </h2>
+    <div>
       <p className="mt-1 text-sm text-ink-muted">
         O PDF do histórico do SIGAA é lido aqui, no seu aparelho, e nunca é
         enviado.
@@ -206,6 +203,6 @@ export function TranscriptPanel({
           </button>
         )}
       </details>
-    </section>
+    </div>
   );
 }

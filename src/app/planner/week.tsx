@@ -170,8 +170,8 @@ function Calendar({
               }
               className={`meeting flex flex-col justify-center overflow-hidden px-0.5 text-center leading-tight @min-[34rem]:px-1.5 @min-[34rem]:text-left ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
             >
-              <span className="font-mono font-semibold @min-[34rem]:hidden">
-                {section.course.slice(-4)}
+              <span className="font-mono font-semibold whitespace-pre-line [overflow-wrap:anywhere] @min-[34rem]:hidden">
+                {section.course.replace(/\d/, "\n$&")}
               </span>
               <span className="hidden font-semibold break-words hyphens-auto @min-[34rem]:line-clamp-2">
                 {name}

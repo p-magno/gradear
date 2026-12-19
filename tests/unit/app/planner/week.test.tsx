@@ -31,6 +31,8 @@ const section = (
 const names = new Map([
   ["ED1", "Estruturas de Dados 1"],
   ["IA", "Introdução à IA"],
+  ["MAT0026", "Cálculo"],
+  ["FGA0026", "Programação"],
 ]);
 const picks = [
   section("ED1", "35T23"),
@@ -56,8 +58,6 @@ describe("Week", () => {
     const blocks = screen.getAllByTestId("class");
     expect(blocks[0].textContent).toMatch(/MAT\s*0026/);
     expect(blocks[1].textContent).toMatch(/FGA\s*0026/);
-    expect(blocks[0].querySelector("span")?.textContent).toContain("MAT");
-    expect(blocks[1].querySelector("span")?.textContent).toContain("FGA");
   });
   it("shows the same classes as a table, day by day", () => {
     show();

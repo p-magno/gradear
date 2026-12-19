@@ -58,7 +58,7 @@ test("the phone keeps the open score above navigation and explains it on demand"
   await page.setViewportSize({ width: 390, height: 844 });
   const address = "/#d=FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071~";
   await page.goto(address);
-  const nav = page.getByRole("navigation", { name: "Principal" });
+  const nav = page.getByRole("navigation", { name: "Abas" });
   const score = page.getByRole("button", { name: /Ver nota/ });
   await expect(score).toBeInViewport({ ratio: 1 });
   await nav.getByRole("button", { name: "Prioridades" }).click();

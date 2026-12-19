@@ -1,4 +1,5 @@
 import type { PlannedSchedule } from "../../planner/plan";
+import { CompareIcon } from "./navigation";
 import { describeTimes } from "../../text/format";
 
 /** The whole row says it in words, so that colour is never the only cue. */
@@ -7,20 +8,7 @@ function Row({ title, cells }: { title: string; cells: readonly string[] }) {
   return (
     <tr className={differs ? "bg-accent-soft" : ""}>
       <th scope="row" className="p-2 text-left font-medium">
-        {differs && (
-          <svg
-            aria-hidden
-            className="mr-1 inline text-accent-hover"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            fill="none"
-            strokeWidth="2"
-          >
-            <path d="M3 7h17l-4-4m5 14H4l4 4" />
-          </svg>
-        )}
+        {differs && <CompareIcon />}
         {title}
       </th>
       {cells.map((cell, i) => (
@@ -85,14 +73,11 @@ export function Compare({
   const [reference] = schedules;
   const ranks = schedules.map((schedule) => ranked.indexOf(schedule) + 1);
   return (
-    <section
-      aria-labelledby="compare-title"
-      className="mt-4 space-y-4 rounded-card border border-line bg-surface p-4"
-    >
+    <div className="mt-4 space-y-4 rounded-card border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="compare-title" className="text-lg font-bold">
-          Comparar {schedules.length} grades
-        </h2>
+        <p className="text-sm text-ink-muted">
+          As linhas destacadas são as que mudam entre as grades.
+        </p>
         <button
           type="button"
           onClick={onClose}
@@ -101,9 +86,6 @@ export function Compare({
           Fechar
         </button>
       </div>
-      <p className="text-sm text-ink-muted">
-        As linhas destacadas são as que mudam entre as grades.
-      </p>
       <Table label="Nota" first="Critério" ranks={ranks}>
         <Row
           title="Nota"
@@ -134,6 +116,6 @@ export function Compare({
           />
         ))}
       </Table>
-    </section>
+    </div>
   );
 }
