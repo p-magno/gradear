@@ -38,10 +38,47 @@ async function load({ path, sample }: { path: string; sample: string }) {
 }
 
 const sample = !dir && !token;
+const offering = JSON.parse(await load(FILES.offering));
+const undb = JSON.parse(await load(FILES.undb));
+
+// This file is public: only what the screen shows leaves the private repository.
+type Taught = { code: string; sections: { professors: string[] }[] };
+const taught = new Set(
+  offering.courses.flatMap(({ code, sections }: Taught) =>
+    sections.flatMap(({ professors }) =>
+      professors.map((name) => `${code}|${name}`),
+    ),
+  ),
+);
+const names = new Set([...taught].map((key) => String(key).split("|")[1]));
+type Review = Record<
+  "course" | "professor" | "count" | "teaching" | "recommend" | "difficulty",
+  unknown
+>;
+const reviews = undb.reviews
+  .filter(({ professor }: Review) => names.has(String(professor)))
+  .map(
+    ({
+      course,
+      professor,
+      count,
+      teaching,
+      recommend,
+      difficulty,
+    }: Review) => ({
+      course,
+      professor,
+      count,
+      teaching,
+      recommend,
+      difficulty,
+    }),
+  );
+const { schemaVersion, source, collectedAt } = undb;
 const data = {
   sample,
-  offering: JSON.parse(await load(FILES.offering)),
-  reviews: [JSON.parse(await load(FILES.undb))],
+  offering,
+  reviews: [{ schemaVersion, source, collectedAt, reviews }],
 };
 mkdirSync("public/data", { recursive: true });
 writeFileSync("public/data/term.json", JSON.stringify(data));

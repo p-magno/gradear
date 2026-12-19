@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import {
+  type Choices,
+  NO_CHOICES,
+  fromHash,
+  toHash,
+} from "../../../../src/app/planner/choices";
+
+const choices: Choices = {
+  wanted: [
+    { code: "FGA0146", required: true },
+    { code: "MAT0026", required: false },
+  ],
+  avoid: parseMeetingTimes("2M12 7N4").week,
+  tiers: { ...NO_CHOICES.tiers, noWeekend: "off", seatsLeft: "A" },
+  shift: "morning",
+  pinned: { FGA0146: "02" },
+  favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
+};
+
+describe("the address of a set of choices", () => {
+  it("brings every choice back", () => {
+    expect(fromHash(toHash(choices))).toEqual(choices);
+  });
+  it("is empty when nothing was chosen", () => {
+    expect(toHash(NO_CHOICES)).toBe("");
+    expect(fromHash("")).toEqual(NO_CHOICES);
+  });
+  it("only names the priorities that changed", () => {
+    expect(toHash(choices)).toContain("noWeekend.off");
+    expect(toHash(choices)).not.toContain("freeLunch");
+  });
+  it("ignores what it does not understand, since anyone can edit an address", () => {
+    expect(
+      fromHash(
+        "#d=FGA0146,<script>,&p=noWeekend.Z_hacked.S_freeLunch.off&t=midnight&e=zz.1&f=&x=1",
+      ),
+    ).toEqual({
+      ...NO_CHOICES,
+      wanted: [{ code: "FGA0146", required: true }],
+      tiers: { ...NO_CHOICES.tiers, freeLunch: "off" },
+    });
+  });
+  it("keeps a repeated course only once", () => {
+    expect(fromHash("#d=FGA0146,FGA0146~").wanted).toEqual([
+      { code: "FGA0146", required: true },
+    ]);
+  });
+});

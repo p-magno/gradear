@@ -1,0 +1,122 @@
+import type { CriterionId, Shift } from "../../criteria/criteria";
+import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
+import { type Tier, CRITERION_IDS, TIERS } from "../../scoring/weights";
+import type { Wanted } from "./course-picker";
+
+/** Everything the student decides; the address of the page carries it (ADR 0005). */
+export interface Choices {
+  readonly wanted: readonly Wanted[];
+  readonly avoid: WeekMask;
+  readonly tiers: Readonly<Record<CriterionId, Tier>>;
+  readonly shift: Shift | null;
+  /** By Course, the only Section accepted. */
+  readonly pinned: Readonly<Record<string, string>>;
+  /** Keys of Schedules, as `scheduleKey` writes them. */
+  readonly favourites: readonly string[];
+}
+
+export const NO_CHOICES: Choices = {
+  wanted: [],
+  avoid: EMPTY_WEEK,
+  tiers: {
+    noWeekend: "S",
+    professorRating: "S",
+    avoidedSlots: "S",
+    freeLunch: "A",
+    fewGaps: "A",
+    freeDays: "A",
+    preferredShift: "A",
+    unlocks: "A",
+    shortRuns: "B",
+    compactDays: "B",
+    seatsLeft: "C",
+    difficultyBalance: "C",
+  },
+  shift: null,
+  pinned: {},
+  favourites: [],
+};
+
+const SHIFTS: readonly Shift[] = ["morning", "afternoon", "evening"];
+const COURSE = /^([A-Z]{2,6}\d{3,4})(~?)$/;
+const SECTION = /^[A-Z]{2,6}\d{3,4}-\w{1,6}$/;
+const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
+
+/**
+ * Written after the "#", which the browser never sends to a server. Short names because the
+ * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
+ * and g(rades favoritas).
+ */
+export function toHash(choices: Choices): string {
+  const { wanted, avoid, tiers, shift, pinned, favourites } = choices;
+  const parts = [
+    ["d", wanted.map((w) => w.code + (w.required ? "" : "~")).join(",")],
+    [
+      "e",
+      avoid.some((day) => day !== 0)
+        ? avoid.map((day) => day.toString(16)).join(".")
+        : "",
+    ],
+    [
+      "p",
+      CRITERION_IDS.filter((id) => tiers[id] !== NO_CHOICES.tiers[id])
+        .map((id) => `${id}.${tiers[id]}`)
+        .join("_"),
+    ],
+    ["t", shift ?? ""],
+    [
+      "f",
+      Object.entries(pinned)
+        .map((pin) => pin.join("-"))
+        .join(","),
+    ],
+    ["g", favourites.map((key) => key.replaceAll("+", ".")).join(",")],
+  ].filter(([, value]) => value !== "");
+  return parts.length === 0
+    ? ""
+    : `#${parts.map((part) => part.join("=")).join("&")}`;
+}
+
+/** Anyone can edit an address, so each piece is checked and the odd ones are left out. */
+export function fromHash(hash: string): Choices {
+  const parts = new Map(
+    hash
+      .replace(/^#/, "")
+      .split("&")
+      .map((part) => part.split("=", 2) as [string, string | undefined]),
+  );
+  const list = (name: string, separator = ",") =>
+    (parts.get(name) ?? "").split(separator).filter(Boolean);
+
+  const wanted = new Map<string, Wanted>();
+  for (const item of list("d")) {
+    const [, code, optional] = COURSE.exec(item) ?? [];
+    if (code && !wanted.has(code)) {
+      wanted.set(code, { code, required: optional === "" });
+    }
+  }
+  const avoid = parts.get("e") ?? "";
+  const changed = list("p", "_")
+    .map((item) => item.split("."))
+    .filter(
+      ([id, tier]) =>
+        CRITERION_IDS.includes(id as CriterionId) && Object.hasOwn(TIERS, tier),
+    );
+  return {
+    wanted: [...wanted.values()],
+    avoid: WEEK.test(avoid)
+      ? (avoid.split(".").map((day) => parseInt(day, 16)) as [...WeekMask])
+      : EMPTY_WEEK,
+    tiers: { ...NO_CHOICES.tiers, ...Object.fromEntries(changed) },
+    shift: SHIFTS.find((shift) => shift === parts.get("t")) ?? null,
+    pinned: Object.fromEntries(
+      list("f")
+        .filter((item) => SECTION.test(item))
+        .map((item) => item.split("-")),
+    ),
+    favourites: list("g")
+      .map((key) => key.split("."))
+      .filter((picks) => picks.every((pick) => SECTION.test(pick)))
+      .map((picks) => picks.join("+")),
+  };
+}
