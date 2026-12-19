@@ -6,7 +6,7 @@ export interface Meeting extends WeekBlock {
   readonly ends: string;
 }
 
-/** One offering of a Course, reduced to what decides whether a Schedule is possible. */
+/** One offering of a Course. */
 export interface Section {
   /** The code of the Course it offers. */
   readonly course: string;
@@ -14,4 +14,7 @@ export interface Section {
   readonly campus: string;
   readonly meetings: readonly Meeting[];
   readonly week: WeekMask;
+  readonly professors: readonly string[];
+  /** Null when the university does not publish them. */
+  readonly seats: { readonly offered: number; readonly taken: number } | null;
 }

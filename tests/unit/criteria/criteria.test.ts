@@ -156,7 +156,10 @@ describe("professor rating", () => {
         ],
         { ratings },
       ),
-    ).toEqual([0.8, "Professores com 80% em 2 de 2 turmas avaliadas"]);
+    ).toEqual([
+      0.8,
+      "Nota média dos professores: 80% (2 de 2 turmas com avaliação)",
+    ]);
   });
   it("is neutral, never negative, for a professor with no reviews", () => {
     expect(

@@ -45,6 +45,8 @@ const offering: fc.Arbitrary<Candidate[]> = fc
         course: `C${c}`,
         id: `C${c}-${i}`,
         week: weekOf(s.meetings),
+        professors: [],
+        seats: null,
       })),
     })),
   );
