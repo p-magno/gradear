@@ -101,7 +101,7 @@ describe("Planner", () => {
     expect(
       screen.getByRole("main", { name: "Histórico escolar" }),
     ).toBeTruthy();
-    expect(window.location.hash).toBe("#d=FGA0157");
+    expect(window.location.hash).toBe("#d=FGA0157&s=historico");
   });
 
   it("takes a student from an empty week to the list, then to priorities", async () => {
@@ -121,9 +121,52 @@ describe("Planner", () => {
     );
     fireEvent.click(score.getByRole("button", { name: "Ajustar prioridades" }));
     expect(screen.getByRole("main", { name: "Suas prioridades" })).toBeTruthy();
-    expect(window.location.hash).toBe("#d=FGA0157");
+    expect(window.location.hash).toBe("#d=FGA0157&s=prioridades");
   });
 
+  it("opens a shared comparison even without in-memory picks", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=comparar");
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByRole("button", { name: "Escolher grades" }),
+    ).toBeTruthy();
+  });
+  it("falls back to the first schedule for unknown panels and missing picks", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=unknown&a=FGA0157-99");
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByRole("heading", { name: "Semana da grade #1" }),
+    ).toBeTruthy();
+  });
+  it("keeps the selected week on reload without planning again on navigation", async () => {
+    const start = vi.fn(spawn);
+    window.history.replaceState(null, "", "/#d=FGA0157");
+    render(<Planner spawn={start} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    navigate("Grades");
+    const list = screen.getByRole("list", { name: "Melhores grades" });
+    fireEvent.click(within(list).getAllByRole("button")[1]);
+    expect(window.location.hash).toMatch(/&s=semana&a=FGA0157-\d+$/);
+    expect(start).toHaveBeenCalledTimes(1);
+    cleanup();
+    localStorage.clear();
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByRole("heading", { name: "Semana da grade #2" }),
+    ).toBeTruthy();
+  });
+  it("shows the recovery suggestion alone when no schedule fits", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0146,MAT0026&f=FGA0146-02,MAT0026-02&s=grades",
+    );
+    render(<Planner spawn={spawn} />);
+    await screen.findByText(/Se uma destas virar/);
+    expect(
+      screen.queryByRole("button", { name: "Escolher disciplinas" }),
+    ).toBeNull();
+  });
   it("finds a course without accents and ranks its schedules", async () => {
     render(<Planner spawn={spawn} />);
     await choose("calculo", "MAT0026");
@@ -238,7 +281,7 @@ describe("Planner", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Subir Vagas sobrando" }),
     );
-    expect(window.location.hash).toBe("#d=FGA0146&p=seatsLeft.B");
+    expect(window.location.hash).toBe("#d=FGA0146&p=seatsLeft.B&s=prioridades");
     cleanup();
     localStorage.clear();
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning");
@@ -304,9 +347,12 @@ describe("Planner", () => {
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     fireEvent.click(within(list).getAllByRole("button")[2]);
     fireEvent.click(screen.getByRole("button", { name: /Favorita$/ }));
+    expect(
+      screen.getByRole("heading", { name: "Semana da grade #3" }),
+    ).toBeTruthy();
     navigate("Grades");
     expect(within(list).getAllByRole("button")[0].textContent).toMatch(
-      /★ Favorita/,
+      /★ Favorita #3/,
     );
   });
   it("lets go of a slot to avoid even when a class covers it", async () => {
@@ -342,7 +388,9 @@ describe("Planner", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
     );
-    expect(window.location.hash).toBe("#d=FGA0146,FGA0108,FGA0313~");
+    expect(window.location.hash).toBe(
+      "#d=FGA0146,FGA0108,FGA0313~&s=historico",
+    );
   });
 
   it("warns about a course in the address that has no section", async () => {
@@ -389,6 +437,7 @@ describe("Planner", () => {
     expect(
       screen.getAllByRole("columnheader", { name: "Grade 3" }),
     ).toHaveLength(2);
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "Comparar 2 grades" }),
     ).toBeTruthy();

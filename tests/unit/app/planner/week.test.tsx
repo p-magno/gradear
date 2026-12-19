@@ -51,6 +51,14 @@ describe("Week", () => {
       "Introdução à IA, Sábado 08:00–09:50, Darcy Ribeiro",
     ]);
   });
+  it("keeps different course prefixes on narrow calendars", () => {
+    show([section("MAT0026", "2M1"), section("FGA0026", "3M1")]);
+    const blocks = screen.getAllByTestId("class");
+    expect(blocks[0].textContent).toMatch(/MAT\s*0026/);
+    expect(blocks[1].textContent).toMatch(/FGA\s*0026/);
+    expect(blocks[0].querySelector("span")?.textContent).toContain("MAT");
+    expect(blocks[1].querySelector("span")?.textContent).toContain("FGA");
+  });
   it("shows the same classes as a table, day by day", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "Ver em tabela" }));
