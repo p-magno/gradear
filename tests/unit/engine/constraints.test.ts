@@ -42,6 +42,12 @@ describe("compatible", () => {
     const tomorrow = section("darcy-ribeiro", meeting(1, 5, "12:55-13:50"));
     expect(compatible(gamaUntilNoon, tomorrow, ninetyMinutesApart)).toBe(true);
   });
+  it("uses the time of the trip actually made, whatever the order of the arguments", () => {
+    const slowWayBack = (from: string) => (from === "gama" ? 30 : 90);
+    const anHourLater = section("darcy-ribeiro", meeting(0, 5, "12:50-13:45"));
+    expect(compatible(gamaUntilNoon, anHourLater, slowWayBack)).toBe(true);
+    expect(compatible(anHourLater, gamaUntilNoon, slowWayBack)).toBe(true);
+  });
   it("looks at every meeting, not only the first", () => {
     const twice = section(
       "darcy-ribeiro",

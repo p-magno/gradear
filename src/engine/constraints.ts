@@ -20,12 +20,6 @@ function minutes(clock: string): number {
   return hours * 60 + rest;
 }
 
-function gap(a: Meeting, b: Meeting): number {
-  return a.starts < b.starts
-    ? minutes(b.starts) - minutes(a.ends)
-    : minutes(a.starts) - minutes(b.ends);
-}
-
 /**
  * Whether two Sections fit in one Schedule: no time clash and no Campus travel conflict.
  * Checking every pair of a Schedule is enough. If a third class sits between two classes that
@@ -37,9 +31,16 @@ export function compatible(
   travelMinutes: TravelMinutes,
 ): boolean {
   if (clashes(a.week, b.week)) return false;
-  const needed = travelMinutes(a.campus, b.campus);
+  const inTime = (first: Meeting, second: Meeting, needed: number) =>
+    minutes(second.starts) - minutes(first.ends) >= needed;
   return a.meetings.every((x) =>
-    b.meetings.every((y) => x.day !== y.day || gap(x, y) >= needed),
+    b.meetings.every(
+      (y) =>
+        x.day !== y.day ||
+        (x.starts < y.starts
+          ? inTime(x, y, travelMinutes(a.campus, b.campus))
+          : inTime(y, x, travelMinutes(b.campus, a.campus))),
+    ),
   );
 }
 
