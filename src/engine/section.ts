@@ -8,6 +8,8 @@ export interface Meeting extends WeekBlock {
 
 /** One offering of a Course, reduced to what decides whether a Schedule is possible. */
 export interface Section {
+  /** The code of the Course it offers. */
+  readonly course: string;
   readonly id: string;
   readonly campus: string;
   readonly meetings: readonly Meeting[];

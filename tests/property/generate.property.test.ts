@@ -43,6 +43,7 @@ const offering: fc.Arbitrary<Candidate[]> = fc
       credits,
       sections: sections.map((s, i) => ({
         ...s,
+        course: `C${c}`,
         id: `C${c}-${i}`,
         week: weekOf(s.meetings),
       })),

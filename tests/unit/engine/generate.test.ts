@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type Candidate,
-  type Rules,
-  generateSchedules,
-} from "../../../src/engine/generate";
+import { type Rules, generateSchedules } from "../../../src/engine/generate";
 import type { Section } from "../../../src/engine/section";
 import { weekOf } from "../../../src/engine/week-mask";
 
@@ -17,12 +13,18 @@ const everyScheduleIsWorthTheSame = () => 0;
 
 function section(id: string, day: number, block: number): Section {
   const meetings = [{ day, block, starts: "08:00", ends: "08:55" }];
-  return { id, campus: "gama", meetings, week: weekOf(meetings) };
+  return {
+    course: id.split("-")[0],
+    id,
+    campus: "gama",
+    meetings,
+    week: weekOf(meetings),
+  };
 }
 function course(code: string, credits: number, ...sections: Section[]) {
   return { code, credits, sections };
 }
-function names(schedules: readonly { picks: Candidate["sections"] }[]) {
+function names(schedules: readonly { picks: readonly Section[] }[]) {
   return schedules.map(({ picks }) => picks.map((s) => s.id).join("+")).sort();
 }
 

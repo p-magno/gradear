@@ -10,7 +10,7 @@ import { weekOf } from "../../../src/engine/week-mask";
 const ninetyMinutesApart = (a: string, b: string) => (a === b ? 0 : 90);
 
 function section(campus: string, ...meetings: Meeting[]): Section {
-  return { id: "01", campus, meetings, week: weekOf(meetings) };
+  return { course: "ED1", id: "01", campus, meetings, week: weekOf(meetings) };
 }
 function meeting(day: number, block: number, hours: string): Meeting {
   const [starts, ends] = hours.split("-");
