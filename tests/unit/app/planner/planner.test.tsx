@@ -98,7 +98,29 @@ describe("Planner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Escolher grades" }));
     expect(screen.getByRole("list", { name: "Melhores grades" })).toBeTruthy();
     navigate("Histórico");
-    expect(screen.getByText("Seu histórico")).toBeTruthy();
+    expect(
+      screen.getByRole("main", { name: "Histórico escolar" }),
+    ).toBeTruthy();
+    expect(window.location.hash).toBe("#d=FGA0157");
+  });
+
+  it("takes a student from an empty week to the list, then to priorities", async () => {
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("navigation");
+    navigate("Semana");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Escolher disciplinas" }),
+    );
+    await choose("FGA0157");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Ver as melhores grades/ }),
+    );
+    expect(screen.getByRole("main", { name: "Suas grades" })).toBeTruthy();
+    const score = within(
+      screen.getByRole("complementary", { name: "Nota da grade" }),
+    );
+    fireEvent.click(score.getByRole("button", { name: "Ajustar prioridades" }));
+    expect(screen.getByRole("main", { name: "Suas prioridades" })).toBeTruthy();
     expect(window.location.hash).toBe("#d=FGA0157");
   });
 
@@ -138,9 +160,10 @@ describe("Planner", () => {
   it("is neutral about a professor without reviews, and says when they are few", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0313");
+    navigate("Semana");
+    expect(await screen.findByText(/4 avaliações \(poucas\)/)).toBeTruthy();
     navigate("Grades");
-    const list = await screen.findByRole("list", { name: "Melhores grades" });
-    expect(screen.getByText(/4 avaliações \(poucas\)/)).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Melhores grades" });
     fireEvent.click(within(list).getAllByRole("button")[1]);
     expect(screen.getByText(/sem avaliações/)).toBeTruthy();
   });
@@ -361,8 +384,11 @@ describe("Planner", () => {
     const boxes = await screen.findAllByRole("checkbox", { name: "Comparar" });
     fireEvent.click(boxes[0]);
     expect(screen.getByText(/Marque mais uma grade/)).toBeTruthy();
-    fireEvent.click(boxes[1]);
-    navigate("Comparar");
+    fireEvent.click(boxes[2]);
+    fireEvent.click(screen.getByRole("button", { name: "Comparar grades" }));
+    expect(
+      screen.getAllByRole("columnheader", { name: "Grade 3" }),
+    ).toHaveLength(2);
     expect(
       screen.getByRole("heading", { name: "Comparar 2 grades" }),
     ).toBeTruthy();

@@ -64,12 +64,23 @@ test("the phone keeps the open score above navigation and explains it on demand"
   await nav.getByRole("button", { name: "Prioridades" }).click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(score).toBeInViewport({ ratio: 1 });
-  await expect(nav).toBeInViewport({ ratio: 1 });
+  await expect(nav.getByRole("button", { name: "Prioridades" })).toBeInViewport(
+    { ratio: 1 },
+  );
   await score.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByText(/De onde vem a nota/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await expect(score).toBeFocused();
+  await score.click();
+  await sheet.getByRole("button", { name: "Fechar" }).click();
+  await expect(sheet).toBeHidden();
+  await score.click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole("complementary", { name: "Nota da grade" }),
+  ).toBeInViewport();
   await expect(page).toHaveURL(address);
 });

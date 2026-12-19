@@ -43,7 +43,7 @@ export function Priorities({
   return (
     <section aria-labelledby="priorities-title">
       <h2 id="priorities-title" className="text-lg font-bold">
-        O que importa para você
+        O que importa para você?
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
         Suba ou desça cada critério. Uma linha vale o dobro da seguinte, e a
@@ -52,8 +52,11 @@ export function Priorities({
       <div className="mt-3 divide-y divide-line rounded-card border border-line bg-surface">
         {ROWS.map((tier, row) => (
           <div key={tier} className="p-3">
-            <h3 className="text-sm font-semibold text-ink-muted">
-              {ROW_NAMES[tier]}
+            <h3 className="mb-2 flex items-center justify-between text-sm font-semibold">
+              {ROW_NAMES[tier]}{" "}
+              <span className="rounded-full bg-surface-2 px-2 py-1 text-xs text-ink-muted">
+                Peso {TIERS[tier]}
+              </span>
             </h3>
             <ul aria-label={ROW_NAMES[tier]} className="mt-1 space-y-1">
               {CRITERION_IDS.filter((id) => tiers[id] === tier).map((id) => {
@@ -65,7 +68,7 @@ export function Priorities({
                     disabled={to < 0 || to >= ROWS.length}
                     aria-label={`${to < row ? "Subir" : "Descer"} ${label}`}
                     onClick={() => onTiers({ ...tiers, [id]: ROWS[to] })}
-                    className="size-11 rounded-control text-ink-muted hover:bg-surface-2 disabled:opacity-30 md:size-8"
+                    className="size-11 rounded-control text-ink-muted hover:bg-surface-2 disabled:invisible md:size-8"
                   >
                     {to < row ? "↑" : "↓"}
                   </button>
