@@ -2,13 +2,13 @@ import { type WeekBlock, type WeekMask, weekOf } from "../../engine/week-mask";
 
 export interface UnbMeeting extends WeekBlock {
   /** "HH:MM", always two digits, so the text sorts like the clock. */
-  starts: string;
-  ends: string;
+  readonly starts: string;
+  readonly ends: string;
 }
 
 export interface UnbMeetingTimes {
-  meetings: UnbMeeting[];
-  week: WeekMask;
+  readonly meetings: readonly UnbMeeting[];
+  readonly week: WeekMask;
 }
 
 /** UnB's timetable, in the order of the day. The position is the block number. */

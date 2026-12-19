@@ -21,7 +21,10 @@ const code = fc
   .map((p) => p.join(" "));
 
 /** The slow, obvious answer: compare the clock of every pair of meetings. */
-function overlapOnTheClock(a: UnbMeeting[], b: UnbMeeting[]): boolean {
+function overlapOnTheClock(
+  a: readonly UnbMeeting[],
+  b: readonly UnbMeeting[],
+): boolean {
   return a.some((x) =>
     b.some((y) => x.day === y.day && x.starts < y.ends && y.starts < x.ends),
   );

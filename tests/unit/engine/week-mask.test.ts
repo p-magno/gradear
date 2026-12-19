@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_WEEK, clashes, weekOf } from "../../../src/engine/week-mask";
+import {
+  type WeekMask,
+  EMPTY_WEEK,
+  clashes,
+  weekOf,
+} from "../../../src/engine/week-mask";
 
 describe("weekOf", () => {
   it("turns on one bit per taken block, on its own weekday", () => {
@@ -22,6 +27,15 @@ describe("weekOf", () => {
     { day: 0, block: 1.5 },
   ])("rejects a block outside the week: %o", (block) => {
     expect(() => weekOf([block])).toThrow(RangeError);
+  });
+});
+
+describe("WeekMask", () => {
+  it("always has six days, so a missing Saturday never reads as free", () => {
+    // @ts-expect-error: five days are not a week
+    const fiveDays: WeekMask = [0, 0, 0, 0, 0];
+    expect(fiveDays).toHaveLength(5);
+    expect(weekOf([])).toHaveLength(6);
   });
 });
 
