@@ -102,10 +102,10 @@ describe("compact days", () => {
   it("lowers the value for each trip made for one class only", () => {
     expect(
       judge("compactDays", [section("A", "24M12"), section("B", "2M34")]),
-    ).toEqual([0.5, "1 dia com uma aula só"]);
+    ).toEqual([0.5, "1 dia com uma disciplina só"]);
     expect(
       judge("compactDays", [section("A", "2M12"), section("B", "2M34")]),
-    ).toEqual([1, "Nenhum dia com uma aula só"]);
+    ).toEqual([1, "Nenhum dia com uma disciplina só"]);
   });
 });
 
@@ -132,6 +132,15 @@ describe("preferred shift", () => {
     ["evening", 0.25, "1 de 4 aulas à noite"],
   ] as const)("%s", (shift, value, text) => {
     expect(judge("preferredShift", picks, { shift })).toEqual([value, text]);
+  });
+  it("is neutral when the sections publish no hours", () => {
+    const online = section("A", "2M1", {
+      meetings: [],
+      week: parseMeetingTimes("2M1").week,
+    });
+    expect(judge("preferredShift", [online], { shift: "morning" })[0]).toBe(
+      0.5,
+    );
   });
   it("is neutral without a preference", () => {
     expect(judge("preferredShift", picks)).toEqual([
@@ -161,6 +170,15 @@ describe("professor rating", () => {
       "Nota média dos professores: 80% (2 de 2 turmas com avaliação)",
     ]);
   });
+  it("keeps a professor without reviews neutral next to a reviewed one", () => {
+    const some = new Map([...ratings, ["DINA", { value: 1, reviews: 0 }]]);
+    const professors = ["ANA", "CAIO", "DINA"];
+    expect(
+      judge("professorRating", [section("A", "2M1", { professors })], {
+        ratings: some,
+      })[0],
+    ).toBe(0.633);
+  });
   it("is neutral, never negative, for a professor with no reviews", () => {
     expect(
       judge(
@@ -184,7 +202,14 @@ describe("difficulty balance", () => {
       judge("difficultyBalance", [section("A", "2M1"), section("B", "3M1")], {
         difficulty,
       }),
-    ).toEqual([0.5, "1 de 2 matérias é difícil"]);
+    ).toEqual([0.5, "1 de 2 disciplinas é difícil"]);
+  });
+  it("keeps a course without data neutral next to an easy one", () => {
+    expect(
+      judge("difficultyBalance", [section("B", "2M1"), section("C", "3M1")], {
+        difficulty,
+      }),
+    ).toEqual([0.75, "Nenhuma disciplina difícil"]);
   });
   it("is neutral when no difficulty is known", () => {
     expect(judge("difficultyBalance", [section("C", "2M1")])).toEqual([
@@ -195,18 +220,17 @@ describe("difficulty balance", () => {
 });
 
 describe("unlocks", () => {
-  const unlocks = new Map([
-    ["A", 3],
-    ["B", 1],
-  ]);
-  it("compares with everything that could be unlocked", () => {
-    expect(judge("unlocks", [section("A", "2M1")], { unlocks })).toEqual([
-      0.75,
-      "Libera 3 matérias para depois",
+  const picks = [section("A", "2M1"), section("B", "3M1")];
+  it("counts a locked course only when nothing else is missing", () => {
+    const locked = [[["A", "B"]], [["A", "C"]], [["C"], ["B"]], [["D"]]];
+    expect(judge("unlocks", picks, { locked })).toEqual([
+      0.5,
+      "Libera 2 de 4 disciplinas para depois",
     ]);
+    expect(judge("unlocks", [section("A", "2M1")], { locked })[0]).toBe(0);
   });
-  it("is neutral when nothing is known to be unlocked", () => {
-    expect(judge("unlocks", [section("C", "2M1")])).toEqual([
+  it("is neutral when nothing is known to be locked", () => {
+    expect(judge("unlocks", picks)).toEqual([
       0.5,
       "Sem dados de pré-requisitos: neutro",
     ]);
@@ -228,12 +252,22 @@ describe("seats left", () => {
       "Sem dados de vagas: neutro",
     ]);
   });
-  it("does not go below zero when a section is overbooked", () => {
+  it.each([
+    [{ offered: 40, taken: 45 }, "overbooked"],
+    [{ offered: 0, taken: 0 }, "offering no seat at all"],
+  ])("treats %o as full: %s", (seats) => {
+    expect(judge("seatsLeft", [section("A", "2M1", { seats })])).toEqual([
+      0,
+      "1 de 1 turma está lotada",
+    ]);
+  });
+  it("keeps a section without data neutral next to a full one", () => {
     expect(
       judge("seatsLeft", [
-        section("A", "2M1", { seats: { offered: 40, taken: 45 } }),
+        section("A", "2M1", { seats: { offered: 40, taken: 40 } }),
+        section("B", "3M1"),
       ])[0],
-    ).toBe(0);
+    ).toBe(0.25);
   });
 });
 

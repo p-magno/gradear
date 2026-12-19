@@ -11,8 +11,11 @@ export interface Context {
   readonly ratings: ReadonlyMap<string, { value: number; reviews: number }>;
   /** By Course: from 0 (easy) to 1 (hard). */
   readonly difficulty: ReadonlyMap<string, number>;
-  /** By Course: how many Pending courses need it. */
-  readonly unlocks: ReadonlyMap<string, number>;
+  /**
+   * The Pending courses that cannot be taken yet: for each one, the alternatives of
+   * Courses still missing.
+   */
+  readonly locked: readonly (readonly (readonly string[])[])[];
   /** "I'd rather not have class here." */
   readonly avoid: WeekMask;
 }
@@ -21,7 +24,7 @@ export const NO_CONTEXT: Context = {
   shift: null,
   ratings: new Map(),
   difficulty: new Map(),
-  unlocks: new Map(),
+  locked: [],
   avoid: EMPTY_WEEK,
 };
 
@@ -126,26 +129,45 @@ function inShift({ days }: Facts, shift: Shift): { hits: number; all: number } {
   return { hits, all: meetings.length };
 }
 
-/** The rating of each Section that has at least one reviewed Professor. */
-function rated({ picks }: Facts, { ratings }: Context): number[] {
-  return picks.flatMap(({ professors }) => {
-    const known = professors.flatMap((name) => ratings.get(name)?.value ?? []);
-    return known.length > 0 ? [average(known)] : [];
+function known<T>(values: readonly (T | null)[]): T[] {
+  return values.filter((value) => value !== null);
+}
+
+/** Mean over everything, with what is unknown in the middle of the scale. */
+function averageWithUnknown(values: readonly (number | null)[]): number {
+  return average(values.map((value) => value ?? NEUTRAL));
+}
+
+function ratings({ picks }: Facts, { ratings }: Context) {
+  return picks.map(({ professors }) => {
+    const each = professors.map((name) => {
+      const rating = ratings.get(name);
+      return rating && rating.reviews > 0 ? rating.value : null;
+    });
+    return known(each).length > 0 ? averageWithUnknown(each) : null;
   });
 }
 
-function difficulties({ picks }: Facts, { difficulty }: Context): number[] {
-  return picks.flatMap(({ course }) => difficulty.get(course) ?? []);
+/** 0 for a hard Course, 1 for any other, null when its difficulty is unknown. */
+function notHard({ picks }: Facts, { difficulty }: Context) {
+  return picks.map(({ course }) => {
+    const value = difficulty.get(course);
+    return value === undefined ? null : Number(value <= HARD);
+  });
 }
 
-function unlocked({ picks }: Facts, { unlocks }: Context): number {
-  return sum(picks.map(({ course }) => unlocks.get(course) ?? 0));
+function unlocked({ picks }: Facts, { locked }: Context): number {
+  const taken = new Set(picks.map(({ course }) => course));
+  return locked.filter((alternatives) =>
+    alternatives.some((missing) => missing.every((code) => taken.has(code))),
+  ).length;
 }
 
-function freeShares({ picks }: Facts): number[] {
-  return picks.flatMap(({ seats }) =>
-    seats ? [clamp(1 - seats.taken / Math.max(1, seats.offered))] : [],
-  );
+function freeShares({ picks }: Facts) {
+  return picks.map(({ seats }) => {
+    if (!seats) return null;
+    return seats.offered > 0 ? clamp(1 - seats.taken / seats.offered) : 0;
+  });
 }
 
 function ones(bits: number): number {
@@ -204,7 +226,7 @@ export const CRITERIA = {
       1 - lonelyDays(facts) / Math.max(1, busyDays(facts).length),
     explain: (facts) => {
       const lonely = lonelyDays(facts);
-      return `${lonely === 0 ? "Nenhum dia" : count(lonely, "dia", "dias")} com uma aula só`;
+      return `${lonely === 0 ? "Nenhum dia" : count(lonely, "dia", "dias")} com uma disciplina só`;
     },
   },
   shortRuns: {
@@ -219,7 +241,7 @@ export const CRITERIA = {
     measure: (facts, { shift }) => {
       if (!shift) return NEUTRAL;
       const { hits, all } = inShift(facts, shift);
-      return hits / Math.max(1, all);
+      return all === 0 ? NEUTRAL : hits / all;
     },
     explain: (facts, { shift }) => {
       if (!shift) return "Você não escolheu um turno";
@@ -229,49 +251,41 @@ export const CRITERIA = {
   },
   professorRating: {
     label: "Professores bem avaliados",
-    measure: (facts, context) => {
-      const known = rated(facts, context);
-      const missing = facts.picks.length - known.length;
-      return (sum(known) + missing * NEUTRAL) / Math.max(1, facts.picks.length);
-    },
+    measure: (facts, context) => averageWithUnknown(ratings(facts, context)),
     explain: (facts, context) => {
-      const known = rated(facts, context);
-      if (known.length === 0) return "Nenhum professor com avaliação: neutro";
-      return `Nota média dos professores: ${Math.round(average(known) * 100)}% (${known.length} de ${count(facts.picks.length, "turma", "turmas")} com avaliação)`;
+      const rated = known(ratings(facts, context));
+      if (rated.length === 0) return "Nenhum professor com avaliação: neutro";
+      return `Nota média dos professores: ${Math.round(average(rated) * 100)}% (${rated.length} de ${count(facts.picks.length, "turma", "turmas")} com avaliação)`;
     },
   },
   difficultyBalance: {
     label: "Dificuldade equilibrada",
-    measure: (facts, context) => {
-      const known = difficulties(facts, context);
-      if (known.length === 0) return NEUTRAL;
-      return 1 - known.filter((d) => d > HARD).length / facts.picks.length;
-    },
+    measure: (facts, context) => averageWithUnknown(notHard(facts, context)),
     explain: (facts, context) => {
-      const known = difficulties(facts, context);
-      if (known.length === 0) return "Sem dados de dificuldade: neutro";
-      const hard = known.filter((d) => d > HARD).length;
-      if (hard === 0) return "Nenhuma matéria difícil";
-      return `${hard} de ${count(facts.picks.length, "matéria", "matérias")} ${hard === 1 ? "é difícil" : "são difíceis"}`;
+      const judged = known(notHard(facts, context));
+      if (judged.length === 0) return "Sem dados de dificuldade: neutro";
+      const hard = judged.filter((value) => value === 0).length;
+      if (hard === 0) return "Nenhuma disciplina difícil";
+      return `${hard} de ${count(facts.picks.length, "disciplina", "disciplinas")} ${hard === 1 ? "é difícil" : "são difíceis"}`;
     },
   },
   unlocks: {
-    label: "Libera matérias",
-    measure: (facts, context) => {
-      const all = sum([...context.unlocks.values()]);
-      return all === 0 ? NEUTRAL : clamp(unlocked(facts, context) / all);
-    },
+    label: "Libera disciplinas",
+    measure: (facts, context) =>
+      context.locked.length === 0
+        ? NEUTRAL
+        : unlocked(facts, context) / context.locked.length,
     explain: (facts, context) => {
-      if (context.unlocks.size === 0)
-        return "Sem dados de pré-requisitos: neutro";
-      return `Libera ${count(unlocked(facts, context), "matéria", "matérias")} para depois`;
+      const all = context.locked.length;
+      if (all === 0) return "Sem dados de pré-requisitos: neutro";
+      return `Libera ${unlocked(facts, context)} de ${count(all, "disciplina", "disciplinas")} para depois`;
     },
   },
   seatsLeft: {
     label: "Vagas sobrando",
-    measure: (facts) => average(freeShares(facts)),
+    measure: (facts) => averageWithUnknown(freeShares(facts)),
     explain: (facts) => {
-      const shares = freeShares(facts);
+      const shares = known(freeShares(facts));
       if (shares.length === 0) return "Sem dados de vagas: neutro";
       const full = shares.filter((share) => share === 0).length;
       if (full === 0) return "Nenhuma turma lotada";

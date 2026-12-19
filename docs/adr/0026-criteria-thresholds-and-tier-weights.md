@@ -15,13 +15,13 @@ Each criterion gives a value from 0 to 1. The limits below are first values, kep
 | Compact days | 1 minus the share of days with a single course |
 | Short runs | full up to 4 classes in a row, 0 from 8 on |
 | Preferred shift | share of classes in the shift; evening starts at 18:00 |
-| Professor rating | mean of the sections; a professor without reviews counts 0.5 |
-| Difficulty balance | 1 minus the share of courses above 0.6 of difficulty |
-| Unlocks | courses unlocked, out of all that could be |
+| Professor rating | mean of the professors, then of the sections |
+| Difficulty balance | share of courses up to 0.6 of difficulty |
+| Unlocks | share of the locked courses whose missing prerequisites are all in the schedule |
 | Seats left | mean free share of the sections |
 | Slots to avoid | share of the marked slots left free |
 
-Missing data is neutral (0.5), never negative. The tiers of the priority list weigh 8, 4, 2, 1 and 0: each one is worth twice the next. Points on the character sheet are used as weights directly.
+Missing data is neutral, never negative: each professor, course or section without it counts 0.5 in the mean. The tiers of the priority list weigh 8, 4, 2, 1 and 0: each one is worth twice the next. Points on the character sheet are used as weights directly.
 
 **Owner's reason:** delegated by the owner on 2026-12-19, reversible: changing a limit is changing one constant. The criteria start from the ones in his Python prototype (late return, isolated classes, gaps, free days).
 
