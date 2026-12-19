@@ -15,7 +15,11 @@ const at = (iso: string) => new Date(`${iso}Z`);
 const HOUR = 3_600_000;
 const NOW = at("2027-02-01T00:00:00");
 
-const deployment = (id: number, commit: string, deployed: string): Deployment => ({
+const deployment = (
+  id: number,
+  commit: string,
+  deployed: string,
+): Deployment => ({
   id,
   commitAt: at(commit),
   deployedAt: at(deployed),
@@ -67,12 +71,18 @@ describe("compute", () => {
   });
 
   it("uses the nearest rank for the 90th percentile", () => {
-    const deployments = [deployment(1, "2027-01-30T00:00:00", "2027-01-30T00:00:00")];
+    const deployments = [
+      deployment(1, "2027-01-30T00:00:00", "2027-01-30T00:00:00"),
+    ];
     const pulls = Array.from({ length: 10 }, (_, i) =>
-      pull(i + 1, `2027-01-29T${String(i).padStart(2, "0")}:00:00`, "2027-01-29T23:00:00"),
+      pull(
+        i + 1,
+        `2027-01-29T${String(i).padStart(2, "0")}:00:00`,
+        "2027-01-29T23:00:00",
+      ),
     );
     const report = compute(deployments, pulls, [], [], NOW);
-    expect(report.leadTimeP90Ms).toBe(24 * HOUR);
+    expect(report.leadTimeP90Ms).toBe(23 * HOUR);
     expect(report.leadTimeMedianMs).toBe(19.5 * HOUR);
   });
 
@@ -83,18 +93,32 @@ describe("compute", () => {
       deployment(3, "2027-01-20T00:00:00", "2027-01-20T00:00:00"),
     ];
     const bugs: Bug[] = [
-      { number: 7, openedAt: at("2027-01-02T00:00:00"), closedAt: at("2027-01-02T06:00:00") },
+      {
+        number: 7,
+        openedAt: at("2027-01-02T00:00:00"),
+        closedAt: at("2027-01-02T06:00:00"),
+      },
     ];
-    const reverts: Revert[] = [{ sha: "abc1234", at: at("2027-01-10T02:00:00") }];
+    const reverts: Revert[] = [
+      { sha: "abc1234", at: at("2027-01-10T02:00:00") },
+    ];
     const report = compute(deployments, [], bugs, reverts, NOW);
-    expect(report.deployments.map((d) => d.failed)).toEqual([true, true, false]);
+    expect(report.deployments.map((d) => d.failed)).toEqual([
+      true,
+      true,
+      false,
+    ]);
     expect(report.changeFailureRate).toBeCloseTo(2 / 3);
     expect(report.timeToRestoreMedianMs).toBe(4 * HOUR);
   });
 
   it("counts an open bug as a failure not yet restored", () => {
-    const deployments = [deployment(1, "2027-01-01T00:00:00", "2027-01-01T00:00:00")];
-    const bugs: Bug[] = [{ number: 9, openedAt: at("2027-01-05T00:00:00"), closedAt: null }];
+    const deployments = [
+      deployment(1, "2027-01-01T00:00:00", "2027-01-01T00:00:00"),
+    ];
+    const bugs: Bug[] = [
+      { number: 9, openedAt: at("2027-01-05T00:00:00"), closedAt: null },
+    ];
     const report = compute(deployments, [], bugs, [], NOW);
     expect(report.deployments[0].failed).toBe(true);
     expect(report.deployments[0].openFailures).toBe(1);
@@ -102,8 +126,12 @@ describe("compute", () => {
   });
 
   it("ignores a bug opened before the first deployment", () => {
-    const deployments = [deployment(1, "2027-01-10T00:00:00", "2027-01-10T00:00:00")];
-    const bugs: Bug[] = [{ number: 1, openedAt: at("2027-01-05T00:00:00"), closedAt: null }];
+    const deployments = [
+      deployment(1, "2027-01-10T00:00:00", "2027-01-10T00:00:00"),
+    ];
+    const bugs: Bug[] = [
+      { number: 1, openedAt: at("2027-01-05T00:00:00"), closedAt: null },
+    ];
     expect(compute(deployments, [], bugs, [], NOW).changeFailureRate).toBe(0);
   });
 });
@@ -118,7 +146,9 @@ describe("render", () => {
   });
 
   it("shows the four metrics once there is a deployment", () => {
-    const deployments = [deployment(1, "2027-01-03T00:00:00", "2027-01-03T01:00:00")];
+    const deployments = [
+      deployment(1, "2027-01-03T00:00:00", "2027-01-03T01:00:00"),
+    ];
     const pulls = [pull(1, "2027-01-01T00:00:00", "2027-01-02T00:00:00")];
     const text = render(compute(deployments, pulls, [], [], NOW));
     expect(text).toContain("| Deployment frequency | 1 deployment");
@@ -139,7 +169,9 @@ describe("helpers", () => {
     const header =
       '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?page=9>; rel="last"';
     expect(nextLink(header)).toBe("https://api.github.com/x?page=2");
-    expect(nextLink('<https://api.github.com/x?page=1>; rel="prev"')).toBeNull();
+    expect(
+      nextLink('<https://api.github.com/x?page=1>; rel="prev"'),
+    ).toBeNull();
     expect(nextLink(null)).toBeNull();
   });
 

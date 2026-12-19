@@ -49,3 +49,6 @@ scripts/orca-vm/.ssh/
 /site/
 __pycache__/
 .venv/
+# DORA report
+dora-report.md
+dora-report.json
