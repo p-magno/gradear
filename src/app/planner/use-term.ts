@@ -10,6 +10,8 @@ export type TermState =
       readonly offering: Offering;
       readonly reviews: Reviews;
       readonly sample: boolean;
+      /** False while professor ratings are kept off the site (ADR 0028). */
+      readonly reviewsPublished: boolean;
     };
 
 /** Reads the file `scripts/fetch-data.mts` placed in the site. */
@@ -26,7 +28,13 @@ export function useTerm(): TermState {
         const offering = readOffering(data.offering);
         const reviews = readReviews(data.reviews);
         if (!active) return;
-        setState({ status: "ready", offering, reviews, sample: data.sample });
+        setState({
+          status: "ready",
+          offering,
+          reviews,
+          sample: data.sample,
+          reviewsPublished: data.reviewsPublished !== false,
+        });
       })
       .catch(() => active && setState({ status: "failed" }));
     return () => {

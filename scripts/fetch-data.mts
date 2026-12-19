@@ -17,6 +17,8 @@ const FILES = {
   },
 };
 const { GRADEAR_DATA_DIR: dir, GRADEAR_DATA_TOKEN: token } = process.env;
+// Professor ratings stay off the public site until the owner turns them on (ADR 0028).
+const publishReviews = process.env.GRADEAR_PUBLISH_REVIEWS === "1";
 
 async function load({ path, sample }: { path: string; sample: string }) {
   if (dir) return readFileSync(join(dir, path), "utf8");
@@ -55,7 +57,7 @@ type Review = Record<
   "course" | "professor" | "count" | "teaching" | "recommend" | "difficulty",
   unknown
 >;
-const reviews = undb.reviews
+const reviews = (sample || publishReviews ? undb.reviews : [])
   .filter(({ professor }: Review) => names.has(String(professor)))
   .map(
     ({
@@ -77,6 +79,7 @@ const reviews = undb.reviews
 const { schemaVersion, source, collectedAt } = undb;
 const data = {
   sample,
+  reviewsPublished: sample || publishReviews,
   offering,
   reviews: [{ schemaVersion, source, collectedAt, reviews }],
 };

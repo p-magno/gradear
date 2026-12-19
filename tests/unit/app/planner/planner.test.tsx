@@ -321,4 +321,14 @@ describe("Planner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("heading", { name: /Comparar/ })).toBeNull();
   });
+
+  it("leaves the ratings out while they are not published", async () => {
+    serve({ sample: false, reviewsPublished: false, offering, reviews: [] });
+    render(<Planner spawn={spawn} />);
+    await choose("FGA0157");
+    await screen.findByText(/grades possíveis/);
+    expect(screen.queryByText(/sem avaliações|UnDb:/)).toBeNull();
+    const row = screen.getByText("Professores bem avaliados").closest("li");
+    expect(row?.textContent).toMatch(/ainda não conta/);
+  });
 });

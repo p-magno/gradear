@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Privacy page, a footer on every page and a public issue form to ask for corrections (#28, ADR 0029).
+- Professor ratings kept off the public site until `GRADEAR_PUBLISH_REVIEWS` is turned on (ADR 0028).
 - Production on Vercel at <https://gradear.vercel.app>, a preview for every pull request and the uptime check turned on (#30).
 
 ## [0.1.0] - 2026-12-19
