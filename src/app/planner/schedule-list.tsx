@@ -6,18 +6,25 @@ export function scheduleKey({ picks }: PlannedSchedule): string {
   return picks.map(({ course, id }) => `${course}-${id}`).join("+");
 }
 
+/** More than three columns do not fit a phone. */
+export const MAX_COMPARED = 3;
+
 export function ScheduleList({
   schedules,
   names,
   selected,
   liked,
+  comparing,
   onSelect,
+  onCompare,
 }: {
   schedules: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
   selected: string | null;
   liked: ReadonlySet<string>;
+  comparing: readonly string[];
   onSelect: (key: string) => void;
+  onCompare: (key: string) => void;
 }) {
   return (
     <ol className="space-y-3" aria-label="Melhores grades">
@@ -52,6 +59,18 @@ export function ScheduleList({
                 ))}
               </span>
             </button>
+            <label className="mt-1 flex min-h-11 items-center gap-2 px-1 text-sm text-ink-muted md:min-h-8">
+              <input
+                type="checkbox"
+                checked={comparing.includes(key)}
+                disabled={
+                  !comparing.includes(key) && comparing.length >= MAX_COMPARED
+                }
+                onChange={() => onCompare(key)}
+                className="size-4"
+              />
+              Comparar
+            </label>
           </li>
         );
       })}

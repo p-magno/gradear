@@ -308,4 +308,17 @@ describe("Planner", () => {
     expect(await screen.findByText(/grades? possíve/)).toBeTruthy();
     vi.restoreAllMocks();
   });
+  it("compares the schedules the student marks", async () => {
+    render(<Planner spawn={spawn} />);
+    await choose("FGA0157");
+    const boxes = await screen.findAllByRole("checkbox", { name: "Comparar" });
+    fireEvent.click(boxes[0]);
+    expect(screen.getByText(/Marque mais uma grade/)).toBeTruthy();
+    fireEvent.click(boxes[1]);
+    expect(
+      screen.getByRole("heading", { name: "Comparar 2 grades" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("heading", { name: /Comparar/ })).toBeNull();
+  });
 });
