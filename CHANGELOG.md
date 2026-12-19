@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 ### Added
 
 - Reader of UnB's meeting-time codes (`24T23`, `35M5 35T1`) that refuses a code it does not
@@ -28,3 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Transcript read on the device: courses already passed leave the schedules, and the pending mandatory ones with a section can be added at once (#18).
 - Open schedule exported to a calendar file and to a picture, and the required course to let go when nothing fits (#23).
 - Two or three schedules compared side by side, with the differences marked (#21).
+
+[Unreleased]: https://github.com/p-magno/gradear/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/p-magno/gradear/releases/tag/v0.1.0
