@@ -12,7 +12,7 @@ function percent(value: number): string {
 function describeReview({ source, count, teaching, recommend }: Review) {
   const reviews = plural(count, "avaliação", "avaliações");
   if (teaching === null || recommend === null) {
-    return `${source}: ${reviews}, poucas para dar nota`;
+    return `${source}: ${reviews}, ainda é pouco para dar nota`;
   }
   const stars = (teaching * 5).toLocaleString("pt-BR", {
     maximumFractionDigits: 1,
@@ -21,15 +21,26 @@ function describeReview({ source, count, teaching, recommend }: Review) {
   return `${source}: didática ${stars} de 5, ${percent(recommend)} recomendam · ${reviews}${few}`;
 }
 
+/** The score also uses what the professor got in other courses, so the screen says it. */
+function describeElsewhere(rating?: { value: number; reviews: number }) {
+  if (!rating) return "sem avaliações";
+  const reviews = plural(rating.reviews, "avaliação", "avaliações");
+  return `sem avaliações nesta disciplina; em outras, nota ${percent(rating.value)} (${reviews})`;
+}
+
 /** Each Section with its Professors and what each source says, side by side (ADR 0010). */
 export function SectionDetails({
   picks,
   names,
   reviews,
+  pinned,
+  onPin,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   reviews: Reviews;
+  pinned: Readonly<Record<string, string>>;
+  onPin: (course: string, id: string) => void;
 }) {
   return (
     <div>
@@ -37,6 +48,15 @@ export function SectionDetails({
       <ul className="divide-y divide-line">
         {picks.map((section) => (
           <li key={section.course} className="py-3">
+            <button
+              type="button"
+              aria-pressed={pinned[section.course] === section.id}
+              aria-label={`Fixar ${names.get(section.course) ?? section.course} turma ${section.id}`}
+              onClick={() => onPin(section.course, section.id)}
+              className={`float-right ml-2 min-h-11 rounded-control border px-3 text-sm md:min-h-9 ${pinned[section.course] === section.id ? "border-accent bg-accent-soft font-medium" : "border-line-strong"}`}
+            >
+              {pinned[section.course] === section.id ? "✓ Fixada" : "Fixar"}
+            </button>
             <p>
               <span className="font-medium">
                 {names.get(section.course) ?? section.course}
@@ -59,7 +79,10 @@ export function SectionDetails({
                 <div key={professor} className="mt-1 text-sm">
                   <span className="font-medium">{personName(professor)}</span>
                   {known.length === 0 && (
-                    <span className="text-ink-muted"> · sem avaliações</span>
+                    <span className="text-ink-muted">
+                      {" · "}
+                      {describeElsewhere(reviews.ratings.get(professor))}
+                    </span>
                   )}
                   {known.map((review) => (
                     <p

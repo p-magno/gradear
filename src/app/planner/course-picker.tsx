@@ -42,9 +42,8 @@ export function CoursePicker({
   const [query, setQuery] = useState("");
   const searchId = useId();
   const chosen = new Set(wanted.map(({ code }) => code));
-  const matches = searchCourses(courses, query).filter(
-    ({ code }) => !chosen.has(code),
-  );
+  const found = searchCourses(courses, query);
+  const matches = found.filter(({ code }) => !chosen.has(code));
   const byCode = new Map(courses.map((course) => [course.code, course]));
   const credits = wanted.reduce(
     (sum, { code }) => sum + (byCode.get(code)?.credits ?? 0),
@@ -91,7 +90,9 @@ export function CoursePicker({
           ))}
           {matches.length === 0 && (
             <li className="px-3 py-3 text-sm text-ink-muted">
-              Nenhuma disciplina ofertada com esse nome ou código.
+              {found.length > 0
+                ? "Essa disciplina já está na sua lista."
+                : "Nenhuma disciplina ofertada com esse nome ou código."}
             </li>
           )}
           {matches.length > SHOWN && (

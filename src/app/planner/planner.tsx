@@ -1,41 +1,28 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import type { Offering } from "../../adapters/unb/offering";
+import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
 import type { Reviews } from "../../adapters/unb/reviews";
-import { type CriterionId, NO_CONTEXT } from "../../criteria/criteria";
-import { EMPTY_WEEK } from "../../engine/week-mask";
+import { type Context, NO_CONTEXT } from "../../criteria/criteria";
+import type { Candidate } from "../../engine/generate";
 import type { PlanRequest } from "../../planner/plan";
-import {
-  type Tier,
-  relevantWeights,
-  weightsFromTiers,
-} from "../../scoring/weights";
+import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
-import { CoursePicker, type Wanted } from "./course-picker";
+import type { Choices } from "./choices";
+import { CoursePicker } from "./course-picker";
 import { plural } from "./format";
+import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
-import { SectionDetails } from "./section-details";
 import { ScoreBreakdown } from "./score";
+import { SectionDetails } from "./section-details";
+import { useChoices } from "./use-choices";
 import { useTerm } from "./use-term";
 import { usePlan } from "./use-plan";
 import { Week } from "./week";
 
 const KEPT = 20;
 const MAX_CREDITS = 32;
-/** Where the priority list starts; what has no data yet does not count. */
-const STARTING_TIERS: Partial<Record<CriterionId, Tier>> = {
-  noWeekend: "S",
-  professorRating: "S",
-  avoidedSlots: "S",
-  freeLunch: "A",
-  fewGaps: "A",
-  freeDays: "A",
-  shortRuns: "B",
-  compactDays: "B",
-  seatsLeft: "C",
-  difficultyBalance: "C",
-};
+const WIDE = "(min-width: 1280px)";
 
 export function Planner({ spawn }: { spawn?: () => Worker }) {
   const state = useTerm();
@@ -86,6 +73,25 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
   );
 }
 
+/** The data the Criteria need, only about what the student is choosing from. */
+function contextFor(
+  candidates: readonly Candidate[],
+  { ratings, difficulty }: Reviews,
+  { avoid, shift }: Choices,
+): Context {
+  const professors = new Set(
+    candidates.flatMap((c) => c.sections.flatMap((s) => s.professors)),
+  );
+  const codes = new Set(candidates.map(({ code }) => code));
+  return {
+    ...NO_CONTEXT,
+    avoid,
+    shift,
+    ratings: new Map([...ratings].filter(([name]) => professors.has(name))),
+    difficulty: new Map([...difficulty].filter(([code]) => codes.has(code))),
+  };
+}
+
 function Workspace({
   offering,
   reviews,
@@ -95,25 +101,30 @@ function Workspace({
   reviews: Reviews;
   spawn?: () => Worker;
 }) {
-  const [wanted, setWanted] = useState<readonly Wanted[]>([]);
+  const [choices, choose] = useChoices();
   const [selected, setSelected] = useState<string | null>(null);
-  const [avoid, setAvoid] = useState(EMPTY_WEEK);
   const detail = useRef<HTMLDivElement>(null);
+  const { wanted, avoid, tiers, shift, pinned, favourites } = choices;
 
   const request = useMemo<PlanRequest | null>(() => {
-    if (wanted.length === 0) return null;
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
-    const { ratings, difficulty } = reviews;
-    const context = { ...NO_CONTEXT, avoid, ratings, difficulty };
+    const offered = wanted.filter(({ code }) => byCode.has(code));
+    if (offered.length === 0) return null;
+    const candidates = offered.map(({ code }) => {
+      const course = byCode.get(code) as OfferedCourse;
+      const pin = course.sections.filter(({ id }) => id === pinned[code]);
+      return pin.length > 0 ? { ...course, sections: pin } : course;
+    });
+    const context = contextFor(candidates, reviews, choices);
     return {
-      candidates: wanted.flatMap(({ code }) => byCode.get(code) ?? []),
+      candidates,
       credits: { min: 1, max: MAX_CREDITS },
-      required: wanted.filter((w) => w.required).map((w) => w.code),
+      required: offered.filter((w) => w.required).map((w) => w.code),
       keep: KEPT,
-      weights: relevantWeights(weightsFromTiers(STARTING_TIERS), context),
+      weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
     };
-  }, [avoid, offering, reviews, wanted]);
+  }, [offering, reviews, choices, wanted, pinned, tiers]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
@@ -123,14 +134,33 @@ function Workspace({
   const schedules = plan?.schedules ?? [];
   const open =
     schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
+  const liked = new Set(favourites);
+
+  function select(key: string) {
+    setSelected(key);
+    // On a phone the week is above the list, out of sight: take the student there.
+    if (!window.matchMedia?.(WIDE).matches) {
+      detail.current?.scrollIntoView?.({ block: "start" });
+      detail.current?.focus({ preventScroll: true });
+    }
+  }
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <CoursePicker
-        courses={offering.courses}
-        wanted={wanted}
-        onChange={setWanted}
-      />
+      <div className="space-y-8">
+        <CoursePicker
+          courses={offering.courses}
+          wanted={wanted}
+          onChange={(next) => choose({ wanted: next })}
+        />
+        <Priorities
+          tiers={tiers}
+          shift={shift}
+          context={request?.context ?? { ...NO_CONTEXT, avoid, shift }}
+          onTiers={(next) => choose({ tiers: next })}
+          onShift={(next) => choose({ shift: next })}
+        />
+      </div>
       <section aria-labelledby="results-title">
         <h2 id="results-title" className="text-lg font-bold">
           Suas grades
@@ -153,32 +183,47 @@ function Workspace({
         )}
         {open && (
           <div
-            className={`mt-4 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] ${searching ? "opacity-60" : ""}`}
+            aria-busy={searching}
+            className="mt-4 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]"
           >
             <ScheduleList
-              schedules={schedules}
+              schedules={[...schedules].sort(
+                (a, b) =>
+                  Number(liked.has(scheduleKey(b))) -
+                  Number(liked.has(scheduleKey(a))),
+              )}
               names={names}
               selected={scheduleKey(open)}
-              onSelect={(key) => {
-                setSelected(key);
-                // On a phone the week is above the list, out of sight.
-                detail.current?.scrollIntoView?.({ block: "nearest" });
-              }}
+              liked={liked}
+              onSelect={select}
             />
             <div
               ref={detail}
+              tabIndex={-1}
+              aria-label="Grade aberta"
+              role="region"
               className="order-first scroll-mt-4 space-y-6 rounded-card border border-line bg-surface p-4 xl:order-none"
             >
+              <FavouriteButton
+                on={liked.has(scheduleKey(open))}
+                onToggle={() =>
+                  choose({ favourites: toggled(favourites, scheduleKey(open)) })
+                }
+              />
               <Week
                 picks={open.picks}
                 names={names}
                 avoid={avoid}
-                onAvoid={setAvoid}
+                onAvoid={(next) => choose({ avoid: next })}
               />
               <SectionDetails
                 picks={open.picks}
                 names={names}
                 reviews={reviews}
+                pinned={pinned}
+                onPin={(course, id) =>
+                  choose({ pinned: pinnedWith(pinned, course, id) })
+                }
               />
               <div>
                 <h3 className="font-semibold">
@@ -191,6 +236,41 @@ function Workspace({
         )}
       </section>
     </div>
+  );
+}
+
+function toggled(list: readonly string[], item: string): string[] {
+  return list.includes(item)
+    ? list.filter((other) => other !== item)
+    : [...list, item];
+}
+
+/** Pins a Section, or lets it go when it is already the pinned one. */
+function pinnedWith(
+  pinned: Choices["pinned"],
+  course: string,
+  id: string,
+): Choices["pinned"] {
+  const { [course]: current, ...others } = pinned;
+  return current === id ? others : { ...others, [course]: id };
+}
+
+function FavouriteButton({
+  on,
+  onToggle,
+}: {
+  on: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onToggle}
+      className={`min-h-11 rounded-control border px-3 text-sm font-medium md:min-h-9 ${on ? "border-accent bg-accent-soft" : "border-line-strong"}`}
+    >
+      <span aria-hidden>{on ? "★" : "☆"}</span> Favorita
+    </button>
   );
 }
 

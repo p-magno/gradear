@@ -10,11 +10,13 @@ export function ScheduleList({
   schedules,
   names,
   selected,
+  liked,
   onSelect,
 }: {
   schedules: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
   selected: string | null;
+  liked: ReadonlySet<string>;
   onSelect: (key: string) => void;
 }) {
   return (
@@ -33,7 +35,7 @@ export function ScheduleList({
               <span className="flex items-center justify-between gap-3">
                 <ScoreBadge score={schedule.score} />
                 <span className="text-sm text-ink-muted tabular-nums">
-                  #{index + 1}
+                  {liked.has(key) ? "★ Favorita" : `#${index + 1}`}
                 </span>
               </span>
               <span className="mt-2 block text-sm text-ink-muted">

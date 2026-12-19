@@ -79,6 +79,7 @@ export function readOffering(json: unknown): Offering {
       }
       return [{ ...section, course: code, ...parseMeetingTimes(meetingTimes) }];
     });
+    if (placed.length === 0) return [];
     return [
       {
         code,

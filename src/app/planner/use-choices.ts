@@ -1,0 +1,40 @@
+import { useCallback, useSyncExternalStore } from "react";
+import { type Choices, NO_CHOICES, fromHash, toHash } from "./choices";
+
+const SAVED = "gradear.choices";
+
+/** The address wins: a shared link must open as it was sent. */
+function readHash(): string {
+  return window.location.hash || (localStorage.getItem(SAVED) ?? "");
+}
+
+let lastHash = "";
+let lastChoices = NO_CHOICES;
+
+/** The same address always gives the same object, so React knows nothing changed. */
+function snapshot(): Choices {
+  const hash = readHash();
+  if (hash !== lastHash) {
+    lastHash = hash;
+    lastChoices = fromHash(hash);
+  }
+  return lastChoices;
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+/** The choices live in the address of the page, and the last ones in this browser (ADR 0012). */
+export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
+  const choices = useSyncExternalStore(subscribe, snapshot, () => NO_CHOICES);
+  const choose = useCallback((change: Partial<Choices>) => {
+    const hash = toHash({ ...snapshot(), ...change });
+    localStorage.setItem(SAVED, hash);
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, "", pathname + search + hash);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }, []);
+  return [choices, choose];
+}

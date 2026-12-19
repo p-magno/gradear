@@ -76,6 +76,7 @@ export function Week({
       ) : (
         <Calendar classes={classes} avoid={avoid} onAvoid={onAvoid} />
       )}
+      <Avoided classes={classes} avoid={avoid} onAvoid={onAvoid} />
     </div>
   );
 }
@@ -182,6 +183,49 @@ function Calendar({
         Isso baixa a nota, sem esconder nenhuma grade.
       </p>
     </>
+  );
+}
+
+/** The marked slots in words: a class may be covering them on the calendar. */
+function Avoided({
+  classes,
+  avoid,
+  onAvoid,
+}: {
+  classes: readonly DrawnClass[];
+  avoid: WeekMask;
+  onAvoid: (avoid: WeekMask) => void;
+}) {
+  const marked = DAY_NAMES.flatMap((name, day) =>
+    DAY_BLOCKS.flatMap(({ starts }, block) =>
+      isOn(avoid, day, block) ? [{ name, day, starts, block }] : [],
+    ),
+  );
+  if (marked.length === 0) return null;
+  return (
+    <div className="mt-3 text-sm">
+      <p className="font-medium">Você quer evitar</p>
+      <ul className="mt-1 flex flex-wrap gap-2">
+        {marked.map(({ name, day, starts, block }) => {
+          const covering = classes.find(
+            (c) => c.day === day && c.first <= block && block <= c.last,
+          );
+          return (
+            <li key={`${day}-${block}`}>
+              <button
+                type="button"
+                aria-label={`Deixar de evitar ${name} ${starts}`}
+                onClick={() => onAvoid(toggle(avoid, day, block))}
+                className="min-h-11 rounded-control border border-dashed border-mid bg-mid-soft px-3 text-mid md:min-h-9"
+              >
+                {name} {starts}
+                {covering && ` (tem ${covering.name})`} ×
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

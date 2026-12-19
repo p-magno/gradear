@@ -22,6 +22,11 @@ export function ScoreBadge({ score }: { score: number }) {
   );
 }
 
+/** One decimal, so that the parts still add up to the score. */
+function oneDecimal(points: number): string {
+  return points.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+}
+
 /** One bar per Criterion: how long it could be, and how much of it was won. */
 export function ScoreBreakdown({ parts }: { parts: readonly ScorePart[] }) {
   const longest = Math.max(...parts.map(({ max }) => max));
@@ -32,7 +37,7 @@ export function ScoreBreakdown({ parts }: { parts: readonly ScorePart[] }) {
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-medium">{label}</span>
             <span className="text-sm tabular-nums">
-              {points.toFixed(0)} de {max.toFixed(0)} pontos
+              {oneDecimal(points)} de {oneDecimal(max)} pontos
             </span>
           </div>
           <div
