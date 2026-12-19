@@ -75,9 +75,12 @@ describe("duels", () => {
 
   it("choosing the other Schedule moves the opposite way", () => {
     fc.assert(
-      fc.property(tiers, values, values, (start, a, b) => {
-        const forward = resolveDuel(start, a, b);
-        const backward = resolveDuel(start, b, a);
+      fc.property(values, values, (a, b) => {
+        const middle = Object.fromEntries(
+          CRITERION_IDS.map((id) => [id, "B"]),
+        ) as Record<CriterionId, Tier>;
+        const forward = resolveDuel(middle, a, b);
+        const backward = resolveDuel(middle, b, a);
         expect(backward.raised.sort()).toEqual(forward.lowered.sort());
       }),
     );

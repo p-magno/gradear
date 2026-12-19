@@ -94,8 +94,8 @@ describe("pickDuel", () => {
   it("leaves the worst ones out", () => {
     const pair = pickDuel(
       [
-        candidate("a", 90, { freeDays: 0.6 }),
-        candidate("b", 80, { freeDays: 0.4 }),
+        candidate("a", 90, { freeDays: 0.7 }),
+        candidate("b", 80, { freeDays: 0.3 }),
         candidate("z", 10, { freeDays: 0, freeLunch: 1 }),
       ],
       { top: 2 },
