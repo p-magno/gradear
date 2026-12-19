@@ -33,10 +33,12 @@ export function searchCourses(
 export function CoursePicker({
   courses,
   wanted,
+  passed = [],
   onChange,
 }: {
   courses: readonly OfferedCourse[];
   wanted: readonly Wanted[];
+  passed?: readonly string[];
   onChange: (wanted: Wanted[]) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -82,6 +84,7 @@ export function CoursePicker({
                 <span className="font-mono text-xs text-ink-muted">{code}</span>
                 <span className="flex-1">{name}</span>
                 <span className="text-xs text-ink-muted">
+                  {passed.includes(code) && "já cursada · "}
                   {plural(credits, "crédito", "créditos")} ·{" "}
                   {plural(sections.length, "turma", "turmas")}
                 </span>
@@ -114,6 +117,11 @@ export function CoursePicker({
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{name}</span>
+                    {passed.includes(code) && (
+                      <span className="block text-xs text-bad">
+                        Já cursada: fica fora das grades
+                      </span>
+                    )}
                     <span className="font-mono text-xs text-ink-muted">
                       {code}
                     </span>

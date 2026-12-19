@@ -258,4 +258,19 @@ describe("Planner", () => {
     });
     expect(screen.getByText(/já está na sua lista/)).toBeTruthy();
   });
+
+  it("leaves a course already passed out of every schedule", async () => {
+    localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({ passed: ["FGA0146", "<x>"], pending: ["FGA0313"] }),
+    );
+    window.history.replaceState(null, "", "/#d=FGA0146,FGA0108");
+    render(<Planner spawn={spawn} />);
+    expect(await screen.findByText(/Já cursada: fica fora/)).toBeTruthy();
+    expect(await screen.findByText("2 grades possíveis.")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
+    );
+    expect(window.location.hash).toBe("#d=FGA0146,FGA0108,FGA0313~");
+  });
 });
