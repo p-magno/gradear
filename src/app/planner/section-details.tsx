@@ -38,12 +38,14 @@ export function SectionDetails({
   picks,
   names,
   reviews,
+  reviewsPublished = true,
   pinned,
   onPin,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   reviews: Reviews;
+  reviewsPublished?: boolean;
   pinned: Readonly<Record<string, string>>;
   onPin: (course: string, id: string) => void;
 }) {
@@ -83,7 +85,7 @@ export function SectionDetails({
               return (
                 <div key={professor} className="mt-1 text-sm">
                   <span className="font-medium">{personName(professor)}</span>
-                  {known.length === 0 && (
+                  {reviewsPublished && known.length === 0 && (
                     <span className="text-ink-muted">
                       {" · "}
                       {describeElsewhere(reviews.ratings.get(professor))}

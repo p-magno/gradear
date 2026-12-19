@@ -1,0 +1,35 @@
+name: Correção de dados
+description: Algo do Gradear está errado ou não deveria estar lá (turma, horário, professor, avaliação).
+title: "Correção: "
+labels: ["data-correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. **Este pedido é público**: não escreva dados pessoais seus nem de outras pessoas.
+        Professoras e professores podem pedir aqui a correção ou a retirada de qualquer dado sobre si.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: O que está errado
+      options:
+        - Turma, horário, sala ou vagas
+        - Nome de professor
+        - Avaliação de professor
+        - Outra coisa
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Onde aparece
+      description: Código da disciplina e turma, por exemplo FGA0146 turma 02.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: O que deveria aparecer
+      description: Se puder, diga de onde vem a informação certa (SIGAA, plano de ensino).
+    validations:
+      required: true

@@ -69,6 +69,7 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
           <Workspace
             offering={state.offering}
             reviews={state.reviews}
+            reviewsPublished={state.reviewsPublished}
             spawn={spawn}
           />
         )}
@@ -99,10 +100,12 @@ function contextFor(
 function Workspace({
   offering,
   reviews,
+  reviewsPublished,
   spawn,
 }: {
   offering: Offering;
   reviews: Reviews;
+  reviewsPublished: boolean;
   spawn?: () => Worker;
 }) {
   const [choices, choose] = useChoices();
@@ -336,6 +339,7 @@ function Workspace({
                 picks={open.picks}
                 names={names}
                 reviews={reviews}
+                reviewsPublished={reviewsPublished}
                 pinned={pinned}
                 onPin={(course, id) =>
                   choose({ pinned: pinnedWith(pinned, course, id) })
