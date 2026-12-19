@@ -18,14 +18,25 @@ interface Page {
   addEventListener(name: "load", run: () => void): void;
 }
 
-/** Only in production: in development a cached file would hide the edit you just made. */
+/**
+ * Only on the real site: in development a cached file would hide the edit you just made, and a
+ * Vercel preview is also a production build but must not install a worker for the real domain's users.
+ * Without Vercel (local `next start`) the variable is empty.
+ */
+export function shouldRegister(
+  nodeEnv: string | undefined,
+  vercelEnv: string | undefined,
+): boolean {
+  return nodeEnv === "production" && (!vercelEnv || vercelEnv === "production");
+}
+
 export function registerServiceWorker(
   navigator: Navigator,
   page: Page,
-  environment: string | undefined,
+  enabled: boolean,
   onControlled?: (controller: Controller) => void,
 ): void {
-  if (environment !== "production" || !navigator.serviceWorker) return;
+  if (!enabled || !navigator.serviceWorker) return;
   const { serviceWorker } = navigator;
   const register = () =>
     void serviceWorker

@@ -11,7 +11,12 @@ function run(env: Record<string, string>) {
   mkdirSync(join(cwd, "public"));
   const result = spawnSync("node", [script], {
     cwd,
-    env: { PATH: process.env.PATH ?? "", ...env },
+    env: {
+      ...process.env,
+      VERCEL_GIT_COMMIT_SHA: undefined,
+      GITHUB_SHA: undefined,
+      ...env,
+    },
   });
   expect(result.status).toBe(0);
   return readFileSync(join(cwd, "public/sw-version.js"), "utf8");

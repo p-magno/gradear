@@ -39,15 +39,43 @@ export function warmPlanner(spawn: () => Worker): Promise<void> {
   });
 }
 
+/** Whether this build's cache already holds the planner worker, remembered in the cache itself. */
+export interface Warmth {
+  warmed(): Promise<boolean>;
+  markWarmed(): Promise<void>;
+}
+
+const MARK = "/sw-warmed";
+
+export function warmthIn(cacheStorage: CacheStorage): Warmth {
+  const current = async () => {
+    const name = (await cacheStorage.keys()).find((n) =>
+      n.startsWith("gradear-"),
+    );
+    return name ? cacheStorage.open(name) : undefined;
+  };
+  return {
+    async warmed() {
+      return !!(await (await current())?.match(MARK));
+    },
+    async markWarmed() {
+      await (await current())?.put(MARK, new Response("1"));
+    },
+  };
+}
+
 export async function keepLoaded(
   serviceWorker: { postMessage(message: unknown): void },
   entries: readonly { name: string }[],
   origin: string,
+  warmth: Warmth,
   warm: () => Promise<void>,
 ): Promise<void> {
   serviceWorker.postMessage({
     type: "keep",
     urls: loadedFiles(entries, origin),
   });
+  if (await warmth.warmed()) return;
   await warm();
+  await warmth.markWarmed();
 }

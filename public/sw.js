@@ -1,47 +1,74 @@
-const CACHE = "gradear-v1";
+importScripts("/sw-version.js");
+
+const CACHE = `gradear-${self.GRADEAR_BUILD}`;
 const SHELL = "/";
 const DATA = "/data/term.json";
 const STATIC = "/_next/static/";
 const HASHED = /\/_next\/static\/[^"'\\\s)]+/g;
 
-async function keep(request, response) {
-  if (response.ok) {
+const good = (response) =>
+  response.ok && response.status === 200 && !response.redirected;
+
+/** Writing is best effort: the answer from the network always reaches the page. */
+async function remember(request, response) {
+  if (!good(response)) return;
+  const copy = response.clone();
+  try {
     const cache = await caches.open(CACHE);
-    await cache.put(request, response.clone());
+    await cache.put(request, copy);
+  } catch (error) {
+    console.error("service worker: could not keep a file", error.name);
   }
-  return response;
 }
 
 async function networkFirst(request, options, fallback) {
+  let response;
   try {
-    return await keep(request, await fetch(request));
+    response = await fetch(request);
   } catch (error) {
+    const cache = await caches.open(CACHE);
     const kept =
-      (await caches.match(request, options)) ??
-      (fallback && (await caches.match(fallback)));
+      (await cache.match(request, options)) ??
+      (fallback && (await cache.match(fallback)));
     if (kept) return kept;
     throw error;
   }
+  await remember(request, response);
+  return response;
 }
 
 async function cacheFirst(event) {
-  const kept = await caches.match(event.request);
-  const refresh = fetch(event.request).then((response) =>
-    keep(event.request, response),
-  );
+  const cache = await caches.open(CACHE);
+  const kept = await cache.match(event.request);
+  const refresh = fetch(event.request).then(async (response) => {
+    await remember(event.request, response);
+    return response;
+  });
   if (!kept) return refresh;
   event.waitUntil(refresh.catch(() => undefined));
   return kept;
 }
 
+async function fetchGood(file, init) {
+  const response = await fetch(file, init);
+  if (!good(response)) throw new Error(`HTTP ${response.status} for ${file}`);
+  return response;
+}
+
+/** Nothing is written until the page and every file it names were downloaded. */
 async function precache() {
-  const cache = await caches.open(CACHE);
-  const page = await fetch(SHELL, { cache: "reload" });
+  const page = await fetchGood(SHELL, { cache: "reload" });
   const html = await page.clone().text();
-  await cache.put(SHELL, page);
-  await cache.add(DATA);
-  const files = [...new Set(html.match(HASHED) ?? [])];
-  await Promise.allSettled(files.map((file) => cache.add(file)));
+  const files = [DATA, ...new Set(html.match(HASHED) ?? [])];
+  const answers = await Promise.all(files.map((file) => fetchGood(file)));
+  try {
+    const cache = await caches.open(CACHE);
+    await cache.put(SHELL, page);
+    await Promise.all(files.map((file, i) => cache.put(file, answers[i])));
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
 }
 
 async function keepListed(urls) {
@@ -52,7 +79,9 @@ async function keepListed(urls) {
       const wanted =
         url.origin === self.location.origin &&
         (url.pathname === DATA || url.pathname.startsWith(STATIC));
-      if (wanted && !(await caches.match(url.href))) await cache.add(url.href);
+      if (wanted && !(await cache.match(url.href))) {
+        await remember(url.href, await fetch(url.href));
+      }
     }),
   );
 }

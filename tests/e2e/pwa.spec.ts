@@ -44,7 +44,10 @@ test("after the very first visit the app opens offline and plans schedules", asy
   await expect
     .poll(() =>
       page.evaluate(async () => {
-        const keys = await (await caches.open("gradear-v1")).keys();
+        const [name] = (await caches.keys()).filter((n) =>
+          n.startsWith("gradear-"),
+        );
+        const keys = name ? await (await caches.open(name)).keys() : [];
         const paths = keys.map((request) => new URL(request.url).pathname);
         return {
           controlled: !!navigator.serviceWorker.controller,
