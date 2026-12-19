@@ -50,7 +50,7 @@ function isOffering(json: unknown): json is OfferingFile {
 }
 
 /** SIGAA shouts the names: "ESTRUTURAS DE DADOS 1". */
-function titleCase(name: string): string {
+export function titleCase(name: string): string {
   return name
     .toLowerCase()
     .split(" ")

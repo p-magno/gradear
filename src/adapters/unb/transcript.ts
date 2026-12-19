@@ -49,7 +49,7 @@ const PENDING = new RegExp(
 );
 /** "Cumpriu TST0105 - NAME (60h) através de TST0106 - NAME (60h)" */
 const EQUIVALENCE = new RegExp(
-  String.raw`^Cumpriu\s+(${CODE})\s.*através de\s+(${CODE})\s`,
+  String.raw`^Cumpriu\s+(${CODE})\s(?:-\s+(.+?)\s+\(\d+\s*h\)\s)?.*através de\s+(${CODE})\s`,
 );
 const HOURS_OF_PROFESSOR = /\(\s*\d+\s*h\s*\)/;
 const HEADING = /hist[óo]rico\s+escolar/i;
@@ -149,7 +149,8 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
         enrolled: enrolled !== undefined,
       });
     } else if (equivalence) {
-      equivalences.push({ fulfilled: equivalence[1], by: equivalence[2] });
+      const [, fulfilled, name, by] = equivalence;
+      equivalences.push({ fulfilled, ...(name && { name }), by });
     } else if (named) {
       dropPending();
       pending = { term: `${named[1]}.${named[2]}`, name: named[3] };

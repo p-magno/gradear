@@ -293,6 +293,9 @@ describe("lines found in a real transcript", () => {
     expect(
       read("Cumpriu TST0105 - CURSO A (60h) através de TST0106 - CURSO B (60h)")
         .equivalences,
+    ).toEqual([{ fulfilled: "TST0105", name: "CURSO A", by: "TST0106" }]);
+    expect(
+      read("Cumpriu TST0105 através de TST0106 - CURSO B (60h)").equivalences,
     ).toEqual([{ fulfilled: "TST0105", by: "TST0106" }]);
   });
   it("never copies a line it could not place into a warning", () => {

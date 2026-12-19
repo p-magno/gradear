@@ -18,10 +18,9 @@ function plain(text: string): string {
     .toLowerCase();
 }
 
-export function searchCourses(
-  courses: readonly OfferedCourse[],
-  query: string,
-): OfferedCourse[] {
+export function searchCourses<
+  Course extends Pick<OfferedCourse, "code" | "name">,
+>(courses: readonly Course[], query: string): Course[] {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   return courses.filter(({ code, name }) => {
