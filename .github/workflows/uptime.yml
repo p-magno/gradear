@@ -1,0 +1,19 @@
+name: Vercel health
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  inspect:
+    if: vars.GRADEAR_HEALTH_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the deployed health endpoint
+        env:
+          HEALTH_URL: ${{ vars.GRADEAR_HEALTH_URL }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --max-time 15 --retry 2 --silent --show-error --fail \
+            -H 'x-gradear-probe: 1' "$HEALTH_URL" | jq -es 'length == 1 and .[0].status == "ok"'
