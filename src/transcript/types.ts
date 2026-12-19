@@ -31,6 +31,8 @@ export interface PendingCourse {
 /** A course of the Curriculum fulfilled by another one. */
 export interface Equivalence {
   readonly fulfilled: string;
+  /** Name of the fulfilled course, when the line prints it. */
+  readonly name?: string;
   readonly by: string;
 }
 

@@ -5,9 +5,12 @@ export interface Record {
   readonly passed: readonly string[];
   /** Mandatory courses the transcript lists as not passed and not being taken. */
   readonly pending: readonly string[];
+  /** By code: the transcript also names courses that have no section this term. */
+  readonly names: Names;
 }
+export type Names = { readonly [code: string]: string };
 
-export const NO_RECORD: Record = { passed: [], pending: [] };
+export const NO_RECORD: Record = { passed: [], pending: [], names: {} };
 const KEY = "gradear.transcript";
 const CHANGED = "gradear-transcript";
 const CODE = /^[A-Z]{2,6}\d{3,4}$/;
@@ -19,6 +22,15 @@ function codes(value: unknown): string[] {
   return Array.isArray(value)
     ? [...new Set(value.filter((code) => CODE.test(String(code))))]
     : [];
+}
+
+/** A record saved by an earlier version has no names: the offering still fills most of them. */
+function named(value: unknown): Names {
+  return Object.fromEntries(
+    Object.entries(value ?? {}).filter(
+      ([code, name]) => CODE.test(code) && typeof name === "string" && name,
+    ),
+  );
 }
 
 /** Storage can be blocked (private mode, a strict browser): then nothing is kept. */
@@ -35,8 +47,12 @@ function snapshot(): Record {
   if (text !== lastText) {
     lastText = text;
     try {
-      const { passed, pending } = JSON.parse(text ?? "{}");
-      lastRecord = { passed: codes(passed), pending: codes(pending) };
+      const { passed, pending, names } = JSON.parse(text ?? "{}");
+      lastRecord = {
+        passed: codes(passed),
+        pending: codes(pending),
+        names: named(names),
+      };
     } catch {
       lastRecord = NO_RECORD;
     }

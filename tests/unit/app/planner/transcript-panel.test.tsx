@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NotATranscriptError } from "../../../../src/adapters/unb/transcript";
 import {
@@ -15,7 +21,7 @@ const transcript: Transcript = {
   courses: [
     {
       code: "TST0001",
-      name: "A",
+      name: "CÁLCULO 1",
       hours: 60,
       term: "2031.1",
       status: "approved",
@@ -23,7 +29,7 @@ const transcript: Transcript = {
     },
     {
       code: "TST0002",
-      name: "B",
+      name: "FÍSICA 1",
       hours: 60,
       term: "2031.1",
       status: "failed",
@@ -31,9 +37,9 @@ const transcript: Transcript = {
     },
   ],
   pending: [
-    { code: "TST0002", name: "B", hours: 60, enrolled: false },
+    { code: "TST0002", name: "FÍSICA 1", hours: 60, enrolled: false },
     { code: "TST0003", name: "C", hours: 60, enrolled: true },
-    { code: "TST0004", name: "D", hours: 60, enrolled: false },
+    { code: "TST0004", name: "ÁLGEBRA LINEAR", hours: 60, enrolled: false },
   ],
   equivalences: [],
   warnings: [],
@@ -64,10 +70,15 @@ function upload() {
 }
 
 describe("recordOf", () => {
-  it("keeps only the codes: passed, and pending not being taken", () => {
+  it("keeps the codes passed, the ones pending and not being taken, and their names", () => {
     expect(recordOf(transcript)).toEqual({
       passed: ["TST0001"],
       pending: ["TST0002", "TST0004"],
+      names: {
+        TST0001: "Cálculo 1",
+        TST0002: "Física 1",
+        TST0004: "Álgebra Linear",
+      },
     });
   });
 });
@@ -86,7 +97,7 @@ describe("TranscriptPanel", () => {
     });
     upload();
     expect((await screen.findByRole("alert")).textContent).toMatch(
-      /não parece um histórico.*Digite abaixo/,
+      /não parece um histórico.*Marque abaixo/,
     );
   });
   it("offers to add the pending courses that have a section", () => {
@@ -110,29 +121,131 @@ describe("TranscriptPanel", () => {
     );
     expect(onAdd).toHaveBeenCalledWith(["TST0002"]);
   });
-  it("lets the student correct the passed courses by hand", () => {
+  it("shows the passed courses by name, and by code only when no name is known", () => {
+    render(
+      <TranscriptPanel
+        record={{
+          passed: ["TST0001", "TST0002", "TST0009"],
+          pending: [],
+          names: { TST0001: "Cálculo 1" },
+        }}
+        courses={[{ ...courses[0], name: "Física 1" }]}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Disciplinas cursadas" });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Cálculo 1 ×", "Física 1 ×", "TST0009 ×"]);
+    expect(
+      screen.getByRole("button", {
+        name: "Tirar Cálculo 1 (TST0001) das cursadas",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText(/só com o código/)).toBeTruthy();
+  });
+  it("finds a passed course by name, without accents", () => {
     const onRecord = vi.fn();
     render(
       <TranscriptPanel
-        record={{ passed: ["TST0001"], pending: [] }}
+        record={{
+          passed: ["TST0001"],
+          pending: ["TST0004"],
+          names: { TST0001: "Cálculo 1", TST0004: "Álgebra Linear" },
+        }}
+        courses={[{ ...courses[0], name: "Física 1" }]}
+        wanted={[]}
+        onRecord={onRecord}
+        onAdd={vi.fn()}
+      />,
+    );
+    const search = screen.getByLabelText("Busque a disciplina que já cursou");
+    fireEvent.change(search, { target: { value: "algebra" } });
+    fireEvent.click(screen.getByRole("button", { name: /Álgebra Linear/ }));
+    expect(onRecord).toHaveBeenLastCalledWith(
+      // Still pending in the record: taking it off the passed ones must bring it back.
+      expect.objectContaining({
+        passed: ["TST0001", "TST0004"],
+        pending: ["TST0004"],
+      }),
+    );
+    fireEvent.change(search, { target: { value: "calculo" } });
+    expect(screen.getByText("Essa já está na lista.")).toBeTruthy();
+  });
+  it("counts as pending only what is not among the passed ones", () => {
+    render(
+      <TranscriptPanel
+        record={{
+          passed: ["TST0004"],
+          pending: ["TST0002", "TST0004"],
+          names: {},
+        }}
+        courses={courses}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(/1 disciplina cursada e 1 obrigatória pendente, 1 com/),
+    ).toBeTruthy();
+  });
+  it("tells apart two passed courses with the same name", () => {
+    render(
+      <TranscriptPanel
+        record={{
+          passed: ["TST0011", "TST0012"],
+          pending: [],
+          names: { TST0011: "Física 1", TST0012: "Física 1" },
+        }}
+        courses={[]}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Disciplinas cursadas" });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Física 1 (TST0011) ×", "Física 1 (TST0012) ×"]);
+  });
+  it("accepts the code of a course it does not know", () => {
+    const onRecord = vi.fn();
+    render(
+      <TranscriptPanel
+        record={{ passed: ["TST0001"], pending: [], names: {} }}
         courses={courses}
         wanted={[]}
         onRecord={onRecord}
         onAdd={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByLabelText("Código da disciplina cursada"), {
-      target: { value: " tst0009 " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Já cursei" }));
+    const search = screen.getByLabelText("Busque a disciplina que já cursou");
+    fireEvent.change(search, { target: { value: "quimica" } });
+    expect(screen.getByText(/digite o código/)).toBeTruthy();
+    fireEvent.change(search, { target: { value: " tst0009 " } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Adicionar TST0009 às cursadas" }),
+    );
     expect(onRecord).toHaveBeenLastCalledWith({
       passed: ["TST0001", "TST0009"],
       pending: [],
+      names: {},
     });
     fireEvent.click(
       screen.getByRole("button", { name: "Tirar TST0001 das cursadas" }),
     );
-    expect(onRecord).toHaveBeenLastCalledWith({ passed: [], pending: [] });
+    expect(onRecord).toHaveBeenLastCalledWith({
+      passed: [],
+      pending: [],
+      names: {},
+    });
     fireEvent.click(screen.getByRole("button", { name: /Apagar o histórico/ }));
     expect(onRecord).toHaveBeenLastCalledWith(NO_RECORD);
   });
@@ -156,8 +269,20 @@ describe("recordOf, with equivalences", () => {
     expect(
       recordOf({
         ...transcript,
-        equivalences: [{ fulfilled: "TST0004", by: "TST0099" }],
+        equivalences: [
+          { fulfilled: "TST0004", by: "TST0099" },
+          { fulfilled: "TST0005", name: "ESTATÍSTICA", by: "TST0098" },
+        ],
       }),
-    ).toEqual({ passed: ["TST0001", "TST0004"], pending: ["TST0002"] });
+    ).toEqual({
+      passed: ["TST0001", "TST0004", "TST0005"],
+      pending: ["TST0002"],
+      names: {
+        TST0001: "Cálculo 1",
+        TST0002: "Física 1",
+        TST0004: "Álgebra Linear",
+        TST0005: "Estatística",
+      },
+    });
   });
 });
