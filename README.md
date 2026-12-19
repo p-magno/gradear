@@ -9,7 +9,36 @@ the reason behind every point, and helps them compare and choose. It starts at t
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-> **Status:** building v0.1, starting with the quality pipeline. The decisions are recorded in [`docs/adr/`](docs/adr/) and the vocabulary in [`GLOSSARY.md`](GLOSSARY.md).
+> **v0.1.0** (2026-12-19): the whole first version works for one student, with the FCTE 2027.1 offering. Next: deploy and
+> five classmates (v1).
+
+![Gradear on a computer: the courses chosen, the ranked schedules, the week and where each score comes from](docs/img/gradear-computador.png)
+
+## What it does
+
+- **Every possible schedule, nothing impossible.** It cuts only what cannot happen: a time clash, Gama and Darcy Ribeiro without
+  time to travel, credits out of range, a course already passed ([ADR 0002](docs/adr/0002-only-impossible-constraints-cut-a-schedule.md)).
+- **A score from 0 to 100 with the reason for each point.** Twelve criteria (free lunch, free days, gaps, professor ratings,
+  slots to avoid…) weighed by a priority list the student moves around ([ADR 0003](docs/adr/0003-weighted-score-with-gamified-weights.md),
+  [ADR 0026](docs/adr/0026-criteria-thresholds-and-tier-weights.md)).
+- **The week as a calendar and as a table**, two or three schedules compared side by side, favourites, pinned sections,
+  and the chosen one exported to a calendar file or a picture.
+- **The transcript stays on the device.** The SIGAA PDF is read in the browser; the courses already passed leave the
+  schedules and the pending mandatory ones can be added at once ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
+- **Professor ratings from UnDb**, each source with its number of reviews; no data is neutral, never negative
+  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md)).
+
+## How it works
+
+| Part | Where | Data structure |
+| --- | --- | --- |
+| Meeting times such as `35M5 35T1` | `src/adapters/unb/meeting-time.ts` | one bit mask per weekday: a clash is one `&` |
+| The search | `src/engine/generate.ts` | backtracking with pruning, and a binary heap that keeps the best N |
+| The score | `src/criteria`, `src/scoring` | twelve pure functions and a weighted mean |
+| Off the screen's thread | `src/planner` | a Web Worker that the next search cancels |
+| The data | the private `gradear-dados` repository | JSON Schema contract, read at build time ([ADR 0016](docs/adr/0016-published-data-in-a-private-repository.md)) |
+
+With the owner's six courses of 2027.1, the search finds 336 schedules in about 30 ms.
 
 ## Roadmap
 
@@ -23,6 +52,7 @@ Every milestone ships as fast as possible:
 
 ```sh
 npm ci            # install the dependencies
+npm run data      # place the data: the invented sample, unless GRADEAR_DATA_DIR or GRADEAR_DATA_TOKEN is set
 npm run dev       # start the app on http://localhost:3000
 npm test          # run the unit and property tests
 npm run test:e2e  # run the end-to-end tests in a real browser
