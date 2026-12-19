@@ -7,6 +7,7 @@ import { type Context, NO_CONTEXT } from "../../criteria/criteria";
 import type { Candidate } from "../../engine/generate";
 import type { PlanRequest } from "../../planner/plan";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
+import { OfflineNotice } from "../offline-notice";
 import { SITE_DESCRIPTION, SITE_NAME } from "../site";
 import type { Choices } from "./choices";
 import { Compare } from "./compare";
@@ -51,6 +52,9 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-6">
         <p className="max-w-2xl text-ink-muted">{SITE_DESCRIPTION}</p>
+        {state.status === "ready" && (
+          <OfflineNotice collectedAt={state.offering.collectedAt} />
+        )}
         {state.status === "loading" && (
           <p className="mt-6" role="status">
             Carregando as turmas…

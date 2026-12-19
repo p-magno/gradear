@@ -1,3 +1,5 @@
+import { registerServiceWorker } from "./pwa/register";
+
 let lastReport = -Infinity;
 function signalFailure() {
   const now = Date.now();
@@ -13,4 +15,5 @@ function signalFailure() {
 }
 window.addEventListener("error", signalFailure);
 window.addEventListener("unhandledrejection", signalFailure);
+registerServiceWorker(navigator, window, process.env.NODE_ENV);
 export {};

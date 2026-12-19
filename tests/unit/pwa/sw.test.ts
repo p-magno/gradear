@@ -11,11 +11,19 @@ const key = (input: string | { url: string }, ignoreSearch = false) => {
   return ignoreSearch ? url.origin + url.pathname : url.href;
 };
 
-function fakeCaches(stores: Map<string, Map<string, Response>>) {
+function fakeCaches(
+  stores: Map<string, Map<string, Response>>,
+  load: (input: string) => Promise<Response>,
+) {
   const open = (name: string) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = stores.get(name) as Map<string, Response>;
     return {
+      add: async (input: string) => {
+        const response = await load(input);
+        if (!response.ok) throw new TypeError("bad status");
+        store.set(key(input), response);
+      },
       put: async (request: string | { url: string }, response: Response) => {
         store.set(key(request), response);
       },
@@ -75,7 +83,7 @@ function boot() {
         },
       },
     },
-    caches: fakeCaches(stores),
+    caches: fakeCaches(stores, fetchFake),
     fetch: fetchFake,
     URL,
     Promise,
@@ -195,12 +203,14 @@ describe("service worker requests", () => {
     await lifecycle("install");
     requested.length = 0;
     network.set("/_next/static/chunks/b2.js", text("b2 new"));
-    const { response, background } = await ask("/_next/static/chunks/b2.js");
+    const { response, background } = await ask(
+      "/_next/static/chunks/b2.js?dpl=x",
+    );
     expect(await response?.text()).toBe("b2");
     await Promise.all(background);
     expect(requested).toEqual(["/_next/static/chunks/b2.js"]);
     expect(
-      await (await ask("/_next/static/chunks/b2.js")).response?.text(),
+      await (await ask("/_next/static/chunks/b2.js?dpl=x")).response?.text(),
     ).toBe("b2 new");
   });
 
