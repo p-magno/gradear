@@ -60,11 +60,12 @@ export function TranscriptPanel({
   const [typed, setTyped] = useState("");
   const fileId = useId();
   const offered = new Set(courses.map(({ code }) => code));
-  const toAdd = record.pending.filter(
-    (code) =>
-      offered.has(code) &&
-      !wanted.includes(code) &&
-      !record.passed.includes(code),
+  /** The record keeps what the transcript said, so taking a course off the passed ones brings it back. */
+  const pending = record.pending.filter(
+    (code) => !record.passed.includes(code),
+  );
+  const toAdd = pending.filter(
+    (code) => offered.has(code) && !wanted.includes(code),
   );
   /** Only the last file read counts: an older reading that ends later is dropped. */
   const latest = useRef(0);
@@ -104,7 +105,6 @@ export function TranscriptPanel({
     onRecord({
       ...record,
       passed: [...record.passed, code],
-      pending: record.pending.filter((other) => other !== code),
     });
     setTyped("");
   }
@@ -151,11 +151,11 @@ export function TranscriptPanel({
           )}
           {" e "}
           {plural(
-            record.pending.length,
+            pending.length,
             "obrigatória pendente",
             "obrigatórias pendentes",
           )}
-          {record.pending.length > 0 &&
+          {pending.length > 0 &&
             `, ${toAdd.length} com turma neste período e fora da sua lista`}
           .
         </p>
@@ -235,12 +235,15 @@ export function TranscriptPanel({
         >
           {record.passed.map((code) => {
             const name = names.get(code) ?? code;
+            const twin = record.passed.some(
+              (other) => other !== code && names.get(other) === name,
+            );
             return (
               <li key={code}>
                 <button
                   type="button"
                   title={code}
-                  aria-label={`Tirar ${name} das cursadas`}
+                  aria-label={`Tirar ${name}${name === code ? "" : ` (${code})`} das cursadas`}
                   onClick={() =>
                     onRecord({
                       ...record,
@@ -249,7 +252,8 @@ export function TranscriptPanel({
                   }
                   className="min-h-11 rounded-full border border-line px-3 text-left text-xs md:min-h-8"
                 >
-                  {name} ×
+                  {name}
+                  {twin && ` (${code})`} ×
                 </button>
               </li>
             );

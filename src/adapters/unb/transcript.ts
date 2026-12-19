@@ -48,9 +48,12 @@ const PENDING = new RegExp(
   String.raw`^(${CODE})\s+(\S.*?)(\s+Matriculado)?\s+(\d{1,3})\s*h$`,
 );
 /** "Cumpriu TST0105 - NAME (60h) através de TST0106 - NAME (60h)" */
-const EQUIVALENCE = new RegExp(
-  String.raw`^Cumpriu\s+(${CODE})\s(?:-\s+(.+?)\s+\(\d+\s*h\)\s)?.*através de\s+(${CODE})\s`,
-);
+const FULFILLED = new RegExp(String.raw`^Cumpriu\s+(${CODE})\s`);
+const THROUGH = "através de ";
+const FIRST_CODE = new RegExp(String.raw`^(${CODE})\s`);
+/** A label or a long number: the line may hold the CPF, the enrolment or a date, never a course name. */
+const PERSONAL =
+  /:|\d{3}|\b(?:CPF|RG|matr[ií]cula|nascimento|nome|discente)\b/i;
 const HOURS_OF_PROFESSOR = /\(\s*\d+\s*h\s*\)/;
 const HEADING = /hist[óo]rico\s+escolar/i;
 const OTHER_LABEL = String.raw`(?=\s+(?:Matr[ií]cula|CPF|Nome|IRA|MP|Per[ií]odo|Nascimento|Data[^:]*|Aluno\(a\)|Discente|Curso|Curr[ií]culo)\s*:|$)`;
@@ -58,6 +61,20 @@ const DEGREE = new RegExp(String.raw`Curso\s*:\s*(.+?)${OTHER_LABEL}`);
 const CURRICULUM = new RegExp(
   String.raw`Curr[ií]culo\s*:\s*(.+?)${OTHER_LABEL}`,
 );
+
+/** Read with plain string searches: the line comes from a file, and a pattern could be made slow. */
+function equivalenceOf(line: string): Equivalence | undefined {
+  const fulfilled = FULFILLED.exec(line);
+  const through = line.indexOf(THROUGH);
+  if (!fulfilled || through < 0) return undefined;
+  const by = FIRST_CODE.exec(line.slice(through + THROUGH.length));
+  if (!by) return undefined;
+  const printed = line.slice(fulfilled[0].length, through).trim();
+  const hours = printed.lastIndexOf("(");
+  const name =
+    printed.startsWith("- ") && hours > 0 ? printed.slice(2, hours).trim() : "";
+  return { fulfilled: fulfilled[1], ...(name && { name }), by: by[1] };
+}
 
 interface Pending {
   readonly term: string;
@@ -133,7 +150,7 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
     const named = direct ? undefined : TERM_AND_NAME.exec(line);
     const data = direct || named ? undefined : DATA.exec(line);
     const listed = PENDING.exec(line);
-    const equivalence = EQUIVALENCE.exec(line);
+    const equivalence = equivalenceOf(line);
     if (direct) {
       dropPending();
       const [, year, half, code, sameLine, hours, status] = direct;
@@ -149,8 +166,7 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
         enrolled: enrolled !== undefined,
       });
     } else if (equivalence) {
-      const [, fulfilled, name, by] = equivalence;
-      equivalences.push({ fulfilled, ...(name && { name }), by });
+      equivalences.push(equivalence);
     } else if (named) {
       dropPending();
       pending = { term: `${named[1]}.${named[2]}`, name: named[3] };
@@ -176,7 +192,10 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
     }
     const isLoose = !direct && !named && !data;
     previous =
-      isLoose && !HEADING.test(line) && !HOURS_OF_PROFESSOR.test(line)
+      isLoose &&
+      !HEADING.test(line) &&
+      !HOURS_OF_PROFESSOR.test(line) &&
+      !PERSONAL.test(line)
         ? line
         : "";
   }

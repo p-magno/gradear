@@ -142,7 +142,9 @@ describe("TranscriptPanel", () => {
         .map((b) => b.textContent),
     ).toEqual(["Cálculo 1 ×", "Física 1 ×", "TST0009 ×"]);
     expect(
-      screen.getByRole("button", { name: "Tirar Cálculo 1 das cursadas" }),
+      screen.getByRole("button", {
+        name: "Tirar Cálculo 1 (TST0001) das cursadas",
+      }),
     ).toBeTruthy();
     expect(screen.getByText(/só com o código/)).toBeTruthy();
   });
@@ -165,10 +167,53 @@ describe("TranscriptPanel", () => {
     fireEvent.change(search, { target: { value: "algebra" } });
     fireEvent.click(screen.getByRole("button", { name: /Álgebra Linear/ }));
     expect(onRecord).toHaveBeenLastCalledWith(
-      expect.objectContaining({ passed: ["TST0001", "TST0004"], pending: [] }),
+      // Still pending in the record: taking it off the passed ones must bring it back.
+      expect.objectContaining({
+        passed: ["TST0001", "TST0004"],
+        pending: ["TST0004"],
+      }),
     );
     fireEvent.change(search, { target: { value: "calculo" } });
     expect(screen.getByText("Essa já está na lista.")).toBeTruthy();
+  });
+  it("counts as pending only what is not among the passed ones", () => {
+    render(
+      <TranscriptPanel
+        record={{
+          passed: ["TST0004"],
+          pending: ["TST0002", "TST0004"],
+          names: {},
+        }}
+        courses={courses}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(/1 disciplina cursada e 1 obrigatória pendente, 1 com/),
+    ).toBeTruthy();
+  });
+  it("tells apart two passed courses with the same name", () => {
+    render(
+      <TranscriptPanel
+        record={{
+          passed: ["TST0011", "TST0012"],
+          pending: [],
+          names: { TST0011: "Física 1", TST0012: "Física 1" },
+        }}
+        courses={[]}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Disciplinas cursadas" });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Física 1 (TST0011) ×", "Física 1 (TST0012) ×"]);
   });
   it("accepts the code of a course it does not know", () => {
     const onRecord = vi.fn();

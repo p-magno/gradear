@@ -298,6 +298,34 @@ describe("lines found in a real transcript", () => {
       read("Cumpriu TST0105 através de TST0106 - CURSO B (60h)").equivalences,
     ).toEqual([{ fulfilled: "TST0105", by: "TST0106" }]);
   });
+  it("reads the name of a fulfilled course that has parentheses", () => {
+    expect(
+      read(
+        "Cumpriu TST0105 - CURSO A (TEORIA) (60h) através de TST0106 - CURSO B (60h)",
+      ).equivalences[0].name,
+    ).toBe("CURSO A (TEORIA)");
+    expect(read("Cumpriu TST0105 - CURSO A (60h)").equivalences).toEqual([]);
+  });
+  it("reads a hostile equivalence line in a blink", () => {
+    const line = `Cumpriu TST0105 - ${"(60h)x".repeat(50_000)}`;
+    const start = performance.now();
+    read(line);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+  it.each([
+    "CPF: 000.000.000-00",
+    "000.000.000-00",
+    "Matrícula 000000000",
+    "Nascimento: 01/01/2000",
+  ])("never takes a personal line as the name of a course: %s", (personal) => {
+    const { courses, warnings } = parseTranscriptLines([
+      "HISTÓRICO ESCOLAR",
+      personal,
+      "2031.1 TST0001 60 02 96,0 MS APR",
+    ]);
+    expect(courses[0].name).toBe("");
+    expect(warnings).toEqual(["No name found for TST0001 (2031.1)."]);
+  });
   it("never copies a line it could not place into a warning", () => {
     expect(read("09 APRTST0107 60 96,0 MS*").warnings).toEqual([
       "Course line without a term line; it was not read.",
