@@ -16,6 +16,10 @@ test("a student picks courses and gets ranked schedules from the real worker", a
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
   }
   await expect(page.getByText(/^\d+ grades possíveis/)).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("button", { name: "Grades", exact: true })
+    .click();
   await expect(
     page.getByRole("list", { name: "Melhores grades" }).getByRole("button"),
   ).not.toHaveCount(0);
@@ -46,4 +50,75 @@ test("the open schedule goes to a calendar file and to a picture", async ({
   const path = await (await picture).path();
   const { readFileSync } = await import("node:fs");
   expect(readFileSync(path).subarray(1, 4).toString()).toBe("PNG");
+});
+
+test("the phone keeps the open score above navigation and explains it on demand", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const address = "/#d=FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071~";
+  await page.goto(address);
+  const nav = page.getByRole("navigation", { name: "Abas" });
+  const score = page.getByRole("button", { name: /Ver nota/ });
+  await expect(score).toBeInViewport({ ratio: 1 });
+  await nav.getByRole("button", { name: "Prioridades" }).click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(score).toBeInViewport({ ratio: 1 });
+  await expect(nav.getByRole("button", { name: "Prioridades" })).toBeInViewport(
+    { ratio: 1 },
+  );
+  await score.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(/De onde vem a nota/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(score).toBeFocused();
+  await score.click();
+  await sheet.getByRole("button", { name: "Fechar" }).click();
+  await expect(sheet).toBeHidden();
+  await score.click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole("complementary", { name: "Nota da grade" }),
+  ).toBeInViewport();
+  await expect(page).toHaveURL(address + "&s=prioridades");
+});
+
+test("reloading restores the open panel and the chosen schedule", async ({
+  page,
+}) => {
+  await page.goto("/#d=FGA0157");
+  await page.getByRole("button", { name: "Grades", exact: true }).click();
+  await page.reload();
+  const list = page.getByRole("list", { name: "Melhores grades" });
+  await expect(list).toBeVisible();
+  await list.getByRole("button").nth(1).click();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Semana da grade #2" }),
+  ).toBeVisible();
+  await page.goto("/#d=FGA0157&s=comparar");
+  await expect(
+    page.getByRole("main", { name: "Comparar grades" }),
+  ).toBeVisible();
+});
+
+test("mobile keyboard order follows the header, content and bottom tabs", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const search = page.getByRole("searchbox");
+  await expect(search).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Histórico" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Disciplinas", exact: true }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Prioridades", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
 });

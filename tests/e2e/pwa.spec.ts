@@ -70,6 +70,8 @@ test("after the very first visit the app opens offline and plans schedules", asy
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
   }
   await expect(page.getByText(/^\d+ grades possíveis/)).toBeVisible();
+  await page.getByRole("button", { name: "Grades", exact: true }).click();
+  await expect(page.getByText(/^Sem internet/)).toBeInViewport({ ratio: 1 });
   await expect(
     page.getByRole("list", { name: "Melhores grades" }).getByRole("button"),
   ).not.toHaveCount(0);

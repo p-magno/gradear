@@ -26,10 +26,17 @@ export function ScheduleList({
   onSelect: (key: string) => void;
   onCompare: (key: string) => void;
 }) {
+  // A favourite moves to the top, but keeps its score rank everywhere.
+  const ordered = schedules
+    .map((schedule, index) => ({
+      schedule,
+      rank: index + 1,
+      key: scheduleKey(schedule),
+    }))
+    .sort((a, b) => Number(liked.has(b.key)) - Number(liked.has(a.key)));
   return (
-    <ol className="space-y-3" aria-label="Melhores grades">
-      {schedules.map((schedule, index) => {
-        const key = scheduleKey(schedule);
+    <ol className="grid gap-4" aria-label="Melhores grades">
+      {ordered.map(({ schedule, rank, key }) => {
         const active = key === selected;
         return (
           <li key={key}>
@@ -42,24 +49,34 @@ export function ScheduleList({
               <span className="flex items-center justify-between gap-3">
                 <ScoreBadge score={schedule.score} />
                 <span className="text-sm text-ink-muted tabular-nums">
-                  {liked.has(key) ? "★ Favorita" : `#${index + 1}`}
+                  {active && (
+                    <span className="mr-2 font-semibold text-accent-hover">
+                      Aberta
+                    </span>
+                  )}
+                  {liked.has(key) && "★ Favorita "}#{rank}
                 </span>
               </span>
               <span className="mt-2 block text-sm text-ink-muted">
                 Aulas {describeDays(schedule.picks)}
               </span>
-              <span className="mt-2 block space-y-1">
+              <span className="mt-3 block space-y-1 border-t border-line pt-3">
                 {schedule.picks.map((section) => (
-                  <span key={section.course} className="block text-sm">
+                  <span
+                    key={section.course}
+                    className="flex justify-between gap-2 text-sm"
+                  >
                     <span className="font-medium">
                       {names.get(section.course) ?? section.course}
                     </span>{" "}
-                    <span className="text-ink-muted">turma {section.id}</span>
+                    <span className="shrink-0 font-mono text-xs text-ink-muted">
+                      turma {section.id}
+                    </span>
                   </span>
                 ))}
               </span>
             </button>
-            <label className="mt-1 flex min-h-11 items-center gap-2 px-1 text-sm text-ink-muted md:min-h-8">
+            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm text-ink-muted md:min-h-8">
               <input
                 type="checkbox"
                 checked={comparing.includes(key)}
@@ -67,7 +84,7 @@ export function ScheduleList({
                   !comparing.includes(key) && comparing.length >= MAX_COMPARED
                 }
                 onChange={() => onCompare(key)}
-                className="size-4"
+                className="size-4 accent-accent"
               />
               Comparar
             </label>

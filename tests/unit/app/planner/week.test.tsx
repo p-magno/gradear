@@ -31,6 +31,8 @@ const section = (
 const names = new Map([
   ["ED1", "Estruturas de Dados 1"],
   ["IA", "Introdução à IA"],
+  ["MAT0026", "Cálculo"],
+  ["FGA0026", "Programação"],
 ]);
 const picks = [
   section("ED1", "35T23"),
@@ -50,6 +52,12 @@ describe("Week", () => {
       "Estruturas de Dados 1, Quinta 14:00–15:50, Gama, sala S1",
       "Introdução à IA, Sábado 08:00–09:50, Darcy Ribeiro",
     ]);
+  });
+  it("keeps different course prefixes on narrow calendars", () => {
+    show([section("MAT0026", "2M1"), section("FGA0026", "3M1")]);
+    const blocks = screen.getAllByTestId("class");
+    expect(blocks[0].textContent).toMatch(/MAT\s*0026/);
+    expect(blocks[1].textContent).toMatch(/FGA\s*0026/);
   });
   it("shows the same classes as a table, day by day", () => {
     show();

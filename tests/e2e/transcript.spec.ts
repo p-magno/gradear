@@ -15,6 +15,7 @@ const transcript = makePdf([
 
 test("reads a transcript PDF in the browser and uses it", async ({ page }) => {
   await page.goto("/#d=FGA0146");
+  await page.getByRole("button", { name: "Histórico" }).click();
   await page.getByLabel(/Escolher o PDF/).setInputFiles({
     name: "historico.pdf",
     mimeType: "application/pdf",
@@ -23,7 +24,8 @@ test("reads a transcript PDF in the browser and uses it", async ({ page }) => {
   await expect(
     page.getByText(/1 disciplina cursada e 2 obrigatórias pendentes/),
   ).toBeVisible();
-  await expect(page.getByText(/Já cursada: fica fora/)).toBeVisible();
   await page.getByRole("button", { name: /Adicionar 2 pendentes/ }).click();
+  await page.getByRole("button", { name: "Disciplinas", exact: true }).click();
+  await expect(page.getByText(/Já cursada: fica fora/)).toBeVisible();
   await expect(page.getByText(/grades possíveis/)).toBeVisible();
 });

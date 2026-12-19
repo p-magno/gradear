@@ -83,17 +83,14 @@ export function TranscriptPanel({
   }
 
   return (
-    <section aria-labelledby={`${fileId}-title`}>
-      <h2 id={`${fileId}-title`} className="text-lg font-bold">
-        Seu histórico
-      </h2>
+    <div>
       <p className="mt-1 text-sm text-ink-muted">
         O PDF do histórico do SIGAA é lido aqui, no seu aparelho, e nunca é
         enviado.
       </p>
       <label
         htmlFor={fileId}
-        className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-control border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-2 md:min-h-9"
+        className="mt-3 [&:has(+input:focus-visible)]:outline-2 [&:has(+input:focus-visible)]:outline-offset-2 [&:has(+input:focus-visible)]:outline-accent inline-flex min-h-11 cursor-pointer items-center rounded-control bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-hover md:min-h-9"
       >
         {hasRecord ? "Trocar o histórico" : "Escolher o PDF do histórico"}
       </label>
@@ -160,7 +157,7 @@ export function TranscriptPanel({
             onChange={(event) => setTyped(event.target.value)}
             onKeyDown={(event) => event.key === "Enter" && addPassed()}
             placeholder="FGA0146"
-            className="min-h-11 flex-1 rounded-control border border-line-strong bg-surface px-3 font-mono md:min-h-9"
+            className="min-h-11 min-w-0 flex-1 placeholder:text-ink-faint rounded-control border border-line-strong bg-surface px-3 font-mono md:min-h-9"
           />
           <button
             type="button"
@@ -206,6 +203,6 @@ export function TranscriptPanel({
           </button>
         )}
       </details>
-    </section>
+    </div>
   );
 }

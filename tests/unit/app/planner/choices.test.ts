@@ -8,6 +8,8 @@ import {
 } from "../../../../src/app/planner/choices";
 
 const choices: Choices = {
+  panel: "schedules",
+  selected: "FGA0146-02+MAT0026-14",
   wanted: [
     { code: "FGA0146", required: true },
     { code: "MAT0026", required: false },
@@ -41,6 +43,23 @@ describe("the address of a set of choices", () => {
       wanted: [{ code: "FGA0146", required: true }],
       tiers: { ...NO_CHOICES.tiers, freeLunch: "off" },
     });
+  });
+  it("validates panel names and every section in the open schedule", () => {
+    expect(toHash(choices)).toContain("&s=grades&a=FGA0146-02.MAT0026-14");
+    expect(fromHash("#s=comparar&a=FGA0146-02")).toMatchObject({
+      panel: "compare",
+      selected: "FGA0146-02",
+    });
+    for (const key of [
+      "",
+      "FGA0146",
+      "FGA0146-01.bad",
+      "FGA0146-01.",
+      "<script>",
+      "FGA0146-01=bad",
+    ]) {
+      expect(fromHash("#s=unknown&a=" + key)).toEqual(NO_CHOICES);
+    }
   });
   it("keeps a repeated course only once", () => {
     expect(fromHash("#d=FGA0146,FGA0146~").wanted).toEqual([

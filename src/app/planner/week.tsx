@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { DAY_BLOCKS } from "../../adapters/unb/meeting-time";
 import type { Section } from "../../engine/section";
 import type { WeekMask } from "../../engine/week-mask";
@@ -62,7 +62,7 @@ export function Week({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="font-semibold">A semana</h3>
+        <h3 className="font-semibold">Horários de aula</h3>
         <button
           type="button"
           onClick={() => setAsTable(!asTable)}
@@ -102,10 +102,10 @@ function Calendar({
   return (
     <>
       <div
-        className="grid gap-px overflow-hidden rounded-control border border-line bg-line text-xs"
+        className="@container grid gap-px overflow-hidden rounded-control border border-line bg-line text-xs"
         style={{
           gridTemplateColumns: "2.6rem repeat(6, minmax(0, 1fr))",
-          gridTemplateRows: `2rem repeat(${blocks.length}, 2.4rem)`,
+          gridTemplateRows: `2rem repeat(${blocks.length}, 2.75rem)`,
         }}
       >
         <div className="bg-surface-2" />
@@ -140,11 +140,11 @@ function Calendar({
                 aria-label={`Evitar ${name} ${starts}`}
                 onClick={() => onAvoid(toggle(avoid, day, block))}
                 style={{ gridColumn: day + 2, gridRow: block + 2 }}
-                className={
+                className={`focus-visible:z-10 focus-visible:-outline-offset-2 ${
                   avoided
-                    ? "bg-mid-soft font-medium text-mid"
+                    ? "border border-dashed border-mid bg-mid-soft font-medium text-mid"
                     : "bg-surface text-transparent hover:bg-mid-soft hover:text-mid focus-visible:text-mid"
-                }
+                }`}
               >
                 evitar
               </button>
@@ -161,26 +161,36 @@ function Calendar({
               role="img"
               aria-label={`${name}, ${DAY_NAMES[day]} ${starts}–${ends}, ${describePlace(section)}${unwanted ? ", num horário que você quer evitar" : ""}`}
               title={`${name} · turma ${section.id} · ${starts}–${ends}`}
-              style={{
-                gridColumn: day + 2,
-                gridRow: `${first + 2} / ${last + 3}`,
-                background: `var(--cat-${color})`,
-              }}
-              className={`overflow-hidden p-1 leading-tight text-white ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
+              style={
+                {
+                  gridColumn: day + 2,
+                  gridRow: `${first + 2} / ${last + 3}`,
+                  "--category": `var(--cat-${color})`,
+                } as CSSProperties
+              }
+              className={`meeting flex flex-col justify-center overflow-hidden px-0.5 text-center leading-tight @min-[34rem]:px-1.5 @min-[34rem]:text-left ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
             >
-              <span className="line-clamp-2 font-semibold break-words hyphens-auto">
+              <span className="font-mono font-semibold whitespace-pre-line [overflow-wrap:anywhere] @min-[34rem]:hidden">
+                {section.course.replace(/\d/, "\n$&")}
+              </span>
+              <span className="hidden font-semibold break-words hyphens-auto @min-[34rem]:line-clamp-2">
                 {name}
               </span>
               {last > first && (
-                <span className="block truncate">{section.room ?? ""}</span>
+                <span className="mt-1 block truncate font-mono">
+                  T{section.id}
+                  <span className="hidden @min-[34rem]:inline">
+                    {section.room && ` · ${section.room}`}
+                  </span>
+                </span>
               )}
             </div>
           );
         })}
       </div>
       <p className="mt-2 text-sm text-ink-muted">
-        Toque num horário vazio para marcar que você prefere não ter aula ali.
-        Isso baixa a nota, sem esconder nenhuma grade.
+        Toque em um horário livre para evitá-lo. Isso reduz a nota sem excluir
+        grades.
       </p>
     </>
   );

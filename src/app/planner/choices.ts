@@ -3,8 +3,21 @@ import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
 import { type Tier, CRITERION_IDS, TIERS } from "../../scoring/weights";
 import type { Wanted } from "./course-picker";
 
+const PANEL_SLUGS = {
+  courses: "disciplinas",
+  schedules: "grades",
+  week: "semana",
+  compare: "comparar",
+  priorities: "prioridades",
+  history: "historico",
+} as const;
+export type Panel = keyof typeof PANEL_SLUGS;
+const PANELS = Object.keys(PANEL_SLUGS) as Panel[];
+
 /** Everything the student decides; the address of the page carries it (ADR 0005). */
 export interface Choices {
+  readonly panel: Panel | null;
+  readonly selected: string | null;
   readonly wanted: readonly Wanted[];
   readonly avoid: WeekMask;
   readonly tiers: Readonly<Record<CriterionId, Tier>>;
@@ -16,6 +29,8 @@ export interface Choices {
 }
 
 export const NO_CHOICES: Choices = {
+  panel: null,
+  selected: null,
   wanted: [],
   avoid: EMPTY_WEEK,
   tiers: {
@@ -45,10 +60,11 @@ const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
 /**
  * Written after the "#", which the browser never sends to a server. Short names because the
  * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
- * and g(rades favoritas).
+ * g(rades favoritas), s(eção) and a(berta).
  */
 export function toHash(choices: Choices): string {
-  const { wanted, avoid, tiers, shift, pinned, favourites } = choices;
+  const { wanted, avoid, tiers, shift, pinned, favourites, panel, selected } =
+    choices;
   const parts = [
     ["d", wanted.map((w) => w.code + (w.required ? "" : "~")).join(",")],
     [
@@ -71,20 +87,22 @@ export function toHash(choices: Choices): string {
         .join(","),
     ],
     ["g", favourites.map((key) => key.replaceAll("+", ".")).join(",")],
+    ["s", panel ? PANEL_SLUGS[panel] : ""],
+    ["a", selected?.replaceAll("+", ".") ?? ""],
   ].filter(([, value]) => value !== "");
   return parts.length === 0
     ? ""
     : `#${parts.map((part) => part.join("=")).join("&")}`;
 }
 
+function readSchedule(value: string): string | null {
+  const picks = value.split(".");
+  return picks.every((pick) => SECTION.test(pick)) ? picks.join("+") : null;
+}
+
 /** Anyone can edit an address, so each piece is checked and the odd ones are left out. */
 export function fromHash(hash: string): Choices {
-  const parts = new Map(
-    hash
-      .replace(/^#/, "")
-      .split("&")
-      .map((part) => part.split("=", 2) as [string, string | undefined]),
-  );
+  const parts = new URLSearchParams(hash.replace(/^#/, ""));
   const list = (name: string, separator = ",") =>
     (parts.get(name) ?? "").split(separator).filter(Boolean);
 
@@ -103,6 +121,9 @@ export function fromHash(hash: string): Choices {
         CRITERION_IDS.includes(id as CriterionId) && Object.hasOwn(TIERS, tier),
     );
   return {
+    panel:
+      PANELS.find((panel) => PANEL_SLUGS[panel] === parts.get("s")) ?? null,
+    selected: readSchedule(parts.get("a") ?? ""),
     wanted: [...wanted.values()],
     avoid: WEEK.test(avoid)
       ? (avoid.split(".").map((day) => parseInt(day, 16)) as [...WeekMask])
@@ -115,8 +136,7 @@ export function fromHash(hash: string): Choices {
         .map((item) => item.split("-")),
     ),
     favourites: list("g")
-      .map((key) => key.split("."))
-      .filter((picks) => picks.every((pick) => SECTION.test(pick)))
-      .map((picks) => picks.join("+")),
+      .map(readSchedule)
+      .filter((key) => key !== null),
   };
 }
