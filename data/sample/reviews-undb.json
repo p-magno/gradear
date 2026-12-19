@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "source": "undb",
+  "collectedAt": "2026-12-19",
+  "reviews": [
+    {
+      "course": "FGA0146",
+      "professor": "LIA NOGUEIRA",
+      "count": 12,
+      "teaching": 0.88,
+      "recommend": 0.92,
+      "difficulty": 0.5
+    },
+    {
+      "course": "FGA0146",
+      "professor": "OTTO BRAGA",
+      "count": 7,
+      "teaching": 0.52,
+      "recommend": 0.43,
+      "difficulty": 1
+    },
+    {
+      "course": "FGA0108",
+      "professor": "RUI SAMPAIO",
+      "count": 2,
+      "teaching": null,
+      "recommend": null,
+      "difficulty": null
+    },
+    {
+      "course": "FGA0108",
+      "professor": "INÊS PRADO",
+      "count": 9,
+      "teaching": 0.8,
+      "recommend": 0.78,
+      "difficulty": 0.5
+    },
+    {
+      "course": "FGA0157",
+      "professor": "TÂNIA ROCHA",
+      "count": 14,
+      "teaching": 0.94,
+      "recommend": 0.93,
+      "difficulty": 0
+    },
+    {
+      "course": "FGA0157",
+      "professor": "CAIO FERRAZ",
+      "count": 5,
+      "teaching": 0.6,
+      "recommend": 0.6,
+      "difficulty": 0.5
+    },
+    {
+      "course": "FGA0313",
+      "professor": "JONAS MEIRELES",
+      "count": 4,
+      "teaching": 0.7,
+      "recommend": 0.75,
+      "difficulty": 0
+    },
+    {
+      "course": "FGA0313",
+      "professor": "DORA LIMA",
+      "count": 0,
+      "teaching": null,
+      "recommend": null,
+      "difficulty": null
+    },
+    {
+      "course": "FGA0073",
+      "professor": "RENATA VIDAL",
+      "count": 6,
+      "teaching": 0.76,
+      "recommend": 0.67,
+      "difficulty": 1
+    },
+    {
+      "course": "FGA0071",
+      "professor": "HUGO SERRA",
+      "count": 3,
+      "teaching": 0.48,
+      "recommend": 0.33,
+      "difficulty": 0.5
+    },
+    {
+      "course": "MAT0026",
+      "professor": "IGOR VALE",
+      "count": 11,
+      "teaching": 0.42,
+      "recommend": 0.27,
+      "difficulty": 1
+    },
+    {
+      "course": "MAT0026",
+      "professor": "NARA PINHO",
+      "count": 8,
+      "teaching": 0.86,
+      "recommend": 0.88,
+      "difficulty": 1
+    }
+  ]
+}

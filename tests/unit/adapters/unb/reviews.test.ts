@@ -1,0 +1,83 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { readReviews } from "../../../../src/adapters/unb/reviews";
+
+const review = {
+  course: "TST0001",
+  professor: "ANA",
+  count: 5,
+  teaching: 0.8,
+  recommend: 0.6,
+  difficulty: 1,
+};
+const file = (...reviews: object[]) => ({
+  schemaVersion: 1,
+  source: "undb",
+  collectedAt: "2026-12-19",
+  reviews,
+});
+
+describe("readReviews", () => {
+  it("rates a professor by teaching and by how many recommend them", () => {
+    const { ratings } = readReviews([file(review)]);
+    expect(ratings.get("ANA")).toEqual({ value: 0.7, reviews: 5 });
+  });
+  it("weighs each course of the professor by its number of reviews", () => {
+    const other = {
+      ...review,
+      course: "TST0002",
+      count: 15,
+      teaching: 0.4,
+      recommend: 0.2,
+    };
+    const { ratings } = readReviews([file(review, other)]);
+    expect(ratings.get("ANA")?.value).toBeCloseTo((0.7 * 5 + 0.3 * 15) / 20);
+    expect(ratings.get("ANA")?.reviews).toBe(20);
+  });
+  it("does the same for the difficulty of a course", () => {
+    const other = { ...review, professor: "BIA", count: 15, difficulty: 0.5 };
+    const { difficulty } = readReviews([file(review, other)]);
+    expect(difficulty.get("TST0001")).toBeCloseTo((5 + 7.5) / 20);
+  });
+  it("leaves out of the rating what has too few reviews, but still shows the count", () => {
+    const few = {
+      ...review,
+      count: 2,
+      teaching: null,
+      recommend: null,
+      difficulty: null,
+    };
+    const { ratings, difficulty, of } = readReviews([file(few)]);
+    expect(ratings.has("ANA")).toBe(false);
+    expect(difficulty.has("TST0001")).toBe(false);
+    expect(of("TST0001", "ANA")).toEqual([
+      { source: "UnDb", count: 2, teaching: null, recommend: null },
+    ]);
+  });
+  it("finds nothing for a professor nobody reviewed", () => {
+    expect(readReviews([file(review)]).of("TST0001", "CAIO")).toEqual([]);
+    expect(readReviews([]).ratings.size).toBe(0);
+  });
+  it.each([
+    null,
+    {},
+    { ...file(review), schemaVersion: 2 },
+    { ...file(), source: "other" },
+  ])("refuses another kind of file: %o", (json) => {
+    expect(() => readReviews([json])).toThrow(/reviews/i);
+  });
+  it("reads the sample, whose professors all teach in the sample offering", () => {
+    const read = (name: string) =>
+      JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+    const teaching = new Set(
+      read("offering").courses.flatMap(
+        (c: { sections: { professors: string[] }[] }) =>
+          c.sections.flatMap((s) => s.professors),
+      ),
+    );
+    for (const { professor } of read("reviews-undb").reviews) {
+      expect(teaching).toContain(professor);
+    }
+    expect(readReviews([read("reviews-undb")]).ratings.size).toBeGreaterThan(5);
+  });
+});
