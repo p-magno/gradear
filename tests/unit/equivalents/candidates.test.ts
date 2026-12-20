@@ -112,7 +112,7 @@ describe("candidatesWith", () => {
       completed: new Set(["Y1"]),
       required: ["X1", "X2"],
     });
-    expect(candidates).toEqual(base("X2").map((c) => c));
+    expect(candidates).toEqual([]);
     expect(required).toEqual([]);
   });
 

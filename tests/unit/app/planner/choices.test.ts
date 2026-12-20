@@ -20,6 +20,7 @@ const choices: Choices = {
   pinned: { FGA0146: "02" },
   favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
   campuses: ["gama", "darcy-ribeiro"],
+  alternatives: ["CIC0094"],
 };
 
 describe("the address of a set of choices", () => {
