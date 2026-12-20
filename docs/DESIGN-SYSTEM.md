@@ -22,7 +22,7 @@ A letra é a **IBM Plex Sans** (interface e imagem exportada) e a marca é o cal
 | Texto secundário | `--ink-muted` | #634f59 | #d1c2c9 |
 | Texto de ação e anel | `--accent` | #ab2b69 | #ffb0d2 |
 | Fundo de seleção | `--accent-soft` | #fae5ef | #52283c |
-| Botão primário (texto branco) | `--solid` | #ab2b69 | #ab2b69 |
+| Botão primário | `--on-accent` sobre `--accent` | #ffffff sobre #ab2b69 | #431029 sobre #ffb0d2 |
 | Trilho | `--rail` | #431029 | #1d1117 |
 | Aba ativa | `--lime` | #ffbcd8 | #ffbcd8 |
 | Alternativa B | 7,47 | 7,01 |

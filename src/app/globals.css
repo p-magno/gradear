@@ -19,7 +19,6 @@
   --accent-hover: light-dark(#8c2055, #ffc8e0);
   --accent-soft: light-dark(#fae5ef, #52283c);
   --on-accent: light-dark(#ffffff, #431029);
-  --solid: #ab2b69;
   --rail: light-dark(#431029, #1d1117);
   --on-rail: light-dark(#ffffff, #f9f4e6);
   /* The highlight of the active tab: light pink over the rail. */
@@ -112,7 +111,6 @@ body::before {
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-tint: var(--tint);
-  --color-solid: var(--solid);
   --color-rail: var(--rail);
   --color-on-rail: var(--on-rail);
   --color-lime: var(--lime);
@@ -154,7 +152,8 @@ body {
 
 @layer components {
   .primary {
-    @apply min-h-11 rounded-control bg-solid px-4 text-sm font-semibold text-white hover:opacity-90;
+    /* Turned off, it goes grey and stays readable: fading it left the text at 2:1. */
+    @apply min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:bg-tint disabled:text-ink-muted;
   }
 
   .window {
@@ -301,7 +300,7 @@ body {
 
   .score-dialog::backdrop,
   .menu-dialog::backdrop {
-    background: #061b1566;
+    background: #1b061066;
   }
 
   .meeting {
