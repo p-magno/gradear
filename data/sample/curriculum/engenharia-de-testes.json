@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "university": "unb",
+  "degree": "ENGENHARIA DE TESTES",
+  "code": "9001/1",
+  "minHoursPerTerm": null,
+  "maxHoursPerTerm": null,
+  "courses": [
+    {
+      "code": "MAT0025",
+      "name": "CÁLCULO 1",
+      "hours": 90,
+      "suggestedTerm": 1,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "MAT0071",
+      "name": "TEORIA DOS GRAFOS",
+      "hours": 60,
+      "suggestedTerm": 2,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    }
+  ]
+}

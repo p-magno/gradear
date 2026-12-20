@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import {
+  curriculumCodeIn,
+  degreesOf,
+  findCurriculum,
+  readCurricula,
+} from "../../../src/curriculum/read";
+
+const course = (code: string, extra: object = {}) => ({
+  code,
+  name: "CÁLCULO 1",
+  hours: 90,
+  suggestedTerm: 1,
+  mandatory: true,
+  prerequisites: [],
+  equivalents: [],
+  ...extra,
+});
+const file = (code: string, extra: object = {}) => ({
+  degree: "ENGENHARIA DE SOFTWARE",
+  code,
+  minHoursPerTerm: 120,
+  maxHoursPerTerm: 450,
+  courses: [course("MAT0025")],
+  ...extra,
+});
+
+describe("readCurricula", () => {
+  it("reads the contract of gradear-dados and writes the names in title case", () => {
+    const [read] = readCurricula({ curricula: [file("6360/2")] });
+    expect(read).toMatchObject({
+      degree: "Engenharia de Software",
+      code: "6360/2",
+      inForceFrom: null,
+      optionalHours: null,
+      minHoursPerTerm: 120,
+    });
+    expect(read.courses[0]).toMatchObject({
+      code: "MAT0025",
+      name: "Cálculo 1",
+      mandatory: true,
+    });
+  });
+
+  it.each([null, undefined, 3, "x", [], {}, { curricula: "x" }])(
+    "gives nothing for %j",
+    (data) => {
+      expect(readCurricula(data)).toEqual([]);
+    },
+  );
+
+  it("leaves out what is not a curriculum or a course instead of failing", () => {
+    const read = readCurricula({
+      curricula: [
+        file("sem-codigo"),
+        file("6360/2", {
+          courses: [
+            course("MAT0025"),
+            course("x"),
+            course("MAT0026", { hours: 0 }),
+            course("MAT0027", { name: "" }),
+            null,
+          ],
+        }),
+        { code: "6360/3" },
+        7,
+      ],
+    });
+    expect(read).toHaveLength(1);
+    expect(read[0].courses.map(({ code }) => code)).toEqual(["MAT0025"]);
+  });
+
+  it("keeps the alternatives that are made of course codes only", () => {
+    const [read] = readCurricula({
+      curricula: [
+        file("6360/2", {
+          courses: [
+            course("MAT0026", {
+              prerequisites: [["MAT0025"], ["bad"], "x"],
+              equivalents: [["EST0023", "MAT0071"], []],
+              suggestedTerm: 0,
+              mandatory: "yes",
+            }),
+          ],
+        }),
+      ],
+    });
+    expect(read.courses[0]).toMatchObject({
+      prerequisites: [["MAT0025"]],
+      equivalents: [["EST0023", "MAT0071"]],
+      suggestedTerm: null,
+      mandatory: false,
+    });
+  });
+
+  it("accepts the optional fields as a year, a text or a number of hours", () => {
+    const [a, b] = readCurricula({
+      curricula: [
+        file("6360/2", { inForceFrom: "2019.1", optionalHours: 120 }),
+        file("6360/1", { inForceFrom: 2010, optionalHours: -3 }),
+      ],
+    });
+    expect(a).toMatchObject({ inForceFrom: 2019, optionalHours: 120 });
+    expect(b).toMatchObject({ inForceFrom: 2010, optionalHours: null });
+  });
+});
+
+describe("degreesOf", () => {
+  const curricula = readCurricula({
+    curricula: [
+      file("6360/1"),
+      file("6360/2"),
+      file("6289/2", { degree: "ENGENHARIA ELETRÔNICA" }),
+      file("6360/3", { inForceFrom: 2008 }),
+    ],
+  });
+
+  it("groups by degree in alphabetical order", () => {
+    expect(degreesOf(curricula).map(({ name }) => name)).toEqual([
+      "Engenharia de Software",
+      "Engenharia Eletrônica",
+    ]);
+  });
+
+  it("puts the version in force first: by year, else by version number", () => {
+    const software = degreesOf(curricula).find(
+      ({ name }) => name === "Engenharia de Software",
+    );
+    expect(software?.versions.map(({ code }) => code)).toEqual([
+      "6360/3",
+      "6360/2",
+      "6360/1",
+    ]);
+  });
+});
+
+describe("curriculumCodeIn", () => {
+  it.each([
+    ["6360/2 - 2019.1", "6360/2"],
+    ["60836 / 3", "60836/3"],
+    ["sem número", undefined],
+    ["", undefined],
+    [undefined, undefined],
+  ])("reads %j as %j", (text, code) => {
+    expect(curriculumCodeIn(text)).toBe(code);
+  });
+});
+
+describe("findCurriculum", () => {
+  const curricula = readCurricula({ curricula: [file("6360/2")] });
+  it("finds by code and says nothing when it is not there", () => {
+    expect(findCurriculum(curricula, "6360/2")?.code).toBe("6360/2");
+    expect(findCurriculum(curricula, "6360/9")).toBeUndefined();
+    expect(findCurriculum(curricula, null)).toBeUndefined();
+  });
+});

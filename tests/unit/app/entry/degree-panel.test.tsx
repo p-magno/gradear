@@ -1,0 +1,278 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { readFileSync, readdirSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { travelMinutes } from "../../../../src/adapters/unb/campus";
+import { readOffering } from "../../../../src/adapters/unb/offering";
+import { readReviews } from "../../../../src/adapters/unb/reviews";
+import { DegreePanel } from "../../../../src/app/entry/degree-panel";
+import { Start } from "../../../../src/app/entry/start";
+import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
+import { type PlanRequest, plan } from "../../../../src/planner/plan";
+
+const sampleOf = (name: string) =>
+  JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const term = {
+  offering: readOffering(sampleOf("offering")),
+  reviews: readReviews([sampleOf("reviews-undb")]),
+  reviewsPublished: true,
+  sample: true,
+};
+const curricula = {
+  sample: true,
+  curricula: readdirSync("data/sample/curriculum").map((name) =>
+    JSON.parse(readFileSync(`data/sample/curriculum/${name}`, "utf8")),
+  ),
+};
+
+function spawn(): Worker {
+  const worker = {
+    onmessage: null as ((event: { data: unknown }) => void) | null,
+    terminate: () => undefined,
+    postMessage: (request: PlanRequest) =>
+      queueMicrotask(() =>
+        worker.onmessage?.({ data: plan(request, travelMinutes) }),
+      ),
+  };
+  return worker as unknown as Worker;
+}
+
+/** What the server answers to /data/curricula.json: the file, or not found. */
+function serve(answer: "file" | "missing" | "down") {
+  const fetch = vi.fn(async () => {
+    if (answer === "down") throw new TypeError("offline");
+    return {
+      ok: answer === "file",
+      status: answer === "file" ? 200 : 404,
+      json: async () => curricula,
+    };
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+async function open(hash = "/", record?: object) {
+  window.localStorage.clear();
+  if (record) {
+    window.localStorage.setItem("gradear.transcript", JSON.stringify(record));
+  }
+  window.history.replaceState(null, "", hash);
+  render(
+    <WorkspaceProvider term={term} spawn={spawn}>
+      <DegreePanel />
+    </WorkspaceProvider>,
+  );
+  await act(async () => undefined);
+}
+
+beforeEach(() => serve("file"));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+
+const pick = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+
+describe("DegreePanel", () => {
+  it("loads the curricula only when it opens, in their own file", async () => {
+    const fetch = serve("file");
+    await open();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/data/curricula.json");
+  });
+
+  it("says the curricula are not loaded yet when the file is not there, or offline without a copy", async () => {
+    for (const answer of ["missing", "down"] as const) {
+      serve(answer);
+      await open();
+      expect((await screen.findByRole("status")).textContent).toMatch(
+        /matrizes ainda não foram carregadas/,
+      );
+      expect(screen.queryByLabelText("Curso")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("lists the degrees, and the versions of the one chosen with the one in force first", async () => {
+    await open();
+    const degrees = within(screen.getByLabelText("Curso"))
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(degrees).toEqual([
+      "Escolha o curso",
+      "Engenharia de Software",
+      "Engenharia de Testes",
+    ]);
+    pick("Curso", "Engenharia de Software");
+    const versions = within(screen.getByLabelText("Matriz"))
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+    expect(versions).toEqual([
+      "6360/2 · em vigor desde 2019 (vigente)",
+      "6360/1 · em vigor desde 2010",
+    ]);
+    expect(window.location.hash).toBe("#m=6360-2");
+  });
+
+  it("finds the curriculum by itself from the transcript and keeps it out of the address", async () => {
+    await open("/", {
+      passed: ["MAT0025"],
+      pending: [],
+      names: {},
+      curriculum: "6360/1",
+    });
+    expect(
+      (await screen.findByLabelText<HTMLSelectElement>("Matriz")).value,
+    ).toBe("6360/1");
+    expect(screen.getByText(/Achada no seu histórico: 6360\/1/)).toBeTruthy();
+    expect(window.location.hash).not.toContain("m=");
+  });
+
+  it("lets the student change the one from the transcript, and go back to it", async () => {
+    await open("/", {
+      passed: ["MAT0025"],
+      pending: [],
+      names: {},
+      curriculum: "6360/1",
+    });
+    await screen.findByLabelText("Matriz");
+    pick("Matriz", "6360/2");
+    expect(window.location.hash).toBe("#m=6360-2");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Usar a do histórico" }),
+    );
+    expect(window.location.hash).not.toContain("m=");
+  });
+
+  it("marks a whole level by hand and shows what is left, level by level", async () => {
+    await open("/#m=6360-2");
+    const left = await screen.findByRole("region", {
+      name: "Obrigatórias que faltam",
+    });
+    expect(within(left).getByText("1º nível")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Marcar o 1º nível inteiro" }),
+    );
+    expect(within(left).queryByText("1º nível")).toBeNull();
+    expect(within(left).getByText("2º nível")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Desmarcar o 1º nível" }),
+    ).toBeTruthy();
+    const kept = JSON.parse(
+      window.localStorage.getItem("gradear.transcript") ?? "{}",
+    );
+    expect(kept.passed).toEqual(["MAT0025", "FGA0108", "FGA0157"]);
+  });
+
+  it("counts an equivalent of the curriculum as done", async () => {
+    await open("/#m=6360-2", { passed: ["EST0023"], pending: [], names: {} });
+    const left = await screen.findByRole("region", {
+      name: "Obrigatórias que faltam",
+    });
+    expect(
+      within(left).queryByText(
+        "Probabilidade e Estatística Aplicado a Engenharia",
+      ),
+    ).toBeNull();
+    expect(within(left).getByText("Cálculo 1")).toBeTruthy();
+  });
+
+  it("says which have a section this term, which have none, and adds nothing until touched", async () => {
+    await open("/#m=6360-2");
+    const left = await screen.findByRole("region", {
+      name: "Obrigatórias que faltam",
+    });
+    expect(
+      within(left).getAllByText("Sem turma em 2027.1").length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(window.location.hash).not.toContain("d=");
+    const choose = within(left).getByRole("button", {
+      name: "Escolher Matemática Discreta 2",
+    });
+    expect(choose.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(choose);
+    expect(window.location.hash).toContain("d=FGA0108~");
+    expect(
+      within(left)
+        .getByRole("button", { name: "Escolher Matemática Discreta 2" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(
+      within(left).getByRole("button", {
+        name: "Escolher Matemática Discreta 2",
+      }),
+    );
+    expect(window.location.hash).not.toContain("FGA0108");
+  });
+
+  it("offers no button for what has no section", async () => {
+    await open("/#m=6360-2");
+    const left = await screen.findByRole("region", {
+      name: "Obrigatórias que faltam",
+    });
+    expect(
+      within(left).queryByRole("button", {
+        name: "Escolher Trabalho de Conclusão de Curso 1",
+      }),
+    ).toBeNull();
+  });
+
+  it("tells the hours that are left, of the mandatory and of the optional courses", async () => {
+    await open("/#m=6360-2", {
+      passed: ["CIC0135"],
+      pending: [],
+      names: {},
+    });
+    const hours = await screen.findByText(/obrigatórias/, {
+      selector: "p",
+    });
+    expect(hours.textContent).toMatch(/570 h de obrigatórias/);
+    expect(hours.textContent).toMatch(/60 h de optativas/);
+  });
+
+  it("keeps the optional courses apart and closed", async () => {
+    await open("/#m=6360-2");
+    const details = (await screen.findByText(/^Optativas do curso/)).closest(
+      "details",
+    );
+    expect(details?.open).toBe(false);
+    expect(
+      within(details as HTMLElement).getByText("Teoria dos Grafos"),
+    ).toBeTruthy();
+  });
+
+  it("goes on to the guided path with what was chosen", async () => {
+    await open("/#m=6360-2&d=FGA0108~,FGA0146~");
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Seguir para o caminho guiado/,
+      }),
+    );
+    expect(window.location.hash).toContain("s=caminho");
+  });
+});
+
+describe("Start and the degree", () => {
+  it("offers the choice of the degree", async () => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+    render(
+      <WorkspaceProvider term={term} spawn={spawn}>
+        <Start />
+      </WorkspaceProvider>,
+    );
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole("button", { name: /Escolher meu curso/ }));
+    expect(window.location.hash).toContain("s=curso");
+  });
+});

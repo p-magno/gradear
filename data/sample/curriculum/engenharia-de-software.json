@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "university": "unb",
+  "degree": "ENGENHARIA DE SOFTWARE",
+  "code": "6360/2",
+  "inForceFrom": 2019,
+  "optionalHours": 120,
+  "minHoursPerTerm": 120,
+  "maxHoursPerTerm": 450,
+  "courses": [
+    {
+      "code": "MAT0025",
+      "name": "CÁLCULO 1",
+      "hours": 90,
+      "suggestedTerm": 1,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0108",
+      "name": "MATEMÁTICA DISCRETA 2",
+      "hours": 60,
+      "suggestedTerm": 1,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0157",
+      "name": "PROBABILIDADE E ESTATÍSTICA APLICADO A ENGENHARIA",
+      "hours": 60,
+      "suggestedTerm": 1,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": [["EST0023"]]
+    },
+    {
+      "code": "MAT0026",
+      "name": "CÁLCULO 2",
+      "hours": 90,
+      "suggestedTerm": 2,
+      "mandatory": true,
+      "prerequisites": [["MAT0025"]],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0146",
+      "name": "ESTRUTURAS DE DADOS 1",
+      "hours": 60,
+      "suggestedTerm": 2,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0313",
+      "name": "REQUISITOS DE SOFTWARE",
+      "hours": 60,
+      "suggestedTerm": 2,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0073",
+      "name": "ELETRÔNICA DIGITAL 1",
+      "hours": 60,
+      "suggestedTerm": 3,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0071",
+      "name": "PRÁTICA DE ELETRÔNICA DIGITAL 1",
+      "hours": 30,
+      "suggestedTerm": 3,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "FGA0999",
+      "name": "TRABALHO DE CONCLUSÃO DE CURSO 1",
+      "hours": 60,
+      "suggestedTerm": 9,
+      "mandatory": true,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "CIC0135",
+      "name": "INTRODUÇÃO À INTELIGÊNCIA ARTIFICIAL",
+      "hours": 60,
+      "suggestedTerm": null,
+      "mandatory": false,
+      "prerequisites": [],
+      "equivalents": []
+    },
+    {
+      "code": "MAT0071",
+      "name": "TEORIA DOS GRAFOS",
+      "hours": 60,
+      "suggestedTerm": null,
+      "mandatory": false,
+      "prerequisites": [],
+      "equivalents": []
+    }
+  ]
+}
