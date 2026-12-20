@@ -46,15 +46,23 @@ describe("Rail", () => {
         .getAllByRole("button")
         .map((b) => b.textContent)
         .filter(Boolean),
-    ).toEqual(["Guia", "Disciplinas", "Grades", "Semana", "Comparar", "Pesos"]);
+    ).toEqual([
+      "Início",
+      "Disciplinas",
+      "Grades",
+      "Semana",
+      "Comparar",
+      "Pesos",
+    ]);
     expect(
       nav.getByRole("button", { name: "Semana" }).getAttribute("aria-current"),
     ).toBe("page");
   });
 
-  it("starts with the way back to the path", () => {
+  it("names the way back to the path the same wherever the student is", () => {
     rail();
-    expect(screen.getByRole("button", { name: "Guia" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Início" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Guia" })).toBeNull();
     cleanup();
     rail("guide");
     expect(screen.getByRole("button", { name: "Início" })).toBeTruthy();

@@ -23,10 +23,10 @@ export interface GridEvent {
   readonly onPick?: () => void;
 }
 
-/** The name has to fit its column without breaking a word: the font follows the longest word. */
+/** The name has to fit its column without breaking a word: the font follows the longest word, down to 10 px. */
 function fitFont(label: string): string {
   const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
-  return `clamp(8px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
+  return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
 }
 
 export const SETTLED = "var(--same)";
@@ -64,7 +64,7 @@ export function WeekGrid({
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:clamp(20px,2.9dvh,34px)] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:40px]"
+      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:46px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:40px]"
     >
       <span />
       {DAYS.map((day) => (
@@ -126,7 +126,7 @@ export function WeekGrid({
                 </>
               );
               const base =
-                "absolute inset-x-0 overflow-hidden rounded-md px-0.5 py-1 text-center text-ink md:px-1";
+                "absolute inset-x-0 overflow-hidden rounded-md px-px py-0.5 text-center text-ink [overflow-wrap:anywhere] md:px-1 md:py-1";
               return e.onPick ? (
                 <button
                   key={e.key}

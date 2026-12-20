@@ -23,9 +23,16 @@ function commonestPrefix(courses: readonly OfferedCourse[]): string {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 }
 
+/** The same list starting `by` places later, the ones skipped going to the end. */
+const rotated = <T>(items: readonly T[], by: number): T[] => [
+  ...items.slice(by),
+  ...items.slice(0, by),
+];
+
 /**
  * A Schedule that really exists in the offering, to show before the student asks for anything:
- * the courses still to take first, then the others of the main department, as many as fit.
+ * the courses still to take first, then others of the main department, as many as fit. The
+ * others are tried starting from each of them in turn and the week with the best score is the one shown.
  */
 export function exampleWeek(
   offering: Offering,
@@ -39,12 +46,10 @@ export function exampleWeek(
     }))
     .filter(({ sections }) => sections.length > 0);
   const prefix = commonestPrefix(available);
-  const queue = [
-    ...available.filter(({ code }) => first.includes(code)),
-    ...available.filter(
-      ({ code }) => !first.includes(code) && code.startsWith(prefix),
-    ),
-  ].slice(0, MAX_TRIES);
+  const pending = available.filter(({ code }) => first.includes(code));
+  const others = available
+    .filter(({ code }) => !first.includes(code) && code.startsWith(prefix))
+    .slice(0, MAX_TRIES);
   const deadline = Date.now() + BUDGET_MS;
   const outOfTime = () => Date.now() > deadline;
   const context = NO_CONTEXT;
@@ -56,19 +61,25 @@ export function exampleWeek(
     weights: relevantWeights(weightsFromTiers(NO_CHOICES.tiers), context),
     context,
   });
-  let chosen: OfferedCourse[] = [];
   let best: PlannedSchedule | null = null;
-  for (const course of queue) {
-    if (chosen.length === MAX_COURSES || outOfTime()) break;
-    const found = plan(
-      requestFor([...chosen, course]),
-      travelMinutes,
-      outOfTime,
-    );
-    if (found.schedules.length > 0) {
-      chosen = [...chosen, course];
-      best = found.schedules[0];
+  for (let variant = 0; variant < Math.max(1, others.length); variant++) {
+    if (outOfTime()) break;
+    let chosen: OfferedCourse[] = [];
+    let week: PlannedSchedule | null = null;
+    for (const course of [...pending, ...rotated(others, variant)]) {
+      if (chosen.length === MAX_COURSES || outOfTime()) break;
+      const found = plan(
+        requestFor([...chosen, course]),
+        travelMinutes,
+        outOfTime,
+      );
+      if (found.schedules.length > 0) {
+        chosen = [...chosen, course];
+        week = found.schedules[0];
+      }
     }
+    if (best && outOfTime()) break;
+    if (week && (!best || week.score > best.score)) best = week;
   }
   return best;
 }

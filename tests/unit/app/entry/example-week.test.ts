@@ -27,6 +27,20 @@ describe("exampleWeek", () => {
     expect(week?.picks.map((p) => p.course)).toContain(first);
   });
 
+  it("shows the best week of a few sets of courses, the same one every time", () => {
+    const week = exampleWeek(offering, ["gama"], []);
+    expect(week?.score).toBeGreaterThan(80);
+    expect(exampleWeek(offering, ["gama"], [])?.picks).toEqual(week?.picks);
+  });
+
+  it("keeps the pending courses in the week whatever the order tried", () => {
+    const pending = ["FGA0313", "FGA0071"];
+    const week = exampleWeek(offering, ["gama"], pending);
+    expect(week?.picks.map((p) => p.course)).toEqual(
+      expect.arrayContaining(pending),
+    );
+  });
+
   it("gives nothing when no section is at an accepted campus", () => {
     expect(exampleWeek(offering, ["planaltina"], [])).toBeNull();
     expect(exampleWeek({ ...offering, courses: [] }, ["gama"], [])).toBeNull();

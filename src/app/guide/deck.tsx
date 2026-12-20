@@ -252,9 +252,17 @@ export function DeckView({
         </b>
       </div>
       <p className="text-sm text-ink-muted" role="status">
-        {previous
-          ? `Mudou · ${changes.join(", ") || "só a ordem"}`
-          : "Deslize para guardar (→) ou passar (←), ou use as setas do teclado."}
+        {previous ? (
+          `Mudou · ${changes.join(", ") || "só a ordem"}`
+        ) : (
+          <>
+            Deslize para guardar (→) ou passar (←)
+            <span className="hidden pointer-fine:inline">
+              , ou use as setas do teclado
+            </span>
+            .
+          </>
+        )}
         {!complete &&
           " A busca parou antes de ver tudo: pode haver mais grades do que as contadas."}
         {found > pool.length &&
@@ -304,18 +312,6 @@ export function DeckView({
           />
         </div>
       </div>
-      <div className="flex items-center gap-2">
-        {undo}
-        <span className="ml-auto" />
-        <button type="button" onClick={onPass} className={quiet}>
-          <Icon name="close" />
-          Passar
-        </button>
-        <button type="button" onClick={onKeep} className={primary}>
-          <Icon name="heart" />
-          Guardar
-        </button>
-      </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-ink-muted">
           {plural(saved.length, "guardada", "guardadas")}
@@ -333,6 +329,18 @@ export function DeckView({
         <Icon name="list" />
         Ver a lista completa de grades
       </button>
+      <div className="action-bar flex items-center gap-2">
+        {undo}
+        <span className="ml-auto" />
+        <button type="button" onClick={onPass} className={quiet}>
+          <Icon name="close" />
+          Passar
+        </button>
+        <button type="button" onClick={onKeep} className={primary}>
+          <Icon name="heart" />
+          Guardar
+        </button>
+      </div>
     </section>
   );
 }

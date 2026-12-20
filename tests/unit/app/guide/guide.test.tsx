@@ -177,6 +177,9 @@ describe("Guide", () => {
     await screen.findByRole("button", { name: "Baralho" });
     click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    const hint = screen.getByText(/setas do teclado/);
+    expect(hint.className).toContain("hidden");
+    expect(hint.className).toContain("pointer-fine:inline");
     fireEvent.keyDown(
       screen.getByRole("group", { name: "Baralho de semanas" }),
       { key: "ArrowRight" },

@@ -113,7 +113,7 @@ export function Rail({
         onClick={onPath}
       >
         <Icon name="home" className="size-[22px]" />
-        {onPathNow ? "Início" : "Guia"}
+        Início
       </button>
       {SCREENS.map(({ panel, label, icon }, index) => (
         <button

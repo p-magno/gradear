@@ -153,7 +153,7 @@ export function ByTime({
   const best = schedules.at(0);
   const over = !busy && !question && counts.left > 0 ? best : undefined;
   const nav = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="action-bar flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={onBack}
@@ -403,11 +403,11 @@ export function ByTime({
           contadas.
         </p>
       )}
-      {nav}
       <button type="button" onClick={onList} className={link}>
         <Icon name="list" />
         Ver a lista completa de grades
       </button>
+      {nav}
     </section>
   );
 }
