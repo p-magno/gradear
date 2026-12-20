@@ -65,6 +65,15 @@ describe("generateSchedules", () => {
     );
     expect(names(schedules)).toEqual(["ed1-b+md2-a", "md2-a"]);
   });
+  it("counts a schedule that the score turns down, without keeping it", () => {
+    const { schedules, found } = generateSchedules(
+      [ed1, md2],
+      rules,
+      (picks) => (picks.length === 2 ? 1 : null),
+    );
+    expect(names(schedules)).toEqual(["ed1-b+md2-a"]);
+    expect(found).toBe(4);
+  });
   it("keeps the best ones, best first, and still counts them all", () => {
     const byId = (picks: readonly Section[]) =>
       ["ed1-a", "md2-a", "ed1-b"].indexOf(picks[0].id) + picks.length * 10;

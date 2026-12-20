@@ -63,12 +63,13 @@ function bitsOf(
  * Tries the candidates one by one: take one of its Sections, or leave it out. No Course is
  * ever fulfilled twice, so a Course and its Alternative never meet. A branch stops at the
  * first Hard constraint it breaks, so nothing below it is ever built (ADR 0004).
- * `score` receives a list the search keeps changing: read it, never store it.
+ * `score` receives a list the search keeps changing: read it, never store it. With null, the
+ * Schedule is counted and not kept.
  */
 export function generateSchedules(
   candidates: readonly Candidate[],
   { credits: range, travelMinutes, required, keep }: Rules,
-  score: (picks: readonly Section[]) => number,
+  score: (picks: readonly Section[]) => number | null,
 ): Generated {
   const best = new Best<Schedule>(keep);
   if (new Set(candidates.map(({ code }) => code)).size < candidates.length) {
@@ -97,7 +98,9 @@ export function generateSchedules(
       if (picks.length === 0 || !withinCredits(credits, range)) return;
       found += 1;
       const value = score(picks);
-      if (best.admits(value)) best.add({ picks: [...picks], score: value });
+      if (value !== null && best.admits(value)) {
+        best.add({ picks: [...picks], score: value });
+      }
       return;
     }
     const course = candidates[index];
