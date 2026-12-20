@@ -84,7 +84,7 @@ export function ScorePanel({
       <ScoreBadge score={score} />
       <span className="text-left text-xs text-ink-muted">
         <span className="block text-sm font-semibold text-ink">
-          Grade #{rank}
+          {rank > 0 ? `Grade #${rank}` : "Sua escolha"}
         </span>
         {plural(picks.length, "disciplina", "disciplinas")}
       </span>

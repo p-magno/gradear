@@ -8,11 +8,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
+import {
+  KNOWN_CAMPUSES,
+  inCampuses,
+  travelMinutes,
+} from "../../adapters/unb/campus";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
 import type { Candidate } from "../../engine/generate";
+import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
@@ -141,8 +146,16 @@ function useWorkspaceState(
         return schedule;
       });
   }, [plan, campuses, request, selected, favourites]);
-  const open =
-    schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
+  /** The one the student chose, even when it is not among the best; else the best one. */
+  const open = useMemo(
+    () =>
+      schedules.find((s) => scheduleKey(s) === selected) ??
+      (selected && request
+        ? chosenSchedule(selected, request, travelMinutes)
+        : null) ??
+      schedules.at(0),
+    [schedules, selected, request],
+  );
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
   const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
@@ -186,6 +199,7 @@ function useWorkspaceState(
     document.documentElement.scrollTop = 0;
   }
 
+  /** Zero when it is not among the ones kept. */
   const rank = open ? schedules.indexOf(open) + 1 : 0;
   return {
     offering,

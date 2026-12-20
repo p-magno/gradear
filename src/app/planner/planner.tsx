@@ -128,7 +128,7 @@ function Panels() {
   const titles: Partial<Record<Panel, string>> = {
     courses: "Escolha as disciplinas",
     schedules: "Suas grades",
-    week: open ? `Semana da grade #${rank}` : "Sua semana",
+    week: rank > 0 ? `Semana da grade #${rank}` : "Sua semana",
     compare:
       compared.length > 1
         ? `Comparar ${compared.length} grades`
