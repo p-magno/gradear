@@ -1,0 +1,202 @@
+import type { Section } from "../../engine/section";
+import { spansOf } from "../../text/format";
+
+const FIRST = 8 * 60;
+const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const toMinutes = (clock: string) => {
+  const [h, m] = clock.split(":").map(Number);
+  return h * 60 + m;
+};
+
+/** One class on the week, in minutes from midnight. */
+export interface GridEvent {
+  readonly key: string;
+  readonly day: number;
+  readonly from: number;
+  readonly to: number;
+  readonly label: string;
+  readonly sub?: string;
+  /** A CSS color; grey for what is already settled. */
+  readonly color: string;
+  readonly outline?: boolean;
+  readonly description: string;
+  readonly onPick?: () => void;
+}
+
+export const SETTLED = "var(--same)";
+
+/** The classes of a Section as drawn blocks. */
+export function spansOfSection(section: Section) {
+  return spansOf(section.meetings).map(({ day, starts, ends }) => ({
+    day,
+    from: toMinutes(starts),
+    to: toMinutes(ends),
+  }));
+}
+
+/**
+ * The week from 8h to `end`: a column per day, the hours on the left. Days nobody can have
+ * a class are hatched and say "Livre".
+ */
+export function WeekGrid({
+  events,
+  end,
+  free = [],
+  label,
+}: {
+  events: readonly GridEvent[];
+  end: number;
+  free?: readonly number[];
+  label: string;
+}) {
+  const hours = (end - FIRST) / 60;
+  const ticks = Array.from(
+    { length: Math.ceil(hours / 2) },
+    (_, i) => 8 + i * 2,
+  );
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:clamp(20px,2.9dvh,34px)] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:40px]"
+    >
+      <span />
+      {DAYS.map((day) => (
+        <b key={day} className="pb-1 text-center text-ink-muted">
+          {day}
+        </b>
+      ))}
+      <div
+        aria-hidden
+        className="relative text-ink-muted"
+        style={{ height: `calc(var(--ph) * ${hours})` }}
+      >
+        {ticks.map((hour) => (
+          <span
+            key={hour}
+            className="absolute right-1 -translate-y-1/2 text-[11px] first:translate-y-0"
+            style={{ top: `calc(var(--ph) * ${hour - 8})` }}
+          >
+            {hour}h
+          </span>
+        ))}
+      </div>
+      {DAYS.map((day, d) => (
+        <div
+          key={day}
+          className="relative rounded-md bg-surface-2"
+          style={{ height: `calc(var(--ph) * ${hours})` }}
+        >
+          {free.includes(d) && (
+            <span className="absolute inset-0 grid place-items-center rounded-md bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_6px,var(--tint)_6px_8px)] text-[11px] font-semibold text-ink-muted md:text-xs">
+              Livre
+            </span>
+          )}
+          {events
+            .filter((e) => e.day === d)
+            .map((e) => {
+              const style = {
+                "--c": e.color,
+                top: `calc(var(--ph) * ${(e.from - FIRST) / 60} + 1px)`,
+                height: `calc(var(--ph) * ${(e.to - e.from) / 60} - 2px)`,
+                background: "color-mix(in srgb, var(--c) 15%, var(--surface))",
+                boxShadow: e.outline
+                  ? "inset 0 0 0 2px var(--c)"
+                  : "inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent)",
+              } as const;
+              const body = (
+                <>
+                  <span className="block text-[clamp(9.5px,2.6vw,13px)] leading-[1.1] font-semibold tracking-tight [overflow-wrap:anywhere]">
+                    {e.label}
+                  </span>
+                  {e.sub && (
+                    <span className="block text-[10px] font-semibold md:text-xs">
+                      {e.sub}
+                    </span>
+                  )}
+                </>
+              );
+              const base =
+                "absolute inset-x-0 overflow-hidden rounded-md px-0.5 py-1 text-center text-ink md:px-1";
+              return e.onPick ? (
+                <button
+                  key={e.key}
+                  type="button"
+                  onClick={e.onPick}
+                  title={e.description}
+                  aria-label={e.description}
+                  className={`${base} cursor-pointer hover:brightness-95`}
+                  style={style}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div
+                  key={e.key}
+                  title={e.description}
+                  role="img"
+                  aria-label={e.description}
+                  className={base}
+                  style={style}
+                >
+                  {body}
+                </div>
+              );
+            })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The week in thirty small cells, one color per course. */
+export function MiniWeek({
+  picks,
+  colorOf,
+  label,
+}: {
+  picks: readonly Section[];
+  colorOf: (course: string) => string;
+  label: string;
+}) {
+  const spans = picks.flatMap((section) =>
+    spansOfSection(section).map((span) => ({
+      ...span,
+      course: section.course,
+    })),
+  );
+  const rows = Array.from({ length: 5 }, (_, i) => FIRST + i * 120);
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="grid grid-cols-6 gap-1 text-[11px] text-ink-muted"
+    >
+      {DAYS.map((d) => (
+        <span key={d} className="text-center">
+          {d[0]}
+        </span>
+      ))}
+      {rows.flatMap((from) =>
+        DAYS.map((d, day) => {
+          const hit = spans.find(
+            (s) => s.day === day && s.from < from + 120 && s.to > from,
+          );
+          return (
+            <i
+              key={`${from}-${d}`}
+              className="h-3.5 rounded-sm bg-surface-2 md:h-4"
+              style={
+                hit
+                  ? {
+                      background: `color-mix(in srgb, ${colorOf(hit.course)} 55%, var(--surface))`,
+                    }
+                  : undefined
+              }
+            />
+          );
+        }),
+      )}
+    </div>
+  );
+}

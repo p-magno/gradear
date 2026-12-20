@@ -20,7 +20,10 @@ export function restrict(
     if (!ids) return [candidate];
     if (ids.size === 0) return [];
     return [
-      { ...candidate, sections: candidate.sections.filter((s) => ids.has(s.id)) },
+      {
+        ...candidate,
+        sections: candidate.sections.filter((s) => ids.has(s.id)),
+      },
     ];
   });
 }
@@ -75,7 +78,10 @@ export function choicesOf({ options }: Question): Choice[] {
     });
   }
   return without
-    ? [...shown, { letter: "", sections: [], left: without.left, without: true }]
+    ? [
+        ...shown,
+        { letter: "", sections: [], left: without.left, without: true },
+      ]
     : shown;
 }
 

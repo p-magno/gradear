@@ -7,7 +7,8 @@ const THICKEST = 17;
 /** Half the height of the funnel for `n` Schedules: the logarithm, so 1 stays visible. */
 export function halfHeight(n: number, total: number): number {
   return (
-    THINNEST + (THICKEST * Math.log(Math.max(1, n))) / Math.log(Math.max(2, total))
+    THINNEST +
+    (THICKEST * Math.log(Math.max(1, n))) / Math.log(Math.max(2, total))
   );
 }
 

@@ -26,7 +26,10 @@ export function sectionKey({ course, id }: Section): string {
 }
 
 /** Sections that meet at the same times are the same answer. */
-export function optionsOf({ sections }: Candidate, counts: Left): QuestionOption[] {
+export function optionsOf(
+  { sections }: Candidate,
+  counts: Left,
+): QuestionOption[] {
   const byTimes = new Map<string, { sections: Section[]; left: number }>();
   let without = counts.left;
   for (const section of sections) {

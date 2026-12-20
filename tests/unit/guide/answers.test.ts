@@ -41,6 +41,8 @@ describe("changedCriteria", () => {
 describe("maskOf", () => {
   it("is the same as the bits of the conditions", () => {
     expect(maskOf([])).toBe(0);
-    expect(maskOf(["freeSaturday", "freeSaturday"])).toBe(maskOf(["freeSaturday"]));
+    expect(maskOf(["freeSaturday", "freeSaturday"])).toBe(
+      maskOf(["freeSaturday"]),
+    );
   });
 });
