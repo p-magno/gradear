@@ -30,6 +30,7 @@ function Item({
   travel,
   haveTranscript,
   nameOf,
+  listed,
   onAccept,
   onReject,
 }: {
@@ -39,6 +40,8 @@ function Item({
   travel: readonly string[];
   haveTranscript: boolean;
   nameOf: (code: string) => string;
+  /** The courses on the student's list. */
+  listed: readonly string[];
   onAccept: () => void;
   onReject: () => void;
 }) {
@@ -72,6 +75,13 @@ function Item({
         <p className="text-ink-muted">
           Vale por {listOf(countsFor.map(nameOf))}.
         </p>
+        {on && countsFor.some((code) => !listed.includes(code)) && (
+          <p className="text-sm text-ink-muted">
+            Também vale por{" "}
+            {listOf(countsFor.filter((c) => !listed.includes(c)).map(nameOf))}:
+            entra na sua lista só se você quiser.
+          </p>
+        )}
         {passed && (
           <p className="text-sm font-semibold">
             Você já cursou: conta como cumprida.
@@ -196,7 +206,22 @@ export function EquivalentsPanel() {
       )}
       {items.length === 0 ? (
         <div className="space-y-3 rounded-card border border-line p-4">
-          <p>Nenhuma disciplina da sua lista tem equivalente no catálogo.</p>
+          {choices.wanted.length === 0 && record.pending.length === 0 && (
+            <p>Escolha disciplinas para ver o que conta como elas.</p>
+          )}
+          {suggestions.none.length > 0 && (
+            <p>
+              Na lista da UnB, {listOf(suggestions.none.map(nameOf))}{" "}
+              {suggestions.none.length === 1 ? "não tem" : "não têm"}{" "}
+              equivalente.
+            </p>
+          )}
+          {suggestions.unknown.length > 0 && (
+            <p>
+              Ainda não sabemos se há equivalente para{" "}
+              {listOf(suggestions.unknown.map(nameOf))}.
+            </p>
+          )}
           <button
             type="button"
             className="primary"
@@ -225,6 +250,7 @@ export function EquivalentsPanel() {
                   record.passed.length > 0 || record.pending.length > 0
                 }
                 nameOf={nameOf}
+                listed={choices.wanted.map(({ code }) => code)}
                 onAccept={() => accept(alternative)}
                 onReject={() => reject(alternative)}
               />
@@ -232,9 +258,9 @@ export function EquivalentsPanel() {
           })}
         </ul>
       )}
-      {suggestions.unknown.length > 0 && (
+      {items.length > 0 && suggestions.unknown.length > 0 && (
         <p className="text-sm text-ink-muted">
-          Sem dados de equivalência para{" "}
+          Ainda não sabemos se há equivalente para{" "}
           {listOf(suggestions.unknown.map(nameOf))}.
         </p>
       )}

@@ -221,6 +221,7 @@ function Panels() {
     chooseCampuses,
     replaces,
     suggestions,
+    chooseWanted,
   } = useWorkspace();
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
   const Own = OWN_PANELS[panel];
@@ -303,7 +304,10 @@ function Panels() {
             wanted={wanted}
             passed={record.passed}
             accepted={campuses}
-            onChange={(next) => choose({ wanted: next, panel: "courses" })}
+            onChange={(next) => {
+              chooseWanted(next);
+              choose({ panel: "courses" });
+            }}
             onCampuses={chooseCampuses}
             onCampus={() => go("campus")}
             onBuild={() => go("guide")}

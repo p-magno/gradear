@@ -15,8 +15,24 @@ export function restrict(
   trail: readonly Step[],
 ): Candidate[] {
   const kept = new Map(trail.map(({ course, ids }) => [course, new Set(ids)]));
+  // A time picked means going: the other ways to fulfil what it fulfils leave the search.
+  const taken = new Set(
+    trail
+      .filter(({ ids }) => ids.length > 0)
+      .flatMap(({ course }) => {
+        const picked = candidates.find(({ code }) => code === course);
+        return picked ? (picked.fulfils ?? [picked.code]) : [];
+      }),
+  );
+  const chosen = new Set(
+    trail.filter(({ ids }) => ids.length > 0).map(({ course }) => course),
+  );
   return candidates.flatMap((candidate) => {
     const ids = kept.get(candidate.code);
+    const overlaps = (candidate.fulfils ?? [candidate.code]).some((code) =>
+      taken.has(code),
+    );
+    if (overlaps && !chosen.has(candidate.code)) return [];
     if (!ids) return [candidate];
     if (ids.size === 0) return [];
     return [

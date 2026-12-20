@@ -144,6 +144,66 @@ describe("the panel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Aceitar Circuitos/ }));
     expect(window.location.hash).toContain("FGA0073~");
   });
+  it("puts only the touched course on the list when two pending ones share the alternative", async () => {
+    localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({
+        passed: [],
+        pending: ["FGA0073", "FGA0071"],
+        direct: [],
+        names: {},
+      }),
+    );
+    await open("#d=FGA0313&s=equivalentes");
+    fireEvent.click(screen.getByRole("button", { name: /^Aceitar Circuitos/ }));
+    expect(window.location.hash).toContain("FGA0073~");
+    expect(window.location.hash).not.toContain("FGA0071");
+    expect(
+      screen.getByText(/Também vale por Prática de Eletrônica Digital 1/),
+    ).toBeTruthy();
+  });
+  it("lets go of an accepted alternative that counts for nothing wanted any more", async () => {
+    await open("#d=FGA0071&q=CIC0094&c=gama.darcy-ribeiro&s=disciplinas");
+    fireEvent.click(screen.getByRole("button", { name: /^Tirar Prática/ }));
+    expect(window.location.hash).not.toContain("q=");
+  });
+  it("keeps it while another wanted course still counts for it", async () => {
+    await open(`#${both}&q=CIC0094&c=gama.darcy-ribeiro&s=disciplinas`);
+    fireEvent.click(screen.getByRole("button", { name: /^Tirar Prática/ }));
+    expect(window.location.hash).toContain("q=CIC0094");
+  });
+  it("says it does not know, not that there is none, when the catalogue is missing", async () => {
+    const old = term();
+    serve({
+      ...old,
+      catalog: undefined,
+      offering: {
+        ...old.offering,
+        courses: old.offering.courses.map((c: object) => ({
+          ...c,
+          equivalents: undefined,
+          prerequisites: undefined,
+        })),
+      },
+    });
+    await open("#d=FGA0073&s=equivalentes");
+    expect(
+      screen.getByText(/Ainda não sabemos se há equivalente para/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/não tem equivalente/)).toBeNull();
+  });
+  it("says the UnB list has none only when the catalogue says an empty list", async () => {
+    await open("#d=CIC0094&s=equivalentes");
+    expect(
+      screen.getByText(
+        /Na lista da UnB, Circuitos Digitais não tem equivalente/,
+      ),
+    ).toBeTruthy();
+  });
+  it("does not warn about travel on an alternative that cannot be accepted", async () => {
+    await open("#d=FGA0108&s=equivalentes");
+    expect(screen.queryByText(/90 minutos/)).toBeNull();
+  });
   it("says there is no section this term, without a button", async () => {
     await open("#d=FGA0146&s=equivalentes");
     expect(screen.getByText("Sem turma neste período.")).toBeTruthy();

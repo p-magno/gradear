@@ -23,6 +23,7 @@ import {
   type Alternative,
   alternativesFor,
   haveOf,
+  keyOf,
 } from "../../equivalents/alternatives";
 import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
@@ -30,6 +31,7 @@ import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Choices, Panel } from "./choices";
+import type { Wanted } from "./course-picker";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
 import { toTop } from "./to-top";
@@ -220,17 +222,19 @@ function useWorkspaceState(
     ].filter((code) => !had?.has(code) && !completed?.has(code));
     const byCourse = new Map<string, Alternative[]>();
     const unknown: string[] = [];
+    const none: string[] = [];
     const items = new Map<string, Alternative>();
     for (const code of codes) {
       const found = alternativesFor(code, { ...world, wanted: codes });
       if (!found.known) unknown.push(code);
+      else if (found.alternatives.length === 0) none.push(code);
       if (found.alternatives.length > 0) byCourse.set(code, found.alternatives);
       for (const alternative of found.alternatives) {
         if (!items.has(alternative.key))
           items.set(alternative.key, alternative);
       }
     }
-    return { byCourse, unknown, items: [...items.values()] };
+    return { byCourse, unknown, none, items: [...items.values()] };
   }, [catalog, offering, completed, direct, wanted, record.pending]);
 
   /** A short name and a colour for each course the student wants, the same on every screen. */
@@ -331,17 +335,27 @@ function useWorkspaceState(
     );
     choose({
       alternatives: [...new Set([...alternatives, alternative.key])],
-      wanted: [
-        ...wanted,
-        ...alternative.countsFor
-          .filter((code) => !wanted.some((w) => w.code === code))
-          .map((code) => ({ code, required: false })),
-      ],
+      // Only the course the student touched joins the list; the others are told, not added.
+      wanted: alternative.countsFor.some((code) =>
+        wanted.some((w) => w.code === code),
+      )
+        ? wanted
+        : [...wanted, { code: alternative.countsFor[0], required: false }],
       campuses: KNOWN_CAMPUSES.filter(
         (campus) =>
           campuses.includes(campus) || (!reachable && where.includes(campus)),
       ),
     });
+  }
+  /** Taking a course off the list lets go of the accepted alternatives that count for no one. */
+  function chooseWanted(next: Wanted[]) {
+    const counts = (key: string) =>
+      next.some(({ code }) =>
+        catalog.courses
+          .get(code)
+          ?.equivalents?.some((list) => keyOf(list) === key),
+      );
+    choose({ wanted: next, alternatives: alternatives.filter(counts) });
   }
   function reject(alternative: Alternative) {
     choose({ alternatives: alternatives.filter((k) => k !== alternative.key) });
@@ -393,6 +407,7 @@ function useWorkspaceState(
     suggestions,
     accept,
     reject,
+    chooseWanted,
     request,
     plan,
     searching,

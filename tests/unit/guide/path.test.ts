@@ -111,6 +111,19 @@ describe("requiredAfter with an alternative", () => {
   });
 });
 
+describe("restrict with an alternative", () => {
+  const y1 = section("Y", "01", "46T12");
+  const both = { code: "Y", credits: 4, sections: [y1], fulfils: ["A", "B"] };
+  it("leaves out the other ways to fulfil what the picked time fulfils", () => {
+    const out = restrict([...candidates, both], [{ course: "Y", ids: ["01"] }]);
+    expect(out.map((c) => c.code)).toEqual(["Y"]);
+  });
+  it("keeps the alternative out when an original time was picked", () => {
+    const out = restrict([...candidates, both], [{ course: "A", ids: ["01"] }]);
+    expect(out.map((c) => c.code)).toEqual(["A", "B"]);
+  });
+});
+
 describe("splitCourses", () => {
   it("fixes the courses with one time and leaves open the ones with several", () => {
     const counts = { left: 4, sections: { "A-01": 2, "A-02": 2, "B-01": 4 } };
