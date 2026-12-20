@@ -88,7 +88,7 @@ describe("SectionDetails reviews", () => {
     });
     const list = screen.getByRole("list", { name: "Como é a disciplina" });
     expect([...list.children].map((item) => item.textContent)).toEqual([
-      "Cobra chamada 3 de 4",
+      "Dizem que cobra chamada 3 de 4",
       "Falam de listas de exercícios 2 de 4",
     ]);
     cleanup();

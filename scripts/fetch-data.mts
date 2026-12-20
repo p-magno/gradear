@@ -93,9 +93,14 @@ const ENOUGH_REVIEWS = 3;
 function publishTraits(traits: Review["traits"]) {
   const known = TRAIT_IDS.flatMap((id) => {
     const told = traits?.[id];
-    return told && told.of >= ENOUGH_REVIEWS && told.yes > 0
-      ? [[id, { yes: Number(told.yes), of: Number(told.of) }] as const]
-      : [];
+    const sound =
+      told &&
+      Number.isInteger(told.yes) &&
+      Number.isInteger(told.of) &&
+      told.of >= ENOUGH_REVIEWS &&
+      told.yes > 0 &&
+      told.yes <= told.of;
+    return sound ? [[id, { yes: told.yes, of: told.of }] as const] : [];
   });
   return known.length > 0 ? Object.fromEntries(known) : undefined;
 }

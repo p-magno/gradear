@@ -62,9 +62,9 @@ function describeReview({
 }
 
 const TRAIT_LABELS: Record<TraitId, string> = {
-  attendance: "Cobra chamada",
-  tutor: "Tem monitoria",
-  material: "O material basta",
+  attendance: "Dizem que cobra chamada",
+  tutor: "Dizem que tem monitoria",
+  material: "Dizem que o material basta",
   oldExams: "Falam de provas antigas",
   exerciseLists: "Falam de listas de exercícios",
   extraPoints: "Falam de ponto extra",
