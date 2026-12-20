@@ -6,7 +6,7 @@
     "node": "26.x"
   },
   "scripts": {
-    "data": "node scripts/fetch-data.mts",
+    "data": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-data.mts",
     "predev": "npm run data",
     "dev": "next dev",
     "prebuild": "npm run data && node scripts/write-sw-version.mts",

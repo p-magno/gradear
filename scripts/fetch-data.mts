@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { checkSize, mergeOfferings } from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
+import { TRAIT_IDS } from "../src/adapters/unb/reviews.ts";
 
 // Puts the data where the site serves them (ADR 0016), from the first source available:
 //   GRADEAR_DATA_DIR    a local clone of gradear-dados
@@ -88,6 +89,21 @@ async function loadOfferings(): Promise<string[]> {
 }
 
 const ENOUGH_REVIEWS = 3;
+/** Only the known ones, only numbers and only from three answers on. */
+function publishTraits(traits: Review["traits"]) {
+  const known = TRAIT_IDS.flatMap((id) => {
+    const told = traits?.[id];
+    const sound =
+      told &&
+      Number.isInteger(told.yes) &&
+      Number.isInteger(told.of) &&
+      told.of >= ENOUGH_REVIEWS &&
+      told.yes > 0 &&
+      told.yes <= told.of;
+    return sound ? [[id, { yes: told.yes, of: told.of }] as const] : [];
+  });
+  return known.length > 0 ? Object.fromEntries(known) : undefined;
+}
 type Review = Partial<
   Record<
     | "course"
@@ -99,7 +115,7 @@ type Review = Partial<
     | "latest",
     unknown
   >
->;
+> & { traits?: Record<string, { yes: number; of: number }> };
 type ReviewsFile = {
   schemaVersion: unknown;
   source: unknown;
@@ -150,6 +166,7 @@ const reviews = reviewFiles.map(
           recommend,
           difficulty,
           latest,
+          traits,
         }) => {
           // A mean of one or two people is not published, whatever the file says.
           const enough = Number(count) >= ENOUGH_REVIEWS;
@@ -161,6 +178,7 @@ const reviews = reviewFiles.map(
             recommend: enough ? recommend : null,
             difficulty: enough ? difficulty : null,
             latest,
+            traits: publishTraits(traits),
           };
         },
       ),

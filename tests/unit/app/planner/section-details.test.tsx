@@ -79,6 +79,24 @@ describe("SectionDetails reviews", () => {
       ).toBeTruthy();
     },
   );
+  it("tells how the course is run, with how many say it, and nothing more", () => {
+    reviewed("spreadsheet", {
+      traits: {
+        exerciseLists: { yes: 2, of: 4 },
+        attendance: { yes: 3, of: 4 },
+      },
+    });
+    const list = screen.getByRole("list", { name: "Como é a disciplina" });
+    expect([...list.children].map((item) => item.textContent)).toEqual([
+      "Dizem que cobra chamada 3 de 4",
+      "Falam de listas de exercícios 2 de 4",
+    ]);
+    cleanup();
+    reviewed("spreadsheet");
+    expect(
+      screen.queryByRole("list", { name: "Como é a disciplina" }),
+    ).toBeNull();
+  });
   it("asks who took the course to review it, only where the ratings are shown", () => {
     reviewed("undb");
     expect(

@@ -1,4 +1,10 @@
-import type { Review, Reviews } from "../../adapters/unb/reviews";
+import {
+  type Review,
+  type Reviews,
+  type TraitId,
+  type Traits,
+  TRAIT_IDS,
+} from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
 import {
   describePlace,
@@ -53,6 +59,41 @@ function describeReview({
   });
   const few = count < ENOUGH_REVIEWS ? " (poucas)" : "";
   return `${source}: didática ${stars} de 5, ${percent(recommend)} recomendam · ${reviews}${few}`;
+}
+
+const TRAIT_LABELS: Record<TraitId, string> = {
+  attendance: "Dizem que cobra chamada",
+  tutor: "Dizem que tem monitoria",
+  material: "Dizem que o material basta",
+  oldExams: "Falam de provas antigas",
+  exerciseLists: "Falam de listas de exercícios",
+  extraPoints: "Falam de ponto extra",
+  project: "Falam de trabalho ou projeto",
+  seminar: "Falam de seminário",
+};
+
+/** What the answers tell of the routine of the course, each with how many say it. */
+function HowItIsRun({ traits }: { traits: Traits }) {
+  return (
+    <ul
+      aria-label="Como é a disciplina"
+      className="my-1 flex flex-wrap gap-1.5 pl-2 text-xs"
+    >
+      {TRAIT_IDS.map((id) => {
+        const told = traits[id];
+        return (
+          told && (
+            <li key={id} className="rounded-control bg-tint px-2 py-1">
+              {TRAIT_LABELS[id]}{" "}
+              <span className="text-ink-muted tabular-nums">
+                {told.yes} de {told.of}
+              </span>
+            </li>
+          )
+        );
+      })}
+    </ul>
+  );
 }
 
 /** The score also uses what the professor got in other courses, so the screen says it. */
@@ -129,16 +170,18 @@ export function SectionDetails({
                     </span>
                   )}
                   {known.map((review) => (
-                    <p
-                      key={review.source}
-                      className={
-                        review.count < ENOUGH_REVIEWS
-                          ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
-                          : "border-l-2 border-accent pl-2"
-                      }
-                    >
-                      {describeReview(review)}
-                    </p>
+                    <div key={review.source}>
+                      <p
+                        className={
+                          review.count < ENOUGH_REVIEWS
+                            ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
+                            : "border-l-2 border-accent pl-2"
+                        }
+                      >
+                        {describeReview(review)}
+                      </p>
+                      {review.traits && <HowItIsRun traits={review.traits} />}
+                    </div>
                   ))}
                 </div>
               );
