@@ -42,11 +42,11 @@ function spawn(): Worker {
   return worker as unknown as Worker;
 }
 
-function open(panel: "start" | "campus") {
+function open(panel: "start" | "campus", hash = "/", data: typeof term = term) {
   window.localStorage.clear();
-  window.history.replaceState(null, "", "/");
+  window.history.replaceState(null, "", hash);
   return render(
-    <WorkspaceProvider term={term} spawn={spawn}>
+    <WorkspaceProvider term={data} spawn={spawn}>
       {panel === "start" ? <Start /> : <CampusPanel />}
     </WorkspaceProvider>,
   );
@@ -121,5 +121,86 @@ describe("CampusPanel", () => {
     open("campus");
     const gama = screen.getByRole("button", { name: /Gama/ });
     expect(gama.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+const gamaCode = term.offering.courses.find((c) =>
+  c.sections.some((section) => section.campus === "gama"),
+)?.code as string;
+
+describe("Start never takes the student's choices", () => {
+  it("keeps what the student chose when there is no schedule to open", async () => {
+    open("start", "/#d=XXX0001");
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
+    expect(window.location.hash).toContain("d=XXX0001");
+    expect(window.location.hash).not.toContain(gamaCode);
+    expect(window.location.hash).toContain("s=disciplinas");
+  });
+
+  it("leaves the pending courses of the transcript out until the student marks them", async () => {
+    window.localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({ passed: [], pending: [gamaCode], names: {} }),
+    );
+    window.history.replaceState(null, "", "/");
+    render(
+      <WorkspaceProvider term={term} spawn={spawn}>
+        <Start />
+      </WorkspaceProvider>,
+    );
+    await act(async () => undefined);
+    const box = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
+    expect(decodeURIComponent(window.location.hash)).not.toContain(
+      `d=${gamaCode}`,
+    );
+  });
+
+  it("takes the pending courses to the address only after the student marks them", async () => {
+    window.localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({ passed: [], pending: [gamaCode], names: {} }),
+    );
+    window.history.replaceState(null, "", "/");
+    render(
+      <WorkspaceProvider term={term} spawn={spawn}>
+        <Start />
+      </WorkspaceProvider>,
+    );
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Seguir para o caminho guiado/ }),
+    );
+    expect(window.location.hash).toContain(gamaCode);
+    expect(window.location.hash).toContain("s=caminho");
+  });
+});
+
+describe("CampusPanel, sections without a campus", () => {
+  it("counts them and says so", () => {
+    const first = term.offering.courses.find((c) =>
+      c.sections.some((section) => section.campus === "gama"),
+    ) as (typeof term.offering.courses)[number];
+    const changed = {
+      ...term,
+      offering: {
+        ...term.offering,
+        courses: term.offering.courses.map((c) =>
+          c === first
+            ? {
+                ...c,
+                sections: c.sections.map((section, i) =>
+                  i === 0 ? { ...section, campus: "unknown" } : section,
+                ),
+              }
+            : c,
+        ),
+      },
+    };
+    open("campus", "/", changed);
+    expect(screen.getByText(/1 com campus não informado/)).toBeTruthy();
   });
 });

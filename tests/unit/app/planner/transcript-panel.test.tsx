@@ -164,6 +164,37 @@ describe("TranscriptPanel", () => {
       expect.objectContaining({ passed: ["TST0004"] }),
     );
   });
+  it("keeps every button at the size of a finger", () => {
+    render(
+      <TranscriptPanel
+        record={{ passed: ["TST0001"], pending: ["TST0004"], names: {} }}
+        courses={[{ ...courses[1], name: "Álgebra Linear" }]}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.className).not.toContain("md:min-h-9");
+    }
+  });
+  it("tells apart two courses left with the same name", () => {
+    render(
+      <TranscriptPanel
+        record={{ passed: [], pending: ["TST0002", "TST0004"], names: {} }}
+        courses={courses.map((c) => ({ ...c, name: "Física 1" }))}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Já cursei Física 1 (TST0002)" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Já cursei Física 1 (TST0004)" }),
+    ).toBeTruthy();
+  });
   it("finds a passed course by name, without accents", () => {
     const onRecord = vi.fn();
     render(
