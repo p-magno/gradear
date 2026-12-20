@@ -25,12 +25,12 @@ export function waitMinutes(picks: readonly Section[]): number {
   return total;
 }
 
-/** "4h20", "45 min" or "sem espera". */
+/** "4h20 de espera", "45 min de espera" or "sem espera". */
 export function describeWait(total: number): string {
   if (total <= 0) return "sem espera";
   const [hours, rest] = [Math.floor(total / 60), total % 60];
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours}h` : `${hours}h${String(rest).padStart(2, "0")}`;
+  if (hours === 0) return `${rest} min de espera`;
+  return `${hours}h${rest === 0 ? "" : String(rest).padStart(2, "0")} de espera`;
 }
 
 /** "Seg e Sáb livres", "Sáb livre" or "sem dia livre". */

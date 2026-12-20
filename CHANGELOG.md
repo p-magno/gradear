@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The schedule as a record: a groove for each criterion and the week as a sound wave, next to the calendar and the table (#105).
 - "É esta": the codes and sections to copy into SIGAA, and for each section what to take if it fills up (#106).
 - A first screen that starts with the transcript or a search and shows a possible week (#103).
+- Equivalent courses: the site suggests the courses of other campuses that count for the ones you chose, and you accept them one by one (#95).
 - Passed and pending courses by name, with search and no codes to remember (#89).
 - A campus control: only sections of the accepted campuses enter the schedules, Gama by default (#91, #92, ADR 0030).
 - Equivalences and prerequisites of UnB's open data in the public file, with their source and date, and the logic to accept an equivalent course (#93, #94, ADR 0031).
@@ -29,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The profile quiz and the duels between two schedules gave way to the guided path.
 - An address without a screen opens on the guided path; one that names a schedule still opens its week.
+
+### Fixed
+
+- The side panel shows the right day for the data in Brazil's time zone (#115).
+- A schedule with no waiting says "sem espera", and no longer "sem espera de espera" (#116).
 
 ## [0.1.0] - 2026-12-19
 

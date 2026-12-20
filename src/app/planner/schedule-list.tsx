@@ -104,7 +104,7 @@ export function ScheduleList({
                     </span>
                   ))}
                 <span className="block text-sm text-ink-muted">
-                  {describeWait(waitMinutes(schedule.picks))} de espera ·{" "}
+                  {describeWait(waitMinutes(schedule.picks))} ·{" "}
                   {describeFreeDays(schedule.picks)}
                 </span>
               </span>
