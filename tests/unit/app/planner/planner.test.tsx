@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -42,6 +43,15 @@ async function choose(query: string, code = query) {
     target: { value: query },
   });
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${code}`) }));
+}
+
+/**
+ * The page is open and has subscribed to the address. React does that in an effect that runs a
+ * moment after the first paint: a test that clicks before it sees the page unchanged.
+ */
+async function opened() {
+  await screen.findByRole("navigation", { name: "Principal" });
+  await act(async () => undefined);
 }
 
 function navigate(name: string) {
@@ -106,7 +116,7 @@ describe("Planner", () => {
 
   it("takes a student from an empty week to the list, then to priorities", async () => {
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation", { name: "Principal" });
+    await opened();
     navigate("Semana");
     fireEvent.click(
       screen.getByRole("button", { name: "Escolher disciplinas" }),
@@ -286,7 +296,7 @@ describe("Planner", () => {
     localStorage.clear();
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation", { name: "Principal" });
+    await opened();
     navigate("Disciplinas");
     expect(
       await screen.findByRole("button", {
@@ -304,7 +314,7 @@ describe("Planner", () => {
     cleanup();
     window.history.replaceState(null, "", "/");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation", { name: "Principal" });
+    await opened();
     navigate("Disciplinas");
     expect(
       await screen.findByRole("button", { name: /^Tirar Estruturas/ }),
@@ -392,7 +402,7 @@ describe("Planner", () => {
     );
     window.history.replaceState(null, "", "/#d=FGA0146,FGA0108");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("navigation", { name: "Principal" });
+    await opened();
     navigate("Disciplinas");
     expect(await screen.findByText(/Já cursada: fica fora/)).toBeTruthy();
     expect(await screen.findByText("2 grades possíveis.")).toBeTruthy();
