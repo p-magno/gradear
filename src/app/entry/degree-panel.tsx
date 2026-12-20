@@ -15,6 +15,7 @@ import {
   offerOf,
   pendingByLevel,
 } from "../../curriculum/progress";
+import { coverageOf, loadedUnits, unitLabel } from "../../equivalents/units";
 import { campusName, listOf, plural } from "../../text/format";
 import { useCurricula } from "../planner/use-curricula";
 import { useWorkspace } from "../planner/workspace";
@@ -56,6 +57,8 @@ function Where({ offer, where }: { offer: Offer; where: readonly string[] }) {
   const { offering } = useWorkspace();
   let text = `Com turma em ${offering.term}`;
   if (offer === "none") text = `Sem turma em ${offering.term}`;
+  if (offer === "not-loaded") text = "Turmas ainda não carregadas";
+  if (offer === "unknown") text = "Ainda não sabemos se tem turma";
   if (offer === "other-campus") {
     text = `Turma só em ${listOf(where.map(campusName))}`;
   }
@@ -72,6 +75,7 @@ export function DegreePanel() {
     saveRecord,
     chooseWanted,
     names,
+    catalog,
     request,
     go,
     title,
@@ -179,7 +183,13 @@ export function DegreePanel() {
   const whereOf = (code: string) => [
     ...new Set((offered.get(code)?.sections ?? []).map(({ campus }) => campus)),
   ];
-  const offerAt = (code: string) => offerOf(code, offered, choices.campuses);
+  const loaded = loadedUnits({
+    courses: offering.courses.map(
+      ({ code }) => catalog.courses.get(code) ?? {},
+    ),
+  });
+  const offerAt = ({ code, unit }: CurriculumCourse) =>
+    offerOf(code, offered, choices.campuses, coverageOf(unit, loaded));
 
   const pending = active ? pendingByLevel(active, done) : [];
   const pendingCount = pending.reduce(
@@ -189,8 +199,20 @@ export function DegreePanel() {
   const hours = active ? hoursOf(active, done) : null;
   const optional = active?.courses.filter(({ mandatory }) => !mandatory) ?? [];
   const mandatory = active?.courses.filter(({ mandatory }) => mandatory) ?? [];
+  /** The units of the pending courses whose Sections the data do not have yet. */
+  const notLoaded = [
+    ...new Set(
+      pending.flatMap(({ courses }) =>
+        courses.flatMap((course) =>
+          course.unit && offerAt(course) === "not-loaded"
+            ? [unitLabel(course.unit)]
+            : [],
+        ),
+      ),
+    ),
+  ];
   const elsewhere = pending.some(({ courses }) =>
-    courses.some(({ code }) => offerAt(code) === "other-campus"),
+    courses.some((course) => offerAt(course) === "other-campus"),
   );
 
   return (
@@ -331,6 +353,12 @@ export function DegreePanel() {
             <h3 className="text-xl font-bold">
               Obrigatórias que faltam · {pendingCount}
             </h3>
+            {notLoaded.length > 0 && (
+              <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
+                Faltam as turmas de {listOf(notLoaded)}: elas ainda não foram
+                carregadas. Confira no SIGAA.
+              </p>
+            )}
             {pendingCount === 0 && (
               <p className="text-sm text-ink-muted">
                 Nada falta nesta matriz com o que você marcou.
@@ -347,7 +375,7 @@ export function DegreePanel() {
                 </h4>
                 <ul>
                   {courses.map((course) => {
-                    const offer = offerAt(course.code);
+                    const offer = offerAt(course);
                     return (
                       <li
                         key={course.code}
@@ -391,7 +419,7 @@ export function DegreePanel() {
             </summary>
             <ul>
               {optional.map((course) => {
-                const offer = offerAt(course.code);
+                const offer = offerAt(course);
                 return (
                   <li
                     key={course.code}

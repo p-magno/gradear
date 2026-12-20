@@ -158,7 +158,10 @@ function publishCurriculum(file: CurriculumFile) {
     minElectiveHours,
     minHoursPerTerm,
     maxHoursPerTerm,
-    courses,
+    courses: (courses as { code: string }[]).map((course) => ({
+      ...course,
+      unit: unitOf.get(course.code) ?? null,
+    })),
   };
 }
 
@@ -200,9 +203,17 @@ type ReviewsFile = {
 const sample = !dir && !token;
 const files = (await loadOfferings()).map((text) => JSON.parse(text));
 if (files.length === 0) throw new Error(`No offering file in ${OFFERING_DIR}`);
+const fullCatalog = JSON.parse(await load(FILES.catalog));
 const { offering, catalog } = publishCatalog(
   mergeOfferings(files),
-  JSON.parse(await load(FILES.catalog)),
+  fullCatalog,
+);
+// The unit of each course, to tell "not loaded yet" from "no section this term" (ADR 0030).
+const unitOf = new Map<string, string>(
+  (fullCatalog.components ?? []).flatMap(
+    ({ code, unit }: { code: string; unit?: string }) =>
+      unit ? [[code, unit] as const] : [],
+  ),
 );
 const showReviews = sample || publishReviews;
 // Turned off, the ratings are not even read; turned on, a source that is missing stops the build.

@@ -20,6 +20,7 @@ const course = (
   hours: 60,
   suggestedTerm: 1,
   mandatory: true,
+  unit: null,
   prerequisites: [],
   equivalents: [],
   ...extra,

@@ -23,16 +23,17 @@ const sampleOf = (name: string) =>
 const FCTE = "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA";
 // Only the FCTE is in the offering, as in the real data: the other units are not loaded yet.
 const rawOffering = sampleOf("offering");
-const offering = readOffering({
+const withUnits = {
   ...rawOffering,
   courses: rawOffering.courses.map((course: object) => ({
     ...course,
     unit: FCTE,
   })),
-});
+};
+const offering = readOffering(withUnits);
 const term = {
   offering,
-  catalog: readCatalog({ offering: { courses: offering.courses } }),
+  catalog: readCatalog({ offering: withUnits }),
   reviews: readReviews([sampleOf("reviews-undb")]),
   reviewsPublished: true,
   sample: true,

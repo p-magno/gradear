@@ -7,6 +7,8 @@ export interface CurriculumCourse {
   /** The Term of the degree where the Curriculum suggests it; null when it has no fixed place. */
   readonly suggestedTerm: number | null;
   readonly mandatory: boolean;
+  /** The unit that gives the course, as the catalogue writes it; null when it is not known. */
+  readonly unit: string | null;
   readonly prerequisites: readonly (readonly string[])[];
   readonly equivalents: readonly (readonly string[])[];
 }
@@ -69,6 +71,7 @@ function courseOf(value: unknown): CurriculumCourse | null {
     hours,
     suggestedTerm: term && term > 0 ? term : null,
     mandatory: entry.mandatory === true,
+    unit: typeof entry.unit === "string" && entry.unit ? entry.unit : null,
     prerequisites: alternatives(entry.prerequisites),
     equivalents: alternatives(entry.equivalents),
   };

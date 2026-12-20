@@ -1,4 +1,5 @@
 import { inCampuses } from "../adapters/unb/campus";
+import { type Coverage } from "../equivalents/units";
 import type { Curriculum, CurriculumCourse } from "./read";
 
 /** What the offering has of a Course: only its Sections matter here. */
@@ -55,15 +56,22 @@ export type Offer =
   | "open"
   /** Sections only at campuses the student turned away. */
   | "other-campus"
-  | "none";
+  | "none"
+  /** No Section, and the unit that gives the course is not in the data yet. */
+  | "not-loaded"
+  /** No Section, and nobody told the unit: we do not know. */
+  | "unknown";
 
 export function offerOf(
   code: string,
   offered: ReadonlyMap<string, Offered>,
   campuses: readonly string[],
+  coverage: Coverage = "loaded",
 ): Offer {
   const sections = offered.get(code)?.sections ?? [];
-  if (sections.length === 0) return "none";
+  if (sections.length === 0) {
+    return coverage === "loaded" ? "none" : coverage;
+  }
   return inCampuses(sections, campuses).length > 0 ? "open" : "other-campus";
 }
 
