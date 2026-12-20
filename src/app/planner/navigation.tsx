@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Footer } from "../footer";
 import { SITE_NAME } from "../site";
+import { brazilianDay } from "../../pwa/offline";
 import type { Panel } from "./choices";
 import { Owl } from "./owl";
 
@@ -216,7 +217,6 @@ export function SideBody({
       ? [{ icon: "check", label: "Grade escolhida", panel: "ready" }]
       : []),
   ] as { icon: IconName; label: string; panel: Panel }[];
-  const collected = new Date(collectedAt);
   return (
     <>
       <div className="flex-none">
@@ -287,10 +287,7 @@ export function SideBody({
           />
           <p className="px-3 pt-2 text-[13px] font-bold">UnB · Gama</p>
           <p className="px-3 pb-2 text-xs text-ink-muted">
-            Dados de{" "}
-            {Number.isNaN(collected.getTime())
-              ? "data desconhecida"
-              : collected.toLocaleDateString("pt-BR")}
+            Dados de {brazilianDay(collectedAt) ?? collectedAt}
             {` · ${term}`}
           </p>
         </div>
