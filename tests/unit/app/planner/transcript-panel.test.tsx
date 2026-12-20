@@ -65,7 +65,7 @@ function show(read: (file: Blob) => Promise<Transcript>, onRecord = vi.fn()) {
   return onRecord;
 }
 function upload() {
-  const input = screen.getByLabelText(/Escolher o PDF/);
+  const input = screen.getByLabelText(/Abrir PDF/);
   fireEvent.change(input, { target: { files: [new File(["%PDF"], "h.pdf")] } });
 }
 
@@ -139,14 +139,61 @@ describe("TranscriptPanel", () => {
     expect(
       within(list)
         .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Cálculo 1 ×", "Física 1 ×", "TST0009 ×"]);
-    expect(
-      screen.getByRole("button", {
-        name: "Tirar Cálculo 1 (TST0001) das cursadas",
-      }),
-    ).toBeTruthy();
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Desfazer Cálculo 1", "Desfazer Física 1", "Desfazer TST0009"]);
+    expect(within(list).getByText("TST0001")).toBeTruthy();
     expect(screen.getByText(/só com o código/)).toBeTruthy();
+  });
+  it("lists what is left with a section, and marks one as passed", () => {
+    const onRecord = vi.fn();
+    render(
+      <TranscriptPanel
+        record={{ passed: [], pending: ["TST0004"], names: {} }}
+        courses={[{ ...courses[1], name: "Álgebra Linear" }]}
+        wanted={[]}
+        term="2027.1"
+        onRecord={onRecord}
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Com turma em 2027.1 · 1")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Já cursei Álgebra Linear" }),
+    );
+    expect(onRecord).toHaveBeenLastCalledWith(
+      expect.objectContaining({ passed: ["TST0004"] }),
+    );
+  });
+  it("keeps every button at the size of a finger", () => {
+    render(
+      <TranscriptPanel
+        record={{ passed: ["TST0001"], pending: ["TST0004"], names: {} }}
+        courses={[{ ...courses[1], name: "Álgebra Linear" }]}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    for (const button of screen.getAllByRole("button")) {
+      expect(button.className).not.toContain("md:min-h-9");
+    }
+  });
+  it("tells apart two courses left with the same name", () => {
+    render(
+      <TranscriptPanel
+        record={{ passed: [], pending: ["TST0002", "TST0004"], names: {} }}
+        courses={courses.map((c) => ({ ...c, name: "Física 1" }))}
+        wanted={[]}
+        onRecord={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Já cursei Física 1 (TST0002)" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Já cursei Física 1 (TST0004)" }),
+    ).toBeTruthy();
   });
   it("finds a passed course by name, without accents", () => {
     const onRecord = vi.fn();
@@ -212,8 +259,8 @@ describe("TranscriptPanel", () => {
     expect(
       within(list)
         .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Física 1 (TST0011) ×", "Física 1 (TST0012) ×"]);
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Desfazer Física 1 (TST0011)", "Desfazer Física 1 (TST0012)"]);
   });
   it("accepts the code of a course it does not know", () => {
     const onRecord = vi.fn();
@@ -238,9 +285,7 @@ describe("TranscriptPanel", () => {
       pending: [],
       names: {},
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Tirar TST0001 das cursadas" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer TST0001" }));
     expect(onRecord).toHaveBeenLastCalledWith({
       passed: [],
       pending: [],

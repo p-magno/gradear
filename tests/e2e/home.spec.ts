@@ -149,9 +149,6 @@ test("mobile keyboard order follows the header, content and tabs", async ({
     page.getByRole("button", { name: "Usar tema escuro" }).first(),
   ).toBeFocused();
   await page.keyboard.press("Tab");
-  // The sample has a Darcy Ribeiro section, so the campus control comes before the search.
-  await expect(page.getByLabel("Darcy Ribeiro")).toBeFocused();
-  await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
   await page
     .getByRole("navigation", { name: "Principal" })
@@ -163,12 +160,17 @@ test("mobile keyboard order follows the header, content and tabs", async ({
 test("the student accepts another campus and the address carries it", async ({
   page,
 }) => {
-  await page.goto("/");
-  await expect(page.getByLabel("Gama")).toBeChecked();
-  await page.getByLabel("Darcy Ribeiro").check();
-  await expect(page).toHaveURL(/#c=gama\.darcy-ribeiro/);
+  await page.goto("/#s=campus");
+  await expect(page.getByRole("button", { name: /Gama/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: /Darcy Ribeiro/ }).click();
+  await expect(page).toHaveURL(/c=gama\.darcy-ribeiro/);
   await page.reload();
-  await expect(page.getByLabel("Darcy Ribeiro")).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: /Darcy Ribeiro/ }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 test("with data of Gama only the screen has no campus control", async ({
@@ -186,5 +188,5 @@ test("with data of Gama only the screen has no campus control", async ({
   await page.getByRole("searchbox").fill("prob");
   await page.getByRole("button", { name: /^FGA0157/ }).click();
   await expect(page.getByText(/grades possíveis/)).toBeVisible();
-  await expect(page.getByRole("group", { name: "Campus" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Campus" })).toHaveCount(0);
 });
