@@ -7,17 +7,19 @@ import {
 } from "./constraints";
 import type { Section } from "./section";
 
-/** A Pending course and the Sections offered for it this Term. */
+/** Something the Student can take: a wanted Course, or an accepted Alternative to one. */
 export interface Candidate {
   readonly code: string;
   readonly credits: number;
   readonly sections: readonly Section[];
+  /** The wanted Courses it counts as (ADR 0031); its own code when absent. */
+  readonly fulfils?: readonly string[];
 }
 
 export interface Rules {
   readonly credits: CreditRange;
   readonly travelMinutes: TravelMinutes;
-  /** Courses that must be in every Schedule. */
+  /** Courses that every Schedule must fulfil, by themselves or by an Alternative. */
   readonly required: readonly string[];
   /** How many Schedules to return, the best ones first. */
   readonly keep: number;
@@ -34,9 +36,33 @@ export interface Generated {
   readonly found: number;
 }
 
+/** The bits JavaScript's bitwise operators keep positive. */
+const MOST_BITS = 31;
+
 /**
- * Tries the courses one by one: take one of its Sections, or leave it out. A branch stops at
- * the first Hard constraint it breaks, so nothing below it is ever built (ADR 0004).
+ * One bit per Course that needs watching: the required ones, and the ones that two candidates
+ * count as. Any other is tried only once, so it can be neither missed nor fulfilled twice.
+ */
+function bitsOf(
+  candidates: readonly Candidate[],
+  required: readonly string[],
+): Map<string, number> {
+  const seen = new Set<string>();
+  const watched = new Set(required);
+  for (const code of candidates.flatMap((c) => c.fulfils ?? [c.code])) {
+    if (seen.has(code)) watched.add(code);
+    seen.add(code);
+  }
+  if (watched.size > MOST_BITS) {
+    throw new RangeError(`At most ${MOST_BITS} required courses at once`);
+  }
+  return new Map([...watched].map((code, i) => [code, 1 << i]));
+}
+
+/**
+ * Tries the candidates one by one: take one of its Sections, or leave it out. No Course is
+ * ever fulfilled twice, so a Course and its Alternative never meet. A branch stops at the
+ * first Hard constraint it breaks, so nothing below it is ever built (ADR 0004).
  * `score` receives a list the search keeps changing: read it, never store it.
  */
 export function generateSchedules(
@@ -45,13 +71,16 @@ export function generateSchedules(
   score: (picks: readonly Section[]) => number,
 ): Generated {
   const best = new Best<Schedule>(keep);
-  const offered = new Set(candidates.map(({ code }) => code));
-  if (offered.size < candidates.length) {
+  if (new Set(candidates.map(({ code }) => code)).size < candidates.length) {
     throw new RangeError("Each course must appear only once");
   }
-  if (!required.every((code) => offered.has(code))) {
-    return { schedules: [], found: 0 };
-  }
+  const bits = bitsOf(candidates, required);
+  const maskOf = (codes: readonly string[]) =>
+    codes.reduce((mask, code) => mask | (bits.get(code) ?? 0), 0);
+  const needed = maskOf(required);
+  const masks = candidates.map((c) => maskOf(c.fulfils ?? [c.code]));
+  /** What the candidates from each one onwards can still fulfil. */
+  const ahead = masks.reduceRight((all, mask) => [all[0] | mask, ...all], [0]);
 
   /** Credits still reachable from each course onwards. */
   const reachable = candidates.reduceRight(
@@ -61,8 +90,9 @@ export function generateSchedules(
   const picks: Section[] = [];
   let found = 0;
 
-  function visit(index: number, credits: number): void {
+  function visit(index: number, credits: number, covered: number): void {
     if (credits > range.max || credits + reachable[index] < range.min) return;
+    if ((needed & ~(covered | ahead[index])) !== 0) return;
     if (index === candidates.length) {
       if (picks.length === 0 || !withinCredits(credits, range)) return;
       found += 1;
@@ -71,15 +101,16 @@ export function generateSchedules(
       return;
     }
     const course = candidates[index];
-    for (const section of course.sections) {
+    const twice = (covered & masks[index]) !== 0;
+    for (const section of twice ? [] : course.sections) {
       if (!picks.every((p) => compatible(p, section, travelMinutes))) continue;
       picks.push(section);
-      visit(index + 1, credits + course.credits);
+      visit(index + 1, credits + course.credits, covered | masks[index]);
       picks.pop();
     }
-    if (!required.includes(course.code)) visit(index + 1, credits);
+    visit(index + 1, credits, covered);
   }
 
-  visit(0, 0);
+  visit(0, 0, 0);
   return { schedules: best.sorted(), found };
 }
