@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { checkSize, mergeOfferings } from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
-import { TRAIT_IDS } from "../src/adapters/unb/reviews.ts";
+import { type Opinion, TRAIT_IDS } from "../src/adapters/unb/reviews.ts";
 
 // Puts the data where the site serves them (ADR 0016), from the first source available:
 //   GRADEAR_DATA_DIR    a local clone of gradear-dados
@@ -53,11 +53,16 @@ const { GRADEAR_DATA_DIR: dir, GRADEAR_DATA_TOKEN: token } = process.env;
 // Professor ratings stay off the public site until the owner turns them on (ADR 0028).
 const publishReviews = process.env.GRADEAR_PUBLISH_REVIEWS === "1";
 
-async function get(path: string, accept: string) {
+async function request(path: string, accept: string) {
   const response = await fetch(
     `https://api.github.com/repos/${REPOSITORY}/contents/${path}`,
     { headers: { Accept: accept, Authorization: `Bearer ${token}` } },
   );
+  return response;
+}
+
+async function get(path: string, accept: string) {
+  const response = await request(path, accept);
   // A build with a token must never fall back to the sample in silence.
   if (!response.ok) {
     throw new Error(`Could not read ${path}: HTTP ${response.status}`);
@@ -269,12 +274,64 @@ const reviews = reviewFiles.map(
       ),
   }),
 );
+async function loadLines(): Promise<Opinion[]> {
+  if (!publishReviews || sample) return [];
+  const path = "data/reviews/lines.json";
+  let text: string;
+  if (dir) {
+    const file = join(dir, path);
+    if (!existsSync(file)) return [];
+    text = readFileSync(file, "utf8");
+  } else {
+    const response = await request(path, RAW);
+    if (response.status === 404) return [];
+    if (!response.ok)
+      throw new Error(`Could not read ${path}: HTTP ${response.status}`);
+    text = await response.text();
+  }
+  const file = JSON.parse(text);
+  if (
+    file?.schemaVersion !== 1 ||
+    !Array.isArray(file.lines) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(file.collectedAt)
+  )
+    return [];
+  return file.lines
+    .filter(isApprovedLine)
+    .map(({ course, professor, text, count }: Opinion) => ({
+      course,
+      professor,
+      text,
+      count,
+    }));
+}
+
+function isApprovedLine(line: Opinion & { kind: string; latest: string }) {
+  return (
+    line != null &&
+    typeof line.course === "string" &&
+    /^[A-Z]{2,6}[0-9]{3,4}$/.test(line.course) &&
+    typeof line.professor === "string" &&
+    line.professor.trim() &&
+    taught.has(`${line.course}|${line.professor}`) &&
+    Number.isInteger(line.count) &&
+    line.count >= 2 &&
+    typeof line.text === "string" &&
+    line.text.trim() &&
+    [...line.text].length <= 160 &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(line.latest) &&
+    (line.kind === "class" ||
+      (line.kind === "conduct" && line.text.startsWith("Alunos relatam que ")))
+  );
+}
+
 const data = {
   sample,
   reviewsPublished: showReviews,
   offering,
   catalog,
   reviews,
+  lines: await loadLines(),
 };
 mkdirSync("public/data", { recursive: true });
 const text = JSON.stringify(data);
