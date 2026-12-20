@@ -125,9 +125,9 @@ body::before {
   --color-other-soft: var(--other-soft);
   --color-same: var(--same);
   --color-same-soft: var(--same-soft);
-  --font-sans: var(--font-dm-sans);
+  --font-sans: var(--font-ibm-plex-sans);
   /* Codes and times: the same family, with digits of one width. */
-  --font-mono: var(--font-dm-sans);
+  --font-mono: var(--font-ibm-plex-sans);
   --radius-card: 12px;
   --radius-control: 12px;
 }

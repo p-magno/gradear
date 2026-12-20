@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/font/google", () => ({
-  DM_Sans: () => ({ variable: "dm-sans" }),
+  IBM_Plex_Sans: () => ({ variable: "ibm-plex-sans" }),
 }));
 
 const { default: RootLayout, metadata } =
@@ -17,7 +17,7 @@ describe("RootLayout", () => {
       </RootLayout>,
     );
     expect(html).toContain('<html lang="pt-BR"');
-    expect(html).toContain("dm-sans");
+    expect(html).toContain("ibm-plex-sans");
     expect(html).toContain("<p>conteúdo</p>");
     expect(html).toContain("dataset.scene");
   });

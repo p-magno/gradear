@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { DM_Sans } from "next/font/google";
+import { IBM_Plex_Sans } from "next/font/google";
 import { SITE_DESCRIPTION, pageTitle } from "./site";
 import { SCENE_SCRIPT } from "./theme";
 import "./globals.css";
 
-const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
+const ibmPlexSans = IBM_Plex_Sans({
+  variable: "--font-ibm-plex-sans",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
   title: pageTitle(),
@@ -19,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
-      className={`${dmSans.variable} h-full antialiased`}
+      className={`${ibmPlexSans.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
