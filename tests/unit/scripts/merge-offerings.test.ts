@@ -93,6 +93,29 @@ describe("mergeOfferings", () => {
   });
 });
 
+describe("mergeOfferings hours", () => {
+  const withHours = (hours: number | null, id: string, at = "2026-12-19") =>
+    file(at, { ...course("A1", section(id)), hours } as never);
+
+  it("keeps the known hours when the other file does not know them", () => {
+    for (const files of [
+      [withHours(60, "01", "2026-12-10"), withHours(null, "02")],
+      [withHours(null, "01", "2026-12-10"), withHours(60, "02")],
+      [withHours(null, "02"), withHours(60, "01", "2026-12-10")],
+    ]) {
+      const [merged] = mergeOfferings(files).courses;
+      expect(merged.hours).toBe(60);
+      expect(merged.sections).toHaveLength(2);
+    }
+  });
+
+  it("refuses two different known hours, naming the course", () => {
+    expect(() =>
+      mergeOfferings([withHours(60, "01"), withHours(90, "02")]),
+    ).toThrow(/A1.*60.*90/);
+  });
+});
+
 describe("checkSize", () => {
   it("accepts a file at the limit and refuses one above it", () => {
     expect(() => checkSize(MAX_COMPRESSED_BYTES)).not.toThrow();

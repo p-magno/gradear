@@ -105,6 +105,17 @@ describe("fetch-data from a local clone", () => {
     expect(term).toBeNull();
   });
 
+  it("fails when fcte.json, the base unit, is not there", () => {
+    const { status, stderr, term } = run({
+      GRADEAR_DATA_DIR: clone({
+        "ic.json": offering("2026-12-19", "B2", "01"),
+      }),
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/fcte\.json/);
+    expect(term).toBeNull();
+  });
+
   it("fails when the folder has no offering file", () => {
     const { status } = run({
       GRADEAR_DATA_DIR: clone({ "fcte.rejected.json": "{}" }),
@@ -169,6 +180,15 @@ globalThis.fetch = async (url) => {
       "GET data/offering/2027.1/ic.json",
       "GET data/reviews/undb.json",
     ]);
+  });
+
+  it("fails when the list leaves out fcte.json", () => {
+    const { status, stderr } = run(
+      { GRADEAR_DATA_TOKEN: "t" },
+      mock([{ name: "ic.json", type: "file" }]),
+    );
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/fcte\.json/);
   });
 
   it("fails the build when one file cannot be read", () => {

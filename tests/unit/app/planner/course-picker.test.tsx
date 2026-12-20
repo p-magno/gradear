@@ -146,4 +146,16 @@ describe("CoursePicker campus", () => {
     show(several, { wanted: [{ code: "MAT0025", required: true }] });
     expect(screen.queryByText(/Sem turma em/)).toBeNull();
   });
+
+  it("takes the focus to the campus control when the button that had it goes away", () => {
+    show(several, { wanted: [{ code: "FIS0001", required: true }] });
+    const button = screen.getByRole("button", {
+      name: "Aceitar Darcy Ribeiro",
+    });
+    button.focus();
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(
+      screen.getByRole("group", { name: "Campus" }),
+    );
+  });
 });
