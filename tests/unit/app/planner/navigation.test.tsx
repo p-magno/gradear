@@ -19,7 +19,7 @@ const side = {
   active: "week" as const,
   go: vi.fn(),
   term: "2027.1",
-  collectedAt: "2026-12-19T10:00:00Z",
+  collectedAt: "2026-12-19",
   campuses: true,
   equivalents: true,
   hasChosen: true,
