@@ -49,6 +49,10 @@ function clone(files: Record<string, unknown>) {
     join(sample, "reviews-undb.json"),
     join(dir, "data/reviews/undb.json"),
   );
+  cpSync(
+    join(sample, "reviews-spreadsheet.json"),
+    join(dir, "data/reviews/spreadsheet.json"),
+  );
   for (const [name, content] of Object.entries(files)) {
     writeFileSync(
       join(dir, OFFERING, name),
@@ -198,6 +202,9 @@ describe("fetch-data from the private repository", () => {
         "undb.json": JSON.parse(
           readFileSync(join(sample, "reviews-undb.json"), "utf8"),
         ),
+        "spreadsheet.json": JSON.parse(
+          readFileSync(join(sample, "reviews-spreadsheet.json"), "utf8"),
+        ),
       })};
 globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
@@ -218,7 +225,7 @@ globalThis.fetch = async (url) => {
 
   it("lists the folder and reads each file, one after the other", () => {
     const { status, stderr, term } = run(
-      { GRADEAR_DATA_TOKEN: "t" },
+      { GRADEAR_DATA_TOKEN: "t", GRADEAR_PUBLISH_REVIEWS: "1" },
       mock(listing),
     );
     expect(status).toBe(0);
@@ -232,6 +239,7 @@ globalThis.fetch = async (url) => {
       "GET data/offering/2027.1/ic.json",
       "GET data/catalog/components.json",
       "GET data/reviews/undb.json",
+      "GET data/reviews/spreadsheet.json",
     ]);
   });
 
@@ -260,6 +268,75 @@ globalThis.fetch = async (url) => {
     );
     expect(status).not.toBe(0);
     expect(stderr).toMatch(/components\.json/);
+    expect(term).toBeNull();
+  });
+});
+
+describe("fetch-data and the ratings", () => {
+  const professor = "ANA";
+  const taught = offering("2026-12-19", "A1", "01");
+  const ratings = (...reviews: object[]) =>
+    JSON.stringify({
+      schemaVersion: 1,
+      source: "spreadsheet",
+      collectedAt: "2026-12-20",
+      reviews,
+    });
+  const review = {
+    course: "A1",
+    professor,
+    count: 3,
+    teaching: 0.9,
+    recommend: 1,
+    difficulty: 0.5,
+    latest: "2026-03",
+  };
+  const build = (sheet: string | null, publish: string) => {
+    const dir = clone({ "fcte.json": taught });
+    const path = join(dir, "data/reviews/spreadsheet.json");
+    if (sheet === null) rmSync(path);
+    else writeFileSync(path, sheet);
+    return run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: publish });
+  };
+
+  it("publishes both sources, only of who teaches and only with three answers", () => {
+    const { status, term } = build(
+      ratings(
+        { ...review, comment: "private" },
+        { ...review, course: "B2", count: 2 },
+        { ...review, professor: "BIA" },
+      ),
+      "1",
+    );
+    expect(status).toBe(0);
+    expect(term.reviewsPublished).toBe(true);
+    expect(term.reviews.map((r: { source: string }) => r.source)).toEqual([
+      "undb",
+      "spreadsheet",
+    ]);
+    expect(term.reviews[1].reviews).toEqual([
+      review,
+      {
+        ...review,
+        course: "B2",
+        count: 2,
+        teaching: null,
+        recommend: null,
+        difficulty: null,
+      },
+    ]);
+  });
+  it("does not read nor publish any source while turned off", () => {
+    for (const sheet of [ratings(review), null]) {
+      const { status, term } = build(sheet, "0");
+      expect(status).toBe(0);
+      expect(term.reviewsPublished).toBe(false);
+      expect(term.reviews).toEqual([]);
+    }
+  });
+  it("stops the build when a published source is missing", () => {
+    const { status, term } = build(null, "1");
+    expect(status).not.toBe(0);
     expect(term).toBeNull();
   });
 });

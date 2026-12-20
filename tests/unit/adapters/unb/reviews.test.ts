@@ -54,6 +54,26 @@ describe("readReviews", () => {
       { source: "UnDb", count: 2, teaching: null, recommend: null },
     ]);
   });
+  it("puts two sources side by side and weighs both in the rating", () => {
+    const sheet = {
+      ...file({
+        ...review,
+        count: 15,
+        teaching: 0.4,
+        recommend: 0.2,
+        latest: "2026-03",
+      }),
+      source: "spreadsheet",
+    };
+    const { ratings, of } = readReviews([file(review), sheet]);
+    expect(ratings.get("ANA")?.value).toBeCloseTo((0.7 * 5 + 0.3 * 15) / 20);
+    expect(
+      of("TST0001", "ANA").map(({ source, latest }) => [source, latest]),
+    ).toEqual([
+      ["UnDb", undefined],
+      ["Planilha @UnBGeral", "2026-03"],
+    ]);
+  });
   it("finds nothing for a professor nobody reviewed", () => {
     expect(readReviews([file(review)]).of("TST0001", "CAIO")).toEqual([]);
     expect(readReviews([]).ratings.size).toBe(0);

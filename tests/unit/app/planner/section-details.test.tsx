@@ -28,6 +28,68 @@ const show = (campus: string) =>
     />,
   );
 
+describe("SectionDetails reviews", () => {
+  const review = {
+    course: "MAT0025",
+    professor: "ANA LIMA",
+    count: 6,
+    teaching: 0.9,
+    recommend: 1,
+    difficulty: 0.5,
+  };
+  const reviewed = (
+    source: string,
+    more: object = {},
+    reviewsPublished = true,
+  ) =>
+    render(
+      <SectionDetails
+        picks={[{ ...section("gama"), professors: ["ANA LIMA"] }]}
+        names={new Map([["MAT0025", "Cálculo 1"]])}
+        reviews={readReviews([
+          {
+            schemaVersion: 1,
+            source,
+            collectedAt: "2026-12-20",
+            reviews: [{ ...review, ...more }],
+          },
+        ])}
+        reviewsPublished={reviewsPublished}
+        pinned={{}}
+        onPin={() => undefined}
+      />,
+    );
+
+  it("says how old the newest opinion is, when the source tells it", () => {
+    reviewed("spreadsheet", { latest: "2026-03" });
+    expect(
+      screen.getByText(
+        "Planilha @UnBGeral: didática 4,5 de 5, 100% recomendam · 6 avaliações, a última de março de 2026",
+      ),
+    ).toBeTruthy();
+  });
+  it.each([undefined, "2026-13", "ontem"])(
+    "says nothing about the date it does not know (%s)",
+    (latest) => {
+      reviewed("undb", { latest });
+      expect(
+        screen.getByText(
+          "UnDb: didática 4,5 de 5, 100% recomendam · 6 avaliações",
+        ),
+      ).toBeTruthy();
+    },
+  );
+  it("asks who took the course to review it, only where the ratings are shown", () => {
+    reviewed("undb");
+    expect(
+      screen.getByRole("link", { name: "Avalie no UnDb" }).getAttribute("href"),
+    ).toBe("https://undb.app.br");
+    cleanup();
+    reviewed("undb", {}, false);
+    expect(screen.queryByRole("link", { name: "Avalie no UnDb" })).toBeNull();
+  });
+});
+
 describe("SectionDetails seats", () => {
   it("warns that seats may be reserved when the section is outside Gama", () => {
     for (const campus of ["darcy-ribeiro", "unknown"]) {

@@ -9,7 +9,7 @@ the reason behind every point, and helps them compare and choose. It starts at t
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of UnB's FCTE campus (133 courses, 229 sections, read from SIGAA on 2026-12-19).
+**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of three units of UnB (FCTE, Computer Science and Statistics: 222 courses, 382 sections, read from SIGAA on 2026-12-19 and 20).
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: a guided path of three questions, a new
 > look, the codes ready for SIGAA and a plan B for each section. Next: five classmates test it (v1).
@@ -30,9 +30,9 @@ the reason behind every point, and helps them compare and choose. It starts at t
 - **Ready for SIGAA**: the codes and sections to copy, and for each one what to take if it fills up.
 - **The transcript stays on the device.** The SIGAA PDF is read in the browser; the courses already passed leave the
   schedules and the pending mandatory ones can be added at once ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
-- **Professor ratings from UnDb**, each source with its number of reviews; no data is neutral, never negative
-  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md)). They are still off on the public site
-  ([ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
+- **Professor ratings from UnDb and from the @UnBGeral sheet**, each source with its number of reviews and, for the sheet, the
+  month of the newest one; only means of three answers or more, and no data is neutral, never negative
+  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md), [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## How it works
 
