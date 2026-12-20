@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CORRECTION_URL } from "../footer";
+import { CORRECTION_URL, CorrectionEmail } from "../footer";
 import { pageTitle } from "../site";
 
 export const metadata: Metadata = { title: pageTitle("Privacidade") };
@@ -58,15 +58,17 @@ export default function Privacy() {
         <p className="mt-2">
           Qualquer pessoa, inclusive professoras e professores sobre os próprios
           dados, pode pedir a correção ou a retirada de uma informação. O pedido
-          é feito numa issue do GitHub, que é pública: não inclua dados
-          pessoais.
+          no GitHub é público. Não inclua dados pessoais.
         </p>
-        <a
-          href={CORRECTION_URL}
-          className="mt-3 inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-medium text-on-accent hover:bg-accent-hover"
-        >
-          Pedir correção no GitHub
-        </a>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <a
+            href={CORRECTION_URL}
+            className="inline-flex min-h-11 items-center rounded-control bg-accent px-4 font-medium text-on-accent hover:bg-accent-hover"
+          >
+            Pedir correção no GitHub
+          </a>
+          <CorrectionEmail className="inline-flex min-h-11 items-center underline" />
+        </div>
       </section>
     </main>
   );
