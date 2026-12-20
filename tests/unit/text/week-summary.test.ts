@@ -38,10 +38,10 @@ describe("waitMinutes", () => {
 describe("describeWait", () => {
   it.each([
     [0, "sem espera"],
-    [45, "45 min"],
-    [120, "2h"],
-    [260, "4h20"],
-    [185, "3h05"],
+    [45, "45 min de espera"],
+    [120, "2h de espera"],
+    [260, "4h20 de espera"],
+    [185, "3h05 de espera"],
   ])("%i minutes -> %s", (total, text) => {
     expect(describeWait(total)).toBe(text);
   });

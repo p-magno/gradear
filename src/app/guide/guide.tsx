@@ -87,7 +87,11 @@ export function Guide() {
         ? {
             ...request,
             candidates: restrict(request.candidates, trail),
-            required: requiredAfter(request.required, trail),
+            required: requiredAfter(
+              request.required,
+              trail,
+              request.candidates,
+            ),
             keep: KEPT,
             guide: { must: mask },
           }
@@ -116,8 +120,13 @@ export function Guide() {
     const list = shortNames(codes.map((c) => names.get(c) ?? c));
     return new Map(codes.map((code, i) => [code, list[i]]));
   }, [codes, names]);
-  const colorOf = (course: string) =>
-    `var(--cat-${(Math.max(0, codes.indexOf(course)) % 7) + 1})`;
+  /** An alternative has the colour of the first course it counts for. */
+  const colorOf = (course: string) => {
+    const counts = request?.candidates.find(({ code }) => code === course)
+      ?.fulfils?.[0];
+    const at = codes.indexOf(counts ?? course);
+    return `var(--cat-${(Math.max(0, at < 0 ? codes.indexOf(course) : at) % 7) + 1})`;
+  };
 
   if (!request) {
     return (

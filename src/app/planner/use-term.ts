@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Offering, readOffering } from "../../adapters/unb/offering";
 import { type Reviews, readReviews } from "../../adapters/unb/reviews";
 
@@ -8,6 +9,7 @@ export type TermState =
   | {
       readonly status: "ready";
       readonly offering: Offering;
+      readonly catalog: Catalog;
       readonly reviews: Reviews;
       readonly sample: boolean;
       /** False while professor ratings are kept off the site (ADR 0028). */
@@ -31,6 +33,7 @@ export function useTerm(): TermState {
         setState({
           status: "ready",
           offering,
+          catalog: readCatalog(data),
           reviews,
           sample: data.sample,
           reviewsPublished: data.reviewsPublished !== false,

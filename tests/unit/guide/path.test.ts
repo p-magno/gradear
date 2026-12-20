@@ -86,8 +86,41 @@ describe("requiredAfter", () => {
           { course: "B", ids: ["01"] },
           { course: "C", ids: [] },
         ],
+        candidates,
       ),
     ).toEqual(["A", "B"]);
+  });
+});
+
+describe("requiredAfter with an alternative", () => {
+  const circuits = {
+    code: "Y",
+    credits: 4,
+    sections: [],
+    fulfils: ["X1", "X2"],
+  };
+  it("requires what the picked alternative counts for, not its own code", () => {
+    expect(
+      requiredAfter(["X1"], [{ course: "Y", ids: ["01"] }], [circuits]),
+    ).toEqual(["X1", "X2"]);
+  });
+  it("still requires the course itself when nothing says it counts for others", () => {
+    expect(
+      requiredAfter([], [{ course: "B", ids: ["01"] }], candidates),
+    ).toEqual(["B"]);
+  });
+});
+
+describe("restrict with an alternative", () => {
+  const y1 = section("Y", "01", "46T12");
+  const both = { code: "Y", credits: 4, sections: [y1], fulfils: ["A", "B"] };
+  it("leaves out the other ways to fulfil what the picked time fulfils", () => {
+    const out = restrict([...candidates, both], [{ course: "Y", ids: ["01"] }]);
+    expect(out.map((c) => c.code)).toEqual(["Y"]);
+  });
+  it("keeps the alternative out when an original time was picked", () => {
+    const out = restrict([...candidates, both], [{ course: "A", ids: ["01"] }]);
+    expect(out.map((c) => c.code)).toEqual(["A", "B"]);
   });
 });
 

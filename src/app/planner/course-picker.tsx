@@ -2,7 +2,8 @@ import { useId, useRef, useState } from "react";
 import type { OfferedCourse } from "../../adapters/unb/offering";
 import type { Section } from "../../engine/section";
 import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
-import { campusName, plural } from "../../text/format";
+import type { Alternative } from "../../equivalents/alternatives";
+import { campusName, inCampusPhrase, listOf, plural } from "../../text/format";
 
 /** A course the student wants; `required` means no schedule without it. */
 export interface Wanted {
@@ -56,6 +57,8 @@ export function CoursePicker({
   onCampuses,
   onCampus,
   onBuild,
+  offers = new Map(),
+  onOffers,
 }: {
   courses: readonly OfferedCourse[];
   wanted: readonly Wanted[];
@@ -68,6 +71,10 @@ export function CoursePicker({
   onCampus?: () => void;
   /** Goes on to the guided path with the courses chosen. */
   onBuild?: () => void;
+  /** By course, the alternatives the catalogue gives it (ADR 0031). */
+  offers?: ReadonlyMap<string, readonly Alternative[]>;
+  /** Opens the panel of equivalents. */
+  onOffers?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -231,6 +238,37 @@ export function CoursePicker({
                     <span className="font-mono text-xs text-ink-muted">
                       {code}
                     </span>
+                    {(offers.get(code) ?? [])
+                      .filter(({ courses }) =>
+                        courses.every((c) => c.sections > 0),
+                      )
+                      .map(({ key, courses }) => (
+                        <span
+                          key={key}
+                          className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted"
+                        >
+                          <span>
+                            {`Também dá ${inCampusPhrase(
+                              courses.flatMap((c) =>
+                                c.campuses.map((k) => k.campus),
+                              ),
+                            )}: ${listOf(courses.map((c) => c.name))}, ${plural(
+                              courses.reduce((sum, c) => sum + c.sections, 0),
+                              "turma",
+                              "turmas",
+                            )}`}
+                          </span>
+                          {onOffers && (
+                            <button
+                              type="button"
+                              onClick={onOffers}
+                              className="min-h-11 font-semibold text-accent underline md:min-h-6"
+                            >
+                              Ver equivalências
+                            </button>
+                          )}
+                        </span>
+                      ))}
                   </span>
                   <button
                     type="button"

@@ -3,6 +3,8 @@ import { useCallback, useSyncExternalStore } from "react";
 /** What is kept of the transcript, in this browser only and never in the address (ADR 0009). */
 export interface Record {
   readonly passed: readonly string[];
+  /** Of those, the ones passed directly: the catalogue counts equivalents from these only. */
+  readonly direct?: readonly string[];
   /** Mandatory courses the transcript lists as not passed and not being taken. */
   readonly pending: readonly string[];
   /** By code: the transcript also names courses that have no section this term. */
@@ -10,7 +12,12 @@ export interface Record {
 }
 export type Names = { readonly [code: string]: string };
 
-export const NO_RECORD: Record = { passed: [], pending: [], names: {} };
+export const NO_RECORD: Record = {
+  passed: [],
+  direct: [],
+  pending: [],
+  names: {},
+};
 const KEY = "gradear.transcript";
 const CHANGED = "gradear-transcript";
 const CODE = /^[A-Z]{2,6}\d{3,4}$/;
@@ -47,9 +54,10 @@ function snapshot(): Record {
   if (text !== lastText) {
     lastText = text;
     try {
-      const { passed, pending, names } = JSON.parse(text ?? "{}");
+      const { passed, direct, pending, names } = JSON.parse(text ?? "{}");
       lastRecord = {
         passed: codes(passed),
+        direct: codes(direct),
         pending: codes(pending),
         names: named(names),
       };

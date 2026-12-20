@@ -1,8 +1,292 @@
+"use client";
+
+import { useState } from "react";
+import { travelMinutes } from "../../adapters/unb/campus";
+import type { Alternatives } from "../../adapters/unb/catalog";
+import type { Alternative } from "../../equivalents/alternatives";
+import { campusName, listOf, plural } from "../../text/format";
+import { useWorkspace } from "../planner/workspace";
+
+const BETWEEN_CAMPUSES = travelMinutes("gama", "darcy-ribeiro");
+
+/** "2022-03-28" as "28/03/2022". */
+function dateOf(day: string): string {
+  return day.split("-").reverse().join("/");
+}
+
+/** "MAT0025 e MAT0026, ou MAT0030": each list is required together, the lists are options. */
+function describePrerequisites(
+  prerequisites: Alternatives,
+  nameOf: (code: string) => string,
+): string {
+  return (prerequisites ?? [])
+    .map((codes) => listOf(codes.map((code) => `${code} · ${nameOf(code)}`)))
+    .join(" ou ");
+}
+
+function Item({
+  alternative,
+  on,
+  travel,
+  haveTranscript,
+  nameOf,
+  listed,
+  onAccept,
+  onReject,
+}: {
+  alternative: Alternative;
+  on: boolean;
+  /** The campuses that accepting would take into the search. */
+  travel: readonly string[];
+  haveTranscript: boolean;
+  nameOf: (code: string) => string;
+  /** The courses on the student's list. */
+  listed: readonly string[];
+  onAccept: () => void;
+  onReject: () => void;
+}) {
+  const [confirmed, setConfirmed] = useState(false);
+  const { courses, countsFor, state, passed } = alternative;
+  const sections = courses.reduce((sum, c) => sum + c.sections, 0);
+  const campuses = [
+    ...new Set(courses.flatMap((c) => c.campuses.map((k) => k.campus))),
+  ];
+  const label = courses.map((c) => c.name).join(" + ");
+  const missing = courses.flatMap((c) => c.missing ?? []);
+  const asked = courses.filter(
+    (c) => !haveTranscript && c.prerequisites && c.prerequisites.length > 0,
+  );
+  const where =
+    sections > 0
+      ? `${campuses.map(campusName).join(", ")} · ${plural(sections, "turma", "turmas")}`
+      : null;
+  return (
+    <li className="flex items-start gap-3 border-b border-line py-4 last:border-b-0">
+      <div className="min-w-0 flex-1 space-y-1">
+        <h3 className="font-bold [overflow-wrap:anywhere]">
+          {[
+            label === courses.map((c) => c.code).join(" + ") ? null : label,
+            courses.map((c) => c.code).join(" + "),
+            where,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </h3>
+        <p className="text-ink-muted">
+          Vale por {listOf(countsFor.map(nameOf))}.
+        </p>
+        {on && countsFor.some((code) => !listed.includes(code)) && (
+          <p className="text-sm text-ink-muted">
+            Também vale por{" "}
+            {listOf(countsFor.filter((c) => !listed.includes(c)).map(nameOf))}:
+            entra na sua lista só se você quiser.
+          </p>
+        )}
+        {passed && (
+          <p className="text-sm font-semibold">
+            Você já cursou: conta como cumprida.
+          </p>
+        )}
+        {state === "no-sections" && (
+          <p className="text-sm text-ink-muted">Sem turma neste período.</p>
+        )}
+        {state === "together" && (
+          <p className="text-sm text-ink-muted">
+            Só vale com as duas juntas: aceitar as duas ainda não é possível.
+          </p>
+        )}
+        {state === "missing-prerequisites" && (
+          <p className="text-sm font-semibold">
+            Antes, curse {listOf(missing.map((c) => `${c} · ${nameOf(c)}`))}.
+          </p>
+        )}
+        {state === "unknown-prerequisites" && (
+          <>
+            <p className="text-sm font-semibold">
+              Os pré-requisitos não foram publicados: confira no SIGAA.
+            </p>
+            <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(event) => setConfirmed(event.target.checked)}
+                className="size-4 accent-accent"
+              />
+              Conferi no SIGAA que posso cursar
+            </label>
+          </>
+        )}
+        {state === "unknown-campus" && (
+          <p className="text-sm text-ink-muted">
+            As turmas não dizem o campus: confira no SIGAA onde são as aulas.
+          </p>
+        )}
+        {asked.map((c) => (
+          <p key={c.code} className="text-sm text-ink-muted">
+            Pede {describePrerequisites(c.prerequisites, nameOf)}.
+          </p>
+        ))}
+        {!on &&
+          (alternative.canAccept || alternative.needsConfirmation) &&
+          travel.length > 0 && (
+            <p className="text-sm text-mid">
+              Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
+              {BETWEEN_CAMPUSES} minutos por deslocamento.
+            </p>
+          )}
+      </div>
+      {(alternative.canAccept || alternative.needsConfirmation || on) && (
+        <button
+          type="button"
+          aria-pressed={on}
+          aria-label={`${on ? "Tirar" : "Aceitar"} ${label}`}
+          disabled={!on && alternative.needsConfirmation && !confirmed}
+          onClick={on ? onReject : onAccept}
+          className={`min-h-11 shrink-0 rounded-control border px-4 text-sm font-semibold disabled:opacity-50 md:min-h-9 ${on ? "border-accent bg-accent-soft" : "border-line-strong bg-surface hover:bg-tint"}`}
+        >
+          {on ? "Tirar" : "Aceitar"}
+        </button>
+      )}
+    </li>
+  );
+}
+
 /** The equivalent courses that the student may accept (#95, ADR 0031). */
 export function EquivalentsPanel() {
+  const {
+    offering,
+    catalog,
+    names,
+    choices,
+    suggestions,
+    accept,
+    reject,
+    record,
+    go,
+    title,
+  } = useWorkspace();
+  const nameOf = (code: string) => names.get(code) ?? code;
+  // Only the FCTE offering is published for now: a course of a unit that offers nothing in the
+  // data is "not loaded yet", not "no section this term" (ADR 0030).
+  const loaded = new Set(
+    offering.courses.map(({ code }) => catalog.courses.get(code)?.unit),
+  );
+  const notLoaded = suggestions.items.some(({ courses }) =>
+    courses.some(
+      ({ sections, unit }) => sections === 0 && unit && !loaded.has(unit),
+    ),
+  );
+  const { source } = catalog;
+  const order = ["can-accept", "unknown-campus", "unknown-prerequisites"];
+  const items = [...suggestions.items].sort(
+    (a, b) =>
+      Number(a.state === "no-sections") - Number(b.state === "no-sections") ||
+      Number(!order.includes(a.state)) - Number(!order.includes(b.state)),
+  );
   return (
-    <h2 id="panel-title" tabIndex={-1} className="text-2xl font-bold">
-      Também dá em outro campus
-    </h2>
+    <section className="space-y-4">
+      <div>
+        <h2
+          id="panel-title"
+          ref={title}
+          tabIndex={-1}
+          className="text-2xl leading-tight font-bold tracking-tight"
+        >
+          Também dá em outro campus
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Cada equivalência só entra na sua seleção se você aceitar.
+        </p>
+      </div>
+      {notLoaded && (
+        <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
+          As turmas de outras unidades ainda não foram carregadas: por isso
+          muitas equivalências aparecem sem turma neste período.
+        </p>
+      )}
+      {items.length === 0 ? (
+        <div className="space-y-3 rounded-card border border-line p-4">
+          {choices.wanted.length === 0 && record.pending.length === 0 && (
+            <p>Escolha disciplinas para ver o que conta como elas.</p>
+          )}
+          {suggestions.none.length > 0 && (
+            <p>
+              Na lista da UnB, {listOf(suggestions.none.map(nameOf))}{" "}
+              {suggestions.none.length === 1 ? "não tem" : "não têm"}{" "}
+              equivalente.
+            </p>
+          )}
+          {suggestions.unknown.length > 0 && (
+            <p>
+              Ainda não sabemos se há equivalente para{" "}
+              {listOf(suggestions.unknown.map(nameOf))}.
+            </p>
+          )}
+          <button
+            type="button"
+            className="primary"
+            onClick={() => go("courses")}
+          >
+            Escolher disciplinas
+          </button>
+        </div>
+      ) : (
+        <ul aria-label="Equivalências">
+          {items.map((alternative) => {
+            const where = alternative.courses.flatMap((c) =>
+              c.campuses.map((k) => k.campus),
+            );
+            const reachable = where.some(
+              (campus) =>
+                campus === "unknown" || choices.campuses.includes(campus),
+            );
+            return (
+              <Item
+                key={alternative.key}
+                alternative={alternative}
+                on={choices.alternatives.includes(alternative.key)}
+                travel={reachable ? [] : [...new Set(where)]}
+                haveTranscript={
+                  record.passed.length > 0 || record.pending.length > 0
+                }
+                nameOf={nameOf}
+                listed={choices.wanted.map(({ code }) => code)}
+                onAccept={() => accept(alternative)}
+                onReject={() => reject(alternative)}
+              />
+            );
+          })}
+        </ul>
+      )}
+      {items.length > 0 && suggestions.unknown.length > 0 && (
+        <p className="text-sm text-ink-muted">
+          Ainda não sabemos se há equivalente para{" "}
+          {listOf(suggestions.unknown.map(nameOf))}.
+        </p>
+      )}
+      <footer className="space-y-1 rounded-card bg-accent-soft p-3 text-sm text-accent">
+        {source ? (
+          <>
+            <p>
+              {source.publisher}, {source.title}. Licença {source.license}.
+              {source.equivalencesAt &&
+                ` Equivalências de ${dateOf(source.equivalencesAt)}.`}
+            </p>
+            <p>
+              <a
+                href={source.url}
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                {source.url}
+              </a>
+            </p>
+          </>
+        ) : (
+          <p>A fonte do catálogo não veio com estes dados.</p>
+        )}
+        <p>Confira no SIGAA antes de se matricular.</p>
+      </footer>
+    </section>
   );
 }

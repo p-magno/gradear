@@ -16,13 +16,22 @@ import {
 } from "../../adapters/unb/campus";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
 import type { Reviews } from "../../adapters/unb/reviews";
+import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
 import type { Candidate } from "../../engine/generate";
+import {
+  type Alternative,
+  alternativesFor,
+  haveOf,
+  keyOf,
+} from "../../equivalents/alternatives";
+import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Choices, Panel } from "./choices";
+import type { Wanted } from "./course-picker";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
 import { toTop } from "./to-top";
@@ -35,8 +44,12 @@ export const KEPT = 20;
 const MAX_CREDITS = 32;
 const COLORS = 7;
 
+const NO_CATALOG = readCatalog(null);
+
 export interface Term {
   readonly offering: Offering;
+  /** What each course counts as and asks for; absent in a file from before the catalogue. */
+  readonly catalog?: Catalog;
   readonly reviews: Reviews;
   readonly reviewsPublished: boolean;
   /** True with the invented sample of data/sample. */
@@ -67,7 +80,7 @@ function contextFor(
  * search found. Each panel reads it with `useWorkspace` and changes it with `choose`.
  */
 function useWorkspaceState(
-  { offering, reviews, reviewsPublished, sample }: Term,
+  { offering, catalog = NO_CATALOG, reviews, reviewsPublished, sample }: Term,
   spawn?: () => Worker,
 ) {
   const [choices, choose] = useChoices();
@@ -82,6 +95,7 @@ function useWorkspaceState(
     pinned,
     favourites,
     campuses,
+    alternatives,
     selected,
   } = choices;
   /** An address from before the guided path has no panel: with a schedule, it opens the week. */
@@ -90,14 +104,26 @@ function useWorkspaceState(
   else if (wanted.length > 0) opening = "guide";
   const panel = choices.panel ?? opening;
 
+  /** Null until a transcript was read: then nothing counts as passed. */
+  const completed = useMemo(
+    () =>
+      record.passed.length > 0 || record.pending.length > 0
+        ? new Set(record.passed)
+        : null,
+    [record],
+  );
+  const direct = useMemo(
+    () => (completed ? new Set(record.direct ?? []) : null),
+    [completed, record],
+  );
+
   const request = useMemo<PlanRequest | null>(() => {
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
     const passed = new Set(record.passed);
     const offered = wanted.filter(
       ({ code }) => byCode.has(code) && !passed.has(code),
     );
-    if (offered.length === 0) return null;
-    const candidates = offered.flatMap(({ code }) => {
+    const base = offered.flatMap(({ code }) => {
       const course = byCode.get(code) as OfferedCourse;
       const sections = inCampuses(course.sections, campuses);
       // No section at an accepted campus: the course stays out and the picker says why.
@@ -105,45 +131,134 @@ function useWorkspaceState(
       const pin = sections.filter(({ id }) => id === pinned[code]);
       return [{ ...course, sections: pin.length > 0 ? pin : sections }];
     });
+    const wantedCodes = wanted.map(({ code }) => code);
+    const accepted = candidatesWith(base, alternatives, {
+      catalog,
+      offering,
+      wanted: wantedCodes,
+      required: wanted.filter((w) => w.required).map((w) => w.code),
+      pinned,
+      completed,
+      direct,
+    });
+    // An alternative is taken where the student accepted to be, and at the pinned section.
+    const own = new Set(base.map(({ code }) => code));
+    const candidates = accepted.candidates.flatMap((candidate) => {
+      if (own.has(candidate.code)) return [candidate];
+      const sections = inCampuses(candidate.sections, campuses);
+      const pin = sections.filter(({ id }) => id === pinned[candidate.code]);
+      const kept = pin.length > 0 ? pin : sections;
+      return kept.length > 0 ? [{ ...candidate, sections: kept }] : [];
+    });
     if (candidates.length === 0) return null;
+    const counted = new Set(candidates.flatMap((c) => c.fulfils ?? [c.code]));
     const context = contextFor(candidates, reviews, { avoid, shift });
     return {
       candidates,
       credits: { min: 1, max: MAX_CREDITS },
-      // A required course with no section at an accepted campus stays required: no grade.
-      required: offered.filter((w) => w.required).map((w) => w.code),
+      // A required course with no section at an accepted campus stays required: no grade. One
+      // that nobody offers waits for its alternative, and is left out when it has none.
+      required: accepted.required.filter(
+        (code) => byCode.has(code) || counted.has(code),
+      ),
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
     };
   }, [
     offering,
+    catalog,
     reviews,
     avoid,
     shift,
     wanted,
     pinned,
+    alternatives,
     tiers,
     record,
+    completed,
+    direct,
     campuses,
   ]);
   const { plan, searching, failed } = usePlan(request, spawn);
+  /** The offering names win; the catalogue and the transcript name what nobody offers. */
   const names = useMemo(
-    () => new Map(offering.courses.map(({ code, name }) => [code, name])),
-    [offering],
+    () =>
+      new Map([
+        ...Object.entries(record.names),
+        ...[...catalog.courses.values()].map(
+          ({ code, name }): [string, string] => [code, name],
+        ),
+        ...offering.courses.map(({ code, name }): [string, string] => [
+          code,
+          name,
+        ]),
+      ]),
+    [offering, catalog, record],
   );
+
+  /** What each alternative in the search stands in for, besides itself. */
+  const replaces = useMemo(
+    () =>
+      new Map(
+        (request?.candidates ?? []).flatMap(({ code, fulfils }) => {
+          const others = (fulfils ?? []).filter((other) => other !== code);
+          return others.length > 0 ? [[code, others] as const] : [];
+        }),
+      ),
+    [request],
+  );
+  const covered = useMemo(
+    () => new Set(request?.candidates.flatMap((c) => c.fulfils ?? []) ?? []),
+    [request],
+  );
+
+  /** The alternatives the catalogue gives to what the student chose or still has to take. */
+  const suggestions = useMemo(() => {
+    const world = { catalog, offering, completed, direct };
+    const had = haveOf({ ...world, wanted: [] });
+    const codes = [
+      ...new Set([...wanted.map(({ code }) => code), ...record.pending]),
+    ].filter((code) => !had?.has(code) && !completed?.has(code));
+    const byCourse = new Map<string, Alternative[]>();
+    const unknown: string[] = [];
+    const none: string[] = [];
+    const items = new Map<string, Alternative>();
+    for (const code of codes) {
+      const found = alternativesFor(code, { ...world, wanted: codes });
+      if (!found.known) unknown.push(code);
+      else if (found.alternatives.length === 0) none.push(code);
+      if (found.alternatives.length > 0) byCourse.set(code, found.alternatives);
+      for (const alternative of found.alternatives) {
+        if (!items.has(alternative.key))
+          items.set(alternative.key, alternative);
+      }
+    }
+    return { byCourse, unknown, none, items: [...items.values()] };
+  }, [catalog, offering, completed, direct, wanted, record.pending]);
 
   /** A short name and a colour for each course the student wants, the same on every screen. */
   const looks = useMemo(() => {
-    const codes = wanted.map(({ code }) => code);
+    const chosen = wanted.map(({ code }) => code);
+    // An alternative takes the colour of the first course it stands in for.
+    const lent = new Map(
+      [...replaces].map(([code, counts]) => [code, counts[0]] as const),
+    );
+    const codes = [
+      ...chosen,
+      ...[...lent.keys()].filter((c) => !chosen.includes(c)),
+    ];
     const short = shortNames(codes.map((code) => names.get(code) ?? code));
     return new Map(
-      codes.map((code, i) => [
-        code,
-        { short: short[i], color: (i % COLORS) + 1 },
-      ]),
+      codes.map((code, i) => {
+        const lead = chosen.indexOf(lent.get(code) ?? code);
+        return [
+          code,
+          { short: short[i], color: ((lead < 0 ? i : lead) % COLORS) + 1 },
+        ];
+      }),
     );
-  }, [wanted, names]);
+  }, [wanted, names, replaces]);
 
   // The last plan stays on screen while a new one is searched: never with a turned-away campus.
   const schedules = useMemo(() => {
@@ -178,13 +293,16 @@ function useWorkspaceState(
   );
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
-  const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
+  const missing = wanted.filter(
+    ({ code }) => !offeredCodes.has(code) && !covered.has(code),
+  );
   const byCode = new Map(offering.courses.map((c) => [c.code, c]));
   const stranded = wanted.filter(({ code }) => {
     const course = byCode.get(code);
     return (
       course &&
       !record.passed.includes(code) &&
+      !covered.has(code) &&
       inCampuses(course.sections, campuses).length === 0
     );
   });
@@ -206,6 +324,41 @@ function useWorkspaceState(
       }),
     );
     choose({ campuses: next, pinned: kept });
+  }
+  /** Accepting takes the campus of the alternative in, when no section is at an accepted one. */
+  function accept(alternative: Alternative) {
+    const where = alternative.courses.flatMap(({ campuses: held }) =>
+      held.map(({ campus }) => campus),
+    );
+    const reachable = where.some(
+      (campus) => campus === "unknown" || campuses.includes(campus),
+    );
+    choose({
+      alternatives: [...new Set([...alternatives, alternative.key])],
+      // Only the course the student touched joins the list; the others are told, not added.
+      wanted: alternative.countsFor.some((code) =>
+        wanted.some((w) => w.code === code),
+      )
+        ? wanted
+        : [...wanted, { code: alternative.countsFor[0], required: false }],
+      campuses: KNOWN_CAMPUSES.filter(
+        (campus) =>
+          campuses.includes(campus) || (!reachable && where.includes(campus)),
+      ),
+    });
+  }
+  /** Taking a course off the list lets go of the accepted alternatives that count for no one. */
+  function chooseWanted(next: Wanted[]) {
+    const counts = (key: string) =>
+      next.some(({ code }) =>
+        catalog.courses
+          .get(code)
+          ?.equivalents?.some((list) => keyOf(list) === key),
+      );
+    choose({ wanted: next, alternatives: alternatives.filter(counts) });
+  }
+  function reject(alternative: Alternative) {
+    choose({ alternatives: alternatives.filter((k) => k !== alternative.key) });
   }
   const shown = new Set(schedules.map(scheduleKey));
   const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
@@ -234,6 +387,7 @@ function useWorkspaceState(
     /** How to start a search; the tests give one on the same thread. */
     spawn,
     offering,
+    catalog,
     reviews,
     reviewsPublished,
     sample,
@@ -248,6 +402,12 @@ function useWorkspaceState(
     title,
     names,
     looks,
+    /** By code of an alternative in the search: the courses it stands in for, besides itself. */
+    replaces,
+    suggestions,
+    accept,
+    reject,
+    chooseWanted,
     request,
     plan,
     searching,
