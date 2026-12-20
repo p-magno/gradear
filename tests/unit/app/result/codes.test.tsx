@@ -100,4 +100,21 @@ describe("Codes", () => {
       "Darcy Ribeiro",
     );
   });
+  it("keeps the text to copy by hand true to the schedule after a swap", async () => {
+    clipboard(async () => {
+      throw new Error("blocked");
+    });
+    const { rerender } = render(
+      <Codes picks={picks} names={names} home="gama" />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Copiar os 2 códigos/ }),
+    );
+    const box = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
+    expect(box.value).toContain("A · Turma 01");
+    const swapped = [section("A", "07"), picks[1]];
+    rerender(<Codes picks={swapped} names={names} home="gama" />);
+    expect(box.value).toContain("A · Turma 07");
+    expect(box.value).not.toContain("Turma 01");
+  });
 });

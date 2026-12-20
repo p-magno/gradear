@@ -54,4 +54,21 @@ describe("backupsFor", () => {
       score: 100,
     });
   });
+  it("takes the same times first, and a section with a seat before a full one", () => {
+    const twin = section("A", "04", "24M12");
+    const full = { ...twin, id: "05", seats: { offered: 40, taken: 40 } };
+    const free = { ...a3, seats: { offered: 40, taken: 1 } };
+    const candidates = [
+      { code: "A", credits: 4, sections: [a1, full, free, twin] },
+    ];
+    const one = (sections: Section[]) =>
+      backupsFor(
+        [a1],
+        { ...request, candidates: [{ ...candidates[0], sections }] },
+        () => 0,
+      )[0].backup?.id;
+    expect(one([a1, full, free, twin])).toBe("03");
+    expect(one([a1, full, twin])).toBe("04");
+    expect(one([a1, full])).toBe("05");
+  });
 });

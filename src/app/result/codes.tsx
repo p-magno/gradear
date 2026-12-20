@@ -13,6 +13,8 @@ import {
 const BUTTON =
   "min-h-11 shrink-0 rounded-control border border-line-strong px-3 text-sm font-medium whitespace-nowrap hover:bg-surface-2 md:min-h-9";
 
+const keyOf = ({ course, id }: Section) => `${course}-${id}`;
+
 /** The codes and Sections to type on SIGAA, each one or all of them to copy. */
 export function Codes({
   picks,
@@ -25,15 +27,23 @@ export function Codes({
   home: string;
 }) {
   const [message, setMessage] = useState("");
+  /** What to copy by hand: one section ("course-id") or all. The text follows the schedule. */
   const [manual, setManual] = useState<string | null>(null);
-  async function copy(text: string, done: string) {
+  const textOf = (what: string) => {
+    if (what === "all") return sigaaText(picks);
+    const section = picks.find((s) => keyOf(s) === what);
+    return section ? sigaaLine(section) : null;
+  };
+  const byHand = manual === null ? null : textOf(manual);
+  async function copy(what: string, done: string) {
+    const text = textOf(what) ?? "";
     try {
       await navigator.clipboard.writeText(text);
       setManual(null);
       setMessage(done);
     } catch {
       setMessage("O navegador não deixou copiar. Selecione o texto abaixo.");
-      setManual(text);
+      setManual(what);
     }
   }
   const elsewhere = [
@@ -53,7 +63,7 @@ export function Codes({
           type="button"
           className="primary"
           onClick={() =>
-            copy(sigaaText(picks), `${picks.length} códigos e turmas copiados`)
+            copy("all", `${picks.length} códigos e turmas copiados`)
           }
         >
           Copiar os {picks.length} códigos
@@ -69,7 +79,7 @@ export function Codes({
       <ul className="grid gap-2 md:grid-cols-2">
         {picks.map((section) => (
           <li
-            key={`${section.course}-${section.id}`}
+            key={keyOf(section)}
             className="flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-3"
           >
             <div className="min-w-0 text-sm">
@@ -85,9 +95,7 @@ export function Codes({
               type="button"
               className={BUTTON}
               aria-label={`Copiar ${section.course} turma ${section.id}`}
-              onClick={() =>
-                copy(sigaaLine(section), "Código e turma copiados")
-              }
+              onClick={() => copy(keyOf(section), "Código e turma copiados")}
             >
               Copiar
             </button>
@@ -97,12 +105,12 @@ export function Codes({
       <p role="status" className="text-sm text-ink-muted">
         {message}
       </p>
-      {manual !== null && (
+      {byHand !== null && (
         <textarea
           readOnly
           aria-label="Códigos para copiar"
           rows={picks.length + 1}
-          value={manual}
+          value={byHand}
           onFocus={(e) => e.currentTarget.select()}
           className="w-full rounded-control border border-line-strong bg-surface p-2 text-sm"
         />

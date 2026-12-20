@@ -4,6 +4,8 @@ import { spansOf } from "../../text/format";
 
 const FIRST_RADIUS = 180;
 const RING_STEP = 15;
+/** The label of the record reaches 80; a groove is 7 wide on each side. */
+const LAST_RADIUS = 92;
 /** How much of a circle the longest groove may use. */
 const FILL = 0.88;
 /** Where the evening starts, and the end of the last evening block. */
@@ -24,7 +26,12 @@ export interface Ring {
 export function grooveRings(
   parts: readonly { readonly max: number; readonly points: number }[],
 ): Ring[] {
-  const radius = (i: number) => FIRST_RADIUS - i * RING_STEP;
+  // Many criteria: the grooves get closer, so that none goes under the label.
+  const step = Math.min(
+    RING_STEP,
+    (FIRST_RADIUS - LAST_RADIUS) / Math.max(1, parts.length - 1),
+  );
+  const radius = (i: number) => FIRST_RADIUS - i * step;
   const unit = Math.min(
     ...parts.map(({ max }, i) => (2 * Math.PI * radius(i) * FILL) / max),
   );

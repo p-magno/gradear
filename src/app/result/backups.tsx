@@ -16,6 +16,7 @@ export function Backups({
   request,
   names,
   score,
+  home,
   onSwap,
   onList,
 }: {
@@ -23,6 +24,8 @@ export function Backups({
   request: PlanRequest;
   names: ReadonlyMap<string, string>;
   score: number;
+  /** The campus the student studies at; a Section elsewhere may have reserved seats. */
+  home: string;
   onSwap: (picks: Section[]) => void;
   onList: () => void;
 }) {
@@ -109,11 +112,16 @@ export function Backups({
                       "vagas livres",
                     )} · `}
                   {describePlace(chosen.backup)}
+                  {chosen.backup.campus !== home &&
+                    chosen.backup.campus !== "unknown" &&
+                    ". Pode haver vagas reservadas: confira no SIGAA"}
                 </small>
               </p>
               <p>
-                Nota {Math.round(score)} → {Math.round(chosen.score ?? 0)}. As
-                outras turmas continuam.
+                Nota {Math.round(score)} → {Math.round(chosen.score ?? 0)}.{" "}
+                {describeTimes(chosen.backup) === describeTimes(chosen.section)
+                  ? "A semana fica igual: é no mesmo horário."
+                  : "As outras turmas continuam."}
               </p>
               <button
                 type="button"

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import { grooveRings } from "../../../../src/app/result/geometry";
 import { Record } from "../../../../src/app/result/record";
 import type { Section } from "../../../../src/engine/section";
 import type { ScorePart } from "../../../../src/scoring/score";
@@ -96,5 +97,27 @@ describe("Record", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
     expect(animate).toHaveBeenCalledTimes(1);
+  });
+  it("keeps twelve grooves out of the label", () => {
+    const rings = grooveRings(
+      Array.from({ length: 12 }, () => ({ max: 8, points: 4 })),
+    );
+    expect(rings.at(0)?.radius).toBe(180);
+    expect(
+      Math.min(...rings.map(({ radius }) => radius)),
+    ).toBeGreaterThanOrEqual(92);
+  });
+
+  it("reads every class of a day aloud, not only its first and last hour", () => {
+    render(
+      <Record
+        picks={[section("2M12"), { ...section("2T23"), id: "02" }]}
+        parts={parts}
+        score={50}
+      />,
+    );
+    expect(
+      screen.getByText("Aulas de 08:00 a 09:50 e 14:00 a 15:50"),
+    ).toBeTruthy();
   });
 });

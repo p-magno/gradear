@@ -12,6 +12,10 @@ export interface Backup {
   readonly score: number | null;
 }
 
+function isFull({ seats }: Section): boolean {
+  return seats !== null && seats.taken >= seats.offered;
+}
+
 /**
  * Changes one Section at a time and keeps the others, so it needs no new search. Sections are
  * told apart by Course and id: the ones that come back from the worker are copies.
@@ -36,7 +40,12 @@ export function backupsFor(
         backup,
         score: scoreOf(factsOf([...rest, backup]), context, weights),
       }))
-      .sort((a, b) => b.score - a.score);
+      // A full section is no plan B while another one has a seat.
+      .sort(
+        (a, b) =>
+          Number(isFull(a.backup)) - Number(isFull(b.backup)) ||
+          b.score - a.score,
+      );
     return options[0] ?? { section, backup: null, score: null };
   });
 }
