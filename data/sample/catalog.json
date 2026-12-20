@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "university": "unb",
+  "source": {
+    "title": "Componente Curricular (amostra inventada)",
+    "publisher": "Universidade de Brasília, Dados Abertos",
+    "url": "https://dados.unb.br/dataset/componente-curricular",
+    "license": "CC BY",
+    "files": [
+      {
+        "name": "componente_curricular-2022-03-28.csv",
+        "role": "expressions",
+        "publishedAt": "2022-03-28"
+      },
+      {
+        "name": "componente-curricular-2025-12-17.csv",
+        "role": "names",
+        "publishedAt": "2025-12-17"
+      }
+    ]
+  },
+  "components": [
+    {
+      "code": "FGA0146",
+      "name": "ESTRUTURAS DE DADOS 1",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 60,
+      "equivalents": [["CIC0004"]],
+      "prerequisites": [["FGA0001"]],
+      "corequisites": []
+    },
+    {
+      "code": "FGA0108",
+      "name": "MATEMÁTICA DISCRETA 2",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 60,
+      "equivalents": [["MAT0070", "MAT0071"]],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "FGA0157",
+      "name": "PROBABILIDADE E ESTATÍSTICA APLICADO A ENGENHARIA",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 60,
+      "equivalents": [["EST0023"]],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "FGA0313",
+      "name": "REQUISITOS DE SOFTWARE",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 60,
+      "equivalents": null,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "FGA0073",
+      "name": "ELETRÔNICA DIGITAL 1",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 60,
+      "equivalents": [["CIC0094"]],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "FGA0071",
+      "name": "PRÁTICA DE ELETRÔNICA DIGITAL 1",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 30,
+      "equivalents": [["CIC0094"]],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MAT0026",
+      "name": "CÁLCULO 2",
+      "unit": "DEPARTAMENTO DE MATEMÁTICA",
+      "hours": 90,
+      "equivalents": [],
+      "prerequisites": [["MAT0025"]],
+      "corequisites": []
+    },
+    {
+      "code": "CIC0135",
+      "name": "INTRODUÇÃO À INTELIGÊNCIA ARTIFICIAL",
+      "unit": "DEPARTAMENTO DE CIÊNCIA DA COMPUTAÇÃO",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CIC0094",
+      "name": "CIRCUITOS DIGITAIS",
+      "unit": "DEPARTAMENTO DE CIÊNCIA DA COMPUTAÇÃO",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EST0023",
+      "name": "ESTATÍSTICA APLICADA",
+      "unit": "DEPARTAMENTO DE ESTATÍSTICA",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [["MAT0025"]],
+      "corequisites": []
+    },
+    {
+      "code": "MAT0070",
+      "name": "LÓGICA E CONJUNTOS",
+      "unit": "DEPARTAMENTO DE MATEMÁTICA",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MAT0071",
+      "name": "TEORIA DOS GRAFOS",
+      "unit": "DEPARTAMENTO DE MATEMÁTICA",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CIC0004",
+      "name": "ALGORITMOS E PROGRAMAÇÃO DE COMPUTADORES",
+      "unit": "DEPARTAMENTO DE CIÊNCIA DA COMPUTAÇÃO",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MAT0025",
+      "name": "CÁLCULO 1",
+      "unit": "DEPARTAMENTO DE MATEMÁTICA",
+      "hours": 90,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "FGA0001",
+      "name": "INTRODUÇÃO À ENGENHARIA",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 30,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
+    }
+  ]
+}

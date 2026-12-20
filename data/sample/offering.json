@@ -257,6 +257,111 @@
           }
         }
       ]
+    },
+    {
+      "code": "CIC0094",
+      "name": "CIRCUITOS DIGITAIS",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["VERA LIMA"],
+          "meetingTimes": "24N12",
+          "campus": "darcy-ribeiro",
+          "room": "PJC BT 10",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["VERA LIMA"],
+          "meetingTimes": "35N34",
+          "campus": "darcy-ribeiro",
+          "room": "PJC BT 12",
+          "seats": {
+            "offered": 40,
+            "taken": 38
+          }
+        },
+        {
+          "id": "03",
+          "professors": ["DIOGO ASSIS"],
+          "meetingTimes": "35M34",
+          "campus": "darcy-ribeiro",
+          "room": "PJC BT 14",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        }
+      ]
+    },
+    {
+      "code": "EST0023",
+      "name": "ESTATÍSTICA APLICADA",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["MARTA GOMES"],
+          "meetingTimes": "24T23",
+          "campus": "darcy-ribeiro",
+          "room": "ICC AT 21",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        },
+        {
+          "id": "02",
+          "professors": ["MARTA GOMES"],
+          "meetingTimes": "35T45",
+          "campus": "darcy-ribeiro",
+          "room": "ICC AT 22",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        }
+      ]
+    },
+    {
+      "code": "MAT0070",
+      "name": "LÓGICA E CONJUNTOS",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["HUGO PINTO"],
+          "meetingTimes": "35T23",
+          "campus": "darcy-ribeiro",
+          "room": "ICC AT 30",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        }
+      ]
+    },
+    {
+      "code": "MAT0071",
+      "name": "TEORIA DOS GRAFOS",
+      "hours": 60,
+      "sections": [
+        {
+          "id": "01",
+          "professors": ["ELIANA SOUZA"],
+          "meetingTimes": "46T45",
+          "campus": "darcy-ribeiro",
+          "room": "ICC AT 31",
+          "seats": {
+            "offered": 40,
+            "taken": 10
+          }
+        }
+      ]
     }
   ]
 }
