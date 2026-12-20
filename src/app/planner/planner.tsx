@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Context, CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
@@ -19,7 +20,7 @@ import type { Choices, Panel } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
-import { describeTimes, plural } from "../../text/format";
+import { campusName, describeTimes, plural } from "../../text/format";
 import { Duel, type DuelOption } from "./duel";
 import { Quiz } from "./quiz";
 import { Priorities } from "./priorities";
@@ -99,7 +100,16 @@ function Workspace({
   const [record, saveRecord] = useRecord();
   const [comparing, setComparing] = useState<readonly string[]>([]);
   const title = useRef<HTMLHeadingElement>(null);
-  const { wanted, avoid, tiers, shift, pinned, favourites, selected } = choices;
+  const {
+    wanted,
+    avoid,
+    tiers,
+    shift,
+    pinned,
+    favourites,
+    campuses,
+    selected,
+  } = choices;
   const panel = choices.panel ?? (wanted.length ? "week" : "courses");
 
   const request = useMemo<PlanRequest | null>(() => {
@@ -109,33 +119,57 @@ function Workspace({
       ({ code }) => byCode.has(code) && !passed.has(code),
     );
     if (offered.length === 0) return null;
-    const candidates = offered.map(({ code }) => {
+    const candidates = offered.flatMap(({ code }) => {
       const course = byCode.get(code) as OfferedCourse;
-      const pin = course.sections.filter(({ id }) => id === pinned[code]);
-      return pin.length > 0 ? { ...course, sections: pin } : course;
+      const sections = inCampuses(course.sections, campuses);
+      // No section at an accepted campus: the course stays out and the picker says why.
+      if (sections.length === 0) return [];
+      const pin = sections.filter(({ id }) => id === pinned[code]);
+      return [{ ...course, sections: pin.length > 0 ? pin : sections }];
     });
+    if (candidates.length === 0) return null;
     const context = contextFor(candidates, reviews, { avoid, shift });
     return {
       candidates,
       credits: { min: 1, max: MAX_CREDITS },
+      // A required course with no section at an accepted campus stays required: no grade.
       required: offered.filter((w) => w.required).map((w) => w.code),
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
     };
-  }, [offering, reviews, avoid, shift, wanted, pinned, tiers, record]);
+  }, [
+    offering,
+    reviews,
+    avoid,
+    shift,
+    wanted,
+    pinned,
+    tiers,
+    record,
+    campuses,
+  ]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
     [offering],
   );
 
-  const schedules = plan?.schedules ?? [];
+  // The last plan stays on screen while a new one is searched: never with a turned-away campus.
+  const schedules = useMemo(
+    () =>
+      (plan?.schedules ?? []).filter(({ picks }) =>
+        picks.every(
+          ({ campus }) => campus === "unknown" || campuses.includes(campus),
+        ),
+      ),
+    [plan, campuses],
+  );
   const [helper, setHelper] = useState<Helper | null>(null);
   /** Only computed while a duel is open: twelve schedules, twelve criteria each. */
   const duelOptions = useMemo<DuelOption[]>(() => {
     if (helper !== "duel" || !request) return [];
-    return (plan?.schedules ?? []).slice(0, DUEL_POOL).map((s) => {
+    return schedules.slice(0, DUEL_POOL).map((s) => {
       const facts = factsOf(s.picks);
       return {
         key: scheduleKey(s),
@@ -149,12 +183,40 @@ function Workspace({
         ) as Values,
       };
     });
-  }, [helper, request, plan]);
+  }, [helper, request, schedules]);
   const open =
     schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
   const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
+  const byCode = new Map(offering.courses.map((c) => [c.code, c]));
+  const stranded = wanted.filter(({ code }) => {
+    const course = byCode.get(code);
+    return (
+      course &&
+      !record.passed.includes(code) &&
+      inCampuses(course.sections, campuses).length === 0
+    );
+  });
+  const elsewhere = KNOWN_CAMPUSES.filter(
+    (campus) =>
+      !campuses.includes(campus) &&
+      stranded.some(({ code }) =>
+        byCode.get(code)?.sections.some((s) => s.campus === campus),
+      ),
+  );
+  /** Turning a campus away lets go of the sections pinned there. */
+  function chooseCampuses(next: string[]) {
+    const kept = Object.fromEntries(
+      Object.entries(pinned).filter(([code, id]) => {
+        const held = byCode
+          .get(code)
+          ?.sections.find((section) => section.id === id);
+        return !held || inCampuses([held], next).length > 0;
+      }),
+    );
+    choose({ campuses: next, pinned: kept });
+  }
   const shown = new Set(schedules.map(scheduleKey));
   const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
   const compared = comparing.flatMap(
@@ -226,7 +288,9 @@ function Workspace({
             </div>
             <p className="mt-1 text-sm text-ink-muted" role="status">
               {!request &&
-                "Escolha ao menos uma disciplina para ver as grades."}
+                (stranded.length > 0
+                  ? "Nenhuma grade possível: falta turma no campus aceito."
+                  : "Escolha ao menos uma disciplina para ver as grades.")}
               {request && searching && "Procurando as melhores grades…"}
               {request &&
                 !searching &&
@@ -243,6 +307,41 @@ function Workspace({
                 {missing.map(({ code }) => code).join(", ")}. Essas disciplinas
                 ficam fora de todas as grades.
               </p>
+            )}
+            {stranded.length > 0 && (
+              <div
+                role="alert"
+                className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
+              >
+                <p>
+                  Sem turma no campus aceito:{" "}
+                  {stranded.map(({ code }) => code).join(", ")}.{" "}
+                  {stranded.some((w) => w.required)
+                    ? "Enquanto houver uma obrigatória assim, não há grade."
+                    : "Essas disciplinas ficam fora das grades."}
+                </p>
+                {elsewhere.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {elsewhere.map((campus) => (
+                      <button
+                        key={campus}
+                        type="button"
+                        onClick={() =>
+                          chooseCampuses(
+                            KNOWN_CAMPUSES.filter(
+                              (other) =>
+                                other === campus || campuses.includes(other),
+                            ),
+                          )
+                        }
+                        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-ink md:min-h-9"
+                      >
+                        Aceitar {campusName(campus)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
             {hiddenFavourites > 0 && !searching && (
               <p className="mt-2 text-sm text-ink-muted">
@@ -323,7 +422,9 @@ function Workspace({
               courses={offering.courses}
               wanted={wanted}
               passed={record.passed}
+              accepted={campuses}
               onChange={(next) => choose({ wanted: next, panel: "courses" })}
+              onCampuses={chooseCampuses}
             />
 
             {open && (

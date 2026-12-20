@@ -501,3 +501,160 @@ describe("Planner", () => {
     expect(await screen.findByText(/Subiu:|Desceu:/)).toBeTruthy();
   });
 });
+
+describe("Planner with several campuses", () => {
+  const section = (id: string, campus: string, meetingTimes: string) => ({
+    id,
+    professors: ["ANA"],
+    meetingTimes,
+    campus,
+    room: null,
+    seats: null,
+  });
+  const course = (code: string, name: string, sections: unknown[]) => ({
+    code,
+    name,
+    hours: 60,
+    sections,
+  });
+  const twoCampuses = {
+    ...offering,
+    courses: [
+      course("MAT0025", "CALCULO 1", [
+        section("01", "gama", "35M12"),
+        section("02", "darcy-ribeiro", "24T23"),
+        section("03", "unknown", "46M34"),
+      ]),
+      course("FIS0001", "FISICA 1", [section("01", "darcy-ribeiro", "24M45")]),
+    ],
+  };
+  beforeEach(() => serve({ sample: false, offering: twoCampuses, reviews }));
+
+  it("keeps the sections of campuses nobody accepted out of the schedules", async () => {
+    window.history.replaceState(null, "", "/#d=MAT0025&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
+    expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
+      "2",
+    );
+  });
+
+  it("brings the other campus in when the student accepts it, and writes it in the address", async () => {
+    window.history.replaceState(null, "", "/#d=MAT0025");
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
+    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
+    await vi.waitFor(() =>
+      expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
+        "3",
+      ),
+    );
+  });
+
+  it("offers the campus of a course that has no section at the accepted one", async () => {
+    window.history.replaceState(null, "", "/#d=FIS0001&s=disciplinas");
+    render(<Planner spawn={spawn} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Sem turma no campus aceito: FIS0001/,
+    );
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", { name: "Aceitar Darcy Ribeiro" })
+      )[0],
+    );
+    expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
+    expect(screen.queryByText(/Sem turma em Gama/)).toBeNull();
+  });
+
+  it("opens a shared address with the campus already accepted", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FIS0001&c=darcy-ribeiro&s=semana",
+    );
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByRole("region", { name: "Grade aberta" }),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Gama") as HTMLInputElement).checked).toBe(
+      false,
+    );
+  });
+
+  it("gives no schedule when a required course has no section at the accepted campus", async () => {
+    window.history.replaceState(null, "", "/#d=MAT0025,FIS0001&s=grades");
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByText(/Nenhuma grade possível com todas/),
+    ).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Melhores grades" })).toBeNull();
+    const alert = within(screen.getByRole("alert"));
+    expect(
+      alert.getByRole("button", { name: "Aceitar Darcy Ribeiro" }),
+    ).toBeTruthy();
+  });
+
+  it("goes on without a course marked 'Se couber' that has no section there, and says so", async () => {
+    window.history.replaceState(null, "", "/#d=MAT0025,FIS0001~&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    expect(screen.getByRole("alert").textContent).toMatch(/FIS0001/);
+  });
+
+  it("lets go of the sections pinned at a campus the student turns away", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=MAT0025&c=gama.darcy-ribeiro&f=MAT0025-02&s=disciplinas",
+    );
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    expect(window.location.hash).not.toContain("f=");
+    fireEvent.click(screen.getByLabelText("Darcy Ribeiro"));
+    expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
+    expect(window.location.hash).not.toContain("f=");
+  });
+
+  it("keeps pins of campuses that are still accepted", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=MAT0025&c=gama.darcy-ribeiro&f=MAT0025-01&s=disciplinas",
+    );
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    expect(window.location.hash).toContain("f=MAT0025-01");
+  });
+
+  it("does not show an old schedule of a campus just turned away while it searches again", async () => {
+    const asked: PlanRequest[] = [];
+    const answers: ((data: unknown) => void)[] = [];
+    const slow = () =>
+      ({
+        postMessage: (request: PlanRequest) => {
+          asked.push(request);
+        },
+        terminate: () => undefined,
+        set onmessage(callback: (event: { data: unknown }) => void) {
+          answers.push((data) => callback({ data }));
+        },
+        onerror: null,
+      }) as unknown as Worker;
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=MAT0025&c=gama.darcy-ribeiro&a=MAT0025-02&s=semana",
+    );
+    render(<Planner spawn={slow} />);
+    await vi.waitFor(() => expect(asked).toHaveLength(1));
+    answers[0](plan(asked[0], travelMinutes));
+    const week = await screen.findByRole("region", { name: "Grade aberta" });
+    expect(week.textContent).toContain("Darcy Ribeiro");
+    fireEvent.click(screen.getByLabelText("Darcy Ribeiro"));
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    const open = screen.queryByRole("region", { name: "Grade aberta" });
+    expect(open?.textContent ?? "").not.toContain("Darcy Ribeiro");
+  });
+});

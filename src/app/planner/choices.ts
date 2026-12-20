@@ -1,4 +1,5 @@
 import type { CriterionId, Shift } from "../../criteria/criteria";
+import { DEFAULT_CAMPUSES, KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
 import { type Tier, CRITERION_IDS, TIERS } from "../../scoring/weights";
 import type { Wanted } from "./course-picker";
@@ -26,6 +27,8 @@ export interface Choices {
   readonly pinned: Readonly<Record<string, string>>;
   /** Keys of Schedules, as `scheduleKey` writes them. */
   readonly favourites: readonly string[];
+  /** Campuses whose Sections may enter the Schedules, in the order of `KNOWN_CAMPUSES`. */
+  readonly campuses: readonly string[];
 }
 
 export const NO_CHOICES: Choices = {
@@ -50,6 +53,7 @@ export const NO_CHOICES: Choices = {
   shift: null,
   pinned: {},
   favourites: [],
+  campuses: DEFAULT_CAMPUSES,
 };
 
 const SHIFTS: readonly Shift[] = ["morning", "afternoon", "evening"];
@@ -60,11 +64,20 @@ const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
 /**
  * Written after the "#", which the browser never sends to a server. Short names because the
  * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
- * g(rades favoritas), s(eção) and a(berta).
+ * g(rades favoritas), c(ampi aceitos), s(eção) and a(berta).
  */
 export function toHash(choices: Choices): string {
-  const { wanted, avoid, tiers, shift, pinned, favourites, panel, selected } =
-    choices;
+  const {
+    wanted,
+    avoid,
+    tiers,
+    shift,
+    pinned,
+    favourites,
+    campuses,
+    panel,
+    selected,
+  } = choices;
   const parts = [
     ["d", wanted.map((w) => w.code + (w.required ? "" : "~")).join(",")],
     [
@@ -87,6 +100,12 @@ export function toHash(choices: Choices): string {
         .join(","),
     ],
     ["g", favourites.map((key) => key.replaceAll("+", ".")).join(",")],
+    [
+      "c",
+      campuses.join(".") === DEFAULT_CAMPUSES.join(".")
+        ? ""
+        : campuses.join("."),
+    ],
     ["s", panel ? PANEL_SLUGS[panel] : ""],
     ["a", selected?.replaceAll("+", ".") ?? ""],
   ].filter(([, value]) => value !== "");
@@ -114,6 +133,9 @@ export function fromHash(hash: string): Choices {
     }
   }
   const avoid = parts.get("e") ?? "";
+  const accepted = KNOWN_CAMPUSES.filter((campus) =>
+    list("c", ".").includes(campus),
+  );
   const changed = list("p", "_")
     .map((item) => item.split("."))
     .filter(
@@ -138,5 +160,6 @@ export function fromHash(hash: string): Choices {
     favourites: list("g")
       .map(readSchedule)
       .filter((key) => key !== null),
+    campuses: accepted.length > 0 ? accepted : DEFAULT_CAMPUSES,
   };
 }
