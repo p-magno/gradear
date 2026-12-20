@@ -28,12 +28,9 @@ function term(change?: {
   change?.catalog?.(file);
   const offering = sampleOf("offering");
   if (change?.only) {
-    offering.courses = offering.courses
-      .map((c: { sections: { campus: string }[] }) => ({
-        ...c,
-        sections: c.sections.filter((s) => s.campus === change.only),
-      }))
-      .filter((c: { sections: unknown[] }) => c.sections.length > 0);
+    offering.courses = offering.courses.filter((c: { code: string }) =>
+      c.code.startsWith(change.only as string),
+    );
   }
   return { sample: true, ...publishCatalog(offering, file), reviews };
 }
@@ -122,6 +119,7 @@ describe("the panel", () => {
     expect(
       screen.getByText(/confira no SIGAA antes de se matricular/i),
     ).toBeTruthy();
+    expect(screen.queryByText(/ainda não foram carregadas/)).toBeNull();
   });
   it("warns about the travel time, then accepts, adds the campus and can take it back", async () => {
     await open(`#${both}&s=equivalentes`);
@@ -197,7 +195,7 @@ describe("the panel", () => {
     expect(accept.disabled).toBe(false);
   });
   it("explains that other units are not loaded yet when only the FCTE is published", async () => {
-    serve(term({ only: "gama" }));
+    serve(term({ only: "FGA" }));
     await open(`#${both}&s=equivalentes`);
     expect(
       screen.getByText(/turmas de outras unidades ainda não foram carregadas/),
@@ -226,7 +224,7 @@ describe("with an alternative accepted", () => {
     expect(screen.getAllByText("Circuitos Digitais").length).toBeGreaterThan(0);
   });
   it("does not call the courses it replaces missing or stranded", async () => {
-    serve(term({ only: "darcy-ribeiro" }));
+    serve(term({ only: "CIC" }));
     await open(`#${both}&s=caminho`);
     expect(await screen.findByText(/Sem turma em 2027.1/)).toBeTruthy();
     cleanup();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KNOWN_CAMPUSES, travelMinutes } from "../../adapters/unb/campus";
+import { travelMinutes } from "../../adapters/unb/campus";
 import type { Alternatives } from "../../adapters/unb/catalog";
 import type { Alternative } from "../../equivalents/alternatives";
 import { campusName, listOf, plural } from "../../text/format";
@@ -61,7 +61,11 @@ function Item({
     <li className="flex items-start gap-3 border-b border-line py-4 last:border-b-0">
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="font-bold [overflow-wrap:anywhere]">
-          {[label, courses.map((c) => c.code).join(" + "), where]
+          {[
+            label === courses.map((c) => c.code).join(" + ") ? null : label,
+            courses.map((c) => c.code).join(" + "),
+            where,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </h3>
@@ -112,12 +116,14 @@ function Item({
             Pede {describePrerequisites(c.prerequisites, nameOf)}.
           </p>
         ))}
-        {!on && travel.length > 0 && (
-          <p className="text-sm text-mid">
-            Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
-            {BETWEEN_CAMPUSES} minutos por deslocamento.
-          </p>
-        )}
+        {!on &&
+          (alternative.canAccept || alternative.needsConfirmation) &&
+          travel.length > 0 && (
+            <p className="text-sm text-mid">
+              Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
+              {BETWEEN_CAMPUSES} minutos por deslocamento.
+            </p>
+          )}
       </div>
       {(alternative.canAccept || alternative.needsConfirmation || on) && (
         <button
@@ -150,8 +156,15 @@ export function EquivalentsPanel() {
     title,
   } = useWorkspace();
   const nameOf = (code: string) => names.get(code) ?? code;
-  const present = KNOWN_CAMPUSES.filter((campus) =>
-    offering.courses.some((c) => c.sections.some((s) => s.campus === campus)),
+  // Only the FCTE offering is published for now: a course of a unit that offers nothing in the
+  // data is "not loaded yet", not "no section this term" (ADR 0030).
+  const loaded = new Set(
+    offering.courses.map(({ code }) => catalog.courses.get(code)?.unit),
+  );
+  const notLoaded = suggestions.items.some(({ courses }) =>
+    courses.some(
+      ({ sections, unit }) => sections === 0 && unit && !loaded.has(unit),
+    ),
   );
   const { source } = catalog;
   const order = ["can-accept", "unknown-campus", "unknown-prerequisites"];
@@ -175,7 +188,7 @@ export function EquivalentsPanel() {
           Cada equivalência só entra na sua seleção se você aceitar.
         </p>
       </div>
-      {present.length <= 1 && (
+      {notLoaded && (
         <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
           As turmas de outras unidades ainda não foram carregadas: por isso
           muitas equivalências aparecem sem turma neste período.
