@@ -16,7 +16,7 @@ function abbreviate(words: string[], limit: number): string[] {
     .sort((a, b) => b.word.length - a.word.length);
   for (const { word, index } of order) {
     if (out.join(" ").length <= limit) break;
-    out[index] = `${word.slice(0, 5)}.`;
+    out[index] = `${word.slice(0, 6)}.`;
   }
   return out;
 }
