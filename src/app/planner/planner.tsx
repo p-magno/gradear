@@ -151,6 +151,7 @@ function Panels() {
   return (
     <Window newPath={NEW_PATH} equivalents={NEW_PATH && HAS_EQUIVALENTS}>
       <div className="mx-auto max-w-[1000px] space-y-4">
+        <OfflineNotice collectedAt={offering.collectedAt} />
         {Own && <Own />}
         <div hidden={!!Own}>
           {open && panel === "week" && (
@@ -192,7 +193,6 @@ function Panels() {
           {panel === "courses" && (
             <p className="mt-1 text-sm text-ink-muted">{SITE_DESCRIPTION}</p>
           )}
-          <OfflineNotice collectedAt={offering.collectedAt} />
           {missing.length > 0 && (
             <p
               role="alert"

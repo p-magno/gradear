@@ -55,6 +55,19 @@ describe("startScene", () => {
     expect(root.dataset.scene).toBe("night");
   });
 
+  it("keeps the theme picked on the page when the storage is blocked", () => {
+    at(12);
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    root.dataset.theme = "dark";
+    startScene();
+    expect(root.dataset.theme).toBe("dark");
+    expect(root.dataset.scene).toBe("night");
+  });
+
   it("ignores a value nobody wrote", () => {
     at(12);
     localStorage.setItem("gradear-theme", "purple");

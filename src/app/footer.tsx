@@ -9,15 +9,21 @@ export function Footer() {
       aria-label="Rodapé"
       className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-xs text-ink-muted"
     >
-      <Link href="/privacidade" className="min-h-6 underline">
+      <Link
+        href="/privacidade"
+        className="inline-flex min-h-11 items-center underline md:min-h-6"
+      >
         Privacidade
       </Link>
-      <a href={CORRECTION_URL} className="min-h-6 underline">
+      <a
+        href={CORRECTION_URL}
+        className="inline-flex min-h-11 items-center underline md:min-h-6"
+      >
         Pedir correção
       </a>
       <a
         href="https://github.com/p-magno/gradear"
-        className="min-h-6 underline"
+        className="inline-flex min-h-11 items-center underline md:min-h-6"
       >
         Código aberto (AGPL-3.0)
       </a>

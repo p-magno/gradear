@@ -9,7 +9,8 @@ export function startScene() {
   try {
     chosen = localStorage.getItem("gradear-theme");
   } catch {
-    chosen = null;
+    // Blocked storage: what the student picked lives only on the page, so keep it.
+    chosen = root.dataset.theme ?? null;
   }
   if (chosen === "light" || chosen === "dark") root.dataset.theme = chosen;
   else delete root.dataset.theme;

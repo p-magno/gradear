@@ -4,6 +4,7 @@ import {
   type ReactNode,
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -215,10 +216,24 @@ function useWorkspaceState(
     (key) => schedules.find((s) => scheduleKey(s) === key) ?? [],
   );
 
-  function go(next: Panel, key = selected) {
-    choose({ panel: next, selected: key });
+  /** Set by `go`, so that only a move made here takes the focus and the scroll. */
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    // After the new panel is on screen, and after a menu dialog gave its focus back.
     title.current?.focus({ preventScroll: true });
-    document.documentElement.scrollTop = 0;
+    for (const area of [
+      document.documentElement,
+      document.querySelector(".content"),
+    ]) {
+      if (area) area.scrollTop = 0;
+    }
+  }, [panel]);
+
+  function go(next: Panel, key = selected) {
+    moved.current = next !== panel;
+    choose({ panel: next, selected: key });
   }
 
   /** Zero when it is not among the ones kept. */

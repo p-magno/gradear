@@ -674,6 +674,25 @@ describe("Planner", () => {
   });
 });
 
+describe("Moving between panels", () => {
+  it("gives the focus to the title of the new panel", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=grades");
+    render(<Planner spawn={spawn} />);
+    await opened();
+    navigate("Semana");
+    const heading = await screen.findByRole("heading", { name: "Sua semana" });
+    expect(document.activeElement).toBe(heading);
+  });
+  it("shows the offline notice above the screens that have their own layout", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.history.replaceState(null, "", "/#d=FGA0157&s=pronta");
+    render(<Planner spawn={spawn} />);
+    await opened();
+    expect(screen.getByText(/sem internet/i)).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+});
+
 describe("Planner with several campuses", () => {
   const section = (id: string, campus: string, meetingTimes: string) => ({
     id,

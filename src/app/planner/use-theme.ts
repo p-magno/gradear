@@ -33,8 +33,9 @@ export function useTheme() {
     try {
       localStorage.setItem("gradear-theme", dark ? "light" : "dark");
     } catch {
-      document.documentElement.dataset.theme = dark ? "light" : "dark";
+      // Blocked storage: `startScene` then reads the choice from the page.
     }
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
     startScene();
     listeners.forEach((listener) => listener());
   }
