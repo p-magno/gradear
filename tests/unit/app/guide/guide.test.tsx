@@ -1,0 +1,208 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { travelMinutes } from "../../../../src/adapters/unb/campus";
+import { Planner } from "../../../../src/app/planner/planner";
+import { type PlanRequest, plan } from "../../../../src/planner/plan";
+
+const sampleOf = (name: string) =>
+  JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const offering = sampleOf("offering");
+const reviews = [sampleOf("reviews-undb")];
+
+/** The real search, on the same thread. */
+class FakeWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  terminate() {}
+  postMessage(request: PlanRequest) {
+    queueMicrotask(() =>
+      this.onmessage?.({ data: plan(request, travelMinutes) }),
+    );
+  }
+}
+
+const COURSES = "FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071";
+
+async function open() {
+  window.history.replaceState(null, "", `/#d=${COURSES}&s=caminho`);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ sample: true, offering, reviews }),
+    }),
+  );
+  vi.stubGlobal("Worker", FakeWorker);
+  render(<Planner />);
+  await screen.findByRole("heading", { name: /Sua grade em cinco minutos/ });
+  await act(async () => undefined);
+}
+
+const click = (name: RegExp | string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+
+beforeEach(() => sessionStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("Guide", () => {
+  it("opens with the exact number of schedules and the funnel", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByText(/Há \d+ grades? sem choque/)).toBeTruthy(),
+    );
+    const funnel = screen.getByText("Todas").closest("ol") as HTMLElement;
+    expect(within(funnel).getByText("120")).toBeTruthy();
+  });
+
+  it("shows how many schedules each option leaves, and blocks the ones that leave none", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    await screen.findByRole("heading", { name: /não pode faltar/ });
+    await waitFor(() =>
+      expect(screen.getAllByText("ficariam").length).toBeGreaterThan(0),
+    );
+    const options = screen.getAllByRole("button", { pressed: false });
+    expect(options.length).toBeGreaterThanOrEqual(4);
+    click(/Sábado livre/);
+    expect(
+      screen
+        .getByRole("button", { name: /Sábado livre/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    // an option is undone by touching it again
+    click(/Sábado livre/);
+    expect(
+      screen
+        .getByRole("button", { name: /Sábado livre/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
+  it("keeps the path after a reload and ends at the ready screen", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    await screen.findByRole("heading", { name: /não pode faltar/ });
+    click(/Continuar/);
+    await screen.findByRole("heading", { name: /estraga/ });
+    cleanup();
+    render(<Planner />);
+    await screen.findByRole("heading", { name: /estraga/ });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Ver finalistas/ }),
+      ).toHaveProperty("disabled", false),
+    );
+    click(/Ver finalistas/);
+    await screen.findByText(/Pergunta 3 de 3/);
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("button")
+          .some((b) => /Ficar com a melhor/.test(b.textContent ?? "")),
+      ).toBe(true),
+    );
+    click(/Ficar com a melhor/);
+    await waitFor(() => expect(window.location.hash).toMatch(/s=pronta&a=/));
+  });
+
+  it("changes to the deck and keeps a week", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    fireEvent.keyDown(
+      screen.getByRole("group", { name: "Baralho de semanas" }),
+      { key: "ArrowRight" },
+    );
+    await waitFor(() => expect(screen.getByText(/1 guardada/)).toBeTruthy());
+    click("Desfazer");
+    await waitFor(() => expect(screen.getByText(/0 guardadas/)).toBeTruthy());
+  });
+
+  it("takes the weight of the answers back when the student goes back", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    await screen.findByRole("heading", { name: /estraga/ });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Maratona de aulas/ }),
+      ).toHaveProperty("disabled", false),
+    );
+    click(/Maratona de aulas/);
+    click(/Ver finalistas/);
+    await screen.findByText(/Pergunta 3 de 3/);
+    expect(window.location.hash).toContain("shortRuns.A");
+    click("Voltar à pergunta 2");
+    await screen.findByRole("heading", { name: /estraga/ });
+    expect(window.location.hash).not.toContain("shortRuns.A");
+  });
+
+  it("deals the deck from what the time question already settled", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByText(/Pergunta 3 de 3/);
+    const pick = await screen.findAllByRole("button", { name: /^Escolher/ });
+    fireEvent.click(pick[0]);
+    const funnel = () =>
+      (screen.getByText("Restam").closest("li") as HTMLElement).querySelector(
+        "b",
+      )?.textContent;
+    await waitFor(() => expect(Number(funnel())).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryByText(/Contando/)).toBeNull());
+    const left = funnel();
+    click("Baralho");
+    await screen.findByText(new RegExp(`^1 de ${left}$`));
+  });
+});

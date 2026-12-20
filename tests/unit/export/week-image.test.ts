@@ -32,3 +32,11 @@ describe("weekSvg", () => {
     expect(height("2N4")).toBeGreaterThan(height("2M1"));
   });
 });
+
+describe("weekSvg look", () => {
+  it("wears the design system: a deep green header and the app font", () => {
+    const svg = weekSvg([section("2M1")], new Map(), "Minha grade");
+    expect(svg).toContain('fill="#123d32"');
+    expect(svg).toContain("DM Sans");
+  });
+});

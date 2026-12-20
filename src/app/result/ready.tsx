@@ -1,8 +1,110 @@
+"use client";
+
+import { useState } from "react";
+import { DEFAULT_CAMPUSES } from "../../adapters/unb/campus";
+import { ExportButtons } from "../planner/export-buttons";
+import { scheduleKey } from "../planner/schedule-list";
+import { useWorkspace } from "../planner/workspace";
+import { Week } from "../planner/week";
+import { Backups } from "./backups";
+import { Codes } from "./codes";
+import { Record } from "./record";
+
+type View = "week" | "record";
+const VIEWS: readonly (readonly [View, string])[] = [
+  ["week", "Semana"],
+  ["record", "Disco"],
+];
+
 /** The chosen schedule, ready for SIGAA (#106), as a week or as a record (#105). */
 export function Ready() {
-  return (
-    <h2 id="panel-title" tabIndex={-1} className="text-2xl font-bold">
+  const { open, rank, go, choose, title, names, request, offering, choices } =
+    useWorkspace();
+  const [view, setView] = useState<View>("week");
+  const heading = (
+    <h2
+      id="panel-title"
+      ref={title}
+      tabIndex={-1}
+      className="text-[21px] leading-tight font-bold tracking-tight lg:text-2xl"
+    >
       É esta
     </h2>
+  );
+  if (!open) {
+    return (
+      <div className="space-y-4">
+        {heading}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/owl-nothing.svg" alt="" className="mx-auto h-32" />
+        <p className="text-center">Ainda não há uma grade aberta.</p>
+        <button
+          type="button"
+          className="primary mx-auto block"
+          onClick={() => go("schedules")}
+        >
+          Ver as grades
+        </button>
+      </div>
+    );
+  }
+  const { picks, score, parts } = open;
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          {heading}
+          <p className="text-sm text-ink-muted">
+            Grade #{rank} · nota {Math.round(score)}
+          </p>
+        </div>
+        <div className="flex gap-1 rounded-control bg-surface-2 p-1">
+          {VIEWS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+              className={`min-h-11 rounded-control px-4 text-sm font-medium md:min-h-9 ${view === id ? "bg-accent text-on-accent" : "hover:bg-tint"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "week" ? (
+        <Week
+          picks={picks}
+          names={names}
+          avoid={choices.avoid}
+          onAvoid={(avoid) => choose({ avoid })}
+        />
+      ) : (
+        <Record picks={picks} parts={parts} score={score} />
+      )}
+      <Codes
+        picks={picks}
+        names={names}
+        home={choices.campuses[0] ?? DEFAULT_CAMPUSES[0]}
+      />
+      {request && (
+        <Backups
+          picks={picks}
+          request={request}
+          names={names}
+          score={score}
+          onList={() => go("schedules")}
+          onSwap={(next) =>
+            choose({ selected: scheduleKey({ picks: next, score, parts }) })
+          }
+        />
+      )}
+      <ExportButtons
+        picks={picks}
+        names={names}
+        term={offering.term}
+        disabled={false}
+      />
+    </div>
   );
 }
