@@ -162,11 +162,21 @@ describe("generateSchedules", () => {
         ),
       ).toEqual({ schedules: [], found: 0 });
     });
-    it("refuses more courses than it has bits for", () => {
-      const many = Array.from({ length: 32 }, (_, i) => course(`C${i}`, 1));
-      expect(() =>
-        generateSchedules(many, rules, everyScheduleIsWorthTheSame),
-      ).toThrow(RangeError);
+    it("takes any number of optional courses, and up to 31 required ones", () => {
+      const many = Array.from({ length: 40 }, (_, i) =>
+        course(`C${i}`, 1, ...(i === 0 ? [section("c0-a", 0, 0)] : [])),
+      );
+      const search = (required: string[]) =>
+        generateSchedules(
+          many,
+          { ...rules, credits: { min: 1, max: 40 }, required },
+          everyScheduleIsWorthTheSame,
+        );
+      expect(names(search([]).schedules)).toEqual(["c0-a"]);
+      expect(search(many.slice(0, 31).map((c) => c.code)).found).toBe(0);
+      expect(() => search(many.slice(0, 32).map((c) => c.code))).toThrow(
+        RangeError,
+      );
     });
   });
 });

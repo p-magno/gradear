@@ -36,16 +36,27 @@ export interface Generated {
   readonly found: number;
 }
 
-/** One bit per wanted Course, as many as JavaScript's bitwise operators keep positive. */
-const MOST_COURSES = 31;
+/** The bits JavaScript's bitwise operators keep positive. */
+const MOST_BITS = 31;
 
-/** The bit of each Course that some candidate counts as. */
-function bitsOf(candidates: readonly Candidate[]): Map<string, number> {
-  const codes = new Set(candidates.flatMap((c) => c.fulfils ?? [c.code]));
-  if (codes.size > MOST_COURSES) {
-    throw new RangeError(`At most ${MOST_COURSES} courses at once`);
+/**
+ * One bit per Course that needs watching: the required ones, and the ones that two candidates
+ * count as. Any other is tried only once, so it can be neither missed nor fulfilled twice.
+ */
+function bitsOf(
+  candidates: readonly Candidate[],
+  required: readonly string[],
+): Map<string, number> {
+  const seen = new Set<string>();
+  const watched = new Set(required);
+  for (const code of candidates.flatMap((c) => c.fulfils ?? [c.code])) {
+    if (seen.has(code)) watched.add(code);
+    seen.add(code);
   }
-  return new Map([...codes].map((code, i) => [code, 1 << i]));
+  if (watched.size > MOST_BITS) {
+    throw new RangeError(`At most ${MOST_BITS} required courses at once`);
+  }
+  return new Map([...watched].map((code, i) => [code, 1 << i]));
 }
 
 /**
@@ -63,10 +74,7 @@ export function generateSchedules(
   if (new Set(candidates.map(({ code }) => code)).size < candidates.length) {
     throw new RangeError("Each course must appear only once");
   }
-  const bits = bitsOf(candidates);
-  if (!required.every((code) => bits.has(code))) {
-    return { schedules: [], found: 0 };
-  }
+  const bits = bitsOf(candidates, required);
   const maskOf = (codes: readonly string[]) =>
     codes.reduce((mask, code) => mask | (bits.get(code) ?? 0), 0);
   const needed = maskOf(required);
