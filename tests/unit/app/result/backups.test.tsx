@@ -48,7 +48,9 @@ const props = { picks: [a1, b1], request, names, score: 100 };
 describe("Backups", () => {
   it("shows what comes in, what leaves and how the score changes, and swaps nothing yet", () => {
     const onSwap = vi.fn();
-    render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
+    render(
+      <Backups home="gama" {...props} onSwap={onSwap} onList={() => {}} />,
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Cálculo" }),
     );
@@ -62,7 +64,9 @@ describe("Backups", () => {
 
   it("swaps only after the student confirms", () => {
     const onSwap = vi.fn();
-    render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
+    render(
+      <Backups home="gama" {...props} onSwap={onSwap} onList={() => {}} />,
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Cálculo" }),
     );
@@ -74,7 +78,9 @@ describe("Backups", () => {
 
   it("says there is no direct swap and leads to the list", () => {
     const onList = vi.fn();
-    render(<Backups {...props} onSwap={() => {}} onList={onList} />);
+    render(
+      <Backups home="gama" {...props} onSwap={() => {}} onList={onList} />,
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Física" }),
     );
@@ -87,7 +93,9 @@ describe("Backups", () => {
 
   it("closes without changing anything", () => {
     const onSwap = vi.fn();
-    render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
+    render(
+      <Backups home="gama" {...props} onSwap={onSwap} onList={() => {}} />,
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Cálculo" }),
     );

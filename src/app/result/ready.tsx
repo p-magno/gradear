@@ -18,8 +18,18 @@ const VIEWS: readonly (readonly [View, string])[] = [
 
 /** The chosen schedule, ready for SIGAA (#106), as a week or as a record (#105). */
 export function Ready() {
-  const { open, rank, go, choose, title, names, request, offering, choices } =
-    useWorkspace();
+  const {
+    open,
+    rank,
+    go,
+    choose,
+    title,
+    names,
+    looks,
+    request,
+    offering,
+    choices,
+  } = useWorkspace();
   const [view, setView] = useState<View>("week");
   const heading = (
     <h2
@@ -55,7 +65,8 @@ export function Ready() {
         <div>
           {heading}
           <p className="text-sm text-ink-muted">
-            Grade #{rank} · nota {Math.round(score)}
+            {rank > 0 ? `Grade #${rank}` : "Sua escolha"} · nota{" "}
+            {Math.round(score)}
           </p>
         </div>
         <div className="flex gap-1 rounded-control bg-surface-2 p-1">
@@ -76,6 +87,7 @@ export function Ready() {
         <Week
           picks={picks}
           names={names}
+          looks={looks}
           avoid={choices.avoid}
           onAvoid={(avoid) => choose({ avoid })}
         />
@@ -93,6 +105,7 @@ export function Ready() {
           request={request}
           names={names}
           score={score}
+          home={choices.campuses[0] ?? DEFAULT_CAMPUSES[0]}
           onList={() => go("schedules")}
           onSwap={(next) =>
             choose({ selected: scheduleKey({ picks: next, score, parts }) })
@@ -105,6 +118,13 @@ export function Ready() {
         term={offering.term}
         disabled={false}
       />
+      <button
+        type="button"
+        onClick={() => go("guide")}
+        className="min-h-11 text-sm font-medium text-accent underline"
+      >
+        Voltar às perguntas
+      </button>
     </div>
   );
 }

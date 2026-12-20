@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Section } from "../../engine/section";
 import type { ScorePart } from "../../scoring/score";
-import { DAY_NAMES } from "../../text/format";
+import { DAY_NAMES, listOf } from "../../text/format";
 import { daySpans, grooveRings, waveBars, waveRange } from "./geometry";
 
 function oneDecimal(points: number): string {
@@ -204,11 +204,16 @@ function Wave({ picks }: { picks: readonly Section[] }) {
                 );
               })}
             </svg>
-            <small className="block text-ink-muted">
+            <small className="block text-ink-muted" aria-hidden={!quiet}>
               {quiet
                 ? "Livre"
                 : `${hoursOf(spans[0].starts)}–${hoursOf(spans[spans.length - 1].ends)}`}
             </small>
+            {!quiet && (
+              <span className="sr-only">
+                {`Aulas de ${listOf(spans.map((s) => `${hoursOf(s.starts)} a ${hoursOf(s.ends)}`))}`}
+              </span>
+            )}
           </li>
         );
       })}
