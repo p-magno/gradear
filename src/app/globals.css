@@ -1,63 +1,56 @@
 @import "tailwindcss";
 
-/* Tokens of docs/DESIGN-SYSTEM.md (ADR 0027). */
+/*
+ * Tokens of docs/DESIGN-SYSTEM.md (ADR 0033): a light window over the cerrado. `light-dark()` follows
+ * the device, or the theme the student picked, which only sets `color-scheme` on the page.
+ */
 :root {
-  --page: #f6f5f1;
-  --surface: #ffffff;
-  --surface-2: #f0eee8;
-  --line: #dfdcd2;
-  --line-strong: #c8c3b6;
-  --ink: #1d1f24;
-  --ink-muted: #525660;
-  --ink-faint: #666a73;
-  --accent: #1f6feb;
-  --accent-hover: #1759c4;
-  --accent-soft: #e9f0fd;
-  --on-accent: #ffffff;
-  --good: #167947;
-  --good-soft: #e8f5ee;
-  --mid: #8a5200;
-  --mid-soft: #fdf3e1;
-  --bad: #b42318;
-  --bad-soft: #fdeceb;
-  --cat-1: #2563a6;
-  --cat-2: #1f7a4c;
-  --cat-3: #8f5614;
-  --cat-4: #9b2c2c;
-  --cat-5: #6441b5;
-  --cat-6: #1e6e70;
-  --cat-7: #a13d63;
+  color-scheme: light dark;
+  --page: light-dark(#d9e4dc, #0d1b16);
+  --surface: light-dark(#ffffff, #15251f);
+  --surface-2: light-dark(#f5f7f4, #1b2e27);
+  --tint: light-dark(#edf2ee, #263d34);
+  --line: light-dark(#dce4df, #385449);
+  --line-strong: light-dark(#b7c6bd, #4d6d60);
+  --ink: light-dark(#162e26, #f0f7f2);
+  --ink-muted: light-dark(#52655d, #b9cec4);
+  --ink-faint: light-dark(#5f7169, #a3bbb0);
+  --accent: light-dark(#11634e, #b9ee97);
+  --accent-hover: light-dark(#0c4d3c, #cdf5b2);
+  --accent-soft: light-dark(#dff4e8, #284b39);
+  --on-accent: light-dark(#ffffff, #123d32);
+  --rail: light-dark(#123d32, #092c23);
+  --on-rail: light-dark(#ffffff, #f0f7f2);
+  --lime: #c6f190;
+  --on-lime: #123d32;
+  --other: light-dark(#264493, #c9d9ff);
+  --other-soft: light-dark(#e1eaff, #253c62);
+  --same: light-dark(#394a43, #e0ece6);
+  --same-soft: light-dark(#e3e8e6, #34433d);
+  --good: light-dark(#11634e, #b9ee97);
+  --good-soft: light-dark(#dff4e8, #284b39);
+  --mid: light-dark(#7a4a00, #f0cf82);
+  --mid-soft: light-dark(#fdf1dc, #3a311a);
+  --bad: light-dark(#a8321f, #ffb3a3);
+  --bad-soft: light-dark(#fdebe7, #472822);
+  --cat-1: light-dark(#3271ce, #6ea4f0);
+  --cat-2: light-dark(#8551c6, #b98cf0);
+  --cat-3: light-dark(#bb6226, #eb9a63);
+  --cat-4: light-dark(#0a8977, #47c9b4);
+  --cat-5: light-dark(#b44273, #ea82ad);
+  --cat-6: light-dark(#758619, #b7c94f);
+  --cat-7: light-dark(#4b6b8f, #93b3d6);
+  --scenery: url("/scenery/cerrado-day.webp");
+  --radius-window: 25px;
+  --shadow-window: 0 24px 65px #0c241e42, 0 2px 8px #1024191f;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0e1117;
-    --surface: #141922;
-    --surface-2: #1b2230;
-    --line: #273042;
-    --line-strong: #3a4760;
-    --ink: #e6e9ef;
-    --ink-muted: #a3aab8;
-    --ink-faint: #8f98aa;
-    --accent: #7cc4ff;
-    --accent-hover: #9bd3ff;
-    --accent-soft: #1a2a3d;
-    --on-accent: #0e1117;
-    --good: #7fd1a8;
-    --good-soft: #17291f;
-    --mid: #e7c66b;
-    --mid-soft: #2b2616;
-    --bad: #f08d8d;
-    --bad-soft: #2f1c1e;
-    --cat-1: #7cc4ff;
-    --cat-2: #7fd1a8;
-    --cat-3: #e7c66b;
-    --cat-4: #f08d8d;
-    --cat-5: #c9a7ff;
-    --cat-6: #7fd4d8;
-    --cat-7: #f2a7c8;
-    color-scheme: dark;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -79,10 +72,20 @@
   --color-mid-soft: var(--mid-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --radius-card: 14px;
-  --radius-control: 10px;
+  --color-tint: var(--tint);
+  --color-rail: var(--rail);
+  --color-on-rail: var(--on-rail);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-other: var(--other);
+  --color-other-soft: var(--other-soft);
+  --color-same: var(--same);
+  --color-same-soft: var(--same-soft);
+  --font-sans: var(--font-dm-sans);
+  /* Codes and times: the same family, with digits of one width. */
+  --font-mono: var(--font-dm-sans);
+  --radius-card: 12px;
+  --radius-control: 12px;
 }
 
 body {
@@ -91,6 +94,7 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
@@ -143,17 +147,10 @@ body {
   }
 
   .meeting {
-    background: var(--category);
-    color: white;
+    background: color-mix(in srgb, var(--category) 15%, var(--surface));
+    color: var(--ink);
+    border-left: 3px solid var(--category);
     border-radius: 6px;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .meeting {
-      background: color-mix(in srgb, var(--category) 16%, var(--surface));
-      color: var(--ink);
-      border-left: 3px solid var(--category);
-    }
   }
 
   @media (width < 64rem) {

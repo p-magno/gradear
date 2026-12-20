@@ -1,23 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
-import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
-import type { Reviews } from "../../adapters/unb/reviews";
-import { type Context, CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
+import { useMemo, useState } from "react";
+import { KNOWN_CAMPUSES } from "../../adapters/unb/campus";
+import { CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
 import { factsOf } from "../../criteria/facts";
-import type { Candidate } from "../../engine/generate";
-import { type Plan, type PlanRequest, scheduleOf } from "../../planner/plan";
-import { twinsOf, withSections } from "../../planner/same-times";
-import {
-  CRITERION_IDS,
-  relevantWeights,
-  weightsFromTiers,
-} from "../../scoring/weights";
+import type { Plan } from "../../planner/plan";
+import { twinsOf } from "../../planner/same-times";
+import { CRITERION_IDS } from "../../scoring/weights";
 import type { Values } from "../../scoring/duels";
 import { OfflineNotice } from "../offline-notice";
 import { SITE_DESCRIPTION } from "../site";
-import type { Choices, Panel } from "./choices";
+import type { Choices } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
@@ -29,19 +22,20 @@ import { ScheduleList, scheduleKey } from "./schedule-list";
 import { Brand, Navigation, MobileTabs } from "./navigation";
 import { ScorePanel } from "./score";
 import { SectionDetails } from "./section-details";
-import { useChoices } from "./use-choices";
 import { TranscriptPanel } from "./transcript-panel";
-import { useRecord } from "./use-transcript";
 import { useTerm } from "./use-term";
-import { usePlan } from "./use-plan";
 import { Week } from "./week";
-
-const KEPT = 20;
-const MAX_CREDITS = 32;
+import { KEPT, WorkspaceProvider, useWorkspace } from "./workspace";
 
 export function Planner({ spawn }: { spawn?: () => Worker }) {
   const state = useTerm();
-  if (state.status === "ready") return <Workspace {...state} spawn={spawn} />;
+  if (state.status === "ready") {
+    return (
+      <WorkspaceProvider term={state} spawn={spawn}>
+        <Panels />
+      </WorkspaceProvider>
+    );
+  }
   return (
     <main className="mx-auto w-full max-w-xl flex-1 py-8">
       <Brand />
@@ -65,118 +59,38 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
   );
 }
 
-/** The data the Criteria need, only about what the student is choosing from. */
-function contextFor(
-  candidates: readonly Candidate[],
-  { ratings, difficulty }: Reviews,
-  { avoid, shift }: Pick<Choices, "avoid" | "shift">,
-): Context {
-  const professors = new Set(
-    candidates.flatMap((c) => c.sections.flatMap((s) => s.professors)),
-  );
-  const codes = new Set(candidates.map(({ code }) => code));
-  return {
-    ...NO_CONTEXT,
-    avoid,
-    shift,
-    ratings: new Map([...ratings].filter(([name]) => professors.has(name))),
-    difficulty: new Map([...difficulty].filter(([code]) => codes.has(code))),
-  };
-}
-
-function Workspace({
-  offering,
-  reviews,
-  reviewsPublished,
-  sample,
-  spawn,
-}: {
-  offering: Offering;
-  reviews: Reviews;
-  reviewsPublished: boolean;
-  sample: boolean;
-  spawn?: () => Worker;
-}) {
-  const [choices, choose] = useChoices();
-  const [record, saveRecord] = useRecord();
-  const [comparing, setComparing] = useState<readonly string[]>([]);
-  const title = useRef<HTMLHeadingElement>(null);
+function Panels() {
   const {
-    wanted,
-    avoid,
-    tiers,
-    shift,
-    pinned,
-    favourites,
-    campuses,
-    selected,
-  } = choices;
-  const panel = choices.panel ?? (wanted.length ? "week" : "courses");
-
-  const request = useMemo<PlanRequest | null>(() => {
-    const byCode = new Map(offering.courses.map((c) => [c.code, c]));
-    const passed = new Set(record.passed);
-    const offered = wanted.filter(
-      ({ code }) => byCode.has(code) && !passed.has(code),
-    );
-    if (offered.length === 0) return null;
-    const candidates = offered.flatMap(({ code }) => {
-      const course = byCode.get(code) as OfferedCourse;
-      const sections = inCampuses(course.sections, campuses);
-      // No section at an accepted campus: the course stays out and the picker says why.
-      if (sections.length === 0) return [];
-      const pin = sections.filter(({ id }) => id === pinned[code]);
-      return [{ ...course, sections: pin.length > 0 ? pin : sections }];
-    });
-    if (candidates.length === 0) return null;
-    const context = contextFor(candidates, reviews, { avoid, shift });
-    return {
-      candidates,
-      credits: { min: 1, max: MAX_CREDITS },
-      // A required course with no section at an accepted campus stays required: no grade.
-      required: offered.filter((w) => w.required).map((w) => w.code),
-      keep: KEPT,
-      weights: relevantWeights(weightsFromTiers(tiers), context),
-      context,
-    };
-  }, [
     offering,
     reviews,
-    avoid,
-    shift,
-    wanted,
-    pinned,
-    tiers,
+    reviewsPublished,
+    sample,
+    choices,
+    choose,
     record,
-    campuses,
-  ]);
-  const { plan, searching, failed } = usePlan(request, spawn);
-  const names = useMemo(
-    () => new Map(offering.courses.map(({ code, name }) => [code, name])),
-    [offering],
-  );
-
-  // The last plan stays on screen while a new one is searched: never with a turned-away campus.
-  const schedules = useMemo(() => {
-    const offered = request?.candidates.flatMap((c) => c.sections) ?? [];
-    const named = [...(selected ? [selected] : []), ...favourites].map(
-      (key) => new Set(key.split("+")),
-    );
-    return (plan?.schedules ?? [])
-      .filter(({ picks }) =>
-        picks.every(
-          ({ campus }) => campus === "unknown" || campuses.includes(campus),
-        ),
-      )
-      .map((schedule) => {
-        // The search tries one section of each time; the student may have chosen another.
-        for (const keys of named) {
-          const picks = withSections(schedule.picks, keys, offered);
-          if (picks && request) return scheduleOf(picks, request);
-        }
-        return schedule;
-      });
-  }, [plan, campuses, request, selected, favourites]);
+    saveRecord,
+    panel,
+    go,
+    title,
+    names,
+    request,
+    plan,
+    searching,
+    failed,
+    schedules,
+    open,
+    rank,
+    liked,
+    hiddenFavourites,
+    comparing,
+    setComparing,
+    compared,
+    missing,
+    stranded,
+    elsewhere,
+    chooseCampuses,
+  } = useWorkspace();
+  const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
   const [helper, setHelper] = useState<Helper | null>(null);
   /** Only computed while a duel is open: twelve schedules, twelve criteria each. */
   const duelOptions = useMemo<DuelOption[]>(() => {
@@ -196,52 +110,6 @@ function Workspace({
       };
     });
   }, [helper, request, schedules]);
-  const open =
-    schedules.find((s) => scheduleKey(s) === selected) ?? schedules[0];
-  const liked = new Set(favourites);
-  const offeredCodes = new Set(offering.courses.map(({ code }) => code));
-  const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
-  const byCode = new Map(offering.courses.map((c) => [c.code, c]));
-  const stranded = wanted.filter(({ code }) => {
-    const course = byCode.get(code);
-    return (
-      course &&
-      !record.passed.includes(code) &&
-      inCampuses(course.sections, campuses).length === 0
-    );
-  });
-  const elsewhere = KNOWN_CAMPUSES.filter(
-    (campus) =>
-      !campuses.includes(campus) &&
-      stranded.some(({ code }) =>
-        byCode.get(code)?.sections.some((s) => s.campus === campus),
-      ),
-  );
-  /** Turning a campus away lets go of the sections pinned there. */
-  function chooseCampuses(next: string[]) {
-    const kept = Object.fromEntries(
-      Object.entries(pinned).filter(([code, id]) => {
-        const held = byCode
-          .get(code)
-          ?.sections.find((section) => section.id === id);
-        return !held || inCampuses([held], next).length > 0;
-      }),
-    );
-    choose({ campuses: next, pinned: kept });
-  }
-  const shown = new Set(schedules.map(scheduleKey));
-  const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
-  const compared = comparing.flatMap(
-    (key) => schedules.find((s) => scheduleKey(s) === key) ?? [],
-  );
-
-  function go(next: Panel, key = selected) {
-    choose({ panel: next, selected: key });
-    title.current?.focus({ preventScroll: true });
-    document.documentElement.scrollTop = 0;
-  }
-
-  const rank = open ? schedules.indexOf(open) + 1 : 0;
   const titles = {
     courses: "Escolha as disciplinas",
     schedules: "Suas grades",
