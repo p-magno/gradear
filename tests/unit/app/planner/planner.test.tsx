@@ -500,6 +500,67 @@ describe("Planner", () => {
     await waitFor(() => expect(window.location.hash).not.toBe(profile));
     expect(await screen.findByText(/Subiu:|Desceu:/)).toBeTruthy();
   });
+
+  describe("with two sections at the same times", () => {
+    /** Structures of Data 1 gets a twin of section 02, with another professor. */
+    const twice = structuredClone(offering);
+    const course = twice.courses.find(
+      ({ code }: { code: string }) => code === "FGA0146",
+    );
+    course.sections.push({
+      ...course.sections[1],
+      id: "09",
+      professors: ["NARA INVENTADA"],
+      seats: { offered: 40, taken: 0 },
+    });
+    beforeEach(() => serve({ sample: true, offering: twice, reviews }));
+
+    it("shows one schedule for both, counts the two and lets the student swap", async () => {
+      window.history.replaceState(null, "", "/#d=FGA0146");
+      render(<Planner spawn={spawn} />);
+      expect(
+        await screen.findByText("3 grades possíveis. Estas são as 2 melhores."),
+      ).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Trocar pela turma 02 · Otto Braga",
+        }),
+      );
+      expect(window.location.hash).toContain("a=FGA0146-02");
+      expect(
+        screen.getByRole("button", {
+          name: "Trocar pela turma 09 · Nara Inventada",
+        }),
+      ).toBeTruthy();
+    });
+    it("opens the very section that a shared address names", async () => {
+      window.history.replaceState(null, "", "/#d=FGA0146&a=FGA0146-02");
+      render(<Planner spawn={spawn} />);
+      expect(
+        await screen.findByRole("button", {
+          name: /Trocar pela turma 09/,
+        }),
+      ).toBeTruthy();
+    });
+  });
+
+  it("says that there may be more when the search had to stop", async () => {
+    const hurried = () => {
+      const worker = spawn();
+      worker.postMessage = () => {
+        queueMicrotask(() =>
+          worker.onmessage?.({
+            data: { found: 0, complete: false, drops: [], schedules: [] },
+          } as MessageEvent),
+        );
+      };
+      return worker;
+    };
+    window.history.replaceState(null, "", "/#d=FGA0146");
+    render(<Planner spawn={hurried} />);
+    expect(await screen.findByText(/combinações demais/)).toBeTruthy();
+    expect(screen.queryByText(/Nem tirando uma obrigatória/)).toBeNull();
+  });
 });
 
 describe("Planner with several campuses", () => {

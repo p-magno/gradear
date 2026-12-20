@@ -7,7 +7,8 @@ import type { Reviews } from "../../adapters/unb/reviews";
 import { type Context, CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
 import { factsOf } from "../../criteria/facts";
 import type { Candidate } from "../../engine/generate";
-import type { PlanRequest } from "../../planner/plan";
+import { type Plan, type PlanRequest, scheduleOf } from "../../planner/plan";
+import { twinsOf, withSections } from "../../planner/same-times";
 import {
   CRITERION_IDS,
   relevantWeights,
@@ -156,15 +157,26 @@ function Workspace({
   );
 
   // The last plan stays on screen while a new one is searched: never with a turned-away campus.
-  const schedules = useMemo(
-    () =>
-      (plan?.schedules ?? []).filter(({ picks }) =>
+  const schedules = useMemo(() => {
+    const offered = request?.candidates.flatMap((c) => c.sections) ?? [];
+    const named = [...(selected ? [selected] : []), ...favourites].map(
+      (key) => new Set(key.split("+")),
+    );
+    return (plan?.schedules ?? [])
+      .filter(({ picks }) =>
         picks.every(
           ({ campus }) => campus === "unknown" || campuses.includes(campus),
         ),
-      ),
-    [plan, campuses],
-  );
+      )
+      .map((schedule) => {
+        // The search tries one section of each time; the student may have chosen another.
+        for (const keys of named) {
+          const picks = withSections(schedule.picks, keys, offered);
+          if (picks && request) return scheduleOf(picks, request);
+        }
+        return schedule;
+      });
+  }, [plan, campuses, request, selected, favourites]);
   const [helper, setHelper] = useState<Helper | null>(null);
   /** Only computed while a duel is open: twelve schedules, twelve criteria each. */
   const duelOptions = useMemo<DuelOption[]>(() => {
@@ -292,10 +304,7 @@ function Workspace({
                   ? "Nenhuma grade possível: falta turma no campus aceito."
                   : "Escolha ao menos uma disciplina para ver as grades.")}
               {request && searching && "Procurando as melhores grades…"}
-              {request &&
-                !searching &&
-                plan &&
-                summary(plan.found, schedules.length)}
+              {request && !searching && plan && summary(plan, schedules.length)}
             </p>
             <OfflineNotice collectedAt={offering.collectedAt} />
             {missing.length > 0 && (
@@ -353,7 +362,7 @@ function Workspace({
                 entre as {KEPT} melhores com as escolhas de agora.
               </p>
             )}
-            {request && !searching && plan && plan.found === 0 && (
+            {request && !searching && plan?.complete && plan.found === 0 && (
               <div className="mt-3 rounded-card border border-bad bg-bad-soft p-4">
                 {Object.keys(pinned).length > 0 && (
                   <button
@@ -577,8 +586,22 @@ function Workspace({
                   reviews={reviews}
                   reviewsPublished={reviewsPublished}
                   pinned={pinned}
+                  twins={(section) =>
+                    twinsOf(
+                      section,
+                      request?.candidates.flatMap((c) => c.sections) ?? [],
+                    )
+                  }
                   onPin={(course, id) =>
                     choose({ pinned: pinnedWith(pinned, course, id) })
+                  }
+                  onSwap={(section, twin) =>
+                    choose({
+                      selected: open.picks
+                        .map((pick) => (pick === section ? twin : pick))
+                        .map(({ course, id }) => `${course}-${id}`)
+                        .join("+"),
+                    })
                   }
                 />
               </div>
@@ -642,7 +665,12 @@ function FavouriteButton({
   );
 }
 
-function summary(found: number, shown: number): string {
+function summary({ found, complete }: Plan, shown: number): string {
+  if (!complete) {
+    return found === 0
+      ? "São combinações demais e nenhuma apareceu a tempo. Fixe uma turma ou tire uma disciplina."
+      : `${plural(found, "grade vista", "grades vistas")}, e pode haver mais. Estas são as ${shown} melhores até aqui.`;
+  }
   if (found === 0) {
     return "Nenhuma grade possível com todas as obrigatórias.";
   }

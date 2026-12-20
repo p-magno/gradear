@@ -49,6 +49,19 @@ export interface Plan {
   readonly guide?: GuideCounts;
 }
 
+/** These Sections as a Schedule, with the Score and where it comes from. */
+export function scheduleOf(
+  picks: readonly Section[],
+  { context, weights }: Pick<PlanRequest, "context" | "weights">,
+): PlannedSchedule {
+  const facts = factsOf(picks);
+  return {
+    picks,
+    score: scoreOf(facts, context, weights),
+    parts: breakdownOf(facts, context, weights),
+  };
+}
+
 export function plan(
   request: PlanRequest,
   travelMinutes: TravelMinutes,
@@ -116,10 +129,6 @@ export function plan(
     complete,
     drops,
     ...(guide && { guide: { tally, left, sections } }),
-    schedules: schedules.map(({ picks, score }) => ({
-      picks,
-      score,
-      parts: breakdownOf(factsOf(picks), context, weights),
-    })),
+    schedules: schedules.map(({ picks }) => scheduleOf(picks, request)),
   };
 }
