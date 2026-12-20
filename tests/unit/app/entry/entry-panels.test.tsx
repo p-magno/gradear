@@ -132,29 +132,41 @@ describe("Start never takes the student's choices", () => {
   it("keeps what the student chose when there is no schedule to open", async () => {
     open("start", "/#d=XXX0001");
     await act(async () => undefined);
-    fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Ver minhas disciplinas/ }),
+    );
     expect(window.location.hash).toContain("d=XXX0001");
     expect(window.location.hash).not.toContain(gamaCode);
     expect(window.location.hash).toContain("s=disciplinas");
   });
 
   it("leaves the pending courses of the transcript out until the student marks them", async () => {
-    window.localStorage.setItem(
-      "gradear.transcript",
-      JSON.stringify({ passed: [], pending: [gamaCode], names: {} }),
-    );
-    window.history.replaceState(null, "", "/");
-    render(
-      <WorkspaceProvider term={term} spawn={spawn}>
-        <Start />
-      </WorkspaceProvider>,
-    );
-    await act(async () => undefined);
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(box.checked).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
-    expect(decodeURIComponent(window.location.hash)).not.toContain(
-      `d=${gamaCode}`,
+    const weekWith = async (record: object) => {
+      window.localStorage.clear();
+      window.localStorage.setItem("gradear.transcript", JSON.stringify(record));
+      window.history.replaceState(null, "", "/");
+      render(
+        <WorkspaceProvider term={term} spawn={spawn}>
+          <Start />
+        </WorkspaceProvider>,
+      );
+      await act(async () => undefined);
+      if (record !== NONE) {
+        expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(
+          false,
+        );
+      }
+      fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
+      const hash = window.location.hash;
+      cleanup();
+      return hash;
+    };
+    const NONE = { passed: [], pending: [], names: {} };
+    const last = term.offering.courses
+      .filter((c) => c.sections.some((section) => section.campus === "gama"))
+      .at(-1)?.code;
+    expect(await weekWith({ passed: [], pending: [last], names: {} })).toBe(
+      await weekWith(NONE),
     );
   });
 

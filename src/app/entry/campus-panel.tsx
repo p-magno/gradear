@@ -27,12 +27,13 @@ export function CampusPanel() {
   const sections = offering.courses.flatMap((course) => course.sections);
   const count = (campus: string) =>
     sections.filter((section) => section.campus === campus).length;
+  const unknown = count("unknown");
   const shown = KNOWN_CAMPUSES.filter(
     (campus) => count(campus) > 0 || accepted.includes(campus),
   );
   const inSearch = shown
     .filter((campus) => accepted.includes(campus))
-    .reduce((sum, campus) => sum + count(campus), 0);
+    .reduce((sum, campus) => sum + count(campus), unknown);
   const several = accepted.length > 1;
 
   return (
@@ -97,6 +98,11 @@ export function CampusPanel() {
         <p className="text-xl font-bold">
           {plural(inSearch, "turma", "turmas")} na busca
         </p>
+        {unknown > 0 && (
+          <p className="text-sm">
+            {unknown} com campus não informado entram em qualquer escolha.
+          </p>
+        )}
         <p className="flex items-center gap-2 text-sm">
           <svg
             aria-hidden

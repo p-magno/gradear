@@ -162,7 +162,7 @@ function Row({
         type="button"
         aria-label={label}
         onClick={onAction}
-        className="min-h-11 shrink-0 rounded-control bg-tint px-3 text-xs font-bold md:min-h-9"
+        className="min-h-11 shrink-0 rounded-control bg-tint px-3 text-xs font-bold"
       >
         {action}
       </button>
@@ -233,10 +233,11 @@ export function TranscriptPanel({
     setTyped("");
   }
   const nameOf = (code: string) => names.get(code) ?? code;
-  const twin = (code: string) =>
-    record.passed.some(
-      (other) => other !== code && names.get(other) === names.get(code),
-    );
+  /** " (CODE)" when another course of the list has the same name. */
+  const repeated = (code: string, list: readonly string[]) =>
+    list.some((other) => other !== code && nameOf(other) === nameOf(code))
+      ? ` (${code})`
+      : "";
 
   return (
     <div className="space-y-4">
@@ -299,7 +300,7 @@ export function TranscriptPanel({
                 code={code}
                 turmas={offered.get(code)?.sections.length}
                 action="Desfazer"
-                label={`Desfazer ${nameOf(code)}${twin(code) ? ` (${code})` : ""}`}
+                label={`Desfazer ${nameOf(code)}${repeated(code, record.passed)}`}
                 onAction={() =>
                   onRecord({
                     ...record,
@@ -331,7 +332,7 @@ export function TranscriptPanel({
                 code={code}
                 turmas={offered.get(code)?.sections.length}
                 action="Já cursei"
-                label={`Já cursei ${nameOf(code)}`}
+                label={`Já cursei ${nameOf(code)}${repeated(code, open)}`}
                 onAction={() => addPassed(code)}
               />
             ))}
@@ -410,7 +411,7 @@ export function TranscriptPanel({
           <button
             type="button"
             onClick={forget}
-            className="min-h-11 text-sm text-ink-muted underline md:min-h-9"
+            className="min-h-11 text-sm text-ink-muted underline"
           >
             Apagar o histórico deste navegador
           </button>

@@ -128,9 +128,10 @@ export function Start() {
     (code) => !record.passed.includes(code) && offered.has(code),
   );
   const wantedCodes = choices.wanted.map(({ code }) => code);
-  const [unmarked, setUnmarked] = useState<ReadonlySet<string>>(new Set());
+  /** What the student ticked in the list: nothing comes from the transcript on its own. */
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const marked = pending.filter(
-    (code) => !wantedCodes.includes(code) && !unmarked.has(code),
+    (code) => !wantedCodes.includes(code) && picked.has(code),
   );
   const names = new Map([
     ...Object.entries(record.names),
@@ -143,22 +144,23 @@ export function Start() {
       exampleWeek(
         offering,
         choices.campuses,
-        record.pending.filter((code) => !record.passed.includes(code)),
+        [...picked].filter((code) => !record.passed.includes(code)),
       ),
-    [offering, choices.campuses, open, record],
+    [offering, choices.campuses, open, record, picked],
   );
   const own = !!open;
 
   function showWeek() {
     if (!example) return;
-    if (!own) {
-      choose({
-        wanted: example.picks.map(({ course }) => ({
-          code: course,
-          required: true,
-        })),
-      });
-    }
+    if (own) return go("week", scheduleKey(example));
+    // The example only fills an empty list; the student's own choices are never replaced.
+    if (wantedCodes.length > 0) return go("courses");
+    choose({
+      wanted: example.picks.map(({ course }) => ({
+        code: course,
+        required: true,
+      })),
+    });
     go("week", scheduleKey(example));
   }
   function guide() {
@@ -228,12 +230,10 @@ export function Start() {
                   <label className="flex min-h-11 items-center gap-3 border-b border-line text-sm">
                     <input
                       type="checkbox"
-                      checked={
-                        wantedCodes.includes(code) || !unmarked.has(code)
-                      }
+                      checked={wantedCodes.includes(code) || picked.has(code)}
                       disabled={wantedCodes.includes(code)}
                       onChange={() =>
-                        setUnmarked((now) => {
+                        setPicked((now) => {
                           const next = new Set(now);
                           if (!next.delete(code)) next.add(code);
                           return next;
@@ -248,7 +248,19 @@ export function Start() {
                 </li>
               ))}
             </ul>
-            <button type="button" className="primary w-full" onClick={guide}>
+            <button
+              type="button"
+              className="min-h-11 text-sm font-semibold text-accent"
+              onClick={() => setPicked(new Set(pending))}
+            >
+              Marcar todas
+            </button>
+            <button
+              type="button"
+              className="primary w-full disabled:opacity-50"
+              disabled={marked.length === 0 && wantedCodes.length === 0}
+              onClick={guide}
+            >
               Seguir para o caminho guiado →
             </button>
           </fieldset>
@@ -306,7 +318,9 @@ export function Start() {
               onClick={showWeek}
               className="min-h-11 w-full rounded-control border border-line bg-surface text-sm font-semibold hover:bg-tint"
             >
-              Ver esta semana →
+              {own || wantedCodes.length === 0
+                ? "Ver esta semana →"
+                : "Ver minhas disciplinas →"}
             </button>
           </div>
         </div>
