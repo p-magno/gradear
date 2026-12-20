@@ -58,7 +58,10 @@ export interface AlternativesContext extends World {
   readonly completed?: ReadonlySet<string> | null;
 }
 
-export const keyOf = (codes: readonly string[]) => [...codes].sort().join("+");
+const byCode = (a: string, b: string) => a.localeCompare(b);
+
+export const keyOf = (codes: readonly string[]) =>
+  [...codes].sort(byCode).join("+");
 
 const sameAlternative = (list: Alternatives, key: string) =>
   list?.some((codes) => keyOf(codes) === key) ?? false;
@@ -110,7 +113,10 @@ function missingOf(
 ): string[] {
   if (!prerequisites || prerequisites.length === 0) return [];
   const gaps = prerequisites.map((codes) => codes.filter((c) => !have.has(c)));
-  return gaps.reduce((best, gap) => (gap.length < best.length ? gap : best));
+  return gaps.reduce(
+    (best, gap) => (gap.length < best.length ? gap : best),
+    gaps[0],
+  );
 }
 
 function stateOf(courses: readonly AlternativeCourse[]): AlternativeState {
@@ -141,7 +147,7 @@ export function alternativesFor(
   const alternatives = equivalents.map((codes): Alternative => {
     const key = keyOf(codes);
     const courses = [...codes]
-      .sort()
+      .sort(byCode)
       .map((each) => describe(each, context, have));
     const state = stateOf(courses);
     return {
