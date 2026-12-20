@@ -15,8 +15,7 @@ async function withLongNames(page: Page) {
       .replaceAll(
         "ESTRUTURAS DE DADOS 1",
         "ESTRUTURAS DE DADOS E ALGORITMOS AVANCADOS 1",
-      )
-      .replaceAll("MATEMÁTICA DISCRETA 2", "MATEMÁTICA DISCRETA 2");
+      );
     await route.fulfill({ response, body: text });
   });
 }

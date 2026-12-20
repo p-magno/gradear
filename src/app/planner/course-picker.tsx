@@ -33,6 +33,11 @@ export function searchCourses<
 }
 
 /** "Gama: 3 turmas · Darcy Ribeiro: 1 turma", in the order the campuses are listed. */
+/** One campus only: its line already says how many sections there are. */
+function atOneCampus(sections: readonly Section[]): boolean {
+  return new Set(sections.map(({ campus }) => campus)).size === 1;
+}
+
 function describeCampuses(sections: readonly Section[]): string {
   const counts = new Map<string, number>();
   for (const { campus } of sections) {
@@ -136,34 +141,40 @@ export function CoursePicker({
       />
       {query.trim() !== "" && (
         <ul className="mt-2 divide-y divide-line rounded-control border border-line bg-surface">
-          {matches.slice(0, SHOWN).map(({ code, name, credits, sections }) => (
-            <li key={code}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange([...wanted, { code, required: true }]);
-                  setQuery("");
-                }}
-                className="flex min-h-11 w-full items-baseline gap-2 px-3 py-2 text-left hover:bg-accent-soft"
-              >
-                <span className="font-mono text-xs text-ink-muted">{code}</span>
-                <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-                  {name}
-                  {(showCampus ||
-                    sections.some((s) => s.campus === "unknown")) && (
-                    <span className="block text-xs text-ink-muted">
-                      {describeCampuses(sections)}
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-20 text-xs text-ink-muted">
-                  {passed.includes(code) && "já cursada · "}
-                  {plural(credits, "crédito", "créditos")} ·{" "}
-                  {plural(sections.length, "turma", "turmas")}
-                </span>
-              </button>
-            </li>
-          ))}
+          {matches.slice(0, SHOWN).map(({ code, name, credits, sections }) => {
+            const campusLine =
+              showCampus || sections.some((s) => s.campus === "unknown");
+            return (
+              <li key={code}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange([...wanted, { code, required: true }]);
+                    setQuery("");
+                  }}
+                  className="flex min-h-11 w-full items-baseline gap-2 px-3 py-2 text-left hover:bg-accent-soft"
+                >
+                  <span className="font-mono text-xs text-ink-muted">
+                    {code}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+                    {name}
+                    {campusLine && (
+                      <span className="block text-xs text-ink-muted">
+                        {describeCampuses(sections)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="max-w-20 text-xs text-ink-muted">
+                    {passed.includes(code) && "já cursada · "}
+                    {plural(credits, "crédito", "créditos")}
+                    {!(campusLine && atOneCampus(sections)) &&
+                      ` · ${plural(sections.length, "turma", "turmas")}`}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
           {matches.length === 0 && (
             <li className="px-3 py-3 text-sm text-ink-muted">
               {found.length > 0

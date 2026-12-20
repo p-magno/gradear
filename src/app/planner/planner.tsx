@@ -283,7 +283,7 @@ function Panels() {
             {request && searching && "Procurando as melhores grades…"}
             {request && !searching && plan && summary(plan, schedules.length)}
           </p>
-          {panel === "courses" && (
+          {panel === "courses" && !request && (
             <p className="mt-1 text-sm text-ink-muted">{SITE_DESCRIPTION}</p>
           )}
           {!Own && <Notices />}

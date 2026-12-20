@@ -145,7 +145,16 @@ export function Question({
           );
         })}
       </ul>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {total === 0 && (
+        <p role="alert" className="text-sm text-bad">
+          Nenhuma grade tem tudo isso junto. Desmarque uma opção para continuar.
+        </p>
+      )}
+      <button type="button" onClick={onList} className={link}>
+        <Icon name="list" />
+        Ver a lista completa de grades
+      </button>
+      <div className="action-bar flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
@@ -169,15 +178,6 @@ export function Question({
           <Icon name="arrow" />
         </button>
       </div>
-      {total === 0 && (
-        <p role="alert" className="text-sm text-bad">
-          Nenhuma grade tem tudo isso junto. Desmarque uma opção para continuar.
-        </p>
-      )}
-      <button type="button" onClick={onList} className={link}>
-        <Icon name="list" />
-        Ver a lista completa de grades
-      </button>
     </section>
   );
 }

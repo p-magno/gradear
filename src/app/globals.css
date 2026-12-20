@@ -358,7 +358,8 @@ body {
 
     body:has(.window) {
       display: block;
-      padding: calc(env(safe-area-inset-top) + 10px) 8px 8px;
+      padding: calc(env(safe-area-inset-top) + 10px) 8px
+        calc(env(safe-area-inset-bottom) + 8px);
     }
 
     .window {
@@ -398,6 +399,32 @@ body {
     .rail .logo,
     .rail .theme {
       display: none;
+    }
+
+    /* The row that moves on stays above the tabs while the options scroll under it. */
+    .content:has(.action-bar) {
+      padding-bottom: 0;
+    }
+
+    .action-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      margin-inline: calc(var(--pad) * -1);
+      padding: 10px var(--pad);
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+    }
+
+    .action-bar > button {
+      padding-inline: 7px;
+      min-width: 44px;
+      gap: 4px;
+      font-size: 14px;
+    }
+
+    .action-bar > b {
+      font-size: 14px;
     }
 
     .meeting {
