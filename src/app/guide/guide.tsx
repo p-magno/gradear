@@ -5,7 +5,7 @@ import { CRITERIA } from "../../criteria/criteria";
 import { applyAnswers, changedCriteria, maskOf } from "../../guide/answers";
 import { type ConditionId, countWith } from "../../guide/conditions";
 import { nextQuestion } from "../../guide/next-question";
-import { type Step, restrict } from "../../guide/path";
+import { type Step, requiredAfter, restrict } from "../../guide/path";
 import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
 import { usePlan } from "../planner/use-plan";
@@ -58,15 +58,21 @@ function Switcher({
 export function Guide() {
   const { request, choices, choose, go, names, offering, title } =
     useWorkspace();
-  const [session, update] = useSession();
+  const offer = `${offering.term}|${offering.collectedAt}|${
+    request?.candidates
+      .map((c) => `${c.code}:${c.sections.length}`)
+      .join(",") ?? ""
+  }`;
+  const [session, update, changed] = useSession(offer);
   const { screen, mode, want, avoid, trail, deck } = session;
   const third = screen === "third";
   const mask = maskOf([...want, ...avoid]);
 
+  /** Questions 1 and 2 only read the tally, which the answers do not change. */
+  const must = third ? mask : 0;
   const baseRequest = useMemo(
-    () =>
-      request && { ...request, keep: KEPT, guide: { must: third ? mask : 0 } },
-    [request, third, mask],
+    () => request && { ...request, keep: KEPT, guide: { must } },
+    [request, must],
   );
   const base = usePlan(baseRequest);
   const narrowRequest = useMemo(
@@ -75,6 +81,7 @@ export function Guide() {
         ? {
             ...request,
             candidates: restrict(request.candidates, trail),
+            required: requiredAfter(request.required, trail),
             keep: KEPT,
             guide: { must: mask },
           }
@@ -124,11 +131,14 @@ export function Guide() {
   const baseTiers = session.base ?? choices.tiers;
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
-  const pool = base.plan?.schedules ?? [];
+  /** What the search found for the answers so far; nothing while it runs again. */
+  const pool = active.searching ? [] : (active.plan?.schedules ?? []);
   const left =
     mode === "deck"
       ? Math.max(0, pool.length - deck.index)
-      : (active.plan?.guide?.left ?? null);
+      : active.searching
+        ? null
+        : (active.plan?.guide?.left ?? null);
   const counts: (number | null)[] = [
     all,
     tally ? countWith(tally, maskOf(want)) : null,
@@ -144,12 +154,22 @@ export function Guide() {
     });
   }
   function finish(key: string) {
-    choose({ tiers: answered });
+    weigh("all");
     go("ready", key);
   }
   const candidates = trail.length
     ? restrict(request.candidates, trail)
     : request.candidates;
+  /** The weights follow the screen: going back takes back what the answers gave. */
+  function weigh(upTo: "none" | "want" | "all") {
+    choose({
+      tiers: applyAnswers(
+        baseTiers,
+        upTo === "none" ? [] : want,
+        upTo === "all" ? avoid : [],
+      ),
+    });
+  }
   const switcher = (
     <Switcher mode={mode} onMode={(next) => update({ mode: next })} />
   );
@@ -170,12 +190,21 @@ export function Guide() {
         deck={mode === "deck" && third}
         complete={complete}
       />
+      {changed && screen === "start" && (
+        <p
+          role="status"
+          className="rounded-card bg-mid-soft p-3 text-sm text-mid"
+        >
+          A oferta mudou, recomeçamos daqui.
+        </p>
+      )}
       {moved.length > 0 && (screen === "avoid" || third) && (
         <p
           role="status"
           className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
         >
-          A nota agora dá mais importância a{" "}
+          {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"} mais
+          importância a{" "}
           {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
         </p>
       )}
@@ -195,7 +224,8 @@ export function Guide() {
           best={pool[0] ?? null}
           courses={request.candidates.length}
           colorOf={colorOf}
-          onStart={() =>
+          onStart={() => {
+            weigh("none");
             update({
               screen: "want",
               want: [],
@@ -203,8 +233,8 @@ export function Guide() {
               trail: [],
               deck: NO_DECK,
               base: baseTiers,
-            })
-          }
+            });
+          }}
           onList={() => go("schedules")}
           onImport={() => go("courses")}
         />
@@ -217,11 +247,12 @@ export function Guide() {
           tally={tally}
           complete={complete}
           onToggle={(id) => toggle(screen === "want" ? "want" : "avoid", id)}
-          onBack={() =>
-            update({ screen: screen === "want" ? "start" : "want" })
-          }
+          onBack={() => {
+            weigh("none");
+            update({ screen: screen === "want" ? "start" : "want" });
+          }}
           onNext={() => {
-            choose({ tiers: answered });
+            weigh(screen === "want" ? "want" : "all");
             update(
               screen === "want"
                 ? { screen: "avoid", base: baseTiers }
@@ -244,11 +275,17 @@ export function Guide() {
           schedules={active.plan?.schedules ?? []}
           short={short}
           busy={active.searching || base.searching}
+          complete={active.plan?.complete ?? true}
           canUndo={trail.length > 0}
           switcher={switcher}
-          onChoose={(step: Step) => update({ trail: [...trail, step] })}
-          onUndo={() => update({ trail: trail.slice(0, -1) })}
-          onBack={() => update({ screen: "avoid" })}
+          onChoose={(step: Step) =>
+            update({ trail: [...trail, step], deck: NO_DECK })
+          }
+          onUndo={() => update({ trail: trail.slice(0, -1), deck: NO_DECK })}
+          onBack={() => {
+            weigh("want");
+            update({ screen: "avoid" });
+          }}
           onFinish={finish}
           onList={() => go("schedules")}
         />
@@ -256,7 +293,9 @@ export function Guide() {
       {third && mode === "deck" && (
         <DeckView
           pool={pool}
-          found={base.plan?.guide?.left ?? pool.length}
+          found={active.plan?.guide?.left ?? pool.length}
+          busy={active.searching || base.searching}
+          complete={active.plan?.complete ?? true}
           state={deck}
           short={short}
           colorOf={colorOf}
@@ -294,7 +333,10 @@ export function Guide() {
             });
           }}
           onRestart={() => update({ deck: NO_DECK })}
-          onBack={() => update({ screen: "avoid" })}
+          onBack={() => {
+            weigh("want");
+            update({ screen: "avoid" });
+          }}
           onFinish={finish}
           onList={() => go("schedules")}
         />

@@ -23,6 +23,12 @@ export interface GridEvent {
   readonly onPick?: () => void;
 }
 
+/** The name has to fit its column without breaking a word: the font follows the longest word. */
+function fitFont(label: string): string {
+  const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
+  return `clamp(8px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
+}
+
 export const SETTLED = "var(--same)";
 
 /** The classes of a Section as drawn blocks. */
@@ -84,7 +90,7 @@ export function WeekGrid({
       {DAYS.map((day, d) => (
         <div
           key={day}
-          className="relative rounded-md bg-surface-2"
+          className="relative rounded-md bg-surface-2 [container-type:inline-size]"
           style={{ height: `calc(var(--ph) * ${hours})` }}
         >
           {free.includes(d) && (
@@ -106,7 +112,10 @@ export function WeekGrid({
               } as const;
               const body = (
                 <>
-                  <span className="block text-[clamp(9.5px,2.6vw,13px)] leading-[1.1] font-semibold tracking-tight [overflow-wrap:anywhere]">
+                  <span
+                    className="block leading-[1.1] font-semibold tracking-tight"
+                    style={{ fontSize: fitFont(e.label) }}
+                  >
                     {e.label}
                   </span>
                   {e.sub && (

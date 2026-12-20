@@ -56,6 +56,8 @@ export function DeckView({
   short,
   colorOf,
   switcher,
+  busy,
+  complete,
   onKeep,
   onPass,
   onUndo,
@@ -70,6 +72,8 @@ export function DeckView({
   short: ReadonlyMap<string, string>;
   colorOf: (course: string) => string;
   switcher: ReactNode;
+  busy: boolean;
+  complete: boolean;
   onKeep: () => void;
   onPass: () => void;
   onUndo: () => void;
@@ -116,6 +120,25 @@ export function DeckView({
     </>
   );
 
+  if (busy) {
+    return (
+      <section className="space-y-3" aria-busy>
+        {head}
+        <StepTitle>Contando as grades…</StepTitle>
+        <p className="text-sm text-ink-muted" role="status">
+          Procurando o que cabe com as suas escolhas.
+        </p>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Voltar à pergunta 2"
+          className={quiet}
+        >
+          <Icon name="left" />
+        </button>
+      </section>
+    );
+  }
   if (!card) {
     return (
       <section className="space-y-3">
@@ -232,6 +255,8 @@ export function DeckView({
         {previous
           ? `Mudou · ${changes.join(", ") || "só a ordem"}`
           : "Deslize para guardar (→) ou passar (←), ou use as setas do teclado."}
+        {!complete &&
+          " A busca parou antes de ver tudo: pode haver mais grades do que as contadas."}
         {found > pool.length &&
           ` Mostrando as ${pool.length} melhores de ${found.toLocaleString("pt-BR")}.`}
       </p>

@@ -13,7 +13,7 @@ import {
 import type { Step } from "../../guide/path";
 import type { Question } from "../../guide/next-question";
 import type { GuideCounts, PlannedSchedule } from "../../planner/plan";
-import { DAY_NAMES, plural } from "../../text/format";
+import { DAY_NAMES, personName, plural } from "../../text/format";
 import { scheduleKey } from "../planner/schedule-list";
 import { type GridEvent, SETTLED, WeekGrid, spansOfSection } from "./week-grid";
 import { Icon, Kicker, StepTitle, clock, link, quiet } from "./ui";
@@ -28,6 +28,21 @@ const LETTER_COLORS: Record<string, string> = {
 /** Minutes of waiting in the week, on the scale of the criterion (ten hours at most). */
 export function waitOf(picks: readonly Section[]): number {
   return Math.round((1 - CRITERIA.fewGaps.measure(factsOf(picks))) * 600);
+}
+
+/** The classes and the teachers at a time, so a student can tell the options apart. */
+export function whoIn(sections: readonly Section[]): string {
+  const classes = sections.map(({ id }) => id).join(", ");
+  const teachers = [
+    ...new Set(
+      sections.flatMap(({ professors }) => professors.map(personName)),
+    ),
+  ];
+  const shown = teachers.slice(0, 2).join(", ");
+  const more = teachers.length > 2 ? ` e mais ${teachers.length - 2}` : "";
+  return `${sections.length === 1 ? "Turma" : "Turmas"} ${classes}${
+    shown ? ` · ${shown}${more}` : ""
+  }`;
 }
 
 function bestOf(
@@ -45,10 +60,11 @@ function titleOf(
   name: string,
   choices: readonly Choice[],
 ): { prompt: string; plain: boolean } {
-  const timed = choices.filter((c) => !c.without);
+  const timed = choices.filter((c) => c.letter);
   const plain =
     timed.length === 2 &&
-    timed.every((c) => !c.others && timeLabel(c.sections).indexOf(",") < 0);
+    !choices.some((c) => c.others) &&
+    timed.every((c) => timeLabel(c.sections).indexOf(",") < 0);
   if (!plain)
     return { prompt: `${name} · quais horários prefere?`, plain: false };
   const [a, b] = timed.map((c) => timeLabel(c.sections));
@@ -70,6 +86,7 @@ export function ByTime({
   schedules,
   short,
   busy,
+  complete,
   canUndo,
   switcher,
   onChoose,
@@ -84,6 +101,7 @@ export function ByTime({
   schedules: readonly PlannedSchedule[];
   short: ReadonlyMap<string, string>;
   busy: boolean;
+  complete: boolean;
   canUndo: boolean;
   switcher: ReactNode;
   onChoose: (step: Step) => void;
@@ -131,6 +149,25 @@ export function ByTime({
       {switcher}
     </div>
   );
+  if (busy) {
+    return (
+      <section className="space-y-3" aria-busy>
+        {head}
+        <StepTitle>Contando as grades…</StepTitle>
+        <p className="text-sm text-ink-muted" role="status">
+          Procurando o que cabe com as suas escolhas.
+        </p>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Voltar à pergunta 2"
+          className={quiet}
+        >
+          <Icon name="left" />
+        </button>
+      </section>
+    );
+  }
   if (!question) {
     return (
       <section className="space-y-3">
@@ -150,7 +187,7 @@ export function ByTime({
 
   const name = short.get(question.course) ?? question.course;
   const choices = choicesOf(question);
-  const timed = choices.filter((c) => !c.without);
+  const timed = choices.filter((c) => c.letter);
   const { fixed, open } = splitCourses(candidates, counts, question.course);
 
   const events: GridEvent[] = [];
@@ -194,7 +231,7 @@ export function ByTime({
       sub: shared ? tag : first.letter,
       color: shared ? SETTLED : LETTER_COLORS[first.letter],
       outline: !shared,
-      description: `${shared ? "Presente em " : "Escolher "}${tag}, ${name}, ${DAY_NAMES[day]}, ${clock(from)} a ${clock(to)}`,
+      description: `${shared ? "Presente em " : "Escolher "}${tag}, ${name}, ${DAY_NAMES[day]}, ${clock(from)} a ${clock(to)}. ${letters.map((c) => whoIn(c.sections)).join("; ")}`,
       onPick: shared
         ? undefined
         : () =>
@@ -205,7 +242,8 @@ export function ByTime({
     });
   }
   const used = new Set(events.map((e) => e.day));
-  for (const section of open)
+  const outside = choices.filter((c) => c.others);
+  for (const section of [...open, ...outside.flatMap((c) => c.sections)])
     for (const { day } of spansOfSection(section)) used.add(day);
   const free = [0, 1, 2, 3, 4, 5].filter((d) => !used.has(d));
   const end = weekEnd([
@@ -222,7 +260,7 @@ export function ByTime({
     c.without
       ? `Sem ${name}`
       : c.others
-        ? `Outros ${c.others} horários`
+        ? `Outros ${c.others} horários, fora da semana`
         : timeLabel(c.sections);
   let effect = "";
   const [first, second] = bests;
@@ -254,7 +292,7 @@ export function ByTime({
         {choices.map((c) => {
           const best =
             timed.indexOf(c) >= 0 ? bests[timed.indexOf(c)] : undefined;
-          const color = c.without ? "var(--same)" : LETTER_COLORS[c.letter];
+          const color = c.letter ? LETTER_COLORS[c.letter] : "var(--same)";
           return (
             <button
               key={c.letter || "without"}
@@ -283,6 +321,11 @@ export function ByTime({
                   {plural(c.left, "grade", "grades")}
                   {best && ` · nota até ${Math.round(best.score)}`}
                 </small>
+                {!c.without && (
+                  <small className="block text-xs text-ink-muted">
+                    {whoIn(c.sections)}
+                  </small>
+                )}
               </span>
             </button>
           );
@@ -292,6 +335,12 @@ export function ByTime({
         <p className="text-sm text-ink-muted" role="status">
           <b className="text-ink">{effect}</b> Comparando a melhor grade de cada
           lado.
+        </p>
+      )}
+      {!complete && (
+        <p className="text-sm text-mid" role="status">
+          A busca parou antes de ver tudo: pode haver mais grades do que as
+          contadas.
         </p>
       )}
       {nav}

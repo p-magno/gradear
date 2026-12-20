@@ -60,18 +60,20 @@ export interface Choice {
 
 const SHOWN = 4;
 
-/** Up to four options with a letter, the rest as "other times", and "without" apart. */
+/**
+ * Up to four options with a letter, drawn on the week; the rest as "other times" outside it,
+ * and "without" apart.
+ */
 export function choicesOf({ options }: Question): Choice[] {
   const timed = options.filter(({ sections }) => sections.length > 0);
   const without = options.find(({ sections }) => sections.length === 0);
-  const letters = "ABCD";
   const shown: Choice[] = timed
-    .slice(0, timed.length > SHOWN ? SHOWN - 1 : SHOWN)
-    .map((option, i) => ({ ...option, letter: letters[i] }));
-  if (timed.length > SHOWN) {
-    const rest = timed.slice(SHOWN - 1);
+    .slice(0, SHOWN)
+    .map((option, i) => ({ ...option, letter: "ABCD"[i] }));
+  const rest = timed.slice(SHOWN);
+  if (rest.length > 0) {
     shown.push({
-      letter: letters[SHOWN - 1],
+      letter: "",
       sections: rest.flatMap(({ sections }) => sections),
       left: rest.reduce((sum, { left }) => sum + left, 0),
       others: rest.length,
@@ -83,6 +85,17 @@ export function choicesOf({ options }: Question): Choice[] {
         { letter: "", sections: [], left: without.left, without: true },
       ]
     : shown;
+}
+
+/** Picking a time for a Course means going: from then on it is required in the search. */
+export function requiredAfter(
+  required: readonly string[],
+  trail: readonly Step[],
+): string[] {
+  const going = trail
+    .filter(({ ids }) => ids.length > 0)
+    .map(({ course }) => course);
+  return [...new Set([...required, ...going])];
 }
 
 /**

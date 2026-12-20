@@ -115,6 +115,11 @@ describe("Guide", () => {
     cleanup();
     render(<Planner />);
     await screen.findByRole("heading", { name: /estraga/ });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Ver finalistas/ }),
+      ).toHaveProperty("disabled", false),
+    );
     click(/Ver finalistas/);
     await screen.findByText(/Pergunta 3 de 3/);
     await waitFor(() =>
@@ -160,19 +165,20 @@ describe("Guide", () => {
       ),
     );
     click(/Começar/);
+    click(/Continuar/);
+    await screen.findByRole("heading", { name: /estraga/ });
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: /Quase sem espera/ }),
+        screen.getByRole("button", { name: /Maratona de aulas/ }),
       ).toHaveProperty("disabled", false),
     );
-    click(/Quase sem espera/);
-    click(/Continuar/);
+    click(/Maratona de aulas/);
     click(/Ver finalistas/);
     await screen.findByText(/Pergunta 3 de 3/);
-    expect(window.location.hash).toContain("fewGaps.S");
+    expect(window.location.hash).toContain("shortRuns.A");
     click("Voltar à pergunta 2");
     await screen.findByRole("heading", { name: /estraga/ });
-    expect(window.location.hash).not.toContain("fewGaps.S");
+    expect(window.location.hash).not.toContain("shortRuns.A");
   });
 
   it("deals the deck from what the time question already settled", async () => {

@@ -88,7 +88,8 @@ export function Question({
               : countWith(tally, maskOf([...settled, ...chosen, id]));
           const full = !on && chosen.length >= MOST;
           const none = !on && count === 0;
-          const blocked = full || none;
+          const counting = !on && !tally;
+          const blocked = full || none || counting;
           return (
             <li key={id}>
               <button
@@ -118,15 +119,17 @@ export function Question({
                     {label}
                   </strong>
                   <small className="block text-xs text-ink-muted md:text-sm">
-                    {none
-                      ? "Nenhuma grade combina com o que você marcou"
-                      : full
-                        ? "Desmarque uma opção para trocar"
-                        : on
-                          ? first
-                            ? detail
-                            : "Fora da sua lista"
-                          : detail}
+                    {counting
+                      ? "Contando as grades…"
+                      : none
+                        ? "Nenhuma grade combina com o que você marcou"
+                        : full
+                          ? "Desmarque uma opção para trocar"
+                          : on
+                            ? first
+                              ? detail
+                              : "Fora da sua lista"
+                            : detail}
                   </small>
                 </span>
                 <span className="text-right">
@@ -156,11 +159,21 @@ export function Question({
             ? "Contando…"
             : `${atLeast}${plural(total, "grade", "grades")}`}
         </b>
-        <button type="button" onClick={onNext} className={primary}>
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!total}
+          className={primary}
+        >
           {first ? "Continuar" : "Ver finalistas"}
           <Icon name="arrow" />
         </button>
       </div>
+      {total === 0 && (
+        <p role="alert" className="text-sm text-bad">
+          Nenhuma grade tem tudo isso junto. Desmarque uma opção para continuar.
+        </p>
+      )}
       <button type="button" onClick={onList} className={link}>
         <Icon name="list" />
         Ver a lista completa de grades
