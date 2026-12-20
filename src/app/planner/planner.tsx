@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ComponentType, useMemo, useState } from "react";
 import { KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
 import { factsOf } from "../../criteria/facts";
@@ -8,9 +8,14 @@ import type { Plan } from "../../planner/plan";
 import { twinsOf } from "../../planner/same-times";
 import { CRITERION_IDS } from "../../scoring/weights";
 import type { Values } from "../../scoring/duels";
+import { CampusPanel } from "../entry/campus-panel";
+import { EquivalentsPanel } from "../entry/equivalents-panel";
+import { Start } from "../entry/start";
+import { Guide } from "../guide/guide";
 import { OfflineNotice } from "../offline-notice";
+import { Ready } from "../result/ready";
 import { SITE_DESCRIPTION } from "../site";
-import type { Choices } from "./choices";
+import type { Choices, Panel } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
@@ -58,6 +63,15 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
     </main>
   );
 }
+
+/** Panels that bring their own title and layout, each in its own folder. */
+const OWN_PANELS: Partial<Record<Panel, ComponentType>> = {
+  start: Start,
+  guide: Guide,
+  ready: Ready,
+  campus: CampusPanel,
+  equivalents: EquivalentsPanel,
+};
 
 function Panels() {
   const {
@@ -110,7 +124,8 @@ function Panels() {
       };
     });
   }, [helper, request, schedules]);
-  const titles = {
+  const Own = OWN_PANELS[panel];
+  const titles: Partial<Record<Panel, string>> = {
     courses: "Escolha as disciplinas",
     schedules: "Suas grades",
     week: open ? `Semana da grade #${rank}` : "Sua semana",
@@ -145,7 +160,8 @@ function Panels() {
           aria-labelledby="panel-title"
           aria-busy={searching}
         >
-          <div>
+          {Own && <Own />}
+          <div hidden={!!Own}>
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="panel-title"
