@@ -225,7 +225,7 @@ globalThis.fetch = async (url) => {
 
   it("lists the folder and reads each file, one after the other", () => {
     const { status, stderr, term } = run(
-      { GRADEAR_DATA_TOKEN: "t" },
+      { GRADEAR_DATA_TOKEN: "t", GRADEAR_PUBLISH_REVIEWS: "1" },
       mock(listing),
     );
     expect(status).toBe(0);
