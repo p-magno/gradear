@@ -3,6 +3,7 @@ import { parseMeetingTimes } from "../../../src/adapters/unb/meeting-time";
 import type { Section } from "../../../src/engine/section";
 import {
   choicesOf,
+  requiredAfter,
   restrict,
   splitCourses,
   timeLabel,
@@ -60,11 +61,11 @@ describe("choicesOf", () => {
   it("shows four and joins nothing when there are four", () => {
     expect(choicesOf({ course: "A", options: options(4) })).toHaveLength(4);
   });
-  it("joins the rest as other times when there are more than four", () => {
+  it("keeps the letters for four options and joins the rest apart, without a letter", () => {
     const choices = choicesOf({ course: "A", options: options(6) });
-    expect(choices).toHaveLength(4);
-    expect(choices[3].others).toBe(3);
-    expect(choices[3].left).toBe(7 + 6 + 5);
+    expect(choices.map((c) => c.letter)).toEqual(["A", "B", "C", "D", ""]);
+    expect(choices[4].others).toBe(2);
+    expect(choices[4].left).toBe(6 + 5);
   });
   it("keeps 'without' apart from the letters", () => {
     const choices = choicesOf({
@@ -73,6 +74,20 @@ describe("choicesOf", () => {
     });
     expect(choices.filter((c) => c.without)).toHaveLength(1);
     expect(choices.find((c) => c.without)?.letter).toBe("");
+  });
+});
+
+describe("requiredAfter", () => {
+  it("makes a course required once a time was picked, and leaves the others alone", () => {
+    expect(
+      requiredAfter(
+        ["A"],
+        [
+          { course: "B", ids: ["01"] },
+          { course: "C", ids: [] },
+        ],
+      ),
+    ).toEqual(["A", "B"]);
   });
 });
 

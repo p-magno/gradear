@@ -150,4 +150,53 @@ describe("Guide", () => {
     click("Desfazer");
     await waitFor(() => expect(screen.getByText(/0 guardadas/)).toBeTruthy());
   });
+
+  it("takes the weight of the answers back when the student goes back", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Quase sem espera/ }),
+      ).toHaveProperty("disabled", false),
+    );
+    click(/Quase sem espera/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByText(/Pergunta 3 de 3/);
+    expect(window.location.hash).toContain("fewGaps.S");
+    click("Voltar à pergunta 2");
+    await screen.findByRole("heading", { name: /estraga/ });
+    expect(window.location.hash).not.toContain("fewGaps.S");
+  });
+
+  it("deals the deck from what the time question already settled", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByText(/Pergunta 3 de 3/);
+    const pick = await screen.findAllByRole("button", { name: /^Escolher/ });
+    fireEvent.click(pick[0]);
+    const funnel = () =>
+      (screen.getByText("Restam").closest("li") as HTMLElement).querySelector(
+        "b",
+      )?.textContent;
+    await waitFor(() => expect(Number(funnel())).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryByText(/Contando/)).toBeNull());
+    const left = funnel();
+    click("Baralho");
+    await screen.findByText(new RegExp(`^1 de ${left}$`));
+  });
 });
