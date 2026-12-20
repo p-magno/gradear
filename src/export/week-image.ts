@@ -12,7 +12,7 @@ const COLORS = [
   "#5b6a12",
   "#3d5a7d",
 ];
-const FONT = "DM Sans, sans-serif";
+const FONT = "IBM Plex Sans, sans-serif";
 const HEADER = 64;
 const LEFT = 70;
 const TOP = 120;
