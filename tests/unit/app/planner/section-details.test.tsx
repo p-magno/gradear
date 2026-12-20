@@ -72,6 +72,11 @@ describe("SectionDetails reviews", () => {
     text: "Há exercícios.",
     count: 2,
   };
+  it("labels a single report and keeps the rewriting notice", () => {
+    reviewed("undb", {}, true, [{ ...line, count: 1 }]);
+    expect(screen.getByText("Há exercícios. · Relato individual")).toBeTruthy();
+    expect(screen.getByText(notice)).toBeTruthy();
+  });
   it("shows one notice beside the opinions for this pair", () => {
     reviewed("undb", {}, true, [line, { ...line, text: "Há listas." }]);
     expect(screen.getByText(notice)).toBeTruthy();

@@ -335,6 +335,12 @@ describe("fetch-data and the ratings", () => {
       text: "Há listas.",
       count: 2,
     };
+    const individual = { ...shown, count: 1, text: "Há exercícios." };
+    const reports = [
+      { ...shown, text: "Alunos relatam que há diálogo." },
+      { ...individual, text: "Aluno relata que há diálogo." },
+      { ...individual, text: "Uma pessoa relata que há diálogo." },
+    ];
     const line = { ...shown, kind: "class", latest: "2026-12" };
     writeFileSync(
       join(dir, "data/reviews/lines.json"),
@@ -343,7 +349,10 @@ describe("fetch-data and the ratings", () => {
         collectedAt: "2026-12-19",
         lines: [
           line,
-          { ...line, count: 1 },
+          { ...line, ...individual },
+          ...reports.map((report) => ({ ...line, ...report, kind: "conduct" })),
+          { ...line, count: 0 },
+          { ...line, count: 1, kind: "conduct" },
           { ...line, kind: "conduct" },
           { ...line, course: "MAT0026" },
           { ...line, professor: "BIA" },
@@ -353,7 +362,7 @@ describe("fetch-data and the ratings", () => {
     const buildLines = (publish: string) =>
       run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: publish }).term
         .lines;
-    expect(buildLines("1")).toEqual([shown]);
+    expect(buildLines("1")).toEqual([shown, individual, ...reports]);
     expect(buildLines("0")).toEqual([]);
   });
 
