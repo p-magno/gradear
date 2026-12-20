@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readOffering } from "../../../../src/adapters/unb/offering";
+import { readReviews } from "../../../../src/adapters/unb/reviews";
+import { CampusPanel } from "../../../../src/app/entry/campus-panel";
+import { Start } from "../../../../src/app/entry/start";
+import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
+
+const sampleOf = (name: string) =>
+  JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const term = {
+  offering: readOffering(sampleOf("offering")),
+  reviews: readReviews([sampleOf("reviews-undb")]),
+  reviewsPublished: true,
+  sample: true,
+};
+
+function open(panel: "start" | "campus") {
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  return render(
+    <WorkspaceProvider term={term}>
+      {panel === "start" ? <Start /> : <CampusPanel />}
+    </WorkspaceProvider>,
+  );
+}
+beforeEach(() => window.localStorage.clear());
+afterEach(cleanup);
+
+describe("Start", () => {
+  it("offers the PDF and the search, with a week that is only an example", () => {
+    open("start");
+    expect(
+      screen.getByRole("heading", { name: "Quais matérias você quer cursar?" }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Abrir PDF do histórico")).toBeTruthy();
+    expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
+    expect(screen.getByText("Uma semana possível")).toBeTruthy();
+    expect(screen.getByText(/exemplo/i)).toBeTruthy();
+  });
+
+  it("goes to the search", () => {
+    open("start");
+    fireEvent.click(screen.getByRole("button", { name: /Buscar disciplinas/ }));
+    expect(window.location.hash).toContain("s=disciplinas");
+  });
+
+  it("opens the example week and keeps its courses as the student's choice", async () => {
+    open("start");
+    await act(async () => undefined);
+    fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
+    expect(window.location.hash).toContain("s=semana");
+    expect(window.location.hash).toContain("d=");
+  });
+
+  it("explains where the note of the example comes from", () => {
+    open("start");
+    fireEvent.click(screen.getByText("Ver a nota do exemplo"));
+    expect(screen.getAllByText(/pontos/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("CampusPanel", () => {
+  it("shows how many sections each campus brings and the travel time", () => {
+    open("campus");
+    expect(
+      screen.getByRole("heading", { name: "Em quais campi você aceita aulas?" }),
+    ).toBeTruthy();
+    const gama = screen.getByRole("button", { name: /Gama/ });
+    expect(gama.getAttribute("aria-pressed")).toBe("true");
+    expect(gama.textContent).toMatch(/16 turmas/);
+    expect(screen.getByRole("button", { name: /Darcy Ribeiro/ }).textContent)
+      .toMatch(/2 turmas/);
+    expect(screen.getByText(/90 minutos/)).toBeTruthy();
+  });
+
+  it("takes the other campus in and writes it in the address", () => {
+    open("campus");
+    fireEvent.click(screen.getByRole("button", { name: /Darcy Ribeiro/ }));
+    expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
+    expect(screen.getByText(/18 turmas na busca/)).toBeTruthy();
+  });
+
+  it("never lets the last campus go", () => {
+    open("campus");
+    const gama = screen.getByRole("button", { name: /Gama/ });
+    expect(gama.hasAttribute("disabled")).toBe(true);
+  });
+});
