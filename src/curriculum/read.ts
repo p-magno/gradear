@@ -48,13 +48,14 @@ function yearOf(value: unknown): number | null {
   const year = /^(\d{4})/.exec(String(value ?? ""))?.[1];
   return year ? Number(year) : null;
 }
+/** An alternative with a code nobody can read is dropped whole: shortened, it would be wrong. */
 function alternatives(value: unknown): string[][] {
   return (Array.isArray(value) ? value : []).flatMap((list) => {
-    const codes = (Array.isArray(list) ? list : []).filter(
-      (code): code is string =>
-        typeof code === "string" && COURSE_CODE.test(code),
-    );
-    return codes.length > 0 ? [codes] : [];
+    const readable =
+      Array.isArray(list) &&
+      list.length > 0 &&
+      list.every((code) => typeof code === "string" && COURSE_CODE.test(code));
+    return readable ? [list as string[]] : [];
   });
 }
 
@@ -82,9 +83,12 @@ function curriculumOf(value: unknown): Curriculum | null {
   const code = String(entry?.code ?? "");
   const degree = typeof entry?.degree === "string" ? entry.degree : "";
   if (!entry || !CURRICULUM_CODE.test(code) || !degree) return null;
-  const courses = (Array.isArray(entry.courses) ? entry.courses : []).flatMap(
-    (course) => courseOf(course) ?? [],
-  );
+  // A file with a bad course is refused whole: with fewer courses, "nothing is left" could be a lie.
+  const listed = Array.isArray(entry.courses) ? entry.courses : [];
+  const courses = listed.map(courseOf);
+  if (courses.length === 0 || courses.some((course) => course === null)) {
+    return null;
+  }
   return {
     degree: titleCase(degree),
     code: code.replace(/\s+/g, ""),
@@ -92,7 +96,7 @@ function curriculumOf(value: unknown): Curriculum | null {
     optionalHours: count(entry.minElectiveHours),
     minHoursPerTerm: count(entry.minHoursPerTerm),
     maxHoursPerTerm: count(entry.maxHoursPerTerm),
-    courses,
+    courses: courses as CurriculumCourse[],
   };
 }
 
@@ -145,4 +149,16 @@ export function findCurriculum(
   return code
     ? curricula.find((curriculum) => curriculum.code === code)
     : undefined;
+}
+
+/** The codes of the curricula the file has but this reader refused, so the screen can say so. */
+export function refusedIn(data: unknown): string[] {
+  const list = record(data)?.curricula;
+  return (Array.isArray(list) ? list : []).flatMap((item) => {
+    const entry = record(item);
+    const code = String(entry?.code ?? "");
+    return entry && CURRICULUM_CODE.test(code) && !curriculumOf(item)
+      ? [code]
+      : [];
+  });
 }

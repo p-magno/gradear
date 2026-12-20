@@ -44,9 +44,10 @@ export function pendingByLevel(
   curriculum: Curriculum,
   done: ReadonlySet<string>,
 ): Level[] {
+  const fulfilled = fulfilledIn(curriculum, done);
   return byLevel(
     curriculum.courses.filter(
-      (course) => course.mandatory && !isDone(course, done),
+      (course) => course.mandatory && !fulfilled.has(course.code),
     ),
   );
 }
@@ -84,16 +85,65 @@ export interface Hours {
   readonly optionalLeft: number | null;
 }
 
+/** The codes of the alternative that fulfils the course when it was not passed itself; else null. */
+export function equivalentUsed(
+  course: CurriculumCourse,
+  done: ReadonlySet<string>,
+): readonly string[] | null {
+  if (done.has(course.code)) return null;
+  return (
+    course.equivalents.find((codes) => codes.every((code) => done.has(code))) ??
+    null
+  );
+}
+
+/**
+ * A passed course fulfils at most one course of the matrix: its own when it is there, else one
+ * it is equivalent to, the mandatory ones first. So the hours are never counted twice.
+ */
+export function fulfilledIn(
+  curriculum: Curriculum,
+  done: ReadonlySet<string>,
+): Set<string> {
+  const counted = new Set<string>();
+  const used = new Set<string>();
+  for (const { code } of curriculum.courses) {
+    if (done.has(code)) {
+      counted.add(code);
+      used.add(code);
+    }
+  }
+  for (const wantMandatory of [true, false]) {
+    for (const course of curriculum.courses) {
+      if (course.mandatory !== wantMandatory || counted.has(course.code)) {
+        continue;
+      }
+      const codes = course.equivalents.find((list) =>
+        list.every((code) => done.has(code) && !used.has(code)),
+      );
+      if (codes) {
+        counted.add(course.code);
+        for (const code of codes) used.add(code);
+      }
+    }
+  }
+  return counted;
+}
+
 export function hoursOf(
   curriculum: Curriculum,
   done: ReadonlySet<string>,
 ): Hours {
+  const counted = fulfilledIn(curriculum, done);
   let mandatoryLeft = 0;
   let optionalDone = 0;
   for (const course of curriculum.courses) {
-    const passed = isDone(course, done);
-    if (course.mandatory && !passed) mandatoryLeft += course.hours;
-    if (!course.mandatory && passed) optionalDone += course.hours;
+    if (course.mandatory && !counted.has(course.code)) {
+      mandatoryLeft += course.hours;
+    }
+    if (!course.mandatory && counted.has(course.code)) {
+      optionalDone += course.hours;
+    }
   }
   return {
     mandatoryLeft,

@@ -207,3 +207,17 @@ describe("equivalentUsed", () => {
     expect(equivalentUsed(c, new Set(["R"]))).toEqual(["R"]);
   });
 });
+
+describe("pendingByLevel follows the same rule as the hours", () => {
+  it("keeps pending the mandatory course whose only equivalent is a course of the matrix that counts for itself", () => {
+    const c = curriculum([
+      course("A", { equivalents: [["X"]] }),
+      course("X", { mandatory: false }),
+    ]);
+    expect(
+      pendingByLevel(c, new Set(["X"])).flatMap((l) =>
+        l.courses.map((k) => k.code),
+      ),
+    ).toEqual(["A"]);
+  });
+});

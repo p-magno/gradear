@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { type Curriculum, readCurricula } from "../../curriculum/read";
+import {
+  type Curriculum,
+  readCurricula,
+  refusedIn,
+} from "../../curriculum/read";
 
 export type CurriculaState =
   | { readonly status: "loading" }
@@ -9,6 +13,8 @@ export type CurriculaState =
       readonly status: "ready";
       readonly curricula: readonly Curriculum[];
       readonly sample: boolean;
+      /** Codes of the curricula in the file that could not be read: told, never shown empty. */
+      readonly refused: readonly string[];
     };
 
 /**
@@ -29,7 +35,12 @@ export function useCurricula(): CurriculaState {
         const curricula = readCurricula(data);
         setState(
           curricula.length > 0
-            ? { status: "ready", curricula, sample: data?.sample === true }
+            ? {
+                status: "ready",
+                curricula,
+                sample: data?.sample === true,
+                refused: refusedIn(data),
+              }
             : { status: "missing" },
         );
       })

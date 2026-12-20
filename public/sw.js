@@ -74,6 +74,20 @@ async function precache() {
   }
 }
 
+/** The curricula are not part of the install: an update brings the old copy along. */
+async function carryOver() {
+  const names = (await caches.keys()).filter(
+    (name) => name.startsWith("gradear-") && name !== CACHE,
+  );
+  for (const name of names) {
+    const kept = await (await caches.open(name)).match(LAZY_DATA);
+    if (kept) {
+      await (await caches.open(CACHE)).put(LAZY_DATA, kept);
+      return;
+    }
+  }
+}
+
 async function keepListed(urls) {
   const cache = await caches.open(CACHE);
   await Promise.allSettled(
@@ -97,7 +111,11 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+  event.waitUntil(
+    precache()
+      .then(() => carryOver().catch(() => undefined))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {

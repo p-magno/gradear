@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   type Curriculum,
   type CurriculumCourse,
@@ -10,8 +10,9 @@ import {
 import {
   type Offer,
   byLevel,
+  equivalentUsed,
+  fulfilledIn,
   hoursOf,
-  isDone,
   offerOf,
   pendingByLevel,
 } from "../../curriculum/progress";
@@ -83,6 +84,8 @@ export function DegreePanel() {
   const state = useCurricula();
   const degreeId = useId();
   const versionId = useId();
+  /** Only the student opens or closes it: marking a course must not fold the list. */
+  const [markOpen, setMarkOpen] = useState(record.passed.length === 0);
 
   const header = (
     <div>
@@ -161,17 +164,32 @@ export function DegreePanel() {
   const wantedCodes = choices.wanted.map(({ code }) => code);
 
   function setPassed(courses: readonly CurriculumCourse[], on: boolean) {
-    const codes = new Set(courses.map(({ code }) => code));
+    // Undoing a course that an equivalent fulfils undoes that equivalent.
+    const codes = new Set(
+      courses.flatMap((course) => [
+        course.code,
+        ...(on ? [] : (equivalentUsed(course, done) ?? [])),
+      ]),
+    );
     saveRecord({
       ...record,
       passed: on
         ? [...new Set([...record.passed, ...codes])]
         : record.passed.filter((code) => !codes.has(code)),
       names: {
-        ...Object.fromEntries(courses.map(({ code, name }) => [code, name])),
+        ...Object.fromEntries(courses.map((c) => [c.code, nameOf(c)])),
         ...record.names,
       },
     });
+  }
+  /** " cumprida por Nome (CÓDIGO)" when the course was not passed itself. */
+  function fulfilledBy(course: CurriculumCourse): string | null {
+    const codes = fulfilled.has(course.code)
+      ? equivalentUsed(course, done)
+      : null;
+    return codes
+      ? `cumprida por ${codes.map((code) => `${names.get(code) ?? code} (${code})`).join(" e ")}`
+      : null;
   }
   function toggleWanted(code: string) {
     chooseWanted(
@@ -191,6 +209,7 @@ export function DegreePanel() {
   const offerAt = ({ code, unit }: CurriculumCourse) =>
     offerOf(code, offered, choices.campuses, coverageOf(unit, loaded));
 
+  const fulfilled = active ? fulfilledIn(active, done) : new Set<string>();
   const pending = active ? pendingByLevel(active, done) : [];
   const pendingCount = pending.reduce(
     (sum, { courses }) => sum + courses.length,
@@ -284,6 +303,15 @@ export function DegreePanel() {
           cursou.
         </p>
       )}
+      {state.refused.length > 0 && (
+        <p
+          role="alert"
+          className="rounded-card bg-mid-soft p-3 text-sm text-mid"
+        >
+          A matriz {listOf(state.refused)} não pôde ser lida e ficou de fora, em
+          vez de aparecer incompleta.
+        </p>
+      )}
       {active && hours && (
         <>
           <p className="rounded-card bg-accent-soft p-3 text-sm font-semibold text-accent">
@@ -293,7 +321,8 @@ export function DegreePanel() {
               : ` e ${hours.optionalLeft} h de optativas.`}
           </p>
           <details
-            open={record.passed.length === 0}
+            open={markOpen}
+            onToggle={(event) => setMarkOpen(event.currentTarget.open)}
             className="rounded-card border border-line bg-surface p-3"
           >
             <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-accent">
@@ -304,7 +333,7 @@ export function DegreePanel() {
               e desmarque o que não cursou.
             </p>
             {byLevel(mandatory).map(({ level, courses }) => {
-              const all = courses.every((course) => isDone(course, done));
+              const all = courses.every((course) => fulfilled.has(course.code));
               return (
                 <fieldset key={level ?? "none"} className="mt-3">
                   <legend className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -327,13 +356,18 @@ export function DegreePanel() {
                         <label className="flex min-h-11 items-center gap-3 border-b border-line text-sm">
                           <input
                             type="checkbox"
-                            checked={isDone(course, done)}
+                            checked={fulfilled.has(course.code)}
                             onChange={(event) =>
                               setPassed([course], event.target.checked)
                             }
                           />
                           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                             {nameOf(course)}
+                            {fulfilledBy(course) && (
+                              <span className="block text-xs text-ink-muted">
+                                {fulfilledBy(course)}
+                              </span>
+                            )}
                           </span>
                           <span className="text-xs text-ink-muted">
                             {course.code}
@@ -428,7 +462,7 @@ export function DegreePanel() {
                     <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-sm">
                       <input
                         type="checkbox"
-                        checked={isDone(course, done)}
+                        checked={fulfilled.has(course.code)}
                         onChange={(event) =>
                           setPassed([course], event.target.checked)
                         }
@@ -439,15 +473,15 @@ export function DegreePanel() {
                         </span>
                         <span className="block text-ink-muted">
                           {course.code} · {course.hours} h ·{" "}
-                          {isDone(course, done) ? (
-                            "cursada"
+                          {fulfilled.has(course.code) ? (
+                            (fulfilledBy(course) ?? "cursada")
                           ) : (
                             <Where offer={offer} where={whereOf(course.code)} />
                           )}
                         </span>
                       </span>
                     </label>
-                    {offer === "open" && !isDone(course, done) && (
+                    {offer === "open" && !fulfilled.has(course.code) && (
                       <Choose
                         name={nameOf(course)}
                         on={wantedCodes.includes(course.code)}
