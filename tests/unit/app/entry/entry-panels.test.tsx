@@ -18,6 +18,10 @@ import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
 
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const count = (campus: string) =>
+  readOffering(sampleOf("offering"))
+    .courses.flatMap((c) => c.sections)
+    .filter((section) => section.campus === campus).length;
 const term = {
   offering: readOffering(sampleOf("offering")),
   reviews: readReviews([sampleOf("reviews-undb")]),
@@ -95,10 +99,10 @@ describe("CampusPanel", () => {
     ).toBeTruthy();
     const gama = screen.getByRole("button", { name: /Gama/ });
     expect(gama.getAttribute("aria-pressed")).toBe("true");
-    expect(gama.textContent).toMatch(/16 turmas/);
+    expect(gama.textContent).toMatch(new RegExp(`${count("gama")} turmas`));
     expect(
       screen.getByRole("button", { name: /Darcy Ribeiro/ }).textContent,
-    ).toMatch(/2 turmas/);
+    ).toMatch(new RegExp(`${count("darcy-ribeiro")} turmas`));
     expect(screen.getByText(/90 minutos/)).toBeTruthy();
   });
 
@@ -106,7 +110,11 @@ describe("CampusPanel", () => {
     open("campus");
     fireEvent.click(screen.getByRole("button", { name: /Darcy Ribeiro/ }));
     expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
-    expect(screen.getByText(/18 turmas na busca/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        new RegExp(`${count("gama") + count("darcy-ribeiro")} turmas na busca`),
+      ),
+    ).toBeTruthy();
   });
 
   it("never lets the last campus go", () => {
