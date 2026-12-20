@@ -29,7 +29,10 @@ const part = (id: string, label: string, points: number, max: number) =>
     max,
     explanation: `Explica ${label}.`,
   }) as unknown as ScorePart;
-const parts = [part("a", "Sem sábado", 30, 40), part("b", "Dias livres", 5, 20)];
+const parts = [
+  part("a", "Sem sábado", 30, 40),
+  part("b", "Dias livres", 5, 20),
+];
 
 describe("Record", () => {
   it("writes the score on the label", () => {
@@ -48,12 +51,21 @@ describe("Record", () => {
 
   it("explains a criterion when its groove or its line is touched", () => {
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
-    fireEvent.click(screen.getByRole("button", { name: /Dias livres.*5 de 20/ }));
-    expect(screen.getByRole("status").textContent).toContain("Explica Dias livres.");
-    fireEvent.keyDown(screen.getByRole("button", { name: /Sem sábado · 30 de 40/ }), {
-      key: "Enter",
-    });
-    expect(screen.getByRole("status").textContent).toContain("Explica Sem sábado.");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Dias livres.*5 de 20/ }),
+    );
+    expect(screen.getByRole("status").textContent).toContain(
+      "Explica Dias livres.",
+    );
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: /Sem sábado · 30 de 40/ }),
+      {
+        key: "Enter",
+      },
+    );
+    expect(screen.getByRole("status").textContent).toContain(
+      "Explica Sem sábado.",
+    );
   });
 
   it("says so when no criterion is active", () => {

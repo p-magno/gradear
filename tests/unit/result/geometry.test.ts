@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { grooveRings, waveBars, waveRange } from "../../../src/app/result/geometry";
+import {
+  grooveRings,
+  waveBars,
+  waveRange,
+} from "../../../src/app/result/geometry";
 import { parseMeetingTimes } from "../../../src/adapters/unb/meeting-time";
 import type { Section } from "../../../src/engine/section";
 

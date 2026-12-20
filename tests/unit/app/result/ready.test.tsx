@@ -6,7 +6,9 @@ import { Ready } from "../../../../src/app/result/ready";
 import { EMPTY_WEEK } from "../../../../src/engine/week-mask";
 import type { Section } from "../../../../src/engine/section";
 
-const workspace = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const workspace = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+}));
 vi.mock("../../../../src/app/planner/workspace", () => ({
   useWorkspace: () => workspace.current,
 }));
@@ -21,6 +23,14 @@ const pick: Section = {
   seats: null,
   professors: [],
   ...parseMeetingTimes("24M12"),
+};
+const part = {
+  id: "a",
+  label: "Sem sábado",
+  value: 1,
+  points: 10,
+  max: 10,
+  explanation: "x",
 };
 function setup(open: unknown) {
   const go = vi.fn();
@@ -50,18 +60,28 @@ describe("Ready", () => {
   });
 
   it("switches between week and record", () => {
-    setup({ picks: [pick], score: 80, parts: [] });
+    setup({ picks: [pick], score: 80, parts: [part] });
     render(<Ready />);
-    expect(screen.getByRole("button", { name: "Semana" }).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Semana" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Disco" }));
-    expect(screen.getByRole("button", { name: "Disco" }).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Disco" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(screen.getByText("de 100")).toBeTruthy();
   });
 
   it("brings the SIGAA codes", () => {
     setup({ picks: [pick], score: 80, parts: [] });
     render(<Ready />);
-    expect(screen.getByRole("heading", { name: "Códigos do SIGAA" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Códigos do SIGAA" }),
+    ).toBeTruthy();
     expect(screen.getByText(/Turma 01/)).toBeTruthy();
   });
 });

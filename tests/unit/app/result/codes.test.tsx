@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
 import { Codes } from "../../../../src/app/result/codes";
@@ -10,7 +16,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const section = (course: string, id: string, extra: Partial<Section> = {}): Section => ({
+const section = (
+  course: string,
+  id: string,
+  extra: Partial<Section> = {},
+): Section => ({
   course,
   id,
   campus: "gama",
@@ -20,7 +30,10 @@ const section = (course: string, id: string, extra: Partial<Section> = {}): Sect
   ...parseMeetingTimes("24M12"),
   ...extra,
 });
-const names = new Map([["A", "Cálculo"], ["B", "Física"]]);
+const names = new Map([
+  ["A", "Cálculo"],
+  ["B", "Física"],
+]);
 const picks = [section("A", "01"), section("B", "03")];
 
 function clipboard(write: () => Promise<void>) {
@@ -35,7 +48,7 @@ describe("Codes", () => {
     const row = screen.getByText(/Cálculo/).closest("li") as HTMLElement;
     expect(row.textContent).toContain("A");
     expect(row.textContent).toContain("Turma 01");
-    expect(row.textContent).toContain("seg e qui 08:00–09:50");
+    expect(row.textContent).toContain("seg e qua 08:00–09:50");
     expect(row.textContent).toContain("Gama, sala S1");
   });
 
@@ -50,7 +63,9 @@ describe("Codes", () => {
   it("copies all of them, one per line", async () => {
     const writeText = clipboard(async () => {});
     render(<Codes picks={picks} names={names} home="gama" />);
-    fireEvent.click(screen.getByRole("button", { name: /Copiar os 2 códigos/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Copiar os 2 códigos/ }),
+    );
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith("A · Turma 01\nB · Turma 03"),
     );
@@ -61,14 +76,18 @@ describe("Codes", () => {
       throw new Error("blocked");
     });
     render(<Codes picks={picks} names={names} home="gama" />);
-    fireEvent.click(screen.getByRole("button", { name: /Copiar os 2 códigos/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Copiar os 2 códigos/ }),
+    );
     const box = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
     expect(box.readOnly).toBe(true);
     expect(box.value).toBe("A · Turma 01\nB · Turma 03");
   });
 
   it("warns to check reserved seats only for a Section of another campus", () => {
-    const { rerender } = render(<Codes picks={picks} names={names} home="gama" />);
+    const { rerender } = render(
+      <Codes picks={picks} names={names} home="gama" />,
+    );
     expect(screen.queryByText(/vagas reservadas/)).toBeNull();
     rerender(
       <Codes
@@ -77,6 +96,8 @@ describe("Codes", () => {
         home="gama"
       />,
     );
-    expect(screen.getByText(/vagas reservadas/).textContent).toContain("Darcy Ribeiro");
+    expect(screen.getByText(/vagas reservadas/).textContent).toContain(
+      "Darcy Ribeiro",
+    );
   });
 });

@@ -10,7 +10,12 @@ import { weightsFromPoints } from "../../../../src/scoring/weights";
 
 afterEach(cleanup);
 
-const section = (course: string, id: string, times: string, more: Partial<Section> = {}): Section => ({
+const section = (
+  course: string,
+  id: string,
+  times: string,
+  more: Partial<Section> = {},
+): Section => ({
   course,
   id,
   campus: "gama",
@@ -34,14 +39,19 @@ const request: PlanRequest = {
   weights: weightsFromPoints({ noWeekend: 1 }),
   context: NO_CONTEXT,
 };
-const names = new Map([["A", "Cálculo"], ["B", "Física"]]);
+const names = new Map([
+  ["A", "Cálculo"],
+  ["B", "Física"],
+]);
 const props = { picks: [a1, b1], request, names, score: 100 };
 
 describe("Backups", () => {
   it("shows what comes in, what leaves and how the score changes, and swaps nothing yet", () => {
     const onSwap = vi.fn();
     render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Plano B para Cálculo" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Plano B para Cálculo" }),
+    );
     const panel = screen.getByRole("dialog");
     expect(panel.textContent).toContain("Sai a turma 01");
     expect(panel.textContent).toContain("Entra a turma 02");
@@ -53,16 +63,24 @@ describe("Backups", () => {
   it("swaps only after the student confirms", () => {
     const onSwap = vi.fn();
     render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Plano B para Cálculo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Trocar para a turma 02" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Plano B para Cálculo" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Trocar para a turma 02" }),
+    );
     expect(onSwap).toHaveBeenCalledWith([a2, b1]);
   });
 
   it("says there is no direct swap and leads to the list", () => {
     const onList = vi.fn();
     render(<Backups {...props} onSwap={() => {}} onList={onList} />);
-    fireEvent.click(screen.getByRole("button", { name: "Plano B para Física" }));
-    expect(screen.getByRole("dialog").textContent).toContain("Sem troca direta");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Plano B para Física" }),
+    );
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Sem troca direta",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Ver outras grades" }));
     expect(onList).toHaveBeenCalled();
   });
@@ -70,7 +88,9 @@ describe("Backups", () => {
   it("closes without changing anything", () => {
     const onSwap = vi.fn();
     render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Plano B para Cálculo" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Plano B para Cálculo" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onSwap).not.toHaveBeenCalled();
