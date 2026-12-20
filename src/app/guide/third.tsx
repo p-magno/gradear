@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useEffectEvent } from "react";
 import { CRITERIA } from "../../criteria/criteria";
 import { factsOf } from "../../criteria/facts";
 import type { Candidate } from "../../engine/generate";
@@ -16,7 +16,7 @@ import type { GuideCounts, PlannedSchedule } from "../../planner/plan";
 import { DAY_NAMES, personName, plural } from "../../text/format";
 import { scheduleKey } from "../planner/schedule-list";
 import { type GridEvent, SETTLED, WeekGrid, spansOfSection } from "./week-grid";
-import { Icon, Kicker, StepTitle, clock, link, quiet } from "./ui";
+import { Icon, Kicker, StepTitle, clock, link, primary, quiet } from "./ui";
 
 const LETTER_COLORS: Record<string, string> = {
   A: "var(--accent)",
@@ -79,6 +79,41 @@ function titleOf(
  * Question 3, "by time": one week with the other classes in grey and the Course in dispute
  * in color. Each side says how many Schedules it leaves and what the difference is in words.
  */
+/** The classes of one schedule, each with the colour of its course. */
+function eventsOf(
+  picks: readonly Section[],
+  short: ReadonlyMap<string, string>,
+  colorOf: (course: string) => string,
+): GridEvent[] {
+  return picks.flatMap((section) =>
+    spansOfSection(section).map(({ day, from, to }) => {
+      const name = short.get(section.course) ?? section.course;
+      return {
+        key: `${section.course}-${day}-${from}`,
+        day,
+        from,
+        to,
+        label: name,
+        sub: `T. ${section.id}`,
+        color: colorOf(section.course),
+        description: `${name}, ${DAY_NAMES[day]}, ${clock(from)} a ${clock(to)}, turma ${section.id}`,
+      };
+    }),
+  );
+}
+
+/** Leads to the result as soon as it is on the screen. */
+function Arrive({ onArrive }: { onArrive: () => void }) {
+  const arrive = useEffectEvent(onArrive);
+  useEffect(() => arrive(), []);
+  return null;
+}
+
+function freeDays(picks: readonly Section[]): number[] {
+  const used = new Set(picks.flatMap((s) => s.meetings.map((m) => m.day)));
+  return [0, 1, 2, 3, 4, 5].filter((day) => !used.has(day));
+}
+
 export function ByTime({
   question,
   candidates,
@@ -94,6 +129,8 @@ export function ByTime({
   onBack,
   onFinish,
   onList,
+  colorOf,
+  arrived,
 }: {
   question: Question | null;
   candidates: readonly Candidate[];
@@ -109,8 +146,12 @@ export function ByTime({
   onBack: () => void;
   onFinish: (key: string) => void;
   onList: () => void;
+  colorOf: (course: string) => string;
+  /** The last answer left a single timetable: the path ends here. */
+  arrived: boolean;
 }) {
   const best = schedules.at(0);
+  const over = !busy && !question && counts.left > 0 ? best : undefined;
   const nav = (
     <div className="flex flex-wrap items-center gap-2">
       <button
@@ -180,6 +221,25 @@ export function ByTime({
             ? "Desfaça a última escolha ou volte à pergunta 2."
             : "Todas as que restam têm os mesmos horários."}
         </p>
+        {over && (
+          <>
+            {arrived && <Arrive onArrive={() => onFinish(scheduleKey(over))} />}
+            <WeekGrid
+              label="Semana da grade que sobrou"
+              events={eventsOf(over.picks, short, colorOf)}
+              end={weekEnd(over.picks)}
+              free={freeDays(over.picks)}
+            />
+            <button
+              type="button"
+              onClick={() => onFinish(scheduleKey(over))}
+              className={primary}
+            >
+              É esta
+              <Icon name="arrow" />
+            </button>
+          </>
+        )}
         {nav}
       </section>
     );

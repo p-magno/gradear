@@ -133,6 +133,36 @@ describe("Guide", () => {
     await waitFor(() => expect(window.location.hash).toMatch(/s=pronta&a=/));
   });
 
+  it("goes straight to the result when an answer leaves a single timetable", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    await screen.findByRole("heading", { name: /não pode faltar/ });
+    click(/Continuar/);
+    await screen.findByRole("heading", { name: /estraga/ });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /Ver finalistas/ }),
+      ).toHaveProperty("disabled", false),
+    );
+    click(/Ver finalistas/);
+    for (let round = 0; round < 12; round += 1) {
+      if (window.location.hash.includes("s=pronta")) break;
+      const option = await screen.findAllByRole("button", {
+        name: /grades? · nota até|^Sem /,
+      });
+      await waitFor(() => expect(option[0]).toHaveProperty("disabled", false));
+      fireEvent.click(option[0]);
+      await act(async () => undefined);
+    }
+    await waitFor(() => expect(window.location.hash).toMatch(/s=pronta&a=/));
+  });
+
   it("changes to the deck and keeps a week", async () => {
     await open();
     await waitFor(() =>

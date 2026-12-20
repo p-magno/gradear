@@ -25,6 +25,7 @@ import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Choices, Panel } from "./choices";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
+import { toTop } from "./to-top";
 import { useChoices } from "./use-choices";
 import { usePlan } from "./use-plan";
 import { useRecord } from "./use-transcript";
@@ -223,12 +224,7 @@ function useWorkspaceState(
     moved.current = false;
     // After the new panel is on screen, and after a menu dialog gave its focus back.
     title.current?.focus({ preventScroll: true });
-    for (const area of [
-      document.documentElement,
-      document.querySelector(".content"),
-    ]) {
-      if (area) area.scrollTop = 0;
-    }
+    toTop();
   }, [panel]);
 
   function go(next: Panel, key = selected) {

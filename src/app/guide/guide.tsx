@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CRITERIA } from "../../criteria/criteria";
 import { applyAnswers, changedCriteria, maskOf } from "../../guide/answers";
 import { type ConditionId, countWith } from "../../guide/conditions";
@@ -8,6 +8,7 @@ import { nextQuestion } from "../../guide/next-question";
 import { type Step, requiredAfter, restrict } from "../../guide/path";
 import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
+import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
 import { useWorkspace } from "../planner/workspace";
 import { DeckView } from "./deck";
@@ -91,12 +92,14 @@ export function Guide() {
   const narrow = usePlan(narrowRequest);
   const active = trail.length > 0 ? narrow : base;
 
+  /** An answer, not an undo nor a return, may end the path by itself. */
+  const [justAnswered, setJustAnswered] = useState(false);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
     else {
       title.current?.focus({ preventScroll: true });
-      document.documentElement.scrollTop = 0;
+      toTop();
     }
   }, [screen, title]);
 
@@ -278,16 +281,22 @@ export function Guide() {
           complete={active.plan?.complete ?? true}
           canUndo={trail.length > 0}
           switcher={switcher}
-          onChoose={(step: Step) =>
-            update({ trail: [...trail, step], deck: NO_DECK })
-          }
-          onUndo={() => update({ trail: trail.slice(0, -1), deck: NO_DECK })}
+          onChoose={(step: Step) => {
+            setJustAnswered(true);
+            update({ trail: [...trail, step], deck: NO_DECK });
+          }}
+          onUndo={() => {
+            setJustAnswered(false);
+            update({ trail: trail.slice(0, -1), deck: NO_DECK });
+          }}
+          arrived={justAnswered}
           onBack={() => {
             weigh("want");
             update({ screen: "avoid" });
           }}
           onFinish={finish}
           onList={() => go("schedules")}
+          colorOf={colorOf}
         />
       )}
       {third && mode === "deck" && (
