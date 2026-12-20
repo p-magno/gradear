@@ -41,24 +41,66 @@ describe("SectionDetails reviews", () => {
     source: string,
     more: object = {},
     reviewsPublished = true,
+    lines: Parameters<typeof readReviews>[1] = [],
   ) =>
     render(
       <SectionDetails
         picks={[{ ...section("gama"), professors: ["ANA LIMA"] }]}
         names={new Map([["MAT0025", "Cálculo 1"]])}
-        reviews={readReviews([
-          {
-            schemaVersion: 1,
-            source,
-            collectedAt: "2026-12-20",
-            reviews: [{ ...review, ...more }],
-          },
-        ])}
+        reviews={readReviews(
+          [
+            {
+              schemaVersion: 1,
+              source,
+              collectedAt: "2026-12-20",
+              reviews: [{ ...review, ...more }],
+            },
+          ],
+          lines,
+        )}
         reviewsPublished={reviewsPublished}
         pinned={{}}
         onPin={() => undefined}
       />,
     );
+
+  const notice =
+    "As opiniões foram reescritas por IA para tornar os relatos impessoais.";
+  const line = {
+    course: review.course,
+    professor: review.professor,
+    text: "Há exercícios.",
+    count: 2,
+  };
+  it("labels a single report and keeps the rewriting notice", () => {
+    reviewed("undb", {}, true, [{ ...line, count: 1 }]);
+    expect(screen.getByText("Há exercícios. · Relato individual")).toBeTruthy();
+    expect(screen.getByText(notice)).toBeTruthy();
+  });
+  it("shows one notice beside the opinions for this pair", () => {
+    reviewed("undb", {}, true, [line, { ...line, text: "Há listas." }]);
+    expect(screen.getByText(notice)).toBeTruthy();
+    expect(screen.getByText(/Há exercícios.*2 respostas/)).toBeTruthy();
+    expect(screen.getByText(/Há listas/)).toBeTruthy();
+  });
+  it.each([true, false])(
+    "omits the notice without visible opinions (published %s)",
+    (published) => {
+      reviewed(
+        "undb",
+        {},
+        published,
+        published
+          ? [
+              { ...line, course: "MAT0026" },
+              { ...line, professor: "BIA" },
+            ]
+          : [line],
+      );
+      expect(screen.queryByText(notice)).toBeNull();
+      expect(screen.queryByText(/Há exercícios/)).toBeNull();
+    },
+  );
 
   it("says how old the newest opinion is, when the source tells it", () => {
     reviewed("spreadsheet", { latest: "2026-03" });

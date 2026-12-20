@@ -159,16 +159,21 @@ export function SectionDetails({
               <p className="text-sm text-ink-muted">Docente a definir</p>
             )}
             {section.professors.map((professor) => {
+              const opinions = reviewsPublished
+                ? reviews.opinions(section.course, professor)
+                : [];
               const known = reviews.of(section.course, professor);
               return (
                 <div key={professor} className="mt-1 text-sm">
                   <span className="font-medium">{personName(professor)}</span>
-                  {reviewsPublished && known.length === 0 && (
-                    <span className="text-ink-muted">
-                      {" · "}
-                      {describeElsewhere(reviews.ratings.get(professor))}
-                    </span>
-                  )}
+                  {reviewsPublished &&
+                    known.length === 0 &&
+                    opinions.length === 0 && (
+                      <span className="text-ink-muted">
+                        {" · "}
+                        {describeElsewhere(reviews.ratings.get(professor))}
+                      </span>
+                    )}
                   {known.map((review) => (
                     <div key={review.source}>
                       <p
@@ -183,6 +188,22 @@ export function SectionDetails({
                       {review.traits && <HowItIsRun traits={review.traits} />}
                     </div>
                   ))}
+                  {opinions.length > 0 && (
+                    <div className="border-l-2 border-accent pl-2 wrap-anywhere">
+                      {opinions.map(({ text, count }) => (
+                        <p key={text}>
+                          {text} ·{" "}
+                          {count === 1
+                            ? "Relato individual"
+                            : `${count} respostas`}
+                        </p>
+                      ))}
+                      <p className="text-xs text-ink-muted">
+                        As opiniões foram reescritas por IA para tornar os
+                        relatos impessoais.
+                      </p>
+                    </div>
+                  )}
                 </div>
               );
             })}

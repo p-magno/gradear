@@ -28,7 +28,7 @@ export function useTerm(): TermState {
       })
       .then((data) => {
         const offering = readOffering(data.offering);
-        const reviews = readReviews(data.reviews);
+        const reviews = readReviews(data.reviews, data.lines);
         if (!active) return;
         setState({
           status: "ready",

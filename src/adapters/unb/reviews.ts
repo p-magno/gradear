@@ -51,7 +51,15 @@ export interface Review {
   readonly traits?: Traits;
 }
 
+export interface Opinion {
+  readonly course: string;
+  readonly professor: string;
+  readonly text: string;
+  readonly count: number;
+}
+
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {
+  readonly opinions: (course: string, professor: string) => readonly Opinion[];
   readonly of: (course: string, professor: string) => readonly Review[];
 }
 
@@ -87,7 +95,10 @@ class WeightedMeans {
   }
 }
 
-export function readReviews(files: readonly unknown[]): Reviews {
+export function readReviews(
+  files: readonly unknown[],
+  lines: readonly Opinion[] = [],
+): Reviews {
   const professors = new WeightedMeans();
   const courses = new WeightedMeans();
   const shown = new Map<string, Review[]>();
@@ -116,6 +127,10 @@ export function readReviews(files: readonly unknown[]): Reviews {
     difficulty: new Map(
       courses.entries().map(([course, value]) => [course, value]),
     ),
+    opinions: (course, professor) =>
+      lines.filter(
+        (line) => line.course === course && line.professor === professor,
+      ),
     of: (course, professor) => shown.get(`${course}|${professor}`) ?? [],
   };
 }
