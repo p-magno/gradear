@@ -315,13 +315,16 @@ function isApprovedLine(line: Opinion & { kind: string; latest: string }) {
     line.professor.trim() &&
     taught.has(`${line.course}|${line.professor}`) &&
     Number.isInteger(line.count) &&
-    line.count >= 2 &&
+    line.count >= 1 &&
     typeof line.text === "string" &&
     line.text.trim() &&
     [...line.text].length <= 160 &&
     /^\d{4}-(0[1-9]|1[0-2])$/.test(line.latest) &&
     (line.kind === "class" ||
-      (line.kind === "conduct" && line.text.startsWith("Alunos relatam que ")))
+      (line.kind === "conduct" &&
+        /^(?:Aluno relata|Uma pessoa relata|Alunos relatam) que /.test(
+          line.text,
+        )))
   );
 }
 

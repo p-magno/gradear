@@ -192,7 +192,10 @@ export function SectionDetails({
                     <div className="border-l-2 border-accent pl-2 wrap-anywhere">
                       {opinions.map(({ text, count }) => (
                         <p key={text}>
-                          {text} · {count} respostas
+                          {text} ·{" "}
+                          {count === 1
+                            ? "Relato individual"
+                            : `${count} respostas`}
                         </p>
                       ))}
                       <p className="text-xs text-ink-muted">
