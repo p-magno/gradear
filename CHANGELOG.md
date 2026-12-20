@@ -30,7 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A pixel art calendar with a sprout is the mark, in place of the owl; the dark theme has warmer highlights and the side panel shows full course names (#125).
+- A pixel art calendar with a sprout is the mark, in place of the owl; the side panel shows full course names (#125).
+- The colour of the identity is the pink of the ipê tree, in place of the green, in both themes, the record, the icons and the exported picture (#131).
 - The interface and the exported picture use IBM Plex Sans (#126).
 - The profile quiz and the duels between two schedules gave way to the guided path.
 - An address without a screen opens on the guided path; one that names a schedule still opens its week.
