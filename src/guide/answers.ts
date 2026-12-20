@@ -31,10 +31,13 @@ export function applyAnswers(
   avoid: readonly ConditionId[],
 ): Record<CriterionId, Tier> {
   const tiers = { ...base };
-  for (const id of want) tiers[CONDITIONS[id].criterion] = "S";
+  for (const id of want) {
+    const { criterion } = CONDITIONS[id];
+    if (criterion) tiers[criterion] = "S";
+  }
   for (const id of avoid) {
     const { criterion } = CONDITIONS[id];
-    if (RANK.indexOf(tiers[criterion]) < RANK.indexOf("A")) {
+    if (criterion && RANK.indexOf(tiers[criterion]) < RANK.indexOf("A")) {
       tiers[criterion] = "A";
     }
   }

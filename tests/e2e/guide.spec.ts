@@ -62,3 +62,29 @@ test("a weekday replaces any free day even with both priorities in use", async (
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("optional filters count schedules across both questions on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#d=FGA0146&s=caminho");
+  const button = (name: RegExp) => page.getByRole("button", { name });
+  await button(/Começar/).click();
+  await button(/Aulas em menos dias/).click();
+  await expect(button(/Manhãs livres/)).toContainText("1ficariam");
+  await expect(button(/Tardes livres/)).toBeDisabled();
+  await button(/Manhãs livres/).click();
+  await expect(button(/Aulas em menos dias/)).toContainText("1restam");
+  await button(/Continuar/).click();
+  await button(/Sair à noite e voltar de manhã/).click();
+  await expect(button(/Sair à noite e voltar de manhã/)).toContainText(
+    "1restam",
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await button(/Voltar/)
+    .first()
+    .click();
+  await expect(button(/Manhãs livres/)).toHaveAttribute("aria-pressed", "true");
+});

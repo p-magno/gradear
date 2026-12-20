@@ -3,6 +3,7 @@ import {
   type Criterion,
   type CriterionId,
   CRITERIA,
+  shiftOf,
 } from "../criteria/criteria";
 import type { Facts } from "../criteria/facts";
 
@@ -12,9 +13,10 @@ export interface Condition {
   readonly asks: "want" | "avoid";
   readonly label: string;
   readonly detail: string;
-  readonly criterion: CriterionId;
+  /** Filters without a scoring preference leave the tiers alone. */
+  readonly criterion: CriterionId | null;
   /** The least the Criterion may measure, from 0 to 1. */
-  readonly atLeast: number;
+  readonly atLeast?: number;
   readonly weekday?: number;
 }
 
@@ -95,6 +97,30 @@ export const CONDITIONS = {
   freeWednesday: freeOn(2, "Quarta livre"),
   freeThursday: freeOn(3, "Quinta livre"),
   freeFriday: freeOn(4, "Sexta livre"),
+  fewerDays: {
+    asks: "want",
+    label: "Aulas em menos dias",
+    detail: "Pelo menos 3 dias livres de segunda a sexta",
+    criterion: null,
+  },
+  freeMornings: {
+    asks: "want",
+    label: "Manhãs livres",
+    detail: "Sem aula de manhã, inclusive no sábado",
+    criterion: null,
+  },
+  freeAfternoons: {
+    asks: "want",
+    label: "Tardes livres",
+    detail: "Sem aula à tarde, inclusive no sábado",
+    criterion: null,
+  },
+  noLateThenEarly: {
+    asks: "avoid",
+    label: "Sair à noite e voltar de manhã",
+    detail: "Sai a grade com aula à noite e na manhã do dia seguinte",
+    criterion: null,
+  },
 } as const satisfies Record<string, Condition>;
 
 export type ConditionId = keyof typeof CONDITIONS;
@@ -108,8 +134,9 @@ export function maskFor(ids: readonly ConditionId[]): number {
   return ids.reduce((mask, id) => mask | (1 << CONDITION_IDS.indexOf(id)), 0);
 }
 
-const CHECKS = CONDITION_IDS.map((id) => {
+const CHECKS = CONDITION_IDS.flatMap((id) => {
   const { criterion, atLeast, weekday }: Condition = CONDITIONS[id];
+  if (!criterion || atLeast === undefined) return [];
   const measure: Criterion["measure"] =
     weekday === undefined
       ? CRITERIA[criterion].measure
@@ -117,11 +144,39 @@ const CHECKS = CONDITION_IDS.map((id) => {
   return { measure, atLeast, bit: maskFor([id]) };
 });
 
+const ANY_FREE_DAY = maskFor(["aFreeDay"]);
+const FEWER_DAYS = maskFor(["fewerDays"]);
+const FREE_MORNINGS = maskFor(["freeMornings"]);
+const FREE_AFTERNOONS = maskFor(["freeAfternoons"]);
+const REST = maskFor(["noLateThenEarly"]);
+
+/** Read all three shift filters in one pass, including Friday night to Saturday morning. */
+function shiftConditions({ days }: Facts): number {
+  let mask = FREE_MORNINGS | FREE_AFTERNOONS | REST;
+  let previousEvening = false;
+  for (const day of days) {
+    let evening = false;
+    for (const meeting of day) {
+      const shift = shiftOf(meeting);
+      if (shift === "morning") {
+        mask &= ~FREE_MORNINGS;
+        if (previousEvening) mask &= ~REST;
+      } else if (shift === "afternoon") mask &= ~FREE_AFTERNOONS;
+      else evening = true;
+    }
+    previousEvening = evening;
+  }
+  return mask;
+}
+
 /** The Conditions a Schedule meets. Runs for every possible Schedule. */
 export function conditionsOf(facts: Facts, context: Context): number {
-  let mask = 0;
+  let mask = shiftConditions(facts);
+
   for (const { measure, atLeast, bit } of CHECKS) {
-    if (measure(facts, context) >= atLeast - EPSILON) mask |= bit;
+    const value = measure(facts, context);
+    if (value >= atLeast - EPSILON) mask |= bit;
+    if (bit === ANY_FREE_DAY && value === 1) mask |= FEWER_DAYS;
   }
   return mask;
 }
@@ -131,8 +186,10 @@ export function conditionsOf(facts: Facts, context: Context): number {
  * Conditions in `m`, so a single search answers every combination of answers.
  */
 export function countWith(tally: readonly number[], must: number): number {
-  return tally.reduce(
-    (sum, count, mask) => ((mask & must) === must ? sum + count : sum),
-    0,
-  );
+  let sum = 0;
+  for (const key of Object.keys(tally)) {
+    const mask = Number(key);
+    if ((mask & must) === must) sum += tally[mask];
+  }
+  return sum;
 }

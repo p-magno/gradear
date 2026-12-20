@@ -21,6 +21,10 @@ const ICONS: Record<ConditionId, IconName> = {
   freeWednesday: "sol",
   freeThursday: "sol",
   freeFriday: "sol",
+  fewerDays: "sab",
+  freeMornings: "sol",
+  freeAfternoons: "sol",
+  noLateThenEarly: "buraco",
 
   littleWaiting: "buraco",
   neverForOneClass: "uma",
@@ -64,7 +68,13 @@ export function Question({
     ? countWith(tally, maskOf([...settled, ...chosen]))
     : null;
   const options = CONDITION_IDS.filter(
-    (id) => CONDITIONS[id].asks === asks && !("weekday" in CONDITIONS[id]),
+    (id) =>
+      CONDITIONS[id].asks === asks &&
+      CONDITIONS[id].criterion &&
+      !("weekday" in CONDITIONS[id]),
+  );
+  const filters = CONDITION_IDS.filter(
+    (id) => CONDITIONS[id].asks === asks && !CONDITIONS[id].criterion,
   );
   const otherDays = CONDITION_IDS.filter(
     (id) => "weekday" in CONDITIONS[id] && id !== "freeFriday",
@@ -145,8 +155,8 @@ export function Question({
         </StepTitle>
         <p className="text-sm text-ink-muted md:text-[15px]">
           {first
-            ? "Escolha até duas prioridades. Elas viram essenciais na nota e filtram as grades."
-            : "Escolha até duas situações. Elas filtram as grades e ganham peso na nota antes da pergunta final."}
+            ? "Escolha até duas opções. As prioridades abaixo viram essenciais na nota."
+            : "Escolha até duas opções. As situações abaixo ganham peso na nota."}
         </p>
       </div>
       <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
@@ -168,6 +178,14 @@ export function Question({
             </li>
           </>
         )}
+      </ul>
+      <p className="text-sm font-semibold text-ink-muted">
+        Filtros que mantêm os pesos da nota
+      </p>
+      <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
+        {filters.map((id) => (
+          <li key={id}>{option(id)}</li>
+        ))}
       </ul>
       {total === 0 && (
         <p role="alert" className="text-sm text-bad">

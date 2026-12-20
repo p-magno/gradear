@@ -79,3 +79,16 @@ it("switches weekdays without spending another priority or changing weights", ()
   expect(toggleAnswer(monday, "aFreeDay")).toEqual(any);
   expect(toggleAnswer(monday, "freeMonday")).toEqual(["freeSaturday"]);
 });
+
+it("leaves priorities alone for filters without a scoring preference", () => {
+  expect(
+    applyAnswers(base, ["freeMornings", "fewerDays"], ["noLateThenEarly"]),
+  ).toEqual(base);
+  expect(
+    applyAnswers(base, ["freeAfternoons", "freeFriday"], ["neverForOneClass"]),
+  ).toEqual(applyAnswers(base, ["freeFriday"], ["neverForOneClass"]));
+  expect(toggleAnswer(["freeFriday"], "fewerDays")).toEqual([
+    "freeFriday",
+    "fewerDays",
+  ]);
+});
