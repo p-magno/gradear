@@ -100,6 +100,22 @@ describe("CoursePicker campus", () => {
     expect(row.textContent).toContain("Darcy Ribeiro: 2 turmas");
   });
 
+  it("says the number of sections once when a course is at one campus only", () => {
+    show(several);
+    search("estruturas");
+    const row = screen.getByRole("button", { name: /^FGA0146/ });
+    expect(row.textContent).toContain("Gama: 1 turma");
+    expect(row.textContent?.match(/turma/g)).toHaveLength(1);
+    expect(row.textContent).toContain("4 créditos");
+  });
+
+  it("keeps the total beside the credits when the sections are at several campuses", () => {
+    show(several);
+    search("calculo");
+    const row = screen.getByRole("button", { name: /^MAT0025/ });
+    expect(row.textContent).toContain("4 créditos · 3 turmas");
+  });
+
   it("warns about a section whose campus nobody informed", () => {
     show(several);
     search("logica");

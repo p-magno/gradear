@@ -350,6 +350,15 @@ describe("Planner", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Tirar/ }));
     expect(screen.getByText(hint)).toBeTruthy();
   });
+  it("keeps the long description off the courses screen once a course is chosen", async () => {
+    window.history.replaceState(null, "", "/#s=disciplinas");
+    render(<Planner spawn={spawn} />);
+    const description = /Todas as grades sem choque de horário/;
+    expect(await screen.findByText(description)).toBeTruthy();
+    await choose("FGA0146");
+    expect(await screen.findByText(/grades possíveis\.$/)).toBeTruthy();
+    expect(screen.queryByText(description)).toBeNull();
+  });
   it("says when no course matches the search", async () => {
     window.history.replaceState(null, "", "/#s=disciplinas");
     render(<Planner spawn={spawn} />);
