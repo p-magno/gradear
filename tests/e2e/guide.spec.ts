@@ -32,7 +32,7 @@ test("the path is not wider than a phone, in the deck as well", async ({
   await page.getByRole("button", { name: /Continuar/ }).click();
   await page.getByRole("button", { name: /Ver finalistas/ }).click();
   await page.getByRole("button", { name: "Baralho" }).click();
-  await expect(page.getByText(/1 de \d+/)).toBeVisible();
+  await expect(page.getByText(/^1 de \d+$/)).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
