@@ -8,6 +8,18 @@ const QUALIFIER = / (aplicad[oa]s?|para|em|com) .*$/i;
 const OF_CLAUSE = / d[aeo]s? \S+(?= \S+$|$)/i;
 const NUMBER = /^(\d+|[IVX]+)$/;
 
+const VOWEL = /[aeiouáàâãéêíóôõú]/i;
+
+/** The shortest start of the word (5 letters or more) that ends before a vowel. */
+function stem(word: string): string {
+  for (let end = 5; end < word.length; end += 1) {
+    if (!VOWEL.test(word[end - 1]) && VOWEL.test(word[end])) {
+      return `${word.slice(0, end)}.`;
+    }
+  }
+  return word;
+}
+
 function abbreviate(words: string[], limit: number): string[] {
   const out = [...words];
   const order = out
@@ -16,7 +28,7 @@ function abbreviate(words: string[], limit: number): string[] {
     .sort((a, b) => b.word.length - a.word.length);
   for (const { word, index } of order) {
     if (out.join(" ").length <= limit) break;
-    out[index] = `${word.slice(0, 6)}.`;
+    out[index] = stem(word);
   }
   return out;
 }
