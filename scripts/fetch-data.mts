@@ -87,6 +87,7 @@ async function loadOfferings(): Promise<string[]> {
   return texts;
 }
 
+const ENOUGH_REVIEWS = 3;
 type Review = Partial<
   Record<
     | "course"
@@ -113,8 +114,10 @@ const { offering, catalog } = publishCatalog(
   mergeOfferings(files),
   JSON.parse(await load(FILES.catalog)),
 );
+const showReviews = sample || publishReviews;
+// Turned off, the ratings are not even read; turned on, a source that is missing stops the build.
 const reviewFiles: ReviewsFile[] = [];
-for (const file of [FILES.undb, FILES.spreadsheet]) {
+for (const file of showReviews ? [FILES.undb, FILES.spreadsheet] : []) {
   reviewFiles.push(JSON.parse(await load(file)));
 }
 
@@ -136,7 +139,7 @@ const reviews = reviewFiles.map(
     schemaVersion,
     source,
     collectedAt,
-    reviews: (sample || publishReviews ? reviews : [])
+    reviews: reviews
       .filter(({ professor }) => names.has(String(professor)))
       .map(
         ({
@@ -147,21 +150,25 @@ const reviews = reviewFiles.map(
           recommend,
           difficulty,
           latest,
-        }) => ({
-          course,
-          professor,
-          count,
-          teaching,
-          recommend,
-          difficulty,
-          latest,
-        }),
+        }) => {
+          // A mean of one or two people is not published, whatever the file says.
+          const enough = Number(count) >= ENOUGH_REVIEWS;
+          return {
+            course,
+            professor,
+            count,
+            teaching: enough ? teaching : null,
+            recommend: enough ? recommend : null,
+            difficulty: enough ? difficulty : null,
+            latest,
+          };
+        },
       ),
   }),
 );
 const data = {
   sample,
-  reviewsPublished: sample || publishReviews,
+  reviewsPublished: showReviews,
   offering,
   catalog,
   reviews,

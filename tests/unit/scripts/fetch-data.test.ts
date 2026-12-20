@@ -272,6 +272,75 @@ globalThis.fetch = async (url) => {
   });
 });
 
+describe("fetch-data and the ratings", () => {
+  const professor = "ANA";
+  const taught = offering("2026-12-19", "A1", "01");
+  const ratings = (...reviews: object[]) =>
+    JSON.stringify({
+      schemaVersion: 1,
+      source: "spreadsheet",
+      collectedAt: "2026-12-20",
+      reviews,
+    });
+  const review = {
+    course: "A1",
+    professor,
+    count: 3,
+    teaching: 0.9,
+    recommend: 1,
+    difficulty: 0.5,
+    latest: "2026-03",
+  };
+  const build = (sheet: string | null, publish: string) => {
+    const dir = clone({ "fcte.json": taught });
+    const path = join(dir, "data/reviews/spreadsheet.json");
+    if (sheet === null) rmSync(path);
+    else writeFileSync(path, sheet);
+    return run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: publish });
+  };
+
+  it("publishes both sources, only of who teaches and only with three answers", () => {
+    const { status, term } = build(
+      ratings(
+        { ...review, comment: "private" },
+        { ...review, course: "B2", count: 2 },
+        { ...review, professor: "BIA" },
+      ),
+      "1",
+    );
+    expect(status).toBe(0);
+    expect(term.reviewsPublished).toBe(true);
+    expect(term.reviews.map((r: { source: string }) => r.source)).toEqual([
+      "undb",
+      "spreadsheet",
+    ]);
+    expect(term.reviews[1].reviews).toEqual([
+      review,
+      {
+        ...review,
+        course: "B2",
+        count: 2,
+        teaching: null,
+        recommend: null,
+        difficulty: null,
+      },
+    ]);
+  });
+  it("does not read nor publish any source while turned off", () => {
+    for (const sheet of [ratings(review), null]) {
+      const { status, term } = build(sheet, "0");
+      expect(status).toBe(0);
+      expect(term.reviewsPublished).toBe(false);
+      expect(term.reviews).toEqual([]);
+    }
+  });
+  it("stops the build when a published source is missing", () => {
+    const { status, term } = build(null, "1");
+    expect(status).not.toBe(0);
+    expect(term).toBeNull();
+  });
+});
+
 describe("fetch-data without data", () => {
   it("uses the invented sample", () => {
     const { status, term } = run({});

@@ -30,8 +30,8 @@ the reason behind every point, and helps them compare and choose. It starts at t
 - **Ready for SIGAA**: the codes and sections to copy, and for each one what to take if it fills up.
 - **The transcript stays on the device.** The SIGAA PDF is read in the browser; the courses already passed leave the
   schedules and the pending mandatory ones can be added at once ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
-- **Professor ratings from UnDb and from the @UnBGeral sheet**, each source with its number of reviews and how old the newest one
-  is; only means of three answers or more, and no data is neutral, never negative
+- **Professor ratings from UnDb and from the @UnBGeral sheet**, each source with its number of reviews and, for the sheet, the
+  month of the newest one; only means of three answers or more, and no data is neutral, never negative
   ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md), [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## How it works

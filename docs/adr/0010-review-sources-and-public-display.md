@@ -11,3 +11,7 @@ Professor and course evaluations come from three sources, each shown separately 
 - Showing a theme only when at least 3 different students mention it (rejected).
 - No correction channel for professors (first choice, replaced by a channel).
 - A free hosted model (rejected: its terms allow human review of the content).
+
+## Update on 2026-12-20
+
+UnDb and the sheet are on the public site, each with its own line and count. Neither source says who answered, so the same student may be in both, and the summary used by the score counts both answers. The build refuses a mean of fewer than three answers.
