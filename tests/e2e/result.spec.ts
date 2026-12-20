@@ -1,0 +1,24 @@
+import { expect, test } from "@playwright/test";
+
+test("the ready screen shows the record, the SIGAA codes and plan B", async ({
+  page,
+}) => {
+  await page.goto("/#d=FGA0146,FGA0157,FGA0313&s=pronta");
+  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await page.getByRole("button", { name: "Disco", exact: true }).click();
+  await expect(page.getByText("de 100", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Onda da semana" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Códigos do SIGAA" }),
+  ).toBeVisible();
+  await expect(page.getByText(/FGA0146 · Turma/)).toBeVisible();
+  await page
+    .getByRole("button", { name: /^Plano B para/ })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
