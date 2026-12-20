@@ -11,8 +11,10 @@ export interface AcceptContext extends World {
   readonly required: readonly string[];
   /** By course, the section pinned. */
   readonly pinned: Readonly<Record<string, string>>;
-  /** Codes in the transcript, or null when none was read. */
+  /** Codes the transcript counts as taken, fulfilled ones included; null when none was read. */
   readonly completed: ReadonlySet<string> | null;
+  /** Those passed directly; the catalogue counts one step from these only. Defaults to all. */
+  readonly direct?: ReadonlySet<string> | null;
 }
 
 /**
@@ -31,9 +33,10 @@ export function candidatesWith(
 ): { candidates: Candidate[]; required: string[] } {
   const { wanted, pinned, completed, offering } = context;
   const passed = completed
-    ? passedWithEquivalents(completed, context.catalog)
+    ? passedWithEquivalents(context.direct ?? completed, context.catalog)
     : new Set<string>();
-  const stands = (code: string) => !completed?.has(code) && passed.has(code);
+  const stands = (code: string) =>
+    (completed?.has(code) ?? false) || passed.has(code);
   const candidates = base
     .filter(({ code }) => !stands(code))
     .map((candidate) => ({ ...candidate }));
@@ -45,16 +48,24 @@ export function candidatesWith(
     const alternative = open
       .flatMap(
         (code) =>
-          alternativesFor(code, { ...context, wanted: open }).alternatives,
+          alternativesFor(code, {
+            ...context,
+            wanted: open,
+            direct: context.direct,
+          }).alternatives,
       )
       .find((found) => found.key === key);
-    if (!alternative?.canAccept || alternative.courses.length !== 1) continue;
+    // Being in the address is the confirmation of unknown prerequisites.
+    const allowed = alternative?.canAccept || alternative?.needsConfirmation;
+    if (!alternative || !allowed || alternative.courses.length !== 1) continue;
     const counts = alternative.countsFor.filter((code) => open.includes(code));
-    if (counts.length === 0 || counts.some((code) => code in pinned)) continue;
+    if (counts.length === 0) continue;
     const [{ code }] = alternative.courses;
     const taken = offering.courses.find((course) => course.code === code);
     if (!taken) continue;
     const same = candidates.find((candidate) => candidate.code === code);
+    // Already wanted itself, so it stays; the pinned course must still never meet it.
+    if (!same && counts.some((each) => each in pinned)) continue;
     if (same) {
       const own = same.fulfils ?? [code];
       same.fulfils = [...own, ...counts.filter((c) => !own.includes(c))];

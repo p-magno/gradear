@@ -36,6 +36,8 @@ export type AlternativeState =
   | "missing-prerequisites"
   /** Two courses that count together: shown, not accepted. */
   | "together"
+  /** Published as unknown: acceptable only after the student confirms them on SIGAA. */
+  | "unknown-prerequisites"
   /** Can be accepted, but the sections do not say the campus. */
   | "unknown-campus";
 
@@ -47,6 +49,8 @@ export interface Alternative {
   readonly countsFor: readonly string[];
   readonly state: AlternativeState;
   readonly canAccept: boolean;
+  /** The student may accept it, but only after confirming the prerequisites on SIGAA. */
+  readonly needsConfirmation: boolean;
   /** Every course of it is in the transcript already. */
   readonly passed: boolean;
 }
@@ -54,8 +58,23 @@ export interface Alternative {
 export interface AlternativesContext extends World {
   /** The courses the student wants, which the alternatives may count for. */
   readonly wanted: readonly string[];
-  /** Codes in the transcript, or null when none was read. */
+  /** Codes the transcript counts as taken, fulfilled ones included; null when none was read. */
   readonly completed?: ReadonlySet<string> | null;
+  /** The ones passed directly: the only ones the catalogue counts from, never two steps. */
+  readonly direct?: ReadonlySet<string> | null;
+}
+
+/** What counts as had: the transcript, and what the catalogue adds to what was passed directly. */
+export function haveOf({
+  completed = null,
+  direct,
+  catalog,
+}: AlternativesContext): Set<string> | null {
+  if (!completed) return null;
+  return new Set([
+    ...completed,
+    ...passedWithEquivalents(direct ?? completed, catalog),
+  ]);
 }
 
 const byCode = (a: string, b: string) => a.localeCompare(b);
@@ -102,7 +121,10 @@ function describe(
       .filter((campus) => counts.has(campus))
       .map((campus) => ({ campus, sections: counts.get(campus) ?? 0 })),
     prerequisites,
-    missing: have === null ? null : missingOf(prerequisites, have),
+    missing:
+      have === null || prerequisites === null
+        ? null
+        : missingOf(prerequisites, have),
   };
 }
 
@@ -125,6 +147,9 @@ function stateOf(courses: readonly AlternativeCourse[]): AlternativeState {
   if (courses.some(({ missing }) => missing && missing.length > 0)) {
     return "missing-prerequisites";
   }
+  if (courses.some(({ prerequisites }) => prerequisites === null)) {
+    return "unknown-prerequisites";
+  }
   const unknown = courses.some(({ campuses }) =>
     campuses.some(({ campus }) => campus === "unknown"),
   );
@@ -143,7 +168,7 @@ export function alternativesFor(
   const equivalents = context.catalog.courses.get(code)?.equivalents ?? null;
   if (equivalents === null) return { known: false, alternatives: [] };
   const completed = context.completed ?? null;
-  const have = completed && passedWithEquivalents(completed, context.catalog);
+  const have = haveOf(context);
   const alternatives = equivalents.map((codes): Alternative => {
     const key = keyOf(codes);
     const courses = [...codes]
@@ -166,6 +191,7 @@ export function alternativesFor(
       ],
       state,
       canAccept: state === "can-accept" || state === "unknown-campus",
+      needsConfirmation: state === "unknown-prerequisites",
       passed: completed !== null && codes.every((c) => completed.has(c)),
     };
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completedCodes } from "../../../src/equivalents/history";
+import { completedCodes, directCodes } from "../../../src/equivalents/history";
 import type { Transcript } from "../../../src/transcript/types";
 
 const course = (code: string, completed: boolean) => ({
@@ -23,6 +23,15 @@ describe("completedCodes", () => {
       "A1",
       "C3",
     ]);
+  });
+  it("keeps apart what was taken from what an equivalence fulfilled", () => {
+    const transcript: Transcript = {
+      courses: [course("A1", true)],
+      pending: [],
+      equivalences: [{ fulfilled: "C3", by: "A1" }],
+      warnings: [],
+    };
+    expect([...(directCodes(transcript) ?? [])]).toEqual(["A1"]);
   });
   it("is null without a transcript", () => {
     expect(completedCodes(null)).toBeNull();

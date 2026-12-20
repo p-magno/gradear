@@ -75,6 +75,28 @@ describe("readCatalog", () => {
     });
   });
 
+  it("reads the equivalences and prerequisites of courses nobody offers", () => {
+    const { courses } = readCatalog({
+      offering: { courses: [] },
+      catalog: {
+        courses: {
+          PEND1: {
+            name: "PENDENTE",
+            unit: "U",
+            equivalents: [["Y9"]],
+            prerequisites: [["P9"]],
+          },
+          Y9: { name: "Y", unit: "U" },
+        },
+      },
+    });
+    expect(courses.get("PEND1")).toMatchObject({
+      equivalents: [["Y9"]],
+      prerequisites: [["P9"]],
+    });
+    expect(courses.get("Y9")?.equivalents).toBeNull();
+  });
+
   it("copes with anything else", () => {
     for (const bad of [null, 3, {}, { offering: 1, catalog: "x" }]) {
       expect(readCatalog(bad).courses.size).toBe(0);

@@ -12,3 +12,11 @@ export function completedCodes(
     ...transcript.equivalences.map(({ fulfilled }) => fulfilled),
   ]);
 }
+
+/** Only the courses the transcript lists as taken: what the catalogue may count one step from. */
+export function directCodes(transcript: Transcript | null): Set<string> | null {
+  if (!transcript) return null;
+  return new Set(
+    transcript.courses.filter(({ completed }) => completed).map((c) => c.code),
+  );
+}

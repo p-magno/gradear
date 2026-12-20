@@ -66,17 +66,35 @@ export function publishCatalog<
         }
       : { ...course, equivalents: null, prerequisites: null };
   });
-  const named: Record<string, { name: string; unit: string }> = {};
+  const named: Record<string, Record<string, unknown>> = {};
+  const name = (code: string) => {
+    const entry = known.get(code);
+    if (entry && !offered.has(code)) {
+      named[code] = {
+        ...named[code],
+        name: entry.name,
+        unit: entry.unit,
+        prerequisites: entry.prerequisites,
+      };
+    }
+  };
   for (const course of courses) {
     for (const code of [
       ...cited(course.equivalents),
       ...cited(course.prerequisites),
     ]) {
-      const entry = known.get(code);
-      if (entry && !offered.has(code)) {
-        named[code] = { name: entry.name, unit: entry.unit };
-      }
+      name(code);
     }
+  }
+  // A course nobody offers may still be pending for a student who passed its equivalent, and
+  // the build does not know the transcript: its equivalences go in too, as published.
+  for (const entry of known.values()) {
+    const list = entry.equivalents;
+    if (offered.has(entry.code) || !list || list.length === 0) continue;
+    if (!list.flat().some((code) => known.has(code))) continue;
+    name(entry.code);
+    named[entry.code].equivalents = list;
+    for (const code of list.flat()) name(code);
   }
   return {
     offering: { ...offering, courses },

@@ -26,7 +26,9 @@ const scenario = fc.record({
     fc.constantFrom(...OTHERS, "Y0+Y1", "Y1+Y2", "NOPE1", ...WANTED),
     { maxLength: 6 },
   ),
-  wanted: fc.uniqueArray(fc.constantFrom(...WANTED), { minLength: 1 }),
+  wanted: fc.uniqueArray(fc.constantFrom(...WANTED, ...OTHERS), {
+    minLength: 1,
+  }),
   required: fc.uniqueArray(fc.constantFrom(...WANTED), { maxLength: 2 }),
   pinned: fc.uniqueArray(fc.constantFrom(...WANTED), { maxLength: 1 }),
   completed: fc.option(
@@ -94,8 +96,11 @@ describe("accepted alternatives in the schedules", () => {
           const taken = new Set(picks.map(({ course }) => course));
           for (const x of WANTED) {
             const list = world.catalog.courses.get(x)?.equivalents ?? [];
-            const via = list.filter((codes) =>
-              codes.every((c) => taken.has(c)),
+            const via = list.filter(
+              (codes) =>
+                codes.length === 1 &&
+                s.accepted.includes(codes[0]) &&
+                codes.every((c) => taken.has(c)),
             );
             if (taken.has(x)) expect(via).toEqual([]);
           }

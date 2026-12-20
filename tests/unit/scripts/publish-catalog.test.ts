@@ -99,7 +99,11 @@ describe("publishCatalog", () => {
       ),
     );
     expect(Object.keys(catalog.courses).sort()).toEqual(["P1", "Y2", "Y3"]);
-    expect(catalog.courses.Y2).toEqual({ name: "NAME Y2", unit: "UNIT Y2" });
+    expect(catalog.courses.Y2).toEqual({
+      name: "NAME Y2",
+      unit: "UNIT Y2",
+      prerequisites: [],
+    });
   });
 
   it("leaves out a cited code the catalogue does not know", () => {
@@ -125,6 +129,25 @@ describe("publishCatalog", () => {
       ),
     );
     expect(out.courses[1].equivalents).toEqual([]);
+  });
+
+  it("also publishes the equivalences of courses nobody offers this term", () => {
+    const { catalog } = publishCatalog(
+      offering("X1"),
+      file(
+        component("X1"),
+        component("PEND1", { equivalents: [["Y9"]] }),
+        component("Y9", { prerequisites: [["P9"]] }),
+        component("P9"),
+        component("QUIET1"),
+      ),
+    );
+    expect(catalog.courses.PEND1).toMatchObject({
+      name: "NAME PEND1",
+      equivalents: [["Y9"]],
+    });
+    expect(catalog.courses.Y9).toMatchObject({ prerequisites: [["P9"]] });
+    expect(catalog.courses).not.toHaveProperty("QUIET1");
   });
 
   it("refuses a file that is not a catalogue", () => {

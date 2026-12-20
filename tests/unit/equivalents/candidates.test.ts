@@ -132,6 +132,66 @@ describe("candidatesWith", () => {
     expect(candidates[1].fulfils).toEqual(["Y1", "X1"]);
   });
 
+  it("does not chain: what the history fulfilled does not free a third course", () => {
+    const chain = worldOf(
+      { code: "C1", equivalents: [["B1"]], sections: ["gama"] },
+      { code: "B1" },
+    );
+    const out = candidatesWith(base("C1"), [], {
+      ...chain,
+      wanted: ["C1"],
+      required: ["C1"],
+      pinned: {},
+      completed: new Set(["B1"]),
+      direct: new Set(["A1"]),
+    });
+    expect(out.required).toEqual(["C1"]);
+    const direct = candidatesWith(base("C1"), [], {
+      ...chain,
+      wanted: ["C1"],
+      required: ["C1"],
+      pinned: {},
+      completed: new Set(["B1"]),
+      direct: new Set(["B1"]),
+    });
+    expect(direct.required).toEqual([]);
+  });
+
+  it("a course the history says was fulfilled leaves the candidates", () => {
+    const out = candidatesWith(base("X1"), [], {
+      ...world,
+      wanted: ["X1"],
+      required: ["X1"],
+      pinned: {},
+      completed: new Set(["X1"]),
+      direct: new Set(),
+    });
+    expect(out).toEqual({ candidates: [], required: [] });
+  });
+
+  it("with X pinned, a wanted Y accepted for X still never meets it", () => {
+    const { candidates } = build(["Y1"], ["X1", "Y1"], {
+      pinned: { X1: "X1-1" },
+    });
+    const y = candidates.find(({ code }) => code === "Y1");
+    expect(y?.fulfils).toEqual(["Y1", "X1"]);
+  });
+
+  it("lets an alternative with unknown prerequisites in once it was accepted", () => {
+    const unknown = worldOf(
+      { code: "U1", equivalents: [["U2"]], sections: ["gama"] },
+      { code: "U2", sections: ["gama"], prerequisites: null },
+    );
+    const out = candidatesWith(base("U1"), ["U2"], {
+      ...unknown,
+      wanted: ["U1"],
+      required: ["U1"],
+      pinned: {},
+      completed: null,
+    });
+    expect(out.candidates.map(({ code }) => code)).toEqual(["U1", "U2"]);
+  });
+
   it("leaves the base candidates as they were", () => {
     const given = base("X1");
     const copy = structuredClone(given);

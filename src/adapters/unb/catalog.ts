@@ -82,8 +82,8 @@ export function readCatalog(data: unknown): Catalog {
         code,
         name: titleCase(name),
         unit: text(entry?.unit),
-        equivalents: null,
-        prerequisites: null,
+        equivalents: alternatives(entry?.equivalents),
+        prerequisites: alternatives(entry?.prerequisites),
       });
     }
   }

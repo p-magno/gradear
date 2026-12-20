@@ -40,6 +40,9 @@ const world = worldOf(
   { code: "MAT0025" },
   { code: "NEW0001", equivalents: [["UNK0001"]], sections: ["gama"] },
   { code: "UNK0001", sections: ["unknown"] },
+  { code: "FGA0900", equivalents: [["QQ0001"]], sections: ["gama"] },
+  { code: "QQ0001", sections: ["gama"], prerequisites: null },
+  { code: "CHAIN1", equivalents: [["FGA0073"]] },
 );
 const ask = (
   code: string,
@@ -166,6 +169,21 @@ describe("alternativesFor", () => {
   });
 });
 
+describe("unknown prerequisites", () => {
+  it("are shown as unknown, with a transcript or without", () => {
+    for (const completed of [null, new Set(["MAT0025"])]) {
+      const [alternative] = ask("FGA0900", ["FGA0900"], completed).alternatives;
+      expect(alternative.state).toBe("unknown-prerequisites");
+      expect(alternative.canAccept).toBe(false);
+      expect(alternative.needsConfirmation).toBe(true);
+      expect(alternative.courses[0].missing).toBeNull();
+    }
+  });
+  it("do not touch the ones that can be accepted", () => {
+    expect(ask("FGA0073").alternatives[0].needsConfirmation).toBe(false);
+  });
+});
+
 describe("passedWithEquivalents", () => {
   it("counts X as passed when an alternative of X was passed", () => {
     const passed = passedWithEquivalents(new Set(["CIC0094"]), world.catalog);
@@ -181,6 +199,21 @@ describe("passedWithEquivalents", () => {
         "FGA0108",
       ),
     ).toBe(true);
+  });
+
+  it("never takes a second step: only what was passed directly counts", () => {
+    const directly = new Set(["CIC0094"]);
+    const viaHistory = new Set(["CIC0094", "FGA0073"]);
+    expect(passedWithEquivalents(directly, world.catalog).has("CHAIN1")).toBe(
+      false,
+    );
+    const [alternative] = alternativesFor("CHAIN1", {
+      ...world,
+      wanted: ["CHAIN1"],
+      completed: viaHistory,
+      direct: directly,
+    }).alternatives;
+    expect(alternative.passed).toBe(true);
   });
 
   it("neither reverses nor chains", () => {
