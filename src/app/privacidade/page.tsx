@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CORRECTION_URL } from "../footer";
 import { pageTitle } from "../site";
 
 export const metadata: Metadata = { title: pageTitle("Privacidade") };
 
-export const CORRECTION_URL =
-  "https://github.com/p-magno/gradear/issues/new?template=correcao-de-dados.yml";
+export { CORRECTION_URL };
 
 const SECTIONS = [
   {
@@ -34,7 +34,7 @@ const SECTIONS = [
 
 export default function Privacy() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 md:px-6">
+    <main className="mx-auto my-4 w-full max-w-2xl rounded-[25px] bg-surface px-5 py-8 shadow-[var(--shadow-window)] md:my-8 md:px-8">
       <Link href="/" className="text-sm text-accent underline">
         ← Voltar para as grades
       </Link>

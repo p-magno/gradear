@@ -5,12 +5,17 @@ import { type Tier, CRITERION_IDS, TIERS } from "../../scoring/weights";
 import type { Wanted } from "./course-picker";
 
 const PANEL_SLUGS = {
+  start: "inicio",
+  guide: "caminho",
+  ready: "pronta",
   courses: "disciplinas",
   schedules: "grades",
   week: "semana",
   compare: "comparar",
   priorities: "prioridades",
   history: "historico",
+  campus: "campus",
+  equivalents: "equivalentes",
 } as const;
 export type Panel = keyof typeof PANEL_SLUGS;
 const PANELS = Object.keys(PANEL_SLUGS) as Panel[];

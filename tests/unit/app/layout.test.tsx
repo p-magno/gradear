@@ -2,8 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/font/google", () => ({
-  Geist: () => ({ variable: "font-sans" }),
-  Geist_Mono: () => ({ variable: "font-mono" }),
+  DM_Sans: () => ({ variable: "dm-sans" }),
 }));
 
 const { default: RootLayout, metadata } =
@@ -11,16 +10,16 @@ const { default: RootLayout, metadata } =
 const { SITE_DESCRIPTION, SITE_NAME } = await import("../../../src/app/site");
 
 describe("RootLayout", () => {
-  it("renders the page in Brazilian Portuguese with both fonts", () => {
+  it("renders the page in Brazilian Portuguese with the font", () => {
     const html = renderToStaticMarkup(
       <RootLayout>
         <p>conteúdo</p>
       </RootLayout>,
     );
     expect(html).toContain('<html lang="pt-BR"');
-    expect(html).toContain("font-sans");
-    expect(html).toContain("font-mono");
+    expect(html).toContain("dm-sans");
     expect(html).toContain("<p>conteúdo</p>");
+    expect(html).toContain("dataset.scene");
   });
 
   it("uses the site name as the title and the site description", () => {

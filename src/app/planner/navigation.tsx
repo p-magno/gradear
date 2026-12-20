@@ -1,169 +1,44 @@
-import type { Panel } from "./choices";
+"use client";
+
+import { type ReactNode, useEffect, useRef } from "react";
+import { Footer } from "../footer";
 import { SITE_NAME } from "../site";
+import type { Panel } from "./choices";
+import { Owl } from "./owl";
 
-const comparePath = "M3 7h17l-4-4m5 14H4l4 4";
-
-const sections = [
-  {
-    id: "courses",
-    label: "Disciplinas",
-    path: "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
-  },
-  {
-    id: "schedules",
-    label: "Grades",
-    path: "M4 5h.01M4 12h.01M4 19h.01M9 5h12M9 12h12M9 19h12",
-  },
-  {
-    id: "week",
-    label: "Semana",
-    path: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h3v2H8Z",
-  },
-  { id: "compare", label: "Comparar", path: comparePath },
-  {
-    id: "priorities",
-    label: "Prioridades",
-    path: "M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8Zm6 6h4v4h-4Zm-8 6h4v4H6Z",
-  },
-] as const;
-const historySection = {
-  id: "history",
-  label: "Histórico",
-  path: "M6 3h8l5 5v13H5V3Zm8 0v6h5M9 13h6m-6 4h5",
+const PATHS = {
+  home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
+  courses: "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
+  schedules: "M4 5h.01M4 12h.01M4 19h.01M9 5h12M9 12h12M9 19h12",
+  week: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h3v2H8Z",
+  compare: "M3 7h17l-4-4m5 14H4l4 4",
+  priorities:
+    "M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8Zm6 6h4v4h-4Zm-8 6h4v4H6Z",
+  upload: "M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4",
+  history: "M6 3h8l5 5v13H5V3Zm8 0v6h5M9 13h6m-6 4h5",
+  campus:
+    "M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  equivalents: "M3 7h17l-4-4m5 14H4l4 4",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  down: "M6 9l6 6 6-6",
+  right: "M9 5l7 7-7 7",
+  close: "M6 6l12 12M18 6L6 18",
 } as const;
+export type IconName = keyof typeof PATHS;
 
-type Item = (typeof sections)[number] | typeof historySection;
-interface NavProps {
-  active: Panel;
-  go: (panel: Panel) => void;
-}
-
-export function Brand({ term, sample }: { term?: string; sample?: boolean }) {
-  return (
-    <header className="flex flex-wrap items-center gap-2 px-4 py-3 lg:gap-3 lg:px-2 lg:py-2">
-      <span
-        aria-hidden
-        className="grid size-7 grid-cols-2 gap-0.5 rounded-lg bg-accent p-1.5 lg:size-8"
-      >
-        <span className="rounded-xs bg-on-accent" />
-        <span className="rounded-xs bg-on-accent opacity-60" />
-        <span className="rounded-xs bg-on-accent opacity-60" />
-        <span className="rounded-xs bg-on-accent" />
-      </span>
-      <h1 className="text-xl font-bold tracking-tight lg:text-2xl">
-        {SITE_NAME}
-      </h1>
-      {term && (
-        <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-medium tabular-nums">
-          {term}
-        </span>
-      )}
-      {sample && (
-        <span className="rounded-full border border-dashed border-mid bg-mid-soft px-2 py-0.5 text-xs font-medium text-mid">
-          dados de exemplo
-        </span>
-      )}
-    </header>
-  );
-}
-
-export function Navigation({
-  active,
-  go,
-  counts,
-  favourites,
-  term,
-  sample,
-}: NavProps & {
-  counts: Partial<Record<Panel, number>>;
-  favourites: number;
-  term: string;
-  sample: boolean;
+export function Icon({
+  name,
+  className = "size-5",
+}: {
+  name: IconName;
+  className?: string;
 }) {
   return (
-    <div className="relative border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-3 lg:py-5">
-      <Brand term={term} sample={sample} />
-      <nav aria-label="Principal" className="planner-nav lg:mt-6">
-        <div className="hidden lg:block">
-          {sections.map((item) => (
-            <NavItem
-              key={item.id}
-              item={item}
-              active={active}
-              go={go}
-              count={counts[item.id]}
-            />
-          ))}
-        </div>
-        <div className="history-link">
-          <NavItem item={historySection} active={active} go={go} />
-        </div>
-      </nav>
-      <div className="mt-auto hidden pt-8 lg:block">
-        <div className="rounded-card border border-line bg-page p-3">
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <span className="text-lg text-mid" aria-hidden>
-              ★
-            </span>{" "}
-            Favoritas <span className="ml-auto tabular-nums">{favourites}</span>
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Aparecem primeiro em Grades.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function MobileTabs({ active, go }: NavProps) {
-  return (
-    <nav aria-label="Abas" className="bottom-tabs lg:hidden">
-      {sections.map((item) => (
-        <NavItem key={item.id} item={item} active={active} go={go} />
-      ))}
-    </nav>
-  );
-}
-
-function NavItem({
-  item: { id, label, path },
-  active,
-  go,
-  count,
-}: NavProps & { item: Item; count?: number }) {
-  return (
-    <div>
-      {(id === "courses" || id === "priorities") && (
-        <p className="mb-2 hidden px-3 text-xs font-semibold tracking-wider text-ink-faint uppercase lg:block lg:mt-5">
-          {id === "courses" ? "Planejamento" : "Preferências"}
-        </p>
-      )}
-      <button
-        type="button"
-        aria-label={label}
-        aria-current={active === id ? "page" : undefined}
-        onClick={() => go(id)}
-        className="flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-control text-xs font-medium text-ink-muted hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent-hover lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-sm"
-      >
-        <Icon path={path} />
-        {label}
-        {count !== undefined && (
-          <span className="ml-auto hidden text-xs tabular-nums lg:inline">
-            {count.toLocaleString("pt-BR")}
-          </span>
-        )}
-      </button>
-    </div>
-  );
-}
-
-function Icon({ path, className }: { path: string; className?: string }) {
-  return (
     <svg
-      className={className}
-      width="20"
-      height="20"
+      className={`${className} shrink-0`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -172,13 +47,331 @@ function Icon({ path, className }: { path: string; className?: string }) {
       strokeLinejoin="round"
       aria-hidden
     >
-      <path d={path} />
+      <path d={PATHS[name]} />
     </svg>
   );
 }
 
-export function CompareIcon() {
+export const PANEL_LABELS: Record<Panel, string> = {
+  start: "Início",
+  guide: "Caminho guiado",
+  ready: "Grade escolhida",
+  courses: "Matérias",
+  schedules: "Grades",
+  week: "Semana",
+  compare: "Comparar",
+  priorities: "Prioridades",
+  history: "Histórico",
+  campus: "Campus",
+  equivalents: "Equivalências",
+};
+
+/** The five screens the shortcuts 1 to 5 open, in the order of the rail. */
+export const SCREENS = [
+  { panel: "courses", label: "Matérias", icon: "courses" },
+  { panel: "schedules", label: "Grades", icon: "schedules" },
+  { panel: "week", label: "Semana", icon: "week" },
+  { panel: "compare", label: "Comparar", icon: "compare" },
+  { panel: "priorities", label: "Pesos", icon: "priorities" },
+] as const satisfies readonly { panel: Panel; label: string; icon: IconName }[];
+
+const PATH_PANELS: readonly Panel[] = ["start", "guide", "ready"];
+
+interface Nav {
+  active: Panel;
+  go: (panel: Panel) => void;
+}
+
+/** The rail on the left; on a phone, the tabs at the bottom. */
+export function Rail({
+  active,
+  go,
+  newPath,
+  onPath,
+  dark,
+  onTheme,
+}: Nav & {
+  newPath: boolean;
+  /** Where the first button leads: the path guide, or the first screen for who has no courses. */
+  onPath: () => void;
+  dark: boolean;
+  onTheme: () => void;
+}) {
+  const onPathNow = PATH_PANELS.includes(active);
   return (
-    <Icon path={comparePath} className="mr-1 inline size-4 text-accent-hover" />
+    <nav aria-label="Principal" className="rail">
+      <button
+        type="button"
+        className="logo"
+        aria-label={`${SITE_NAME}, início`}
+        onClick={newPath ? onPath : () => go("courses")}
+      >
+        <Owl className="size-8" />
+      </button>
+      {newPath && (
+        <button
+          type="button"
+          aria-current={onPathNow ? "page" : undefined}
+          onClick={onPath}
+        >
+          <Icon name="home" className="size-[22px]" />
+          {onPathNow ? "Início" : "Guia"}
+        </button>
+      )}
+      {SCREENS.map(({ panel, label, icon }, index) => (
+        <button
+          key={panel}
+          type="button"
+          title={`${label} · ${index + 1}`}
+          aria-current={active === panel ? "page" : undefined}
+          onClick={() => go(panel)}
+        >
+          <Icon name={icon} className="size-[22px]" />
+          {label}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="theme"
+        aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
+        onClick={onTheme}
+      >
+        <Icon name={dark ? "sun" : "moon"} className="size-[22px]" />
+      </button>
+    </nav>
+  );
+}
+
+function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="rounded-[7px] border border-line bg-surface px-1.5 py-0.5 text-xs font-semibold">
+      {children}
+    </kbd>
+  );
+}
+
+function MenuButton({
+  icon,
+  label,
+  on,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  on: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={on ? "page" : undefined}
+      onClick={onClick}
+      className="flex min-h-11 w-full items-center gap-2.5 rounded-control px-2 text-left text-sm font-semibold hover:bg-tint aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
+    >
+      <Icon name={icon} className="size-[18px]" />
+      {label}
+    </button>
+  );
+}
+
+export interface SideProps extends Nav {
+  term: string;
+  collectedAt: string;
+  newPath: boolean;
+  campuses: boolean;
+  equivalents: boolean;
+  hasChosen: boolean;
+  open: {
+    rank: number;
+    sections: readonly {
+      course: string;
+      short: string;
+      id: string;
+      color: number;
+    }[];
+  } | null;
+  onClose?: () => void;
+}
+
+/** What is inside the left panel; a phone shows the same inside a dialog. */
+export function SideBody({
+  active,
+  go,
+  term,
+  collectedAt,
+  newPath,
+  campuses,
+  equivalents,
+  hasChosen,
+  open,
+  onClose,
+}: SideProps) {
+  const visit = (panel: Panel) => () => {
+    go(panel);
+    onClose?.();
+  };
+  const entries: { icon: IconName; label: string; panel: Panel }[] = [
+    ...(newPath
+      ? [
+          { icon: "home", label: "Caminho guiado", panel: "guide" },
+          { icon: "upload", label: "Importar ou buscar", panel: "start" },
+        ]
+      : []),
+    { icon: "history", label: "Histórico", panel: "history" },
+    ...(newPath && campuses
+      ? [{ icon: "campus", label: "Campus", panel: "campus" }]
+      : []),
+    ...(newPath && equivalents
+      ? [{ icon: "equivalents", label: "Equivalências", panel: "equivalents" }]
+      : []),
+    ...(newPath && hasChosen
+      ? [{ icon: "check", label: "Grade escolhida", panel: "ready" }]
+      : []),
+  ] as { icon: IconName; label: string; panel: Panel }[];
+  const collected = new Date(collectedAt);
+  return (
+    <>
+      <div className="flex-none">
+        <p className="mb-1.5 px-2 text-[11px] font-extrabold tracking-widest text-ink-muted uppercase">
+          Minha matrícula
+        </p>
+        {entries.map(({ icon, label, panel }) => (
+          <MenuButton
+            key={panel}
+            icon={icon}
+            label={label}
+            on={active === panel}
+            onClick={visit(panel)}
+          />
+        ))}
+      </div>
+      {open && (
+        <div className="border-t border-line pt-1.5">
+          <p className="mx-2 my-1.5 text-[11px] font-extrabold tracking-widest text-ink-muted uppercase">
+            Grade aberta ·{" "}
+            {open.rank > 0
+              ? `#${String(open.rank).padStart(2, "0")}`
+              : "sua escolha"}
+          </p>
+          <ul>
+            {open.sections.map(({ course, short, id, color }) => (
+              <li
+                key={course}
+                className="flex min-h-9 items-center gap-2.5 px-2 text-[13px] font-semibold"
+              >
+                <span
+                  aria-hidden
+                  className="size-2.5 shrink-0 rounded-[3px]"
+                  style={{ background: `var(--cat-${color})` }}
+                />
+                <span className="min-w-0 flex-1 truncate">{short}</span>
+                <span className="rounded-[7px] bg-tint px-2 py-0.5 text-[11px] font-semibold">
+                  {id}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="hidden space-y-1 px-2 text-[13px] text-ink-muted lg:block">
+        <p className="flex items-center justify-between">
+          Mudar de tela
+          <span className="flex items-center gap-1">
+            <Kbd>1</Kbd> a <Kbd>5</Kbd>
+          </span>
+        </p>
+        <p className="flex items-center justify-between">
+          Percorrer grades
+          <span className="flex items-center gap-1">
+            <Kbd>↑</Kbd> <Kbd>↓</Kbd>
+          </span>
+        </p>
+      </div>
+      <div className="mt-auto flex-none space-y-2 pt-3">
+        <div className="overflow-hidden rounded-control border border-line bg-surface">
+          <div
+            aria-hidden
+            className="h-16 bg-cover bg-[position:center_65%]"
+            style={{
+              backgroundImage: "var(--scenery)",
+              imageRendering: "pixelated",
+            }}
+          />
+          <p className="px-3 pt-2 text-[13px] font-bold">UnB · Gama</p>
+          <p className="px-3 pb-2 text-xs text-ink-muted">
+            Dados de{" "}
+            {Number.isNaN(collected.getTime())
+              ? "data desconhecida"
+              : collected.toLocaleDateString("pt-BR")}
+            {` · ${term}`}
+          </p>
+        </div>
+        <Footer />
+      </div>
+    </>
+  );
+}
+
+export function SidePanel(props: SideProps) {
+  return (
+    <aside aria-label="Menu" className="side">
+      <p className="flex min-h-16 flex-none items-center justify-between text-[23px] font-extrabold tracking-[-0.065em]">
+        {SITE_NAME}
+        <small className="text-xs font-semibold tracking-normal text-ink-muted">
+          UnB · <span>{props.term}</span>
+        </small>
+      </p>
+      <SideBody {...props} />
+    </aside>
+  );
+}
+
+/** The menu of a phone: the same links of the left panel, in a dialog. */
+export function MenuDialog({
+  shown,
+  onClose,
+  ...side
+}: SideProps & { shown: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (shown && !element?.open) element?.showModal();
+    if (!shown && element?.open) element.close();
+  }, [shown]);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Menu"
+      className="menu-dialog"
+      onClose={onClose}
+    >
+      {shown && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xl font-extrabold">{SITE_NAME}</p>
+            <button
+              type="button"
+              aria-label="Fechar o menu"
+              className="grid size-11 place-items-center rounded-control hover:bg-tint"
+              onClick={() => dialog.current?.close()}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <SideBody {...side} onClose={() => dialog.current?.close()} />
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/** The path above the title: where the student is. */
+export function Crumb({ term, label }: { term: string; label: string }) {
+  return (
+    <p className="desktop-only flex items-center gap-2.5 text-ink-muted">
+      <span>Matrícula {term}</span>
+      <Icon name="right" className="size-4" />
+      <b className="font-bold text-ink">{label}</b>
+    </p>
   );
 }

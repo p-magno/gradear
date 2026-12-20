@@ -2,6 +2,7 @@ import { type CSSProperties, useState } from "react";
 import { DAY_BLOCKS } from "../../adapters/unb/meeting-time";
 import type { Section } from "../../engine/section";
 import type { WeekMask } from "../../engine/week-mask";
+import type { Look } from "./schedule-list";
 import {
   DAY_NAMES,
   describePlace,
@@ -17,21 +18,28 @@ const COLORS = 7;
 interface DrawnClass extends TimeSpan {
   readonly section: Section;
   readonly name: string;
+  readonly short: string;
   readonly color: number;
 }
 
 function classesOf(
   picks: readonly Section[],
   names: ReadonlyMap<string, string>,
+  looks: ReadonlyMap<string, Look>,
 ): DrawnClass[] {
   return picks
     .flatMap((section, i) =>
-      spansOf(section.meetings).map((span) => ({
-        ...span,
-        section,
-        name: names.get(section.course) ?? section.course,
-        color: (i % COLORS) + 1,
-      })),
+      spansOf(section.meetings).map((span) => {
+        const name = names.get(section.course) ?? section.course;
+        const look = looks.get(section.course);
+        return {
+          ...span,
+          section,
+          name,
+          short: look?.short ?? name,
+          color: look?.color ?? (i % COLORS) + 1,
+        };
+      }),
     )
     .sort((a, b) => a.day - b.day || a.first - b.first);
 }
@@ -49,27 +57,39 @@ function toggle(week: WeekMask, day: number, block: number): WeekMask {
 export function Week({
   picks,
   names,
+  looks = new Map(),
   avoid,
   onAvoid,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
+  looks?: ReadonlyMap<string, Look>;
   avoid: WeekMask;
   onAvoid: (avoid: WeekMask) => void;
 }) {
   const [asTable, setAsTable] = useState(false);
-  const classes = classesOf(picks, names);
+  const classes = classesOf(picks, names, looks);
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="font-semibold">Horários de aula</h3>
-        <button
-          type="button"
-          onClick={() => setAsTable(!asTable)}
-          className="min-h-11 rounded-control border border-line-strong px-3 text-sm font-medium hover:bg-surface-2 md:min-h-9"
-        >
-          {asTable ? "Ver em calendário" : "Ver em tabela"}
-        </button>
+      <div
+        role="group"
+        aria-label="Como ver a semana"
+        className="mb-3 inline-flex rounded-control bg-tint p-[3px]"
+      >
+        {[
+          [false, "Calendário"],
+          [true, "Tabela"],
+        ].map(([table, label]) => (
+          <button
+            key={String(table)}
+            type="button"
+            aria-pressed={asTable === table}
+            onClick={() => setAsTable(table as boolean)}
+            className="min-h-11 rounded-[9px] px-3.5 text-[13px] font-bold text-ink-muted aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm md:min-h-9"
+          >
+            {label}
+          </button>
+        ))}
       </div>
       {asTable ? (
         <ClassTable classes={classes} />
@@ -102,18 +122,15 @@ function Calendar({
   return (
     <>
       <div
-        className="@container grid gap-px overflow-hidden rounded-control border border-line bg-line text-xs"
+        className="@container grid gap-0.5 text-xs [--axis:1.8rem] md:gap-1 md:[--axis:2.6rem]"
         style={{
-          gridTemplateColumns: "2.6rem repeat(6, minmax(0, 1fr))",
-          gridTemplateRows: `2rem repeat(${blocks.length}, 2.75rem)`,
+          gridTemplateColumns: "var(--axis) repeat(6, minmax(0, 1fr))",
+          gridTemplateRows: `1.75rem repeat(${blocks.length}, 2.75rem)`,
         }}
       >
-        <div className="bg-surface-2" />
+        <div />
         {DAY_NAMES.map((day) => (
-          <div
-            key={day}
-            className="grid place-items-center bg-surface-2 font-medium"
-          >
+          <div key={day} className="grid place-items-center font-bold">
             <abbr title={day} className="no-underline">
               {day.slice(0, 3)}
             </abbr>
@@ -122,10 +139,10 @@ function Calendar({
         {blocks.map(({ starts }, block) => (
           <div
             key={starts}
-            className="bg-surface px-1 pt-0.5 text-right text-ink-muted tabular-nums"
+            className="px-0.5 pt-1 text-right text-[11px] text-ink-muted tabular-nums md:text-xs"
             style={{ gridColumn: 1, gridRow: block + 2 }}
           >
-            {starts}
+            {starts.replace(/^0/, "")}
           </div>
         ))}
         {blocks.flatMap(({ starts }, block) =>
@@ -140,10 +157,10 @@ function Calendar({
                 aria-label={`Evitar ${name} ${starts}`}
                 onClick={() => onAvoid(toggle(avoid, day, block))}
                 style={{ gridColumn: day + 2, gridRow: block + 2 }}
-                className={`focus-visible:z-10 focus-visible:-outline-offset-2 ${
+                className={`rounded-[7px] focus-visible:z-10 focus-visible:-outline-offset-2 ${
                   avoided
                     ? "border border-dashed border-mid bg-mid-soft font-medium text-mid"
-                    : "bg-surface text-transparent hover:bg-mid-soft hover:text-mid focus-visible:text-mid"
+                    : "bg-surface-2 text-transparent hover:bg-mid-soft hover:text-mid focus-visible:text-mid"
                 }`}
               >
                 evitar
@@ -151,7 +168,24 @@ function Calendar({
             );
           }),
         )}
-        {classes.map(({ section, name, color, ...span }) => {
+        {DAY_NAMES.map((_, day) =>
+          classes.some((c) => c.day === day) ? null : (
+            <div
+              key={`free-${day}`}
+              aria-hidden
+              className="pointer-events-none z-[1] grid place-items-center rounded-[7px] text-xs font-semibold text-ink-muted"
+              style={{
+                gridColumn: day + 2,
+                gridRow: `2 / ${blocks.length + 2}`,
+                background:
+                  "repeating-linear-gradient(135deg, transparent 0 6px, var(--tint) 6px 8px)",
+              }}
+            >
+              Livre
+            </div>
+          ),
+        )}
+        {classes.map(({ section, name, short, color, ...span }) => {
           const { day, first, last, starts, ends } = span;
           const unwanted = avoid[day] & (((2 << (last - first)) - 1) << first);
           return (
@@ -168,20 +202,14 @@ function Calendar({
                   "--category": `var(--cat-${color})`,
                 } as CSSProperties
               }
-              className={`meeting flex flex-col justify-center overflow-hidden px-0.5 text-center leading-tight @min-[34rem]:px-1.5 @min-[34rem]:text-left ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
+              className={`meeting flex flex-col items-center justify-center overflow-hidden px-0.5 text-center leading-tight ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
             >
-              <span className="font-mono font-semibold whitespace-pre-line [overflow-wrap:anywhere] @min-[34rem]:hidden">
-                {section.course.replace(/\d/, "\n$&")}
-              </span>
-              <span className="hidden font-semibold break-words hyphens-auto @min-[34rem]:line-clamp-2">
-                {name}
+              <span className="text-[9.5px] font-bold tracking-[-0.06em] [overflow-wrap:break-word] @min-[34rem]:line-clamp-2 @min-[34rem]:text-sm @min-[34rem]:tracking-normal">
+                {short}
               </span>
               {last > first && (
-                <span className="mt-1 block truncate font-mono">
-                  T{section.id}
-                  <span className="hidden @min-[34rem]:inline">
-                    {section.room && ` · ${section.room}`}
-                  </span>
+                <span className="mt-0.5 block truncate text-[10px] font-medium @min-[34rem]:text-xs">
+                  T. {section.id}
                 </span>
               )}
             </div>

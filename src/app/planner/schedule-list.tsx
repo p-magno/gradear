@@ -1,6 +1,12 @@
 import type { PlannedSchedule } from "../../planner/plan";
-import { describeDays } from "../../text/format";
-import { ScoreBadge } from "./score";
+import {
+  describeFreeDays,
+  describeWait,
+  waitMinutes,
+} from "../../text/week-summary";
+import { MiniWeek } from "./mini-week";
+import { Icon } from "./navigation";
+import { ScoreRing } from "./score";
 
 export function scheduleKey({ picks }: PlannedSchedule): string {
   return picks.map(({ course, id }) => `${course}-${id}`).join("+");
@@ -9,9 +15,21 @@ export function scheduleKey({ picks }: PlannedSchedule): string {
 /** More than three columns do not fit a phone. */
 export const MAX_COMPARED = 3;
 
+export interface Look {
+  readonly short: string;
+  readonly color: number;
+}
+
+export function colorsOf(
+  looks: ReadonlyMap<string, Look>,
+): Map<string, number> {
+  return new Map([...looks].map(([code, { color }]) => [code, color]));
+}
+
 export function ScheduleList({
   schedules,
   names,
+  looks,
   selected,
   liked,
   comparing,
@@ -20,6 +38,7 @@ export function ScheduleList({
 }: {
   schedules: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
+  looks: ReadonlyMap<string, Look>;
   selected: string | null;
   liked: ReadonlySet<string>;
   comparing: readonly string[];
@@ -34,49 +53,73 @@ export function ScheduleList({
       key: scheduleKey(schedule),
     }))
     .sort((a, b) => Number(liked.has(b.key)) - Number(liked.has(a.key)));
+  const colors = colorsOf(looks);
   return (
-    <ol className="grid gap-4" aria-label="Melhores grades">
+    <ol className="divide-y divide-line" aria-label="Melhores grades">
       {ordered.map(({ schedule, rank, key }) => {
         const active = key === selected;
         return (
-          <li key={key}>
+          <li key={key} className={active ? "rounded-card bg-accent-soft" : ""}>
             <button
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(key)}
-              className={`w-full rounded-card border bg-surface p-4 text-left transition-colors ${active ? "border-accent ring-3 ring-accent-soft" : "border-line hover:border-line-strong"}`}
+              className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-card p-3 text-left hover:bg-tint md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:p-4"
             >
-              <span className="flex items-center justify-between gap-3">
-                <ScoreBadge score={schedule.score} />
-                <span className="text-sm text-ink-muted tabular-nums">
+              <ScoreRing
+                score={schedule.score}
+                size={48}
+                className="md:col-start-1 md:row-span-2 md:row-start-1"
+              />
+              <span className="min-w-0 md:col-start-2 md:row-start-1">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <b className="text-base font-bold">
+                    Grade #{String(rank).padStart(2, "0")}
+                  </b>
+                  {liked.has(key) && (
+                    <span className="text-xs font-semibold text-mid">
+                      ★ Favorita
+                    </span>
+                  )}
                   {active && (
-                    <span className="mr-2 font-semibold text-accent-hover">
+                    <span className="text-xs font-semibold text-accent">
                       Aberta
                     </span>
                   )}
-                  {liked.has(key) && "★ Favorita "}#{rank}
+                </span>
+                <span className="block text-sm text-ink-muted">
+                  {describeWait(waitMinutes(schedule.picks))} de espera ·{" "}
+                  {describeFreeDays(schedule.picks)}
                 </span>
               </span>
-              <span className="mt-2 block text-sm text-ink-muted">
-                Aulas {describeDays(schedule.picks)}
-              </span>
-              <span className="mt-3 block space-y-1 border-t border-line pt-3">
-                {schedule.picks.map((section) => (
-                  <span
-                    key={section.course}
-                    className="flex justify-between gap-2 text-sm"
-                  >
-                    <span className="font-medium">
-                      {names.get(section.course) ?? section.course}
-                    </span>{" "}
-                    <span className="shrink-0 font-mono text-xs text-ink-muted">
-                      turma {section.id}
+              <span className="order-last col-span-3 flex flex-wrap gap-1.5 md:order-none md:col-span-1 md:col-start-2 md:row-start-2">
+                {schedule.picks.map((section) => {
+                  const look = looks.get(section.course);
+                  return (
+                    <span
+                      key={section.course}
+                      title={names.get(section.course) ?? section.course}
+                      className="rounded-[7px] px-2 py-0.5 text-xs font-semibold"
+                      style={{
+                        background: `color-mix(in srgb, var(--cat-${look?.color ?? 7}) 14%, var(--surface))`,
+                      }}
+                    >
+                      {look?.short ?? section.course} {section.id}
                     </span>
-                  </span>
-                ))}
+                  );
+                })}
               </span>
+              <MiniWeek
+                picks={schedule.picks}
+                colors={colors}
+                className="w-[92px] md:row-span-2 md:row-start-1 md:col-start-3 md:w-[104px]"
+              />
+              <Icon
+                name="right"
+                className="hidden size-4 text-ink-muted md:col-start-4 md:row-span-2 md:row-start-1 md:block"
+              />
             </button>
-            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm text-ink-muted md:min-h-8">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm text-ink-muted md:min-h-8">
               <input
                 type="checkbox"
                 checked={comparing.includes(key)}

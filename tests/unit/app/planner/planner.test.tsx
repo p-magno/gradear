@@ -9,7 +9,15 @@ import {
   within,
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
 import Home from "../../../../src/app/page";
 import { Planner } from "../../../../src/app/planner/planner";
@@ -59,6 +67,26 @@ function navigate(name: string) {
   fireEvent.click(nav.getByRole("button", { name }));
 }
 
+/** jsdom does not open dialogs by itself. */
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close ??= function () {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+
+/** The score sits behind the button of the header: opens it and returns what is inside. */
+function openScore() {
+  fireEvent.click(screen.getByRole("button", { name: /De onde vem a nota/ }));
+  return within(screen.getByRole("dialog", { name: "Nota da grade" }));
+}
+function closeScore() {
+  fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+}
+
 beforeEach(() => serve({ sample: true, offering, reviews }));
 afterEach(() => {
   cleanup();
@@ -98,16 +126,16 @@ describe("Planner", () => {
     expect(
       nav.getByRole("button", { name: "Semana" }).getAttribute("aria-current"),
     ).toBe("page");
-    expect(
-      nav.getByRole("button", { name: "Disciplinas" }).textContent,
-    ).toContain("1");
-    expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
-      "3",
-    );
+    expect(screen.getByText(/^3 grades possíveis/)).toBeTruthy();
     navigate("Comparar");
     fireEvent.click(screen.getByRole("button", { name: "Escolher grades" }));
     expect(screen.getByRole("list", { name: "Melhores grades" })).toBeTruthy();
-    navigate("Histórico");
+    fireEvent.click(
+      within(screen.getByRole("complementary", { name: "Menu" })).getByRole(
+        "button",
+        { name: "Histórico" },
+      ),
+    );
     expect(
       screen.getByRole("main", { name: "Histórico escolar" }),
     ).toBeTruthy();
@@ -125,13 +153,84 @@ describe("Planner", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /Ver as melhores grades/ }),
     );
-    expect(screen.getByRole("main", { name: "Suas grades" })).toBeTruthy();
-    const score = within(
-      screen.getByRole("complementary", { name: "Nota da grade" }),
+    expect(screen.getByRole("main", { name: "Melhores grades" })).toBeTruthy();
+    fireEvent.click(
+      openScore().getByRole("button", { name: "Ajustar prioridades" }),
     );
-    fireEvent.click(score.getByRole("button", { name: "Ajustar prioridades" }));
     expect(screen.getByRole("main", { name: "Suas prioridades" })).toBeTruthy();
     expect(window.location.hash).toBe("#d=FGA0157&s=prioridades");
+  });
+
+  it("opens the screens with the number keys and walks the schedules with the arrows", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    fireEvent.keyDown(document, { key: "2" });
+    expect(window.location.hash).toContain("s=grades");
+    fireEvent.keyDown(document, { key: "3" });
+    expect(window.location.hash).toContain("s=semana");
+    fireEvent.keyDown(document, { key: "ArrowDown" });
+    expect(await screen.findByText(/^Grade #02 ·/)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "ArrowUp" });
+    expect(await screen.findByText(/^Grade #01 ·/)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "ArrowUp" });
+    expect(screen.getByText(/^Grade #01 ·/)).toBeTruthy();
+  });
+
+  it("keeps the shortcuts quiet while typing or with a dialog open", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    fireEvent.keyDown(screen.getAllByRole("searchbox", { hidden: true })[0], {
+      key: "2",
+    });
+    expect(window.location.hash).toContain("s=semana");
+    fireEvent.keyDown(document, { key: "2", ctrlKey: true });
+    expect(window.location.hash).toContain("s=semana");
+    openScore();
+    fireEvent.keyDown(document, { key: "2" });
+    expect(window.location.hash).toContain("s=semana");
+  });
+
+  it("flips the theme and remembers it on this device", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Usar tema escuro" })[0],
+    );
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("gradear-theme")).toBe("dark");
+    expect(document.documentElement.dataset.scene).toBe("night");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Usar tema claro" })[0],
+    );
+    expect(document.documentElement.dataset.theme).toBe("light");
+    delete document.documentElement.dataset.theme;
+  });
+
+  it("opens and closes the menu of the phone", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir o menu" }));
+    const menu = within(screen.getByRole("dialog", { name: "Menu" }));
+    fireEvent.click(menu.getByRole("button", { name: "Histórico" }));
+    expect(window.location.hash).toContain("s=historico");
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+  });
+
+  it("sends the first visit to the old screens while the path is off", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    expect(
+      screen.getByRole("main", { name: "Escolha as disciplinas" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Guia" })).toBeNull();
+  });
+
+  it("keeps a single panel title in the page", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    expect(document.querySelectorAll("#panel-title")).toHaveLength(1);
   });
 
   it("opens a shared comparison even without in-memory picks", async () => {
@@ -144,9 +243,7 @@ describe("Planner", () => {
   it("falls back to the first schedule for unknown panels and missing picks", async () => {
     window.history.replaceState(null, "", "/#d=FGA0157&s=unknown&a=FGA0157-99");
     render(<Planner spawn={spawn} />);
-    expect(
-      await screen.findByRole("heading", { name: "Semana da grade #1" }),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^Grade #01 ·/)).toBeTruthy();
   });
   it("keeps the selected week on reload without planning again on navigation", async () => {
     const start = vi.fn(spawn);
@@ -161,9 +258,7 @@ describe("Planner", () => {
     cleanup();
     localStorage.clear();
     render(<Planner spawn={spawn} />);
-    expect(
-      await screen.findByRole("heading", { name: "Semana da grade #2" }),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^Grade #02 ·/)).toBeTruthy();
   });
   it("shows the recovery suggestion alone when no schedule fits", async () => {
     window.history.replaceState(
@@ -195,9 +290,10 @@ describe("Planner", () => {
     await choose("FGA0108");
     navigate("Grades");
     const list = await screen.findByRole("list", { name: "Melhores grades" });
-    expect(screen.getByText("Sem aula no sábado")).toBeTruthy();
+    expect(openScore().getByText("Sem aula no sábado")).toBeTruthy();
+    closeScore();
     fireEvent.click(within(list).getAllByRole("button")[1]);
-    expect(screen.getByText("Tem aula no sábado")).toBeTruthy();
+    expect(openScore().getByText("Tem aula no sábado")).toBeTruthy();
   });
   it("shows what each source says of the professor, and counts it in the score", async () => {
     render(<Planner spawn={spawn} />);
@@ -208,7 +304,9 @@ describe("Planner", () => {
         "UnDb: didática 4,7 de 5, 93% recomendam · 14 avaliações",
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/^Nota média dos professores: 94%/)).toBeTruthy();
+    expect(
+      openScore().getByText(/^Nota média dos professores: 94%/),
+    ).toBeTruthy();
   });
   it("is neutral about a professor without reviews, and says when they are few", async () => {
     render(<Planner spawn={spawn} />);
@@ -287,7 +385,7 @@ describe("Planner", () => {
   it("keeps the choices in the address, and opens a shared one", async () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0146");
-    navigate("Prioridades");
+    navigate("Pesos");
     fireEvent.click(
       screen.getByRole("button", { name: "Subir Vagas sobrando" }),
     );
@@ -297,13 +395,13 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning");
     render(<Planner spawn={spawn} />);
     await opened();
-    navigate("Disciplinas");
+    navigate("Matérias");
     expect(
       await screen.findByRole("button", {
         name: "Tirar Requisitos de Software",
       }),
     ).toBeTruthy();
-    navigate("Prioridades");
+    navigate("Pesos");
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(
       "morning",
     );
@@ -315,7 +413,7 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/");
     render(<Planner spawn={spawn} />);
     await opened();
-    navigate("Disciplinas");
+    navigate("Matérias");
     expect(
       await screen.findByRole("button", { name: /^Tirar Estruturas/ }),
     ).toBeTruthy();
@@ -326,7 +424,7 @@ describe("Planner", () => {
     navigate("Grades");
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     const before = list.textContent;
-    navigate("Prioridades");
+    navigate("Pesos");
     for (let i = 0; i < 4; i += 1) {
       fireEvent.click(
         screen.getByRole("button", { name: "Descer Sem sábado" }),
@@ -357,25 +455,23 @@ describe("Planner", () => {
     const list = await screen.findByRole("list", { name: "Melhores grades" });
     fireEvent.click(within(list).getAllByRole("button")[2]);
     fireEvent.click(screen.getByRole("button", { name: /Favorita$/ }));
-    expect(
-      screen.getByRole("heading", { name: "Semana da grade #3" }),
-    ).toBeTruthy();
+    expect(screen.getByText(/^Grade #03 ·/)).toBeTruthy();
     navigate("Grades");
     expect(within(list).getAllByRole("button")[0].textContent).toMatch(
-      /★ Favorita #3/,
+      /★ Favorita/,
     );
   });
   it("opens the highest score as #1 even when a different favourite is listed first", async () => {
     window.history.replaceState(null, "", "/#d=FGA0157&g=FGA0157-03");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("heading", { name: "Semana da grade #1" });
+    await screen.findByText(/^Grade #01 ·/);
     navigate("Grades");
     const list = screen.getByRole("list", { name: "Melhores grades" });
     const [first] = within(list).getAllByRole("button");
-    expect(first.textContent).toMatch(/★ Favorita #[23]/);
+    expect(first.textContent).toMatch(/★ Favorita/);
     expect(
       within(list).getByRole("button", { pressed: true }).textContent,
-    ).toContain("#1");
+    ).toContain("#01");
   });
   it("lets go of a slot to avoid even when a class covers it", async () => {
     window.history.replaceState(null, "", "/#d=FGA0313&e=0.4.0.0.0.0");
@@ -403,10 +499,15 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/#d=FGA0146,FGA0108");
     render(<Planner spawn={spawn} />);
     await opened();
-    navigate("Disciplinas");
+    navigate("Matérias");
     expect(await screen.findByText(/Já cursada: fica fora/)).toBeTruthy();
     expect(await screen.findByText("2 grades possíveis.")).toBeTruthy();
-    navigate("Histórico");
+    fireEvent.click(
+      within(screen.getByRole("complementary", { name: "Menu" })).getByRole(
+        "button",
+        { name: "Histórico" },
+      ),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
     );
@@ -473,7 +574,7 @@ describe("Planner", () => {
     await choose("FGA0157");
     await screen.findByText(/grades possíveis/);
     expect(screen.queryByText(/sem avaliações|UnDb:/)).toBeNull();
-    navigate("Prioridades");
+    navigate("Pesos");
     const row = screen.getByText("Professores bem avaliados").closest("li");
     expect(row?.textContent).toMatch(/ainda não conta/);
   });
@@ -573,6 +674,25 @@ describe("Planner", () => {
   });
 });
 
+describe("Moving between panels", () => {
+  it("gives the focus to the title of the new panel", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=grades");
+    render(<Planner spawn={spawn} />);
+    await opened();
+    navigate("Semana");
+    const heading = await screen.findByRole("heading", { name: "Sua semana" });
+    expect(document.activeElement).toBe(heading);
+  });
+  it("shows the offline notice above the screens that have their own layout", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    window.history.replaceState(null, "", "/#d=FGA0157&s=pronta");
+    render(<Planner spawn={spawn} />);
+    await opened();
+    expect(screen.getByText(/sem internet/i)).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+});
+
 describe("Planner with several campuses", () => {
   const section = (id: string, campus: string, meetingTimes: string) => ({
     id,
@@ -605,10 +725,7 @@ describe("Planner with several campuses", () => {
     window.history.replaceState(null, "", "/#d=MAT0025&s=semana");
     render(<Planner spawn={spawn} />);
     await screen.findByRole("region", { name: "Grade aberta" });
-    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
-    expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
-      "2",
-    );
+    expect(await screen.findByText(/^2 grades possíveis/)).toBeTruthy();
   });
 
   it("brings the other campus in when the student accepts it, and writes it in the address", async () => {
@@ -616,12 +733,7 @@ describe("Planner with several campuses", () => {
     render(<Planner spawn={spawn} />);
     fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
     expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
-    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
-    await vi.waitFor(() =>
-      expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
-        "3",
-      ),
-    );
+    expect(await screen.findByText(/^3 grades possíveis/)).toBeTruthy();
   });
 
   it("offers the campus of a course that has no section at the accepted one", async () => {
