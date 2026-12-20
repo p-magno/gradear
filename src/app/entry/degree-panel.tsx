@@ -59,7 +59,7 @@ function Where({ offer, where }: { offer: Offer; where: readonly string[] }) {
   if (offer === "other-campus") {
     text = `Turma só em ${listOf(where.map(campusName))}`;
   }
-  return <span>{text}</span>;
+  return <span className={offer === "open" ? "" : "text-mid"}>{text}</span>;
 }
 
 /** "Meu curso" (#129): the degree and the version of its Curriculum, and what is left of it. */
@@ -71,6 +71,7 @@ export function DegreePanel() {
     record,
     saveRecord,
     chooseWanted,
+    names,
     request,
     go,
     title,
@@ -125,6 +126,12 @@ export function DegreePanel() {
   const versions =
     degrees.find(({ name }) => name === active?.degree)?.versions ?? [];
 
+  /** The newest version that is already in force in the term of the offering. */
+  const inForce = versions.find(
+    ({ inForceFrom }) =>
+      (inForceFrom ?? 0) <= Number(offering.term.slice(0, 4)),
+  );
+
   /** Picking the one the transcript names takes it off the address again. */
   function pickCurriculum(code: string | null) {
     choose({ curriculum: code === record.curriculum ? null : code });
@@ -140,6 +147,9 @@ export function DegreePanel() {
     );
   }
 
+  /** The offering and the catalogue write the accents; the curriculum may not. */
+  const nameOf = (course: CurriculumCourse) =>
+    names.get(course.code) ?? course.name;
   const done = new Set(record.passed);
   const offered = new Map(
     offering.courses.map((course) => [course.code, course]),
@@ -221,9 +231,9 @@ export function DegreePanel() {
               value={active.code}
               onChange={(event) => pickCurriculum(event.target.value)}
             >
-              {versions.map((version, i) => (
+              {versions.map((version) => (
                 <option key={version.code} value={version.code}>
-                  {versionLabel(version, i === 0)}
+                  {versionLabel(version, version === inForce)}
                 </option>
               ))}
             </select>
@@ -301,7 +311,7 @@ export function DegreePanel() {
                             }
                           />
                           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                            {course.name}
+                            {nameOf(course)}
                           </span>
                           <span className="text-xs text-ink-muted">
                             {course.code}
@@ -345,7 +355,7 @@ export function DegreePanel() {
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">
-                            {course.name}
+                            {nameOf(course)}
                           </span>
                           <span className="block text-sm text-ink-muted">
                             {course.code} · {course.hours} h ·{" "}
@@ -354,7 +364,7 @@ export function DegreePanel() {
                         </span>
                         {offer === "open" && (
                           <Choose
-                            name={course.name}
+                            name={nameOf(course)}
                             on={wantedCodes.includes(course.code)}
                             onToggle={() => toggleWanted(course.code)}
                           />
@@ -397,7 +407,7 @@ export function DegreePanel() {
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold [overflow-wrap:anywhere]">
-                          {course.name}
+                          {nameOf(course)}
                         </span>
                         <span className="block text-ink-muted">
                           {course.code} · {course.hours} h ·{" "}
@@ -411,7 +421,7 @@ export function DegreePanel() {
                     </label>
                     {offer === "open" && !isDone(course, done) && (
                       <Choose
-                        name={course.name}
+                        name={nameOf(course)}
                         on={wantedCodes.includes(course.code)}
                         onToggle={() => toggleWanted(course.code)}
                       />
@@ -424,7 +434,7 @@ export function DegreePanel() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              className="primary disabled:opacity-50"
+              className="primary w-full disabled:opacity-50 sm:w-auto"
               disabled={wantedCodes.length === 0}
               onClick={() => go("guide")}
             >
@@ -433,7 +443,7 @@ export function DegreePanel() {
             {request && (
               <button
                 type="button"
-                className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
+                className="min-h-11 w-full rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint sm:w-auto"
                 onClick={() => go("schedules")}
               >
                 Ver as grades →

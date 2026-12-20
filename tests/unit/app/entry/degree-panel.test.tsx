@@ -118,8 +118,8 @@ describe("DegreePanel", () => {
       .getAllByRole("option")
       .map((option) => option.textContent);
     expect(versions).toEqual([
-      "6360/2 · em vigor desde 2019 (vigente)",
-      "6360/1 · em vigor desde 2010",
+      "6360/2 · em vigor desde 2024 (vigente)",
+      "6360/1 · em vigor desde 2017",
     ]);
     expect(window.location.hash).toBe("#m=6360-2");
   });

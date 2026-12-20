@@ -414,7 +414,7 @@ function cloneWithCurricula(files: Record<string, unknown>) {
 describe("fetch-data and the curricula", () => {
   it("publishes the curricula in a file of their own, not in term.json", () => {
     const dir = cloneWithCurricula({
-      "6360-2.json": curriculum("6360/2", { inForceFrom: 2019 }),
+      "6360-2.json": curriculum("6360/2", { effectiveFrom: "2024.2" }),
       "6360-1.json": curriculum("6360/1"),
       "6360-1.rejected.json": "not even json",
       "notes.txt": "ignored",
@@ -426,7 +426,7 @@ describe("fetch-data and the curricula", () => {
       "6360/1",
       "6360/2",
     ]);
-    expect(curricula.curricula[1].inForceFrom).toBe(2019);
+    expect(curricula.curricula[1].effectiveFrom).toBe("2024.2");
     expect(stdout).toMatch(/2 curricula/);
   });
 

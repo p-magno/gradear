@@ -149,12 +149,13 @@ type CurriculumFile = {
 /** This file is public: only the fields the screen reads leave the private repository. */
 function publishCurriculum(file: CurriculumFile) {
   const { degree, code, courses } = file;
-  const { inForceFrom, optionalHours, minHoursPerTerm, maxHoursPerTerm } = file;
+  const { effectiveFrom, minElectiveHours, minHoursPerTerm, maxHoursPerTerm } =
+    file;
   return {
     degree,
     code,
-    inForceFrom,
-    optionalHours,
+    effectiveFrom,
+    minElectiveHours,
     minHoursPerTerm,
     maxHoursPerTerm,
     courses,

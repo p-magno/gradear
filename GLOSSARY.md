@@ -24,12 +24,23 @@ _Avoid_: semester, período
 The **Courses** a degree requires and the prerequisites between them (UI: *fluxograma*).
 _Avoid_: flowchart, fluxograma
 
+**Degree**:
+A course of study of the university, such as Software Engineering, which has one or more versions of its **Curriculum** (UI: *curso*).
+
+**Curriculum version**:
+One version of a **Curriculum**, written as the degree code and the version, such as 6360/2; the one in force comes first, and the student's **Transcript** names the one they follow (UI: *matriz*).
+_Avoid_: grade, flowchart
+
+**Level**:
+The place of a **Course** in the **Curriculum** version, as it suggests (UI: *nível*); optional courses have none.
+_Avoid_: term, semester
+
 **Transcript**:
 The record of the **Courses** a **Student** has taken and passed (UI: *histórico*).
 _Avoid_: histórico, record
 
 **Pending course**:
-A **Course** of the **Curriculum** not yet passed whose prerequisites the **Transcript** meets.
+A **Course** of the **Curriculum** not yet passed whose prerequisites the **Transcript** meets. From "Meu curso", the mandatory courses of the chosen **Curriculum version** not yet passed, by **Level**.
 
 **Equivalent course**:
 A **Course** whose approval counts as another one, in the direction the university publishes: passing Y fulfils X, which does not mean that passing X fulfils Y (UI: *equivalente*).

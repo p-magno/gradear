@@ -96,8 +96,8 @@ describe("readCurricula", () => {
   it("accepts the optional fields as a year, a text or a number of hours", () => {
     const [a, b] = readCurricula({
       curricula: [
-        file("6360/2", { inForceFrom: "2019.1", optionalHours: 120 }),
-        file("6360/1", { inForceFrom: 2010, optionalHours: -3 }),
+        file("6360/2", { effectiveFrom: "2019.1", minElectiveHours: 120 }),
+        file("6360/1", { effectiveFrom: 2010, minElectiveHours: -3 }),
       ],
     });
     expect(a).toMatchObject({ inForceFrom: 2019, optionalHours: 120 });
@@ -111,7 +111,7 @@ describe("degreesOf", () => {
       file("6360/1"),
       file("6360/2"),
       file("6289/2", { degree: "ENGENHARIA ELETRÔNICA" }),
-      file("6360/3", { inForceFrom: 2008 }),
+      file("6360/3", { effectiveFrom: "2008.1" }),
     ],
   });
 

@@ -3,8 +3,8 @@
   "university": "unb",
   "degree": "ENGENHARIA DE SOFTWARE",
   "code": "6360/1",
-  "inForceFrom": 2010,
-  "optionalHours": 180,
+  "effectiveFrom": "2017.1",
+  "minElectiveHours": 180,
   "minHoursPerTerm": 120,
   "maxHoursPerTerm": 450,
   "courses": [

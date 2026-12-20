@@ -5,7 +5,9 @@ test("chooses the degree, marks the first level and reaches the schedules", asyn
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Escolher meu curso/ }).click();
-  await page.getByLabel("Curso", { exact: true }).selectOption("Engenharia de Software");
+  await page
+    .getByLabel("Curso", { exact: true })
+    .selectOption("Engenharia de Software");
   await expect(page).toHaveURL(/m=6360-2/);
   await page.getByRole("button", { name: "Marcar o 1º nível inteiro" }).click();
 

@@ -85,8 +85,8 @@ function curriculumOf(value: unknown): Curriculum | null {
   return {
     degree: titleCase(degree),
     code: code.replace(/\s+/g, ""),
-    inForceFrom: yearOf(entry.inForceFrom),
-    optionalHours: count(entry.optionalHours),
+    inForceFrom: yearOf(entry.effectiveFrom),
+    optionalHours: count(entry.minElectiveHours),
     minHoursPerTerm: count(entry.minHoursPerTerm),
     maxHoursPerTerm: count(entry.maxHoursPerTerm),
     courses,

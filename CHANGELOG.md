@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Meu curso": pick the degree and the version of its curriculum (found by itself from the transcript), mark by level what was passed, and see the mandatory courses still to take by level, the ones with a section in 2027.1 to choose with a touch, the hours left and the optional courses apart. The curricula travel in their own file and work offline after the first opening; a curriculum picked by hand goes in the address (`m=`), the one read from the transcript stays on the device (#129).
 - Professor ratings on the public site, from UnDb and from the @UnBGeral sheet, with the number of reviews and the month of the newest one, and an invitation to review a course on UnDb (#127, ADR 0010, ADR 0028).
 - How a course is run, told by the answers of the sheet: attendance, tutor, material, old exams, exercise lists, extra points, project and seminar, each with how many say it (#128).
 - Computer Science and Statistics in the 2027.1 offering: 382 sections of 222 courses in all.
