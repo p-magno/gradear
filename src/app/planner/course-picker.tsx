@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import type { OfferedCourse } from "../../adapters/unb/offering";
-import { plural } from "../../text/format";
+import type { Section } from "../../engine/section";
+import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
+import { campusName, plural } from "../../text/format";
 
 /** A course the student wants; `required` means no schedule without it. */
 export interface Wanted {
@@ -29,16 +31,37 @@ export function searchCourses<
   });
 }
 
+/** "Gama: 3 turmas · Darcy Ribeiro: 1 turma", in the order the campuses are listed. */
+function describeCampuses(sections: readonly Section[]): string {
+  const counts = new Map<string, number>();
+  for (const { campus } of sections) {
+    counts.set(campus, (counts.get(campus) ?? 0) + 1);
+  }
+  const order = [...KNOWN_CAMPUSES, "unknown"];
+  return order
+    .filter((campus) => counts.has(campus))
+    .map(
+      (campus) =>
+        `${campusName(campus)}: ${plural(counts.get(campus) ?? 0, "turma", "turmas")}`,
+    )
+    .join(" · ");
+}
+
 export function CoursePicker({
   courses,
   wanted,
   passed = [],
+  accepted,
   onChange,
+  onCampuses,
 }: {
   courses: readonly OfferedCourse[];
   wanted: readonly Wanted[];
   passed?: readonly string[];
+  /** Campuses whose Sections enter the Schedules. */
+  accepted: readonly string[];
   onChange: (wanted: Wanted[]) => void;
+  onCampuses: (campuses: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -46,6 +69,14 @@ export function CoursePicker({
   const found = searchCourses(courses, query);
   const matches = found.filter(({ code }) => !chosen.has(code));
   const byCode = new Map(courses.map((course) => [course.code, course]));
+  const present = new Set(
+    courses.flatMap((c) => c.sections.map((s) => s.campus)),
+  );
+  // With only Gama in the data there is nothing to choose, and the screen stays as it was.
+  const campuses = KNOWN_CAMPUSES.filter(
+    (campus) => present.has(campus) || accepted.includes(campus),
+  );
+  const showCampus = campuses.length > 1 || accepted.join() !== "gama";
   const credits = wanted.reduce(
     (sum, { code }) => sum + (byCode.get(code)?.credits ?? 0),
     0,
@@ -53,6 +84,39 @@ export function CoursePicker({
 
   return (
     <div>
+      {showCampus && (
+        <fieldset className="mb-4">
+          <legend className="text-sm font-semibold">Campus</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {campuses.map((campus) => {
+              const on = accepted.includes(campus);
+              return (
+                <label
+                  key={campus}
+                  className={`flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm md:min-h-9 ${on ? "border-accent bg-accent-soft font-medium" : "border-line-strong"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={on && accepted.length === 1}
+                    onChange={() =>
+                      onCampuses(
+                        campuses.filter((other) =>
+                          other === campus ? !on : accepted.includes(other),
+                        ),
+                      )
+                    }
+                  />
+                  {campusName(campus)}
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">
+            Só as turmas dos campi marcados entram nas grades.
+          </p>
+        </fieldset>
+      )}
       <label htmlFor={searchId} className="block text-sm font-semibold">
         Busque pelo nome ou pelo código
       </label>
@@ -80,6 +144,12 @@ export function CoursePicker({
                 <span className="font-mono text-xs text-ink-muted">{code}</span>
                 <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
                   {name}
+                  {(showCampus ||
+                    sections.some((s) => s.campus === "unknown")) && (
+                    <span className="block text-xs text-ink-muted">
+                      {describeCampuses(sections)}
+                    </span>
+                  )}
                 </span>
                 <span className="max-w-20 text-xs text-ink-muted">
                   {passed.includes(code) && "já cursada · "}
@@ -107,7 +177,17 @@ export function CoursePicker({
         <>
           <ul className="mt-4 space-y-2" aria-label="Disciplinas escolhidas">
             {wanted.map(({ code, required }) => {
-              const name = byCode.get(code)?.name ?? code;
+              const offered = byCode.get(code);
+              const name = offered?.name ?? code;
+              const elsewhere = offered
+                ? campuses.filter(
+                    (campus) =>
+                      !accepted.includes(campus) &&
+                      offered.sections.some((s) => s.campus === campus),
+                  )
+                : [];
+              const stranded =
+                offered && inCampuses(offered.sections, accepted).length === 0;
               return (
                 <li
                   key={code}
@@ -120,6 +200,32 @@ export function CoursePicker({
                     {passed.includes(code) && (
                       <span className="block text-xs text-bad">
                         Já cursada: fica fora das grades
+                      </span>
+                    )}
+                    {stranded && (
+                      <span className="block text-xs text-bad">
+                        Sem turma em {accepted.map(campusName).join(" ou ")}.
+                        {elsewhere.length > 0 && " Há turma em outro campus:"}
+                        <span className="mt-1 flex flex-wrap gap-2">
+                          {elsewhere.map((campus) => (
+                            <button
+                              key={campus}
+                              type="button"
+                              onClick={() =>
+                                onCampuses(
+                                  campuses.filter(
+                                    (other) =>
+                                      other === campus ||
+                                      accepted.includes(other),
+                                  ),
+                                )
+                              }
+                              className="min-h-11 rounded-control border border-line-strong bg-surface px-2 text-ink md:min-h-9"
+                            >
+                              Aceitar {campusName(campus)}
+                            </button>
+                          ))}
+                        </span>
                       </span>
                     )}
                     <span className="font-mono text-xs text-ink-muted">

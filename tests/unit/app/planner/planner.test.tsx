@@ -556,6 +556,9 @@ describe("Planner with several campuses", () => {
   it("offers the campus of a course that has no section at the accepted one", async () => {
     window.history.replaceState(null, "", "/#d=FIS0001&s=disciplinas");
     render(<Planner spawn={spawn} />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Sem turma no campus aceito: FIS0001/,
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Aceitar Darcy Ribeiro" }),
     );

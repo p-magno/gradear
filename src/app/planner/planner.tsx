@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { inCampuses } from "../../adapters/unb/campus";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Context, CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
@@ -99,7 +100,16 @@ function Workspace({
   const [record, saveRecord] = useRecord();
   const [comparing, setComparing] = useState<readonly string[]>([]);
   const title = useRef<HTMLHeadingElement>(null);
-  const { wanted, avoid, tiers, shift, pinned, favourites, selected } = choices;
+  const {
+    wanted,
+    avoid,
+    tiers,
+    shift,
+    pinned,
+    favourites,
+    campuses,
+    selected,
+  } = choices;
   const panel = choices.panel ?? (wanted.length ? "week" : "courses");
 
   const request = useMemo<PlanRequest | null>(() => {
@@ -109,21 +119,37 @@ function Workspace({
       ({ code }) => byCode.has(code) && !passed.has(code),
     );
     if (offered.length === 0) return null;
-    const candidates = offered.map(({ code }) => {
+    const candidates = offered.flatMap(({ code }) => {
       const course = byCode.get(code) as OfferedCourse;
-      const pin = course.sections.filter(({ id }) => id === pinned[code]);
-      return pin.length > 0 ? { ...course, sections: pin } : course;
+      const sections = inCampuses(course.sections, campuses);
+      // No section at an accepted campus: the course stays out and the picker says why.
+      if (sections.length === 0) return [];
+      const pin = sections.filter(({ id }) => id === pinned[code]);
+      return [{ ...course, sections: pin.length > 0 ? pin : sections }];
     });
+    if (candidates.length === 0) return null;
     const context = contextFor(candidates, reviews, { avoid, shift });
     return {
       candidates,
       credits: { min: 1, max: MAX_CREDITS },
-      required: offered.filter((w) => w.required).map((w) => w.code),
+      required: offered
+        .filter((w) => w.required && candidates.some((c) => c.code === w.code))
+        .map((w) => w.code),
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
     };
-  }, [offering, reviews, avoid, shift, wanted, pinned, tiers, record]);
+  }, [
+    offering,
+    reviews,
+    avoid,
+    shift,
+    wanted,
+    pinned,
+    tiers,
+    record,
+    campuses,
+  ]);
   const { plan, searching, failed } = usePlan(request, spawn);
   const names = useMemo(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
@@ -155,6 +181,11 @@ function Workspace({
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
   const missing = wanted.filter(({ code }) => !offeredCodes.has(code));
+  const byCode = new Map(offering.courses.map((c) => [c.code, c]));
+  const stranded = wanted.filter(({ code }) => {
+    const course = byCode.get(code);
+    return course && inCampuses(course.sections, campuses).length === 0;
+  });
   const shown = new Set(schedules.map(scheduleKey));
   const hiddenFavourites = favourites.filter((key) => !shown.has(key)).length;
   const compared = comparing.flatMap(
@@ -244,6 +275,17 @@ function Workspace({
                 ficam fora de todas as grades.
               </p>
             )}
+            {stranded.length > 0 && (
+              <p
+                role="alert"
+                className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
+              >
+                Sem turma no campus aceito:{" "}
+                {stranded.map(({ code }) => code).join(", ")}. Essas disciplinas
+                ficam fora de todas as grades; aceite outro campus em
+                Disciplinas.
+              </p>
+            )}
             {hiddenFavourites > 0 && !searching && (
               <p className="mt-2 text-sm text-ink-muted">
                 {plural(
@@ -323,7 +365,9 @@ function Workspace({
               courses={offering.courses}
               wanted={wanted}
               passed={record.passed}
+              accepted={campuses}
               onChange={(next) => choose({ wanted: next, panel: "courses" })}
+              onCampuses={(next) => choose({ campuses: next })}
             />
 
             {open && (
