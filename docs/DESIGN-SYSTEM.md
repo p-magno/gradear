@@ -8,23 +8,25 @@
 
 A tela é uma **janela** sobre a paisagem do cerrado (`public/scenery`, arquivos de 800×500 ampliados com `image-rendering: pixelated`; `-phone` até 760 px). A paisagem acompanha o relógio: dia, **tarde das 16h às 18h59** e noite quando o tema está escuro. `data-scene` (`day`, `dusk`, `night`) e `data-theme` (`light`, `dark`; ausente = segue o aparelho) ficam no `html`, postos por um script antes da primeira pintura (`src/app/theme.ts`) e refeitos a cada minuto. A escolha fica em `localStorage` (`gradear-theme`).
 
+A letra é a **IBM Plex Sans** (interface e imagem exportada) e a marca é o calendário com broto (`public/brand/calendar.png`), escolhas de 20/12/2026.
+
 ### 0.1 Tokens (nomes em `src/app/globals.css`)
 
 | Papel | Variável | Claro | Escuro |
 |---|---|---|---|
-| Janela e diálogos | `--surface` | #ffffff | #15251f |
-| Painel e horários vazios | `--surface-2` | #f5f7f4 | #1b2e27 |
-| Fundo de alternadores | `--tint` | #edf2ee | #263d34 |
-| Divisória | `--line` | #dce4df | #385449 |
-| Texto principal | `--ink` | #162e26 | #f0f7f2 |
-| Texto secundário | `--ink-muted` | #52655d | #b9cec4 |
-| Texto de ação e anel | `--accent` | #11634e | #b9ee97 |
-| Fundo de seleção | `--accent-soft` | #dff4e8 | #284b39 |
+| Janela e diálogos | `--surface` | #ffffff | #192729 |
+| Painel e horários vazios | `--surface-2` | #f5f7f4 | #203134 |
+| Fundo de alternadores | `--tint` | #edf2ee | #2a3e40 |
+| Divisória | `--line` | #dce4df | #405557 |
+| Texto principal | `--ink` | #162e26 | #f9f4e6 |
+| Texto secundário | `--ink-muted` | #52655d | #c2d1ce |
+| Texto de ação e anel | `--accent` | #11634e | #ffd58a |
+| Fundo de seleção | `--accent-soft` | #dff4e8 | #493b24 |
 | Botão primário (texto branco) | `--solid` | #11634e | #11634e |
-| Trilho | `--rail` | #123d32 | #092c23 |
-| Aba ativa e centro da marca | `--lime` | #c6f190 | #c6f190 |
-| Alternativa B | `--other` sobre `--other-soft` | #264493 / #e1eaff | #c9d9ff / #253c62 |
-| Aulas em comum | `--same` sobre `--same-soft` | #394a43 / #e3e8e6 | #e0ece6 / #34433d |
+| Trilho | `--rail` | #123d32 | #121f21 |
+| Aba ativa | `--lime` | #c6f190 | #ffd58a (noite) |
+| Alternativa B | 7,47 | 7,01 |
+| Aulas em comum | 7,59 | 8,59 |
 
 Cores das disciplinas, na ordem das escolhidas: `--cat-1` a `--cat-7` (claro #3271ce, #8551c6, #bb6226, #0a8977, #b44273, #758619, #4b6b8f). O bloco de aula usa 15% da cor sobre a janela, texto `--ink` e borda cheia (à esquerda no computador, em cima no celular). O nome da disciplina identifica o bloco; a cor nunca é a única pista.
 
@@ -32,16 +34,16 @@ Cores das disciplinas, na ordem das escolhidas: `--cat-1` a `--cat-7` (claro #32
 
 | Texto sobre fundo | Claro | Escuro |
 |---|---:|---:|
-| Principal sobre janela | 14,45 | 14,66 |
-| Secundário sobre janela | 6,22 | 9,64 |
-| Secundário sobre painel | 5,77 | 8,65 |
-| Secundário sobre alternador | 5,49 | 7,05 |
-| Verde sobre janela | 7,20 | 11,96 |
-| Verde sobre seleção | 6,25 | 7,30 |
+| Principal sobre janela | 14,45 | 14,02 |
+| Secundário sobre janela | 6,22 | 9,76 |
+| Secundário sobre painel | 5,77 | 8,58 |
+| Secundário sobre alternador | 5,49 | 7,15 |
+| Destaque sobre janela | 7,20 | 11,10 |
+| Destaque sobre seleção | 6,25 | 7,83 |
 | Texto do botão primário | 7,20 | 7,20 |
-| Texto sobre o trilho | 12,07 | 13,82 |
+| Texto sobre o trilho | 12,07 | 15,37 |
 | Texto do trilho sobre lima | 9,42 | 9,42 |
-| Alternativa B | 7,47 | 7,81 |
+| Alternativa B | 7,47 | 7,01 |
 | Aulas em comum | 7,59 | 8,59 |
 | Âmbar (preferência) | 6,69 | 8,54 |
 | Texto principal sobre o pior bloco de disciplina | 11,72 | 10,55 |

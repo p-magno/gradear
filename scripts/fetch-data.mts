@@ -19,6 +19,10 @@ const FILES = {
     path: "data/reviews/undb.json",
     sample: "data/sample/reviews-undb.json",
   },
+  spreadsheet: {
+    path: "data/reviews/spreadsheet.json",
+    sample: "data/sample/reviews-spreadsheet.json",
+  },
 };
 // One file per unit, all in the same format; the ones the collector rejected stay out.
 const OFFERING_DIR = "data/offering/2027.1";
@@ -83,6 +87,25 @@ async function loadOfferings(): Promise<string[]> {
   return texts;
 }
 
+type Review = Partial<
+  Record<
+    | "course"
+    | "professor"
+    | "count"
+    | "teaching"
+    | "recommend"
+    | "difficulty"
+    | "latest",
+    unknown
+  >
+>;
+type ReviewsFile = {
+  schemaVersion: unknown;
+  source: unknown;
+  collectedAt: unknown;
+  reviews: Review[];
+};
+
 const sample = !dir && !token;
 const files = (await loadOfferings()).map((text) => JSON.parse(text));
 if (files.length === 0) throw new Error(`No offering file in ${OFFERING_DIR}`);
@@ -90,7 +113,10 @@ const { offering, catalog } = publishCatalog(
   mergeOfferings(files),
   JSON.parse(await load(FILES.catalog)),
 );
-const undb = JSON.parse(await load(FILES.undb));
+const reviewFiles: ReviewsFile[] = [];
+for (const file of [FILES.undb, FILES.spreadsheet]) {
+  reviewFiles.push(JSON.parse(await load(file)));
+}
 
 // This file is public: only what the screen shows leaves the private repository.
 type Taught = {
@@ -105,36 +131,40 @@ const taught = new Set(
   ),
 );
 const names = new Set([...taught].map((key) => String(key).split("|")[1]));
-type Review = Record<
-  "course" | "professor" | "count" | "teaching" | "recommend" | "difficulty",
-  unknown
->;
-const reviews = (sample || publishReviews ? undb.reviews : [])
-  .filter(({ professor }: Review) => names.has(String(professor)))
-  .map(
-    ({
-      course,
-      professor,
-      count,
-      teaching,
-      recommend,
-      difficulty,
-    }: Review) => ({
-      course,
-      professor,
-      count,
-      teaching,
-      recommend,
-      difficulty,
-    }),
-  );
-const { schemaVersion, source, collectedAt } = undb;
+const reviews = reviewFiles.map(
+  ({ schemaVersion, source, collectedAt, reviews }) => ({
+    schemaVersion,
+    source,
+    collectedAt,
+    reviews: (sample || publishReviews ? reviews : [])
+      .filter(({ professor }) => names.has(String(professor)))
+      .map(
+        ({
+          course,
+          professor,
+          count,
+          teaching,
+          recommend,
+          difficulty,
+          latest,
+        }) => ({
+          course,
+          professor,
+          count,
+          teaching,
+          recommend,
+          difficulty,
+          latest,
+        }),
+      ),
+  }),
+);
 const data = {
   sample,
   reviewsPublished: sample || publishReviews,
   offering,
   catalog,
-  reviews: [{ schemaVersion, source, collectedAt, reviews }],
+  reviews,
 };
 mkdirSync("public/data", { recursive: true });
 const text = JSON.stringify(data);

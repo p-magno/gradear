@@ -27,7 +27,7 @@ const SECTIONS = [
     title: "De onde vêm os dados",
     items: [
       "Turmas, horários, salas, vagas e professores: a consulta pública de turmas do SIGAA da UnB.",
-      "Avaliações de professores, quando aparecem: o UnDb, com autorização de quem o mantém, sempre com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
+      "Avaliações de professores: o UnDb e a planilha de avaliações do @UnBGeral, com autorização de quem os mantém. O site mostra só médias, a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
     ],
   },
 ];

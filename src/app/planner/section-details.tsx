@@ -15,10 +15,38 @@ function percent(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-function describeReview({ source, count, teaching, recommend }: Review) {
-  const reviews = plural(count, "avaliação", "avaliações");
+const MONTHS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+/** "2026-03" as ", a última de março de 2026": an old opinion has to look old. */
+function describeAge(latest?: string) {
+  const [, year, month] = /^(\d{4})-(\d{2})$/.exec(latest ?? "") ?? [];
+  const name = MONTHS[Number(month) - 1];
+  return name ? `, a última de ${name} de ${year}` : "";
+}
+
+function describeReview({
+  source,
+  count,
+  teaching,
+  recommend,
+  latest,
+}: Review) {
+  const reviews = `${plural(count, "avaliação", "avaliações")}${describeAge(latest)}`;
   if (teaching === null || recommend === null) {
-    return `${source}: ${reviews}, ainda é pouco para dar nota`;
+    return `${source}: ${reviews}. Ainda é pouco para dar nota`;
   }
   const stars = (teaching * 5).toLocaleString("pt-BR", {
     maximumFractionDigits: 1,
@@ -138,6 +166,20 @@ export function SectionDetails({
           </li>
         ))}
       </ul>
+      {reviewsPublished && (
+        <p className="rounded-card bg-tint p-3 text-sm">
+          Já fez alguma destas disciplinas?{" "}
+          <a
+            href="https://undb.app.br"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-accent underline"
+          >
+            Avalie no UnDb
+          </a>
+          . O Gradear usa as notas de lá, e a sua ajuda quem vai se matricular.
+        </p>
+      )}
     </div>
   );
 }

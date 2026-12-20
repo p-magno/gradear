@@ -49,6 +49,10 @@ function clone(files: Record<string, unknown>) {
     join(sample, "reviews-undb.json"),
     join(dir, "data/reviews/undb.json"),
   );
+  cpSync(
+    join(sample, "reviews-spreadsheet.json"),
+    join(dir, "data/reviews/spreadsheet.json"),
+  );
   for (const [name, content] of Object.entries(files)) {
     writeFileSync(
       join(dir, OFFERING, name),
@@ -198,6 +202,9 @@ describe("fetch-data from the private repository", () => {
         "undb.json": JSON.parse(
           readFileSync(join(sample, "reviews-undb.json"), "utf8"),
         ),
+        "spreadsheet.json": JSON.parse(
+          readFileSync(join(sample, "reviews-spreadsheet.json"), "utf8"),
+        ),
       })};
 globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
@@ -232,6 +239,7 @@ globalThis.fetch = async (url) => {
       "GET data/offering/2027.1/ic.json",
       "GET data/catalog/components.json",
       "GET data/reviews/undb.json",
+      "GET data/reviews/spreadsheet.json",
     ]);
   });
 

@@ -13,10 +13,15 @@ interface ReviewsFile {
     readonly teaching: number | null;
     readonly recommend: number | null;
     readonly difficulty: number | null;
+    /** Month of the newest review, "2026-03", when the source tells it. */
+    readonly latest?: string;
   }[];
 }
 
-const SOURCE_NAMES = { undb: "UnDb" } as const;
+const SOURCE_NAMES = {
+  undb: "UnDb",
+  spreadsheet: "Planilha @UnBGeral",
+} as const;
 
 /** What one source says of a Professor in a Course. */
 export interface Review {
@@ -24,6 +29,7 @@ export interface Review {
   readonly count: number;
   readonly teaching: number | null;
   readonly recommend: number | null;
+  readonly latest?: string;
 }
 
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {

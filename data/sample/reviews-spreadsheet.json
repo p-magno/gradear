@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "source": "spreadsheet",
+  "collectedAt": "2026-12-20",
+  "reviews": [
+    {
+      "course": "FGA0146",
+      "professor": "LIA NOGUEIRA",
+      "count": 4,
+      "teaching": 0.9,
+      "recommend": 1,
+      "difficulty": 0.5,
+      "latest": "2026-07"
+    }
+  ]
+}

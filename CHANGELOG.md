@@ -7,14 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- The side panel wraps full course names. A sprouting calendar replaces the owl and the dark theme uses warmer highlights.
-
 ### Added
 
+- Professor ratings on the public site, from UnDb and from the @UnBGeral sheet, with the number of reviews and the month of the newest one, and an invitation to review a course on UnDb (#127, ADR 0010, ADR 0028).
+- Computer Science and Statistics in the 2027.1 offering: 382 sections of 222 courses in all.
 - A guided path of three questions, with a funnel that counts the schedules left after each answer and a third question drawn on the week, by time or as a deck of weeks (#100, #104, ADR 0032).
-- A new look: a window over the cerrado, with a rail, a side panel, tabs on a phone, light and dark themes and a landscape that follows the hour. The burrowing owl is the mark (#102, ADR 0033).
+- A new look: a window over the cerrado, with a rail, a side panel, tabs on a phone, light and dark themes and a landscape that follows the hour (#102, ADR 0033).
 - The schedule as a record: a groove for each criterion and the week as a sound wave, next to the calendar and the table (#105).
 - "É esta": the codes and sections to copy into SIGAA, and for each section what to take if it fills up (#106).
 - A first screen that starts with the transcript or a search and shows a possible week (#103).
@@ -27,11 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Installable app that opens offline with the last term data (#29).
 - System design page: today's architecture, enrollment day, the first bottlenecks and what v2 adds.
 - Privacy page, a footer on every page and a public issue form to ask for corrections (#28, ADR 0029).
-- Professor ratings kept off the public site until `GRADEAR_PUBLISH_REVIEWS` is turned on (ADR 0028).
 - Production on Vercel at <https://gradear.vercel.app>, a preview for every pull request and the uptime check turned on (#30).
 
 ### Changed
 
+- A pixel art calendar with a sprout is the mark, in place of the owl; the dark theme has warmer highlights and the side panel shows full course names (#125).
+- The interface and the exported picture use IBM Plex Sans (#126).
 - The profile quiz and the duels between two schedules gave way to the guided path.
 - An address without a screen opens on the guided path; one that names a schedule still opens its week.
 
@@ -39,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The side panel shows the right day for the data in Brazil's time zone (#115).
 - A schedule with no waiting says "sem espera", and no longer "sem espera de espera" (#116).
+- On a phone, the button to go on is always in view on the guided path, and no course name is cut in the week (#124).
 
 ## [0.1.0] - 2026-12-19
 
