@@ -34,6 +34,7 @@ async function aboveTabs(page: Page, button: Locator) {
     .boundingBox();
   expect(box).not.toBeNull();
   expect(tabs).not.toBeNull();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(tabs!.x + tabs!.width);
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(tabs!.y + 0.5);
 }

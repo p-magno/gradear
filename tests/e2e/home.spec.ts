@@ -227,5 +227,5 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
     page.getByRole("button", { name: "Copiar os 3 códigos" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Disco", exact: true }).click();
-  await expect(page.getByText("de 100")).toBeVisible();
+  await expect(page.getByText("de 100", { exact: true })).toBeVisible();
 });
