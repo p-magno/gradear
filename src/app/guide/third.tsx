@@ -365,7 +365,7 @@ export function ByTime({
                 })
               }
               style={{ "--c": color } as React.CSSProperties}
-              className="flex min-h-14 items-center gap-2.5 rounded-card px-3 py-2 text-left text-ink shadow-[inset_0_0_0_1.5px_var(--c)] [background:color-mix(in_srgb,var(--c)_13%,var(--surface))] hover:brightness-95 disabled:opacity-50"
+              className="flex min-h-14 items-center gap-2.5 rounded-card px-3 py-2 text-left text-ink shadow-[inset_0_0_0_1.5px_var(--c)] [background:color-mix(in_srgb,var(--c)_13%,var(--surface))] hover:brightness-95 disabled:bg-tint disabled:text-ink-muted"
             >
               {c.letter && (
                 <span

@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { useWorkspace } from "../planner/workspace";
 
 export const primary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover disabled:bg-tint disabled:text-ink-muted";
 export const quiet =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold hover:bg-tint disabled:opacity-40";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold hover:bg-tint disabled:bg-tint disabled:text-ink-muted";
 export const link =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-accent hover:underline disabled:opacity-40";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-accent hover:underline disabled:text-ink-muted disabled:no-underline";
 
 const PATHS = {
   sab: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3.5v3M15 3.5v3M9.5 14l5 4M14.5 14l-5 4"/>',

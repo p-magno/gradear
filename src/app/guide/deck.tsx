@@ -289,7 +289,7 @@ export function DeckView({
         className="relative touch-pan-y select-none rounded-card before:absolute before:inset-x-3.5 before:-top-1.5 before:bottom-4 before:-z-10 before:rounded-card before:border before:border-line before:bg-tint after:absolute after:inset-x-7 after:-top-3 after:bottom-4 after:-z-20 after:rounded-card after:border after:border-line after:bg-surface-2 isolate"
       >
         <div
-          className="rounded-card border border-line bg-surface p-2 shadow-[0_5px_18px_#18332510] [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
+          className="rounded-card border border-line bg-surface p-2 shadow-(--shadow-lift) [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
           style={{
             translate: drag ? `${drag.x}px 0` : undefined,
             ["--tilt" as string]: drag

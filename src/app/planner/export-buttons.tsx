@@ -25,7 +25,7 @@ async function toPng(svg: string): Promise<Blob> {
 }
 
 const STYLE =
-  "min-h-11 rounded-control border border-line-strong px-3 text-sm font-medium hover:bg-surface-2 disabled:opacity-50 md:min-h-9";
+  "min-h-11 rounded-control border border-line-strong px-3 text-sm font-medium hover:bg-surface-2 disabled:bg-tint disabled:text-ink-muted md:min-h-9";
 
 export function ExportButtons({
   picks,

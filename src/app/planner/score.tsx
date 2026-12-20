@@ -166,7 +166,7 @@ export function ScoreButton({
                 dialog.current?.close();
                 onPriorities();
               }}
-              className="min-h-11 w-full rounded-control bg-solid text-sm font-semibold text-white hover:opacity-90"
+              className="min-h-11 w-full rounded-control bg-accent text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               Ajustar prioridades
             </button>
