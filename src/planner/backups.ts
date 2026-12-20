@@ -12,18 +12,22 @@ export interface Backup {
   readonly score: number | null;
 }
 
-/** Changes one Section at a time and keeps the others, so it needs no new search. */
+/**
+ * Changes one Section at a time and keeps the others, so it needs no new search. Sections are
+ * told apart by Course and id: the ones that come back from the worker are copies.
+ */
 export function backupsFor(
   picks: readonly Section[],
   { candidates, context, weights }: PlanRequest,
   travelMinutes: TravelMinutes,
 ): Backup[] {
   return picks.map((section) => {
-    const rest = picks.filter((other) => other !== section);
+    const rest = picks.filter(({ course }) => course !== section.course);
     const options = candidates
-      .flatMap(({ sections }) => (sections.includes(section) ? sections : []))
+      .flatMap(({ sections }) => sections)
       .filter(
         (other) =>
+          other.course === section.course &&
           other.id !== section.id &&
           rest.every((p) => compatible(p, other, travelMinutes)),
       )

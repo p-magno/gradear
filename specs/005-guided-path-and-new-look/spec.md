@@ -18,7 +18,7 @@
 ## Requirements
 
 - **FR-501**: counts come from the complete search, never from the twenty schedules kept.
-- **FR-502**: a search that takes too long stops, shows the best found so far and says that there are more.
+- **FR-502**: a search longer than 2.5 seconds stops, shows the best found so far, and says how many it saw and that there may be more.
 - **FR-503**: sections of a course at the same times are one option, and the student sees all of them with their professors.
 - **FR-504**: text contrast of at least 4.5:1 over any part of the landscape; touch targets of 44 px; everything works with the keyboard.
 - **FR-505**: the landscape weighs at most 150 KB on a phone and never delays the first text.

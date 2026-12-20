@@ -42,6 +42,10 @@ describe("backupsFor", () => {
       { section: b1, backup: null, score: null },
     ]);
   });
+  it("works with the copies that come back from the worker", () => {
+    const [first] = backupsFor(structuredClone([a1, b1]), request, () => 0);
+    expect(first.backup).toEqual(a2);
+  });
   it("prefers the one that keeps the higher score", () => {
     const alone = { ...request, candidates: [request.candidates[0]] };
     expect(backupsFor([a1], alone, () => 0)[0]).toEqual({
