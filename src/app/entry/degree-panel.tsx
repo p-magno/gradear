@@ -24,9 +24,8 @@ import { useWorkspace } from "../planner/workspace";
 const levelName = (level: number | null) =>
   level === null ? "Sem nível fixo" : `${level}º nível`;
 
-function versionLabel({ code, inForceFrom }: Curriculum, current: boolean) {
-  return `${code}${inForceFrom ? ` · em vigor desde ${inForceFrom}` : ""}${current ? " (vigente)" : ""}`;
-}
+const versionLabel = ({ code }: Curriculum, current: boolean) =>
+  current ? `${code} (atual)` : code;
 
 const SELECT =
   "mt-1 min-h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px]";
@@ -261,7 +260,7 @@ export function DegreePanel() {
             ))}
           </select>
         </div>
-        {active && (
+        {active && versions.length > 1 && (
           <div>
             <label htmlFor={versionId} className="text-sm font-semibold">
               Matriz

@@ -9,7 +9,7 @@ the reason behind every point, and helps them compare and choose. It starts at t
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of three units of UnB (FCTE, Computer Science and Statistics: 222 courses, 382 sections, read from SIGAA on 2026-12-19 and 20).
+**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of six units of UnB (FCTE, Computer Science, Statistics, Mathematics, Physics and Chemistry: 426 courses, 871 sections, read from SIGAA on 2026-12-19 and 20).
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: a guided path of three questions, a new
 > look, the codes ready for SIGAA and a plan B for each section. Next: five classmates test it (v1).
