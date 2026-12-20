@@ -8,8 +8,8 @@ const COLORS = [
   "#6d3fa8",
   "#9a4f1b",
   "#07695c",
-  "#9a3562",
-  "#5b6a12",
+  "#2f6f29",
+  "#75600a",
   "#3d5a7d",
 ];
 const FONT = "IBM Plex Sans, sans-serif";
@@ -54,14 +54,14 @@ export function weekSvg(
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<rect width="100%" height="100%" fill="#ffffff"/>`,
-    `<rect width="100%" height="${HEADER}" fill="#123d32"/>`,
+    `<rect width="100%" height="${HEADER}" fill="#431029"/>`,
     label(20, 41, 26, title, `font-weight="700" fill="#ffffff"`),
     ...DAY_NAMES.map((day, i) =>
-      label(LEFT + i * COLUMN + 10, TOP - 12, 16, day, `fill="#52655d"`),
+      label(LEFT + i * COLUMN + 10, TOP - 12, 16, day, `fill="#634f59"`),
     ),
     ...DAY_BLOCKS.slice(0, lastBlock + 1).flatMap(({ starts }, row) => [
-      `<line x1="${LEFT}" y1="${TOP + row * ROW}" x2="${width - 20}" y2="${TOP + row * ROW}" stroke="#dce4df"/>`,
-      label(10, TOP + row * ROW + 18, 14, starts, `fill="#52655d"`),
+      `<line x1="${LEFT}" y1="${TOP + row * ROW}" x2="${width - 20}" y2="${TOP + row * ROW}" stroke="#e6dbe0"/>`,
+      label(10, TOP + row * ROW + 18, 14, starts, `fill="#634f59"`),
     ]),
     ...classes.map(({ day, first, last, section, color }) => {
       const x = LEFT + day * COLUMN + 4;

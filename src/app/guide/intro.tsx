@@ -55,7 +55,7 @@ export function Intro({
         </button>
       </div>
       {best && (
-        <div className="overflow-hidden rounded-card border border-line shadow-[0_5px_18px_#18332510]">
+        <div className="overflow-hidden rounded-card border border-line shadow-(--shadow-lift)">
           <div
             aria-hidden
             className="h-16 bg-cover bg-[center_64%] md:h-36"

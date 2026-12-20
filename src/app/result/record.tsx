@@ -21,11 +21,11 @@ function wantsStillness(): boolean {
   );
 }
 
-const GROOVE = "#74d9b2";
-const TRACK = "#84978e";
+const GROOVE = "#ff9dc6";
+const TRACK = "#978490";
 const TEXTURE = [
   "conic-gradient(from 15deg,#1110 0deg,#faf8f01f 22deg,#fff1 31deg,#fff0 48deg,#0007 95deg,#fff0 168deg,#fcf2dd20 197deg,#fff0 220deg,#0004 270deg,#fff1 310deg,#fff0 338deg)",
-  "repeating-radial-gradient(circle,#292d29 0 1px,#121513 1.2px 2.6px)",
+  "repeating-radial-gradient(circle,#2d292b 0 1px,#151213 1.2px 2.6px)",
 ].join(",");
 
 /**
@@ -68,7 +68,7 @@ export function Record({
       <div className="grid items-center gap-6 md:grid-cols-2">
         <div
           ref={disc}
-          className="relative isolate mx-auto aspect-square w-full max-w-[244px] rounded-full bg-[#131815] shadow-lg md:max-w-[360px]"
+          className="relative isolate mx-auto aspect-square w-full max-w-[244px] rounded-full bg-[#181316] shadow-lg md:max-w-[360px]"
         >
           <div
             aria-hidden
@@ -113,13 +113,13 @@ export function Record({
                   }}
                 >
                   {arc(length, TRACK, 9)}
-                  {arc(lit, on ? "#c6f190" : GROOVE, on ? 12 : 8)}
+                  {arc(lit, on ? "#ffd0e4" : GROOVE, on ? 12 : 8)}
                   {arc(length, "transparent", 15)}
                 </g>
               );
             })}
           </svg>
-          <div className="absolute inset-[30%] flex flex-col items-center justify-center rounded-full border-4 border-double border-[#123d32] bg-lime text-xs text-on-lime">
+          <div className="absolute inset-[30%] flex flex-col items-center justify-center rounded-full border-4 border-double border-on-lime bg-lime text-xs text-on-lime">
             <span>NOTA</span>
             <b className="text-[clamp(38px,5vw,64px)] leading-[0.94] font-extrabold tracking-tighter">
               {Math.round(score)}

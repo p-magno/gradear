@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const calendar = "public/brand/calendar.png";
-const background = "#172927";
+const background = "#431029";
 await mkdir("public/icons", { recursive: true });
 for (const [name, size, side] of [
   ["icon-192", 192, 192],

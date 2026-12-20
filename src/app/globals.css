@@ -6,30 +6,30 @@
  */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#d9e4dc, #101a1c);
-  --surface: light-dark(#ffffff, #192729);
-  --surface-2: light-dark(#f5f7f4, #203134);
-  --tint: light-dark(#edf2ee, #2a3e40);
-  --line: light-dark(#dce4df, #405557);
-  --line-strong: light-dark(#b7c6bd, #67817e);
-  --ink: light-dark(#162e26, #f9f4e6);
-  --ink-muted: light-dark(#52655d, #c2d1ce);
-  --ink-faint: light-dark(#5f7169, #a6bcb8);
-  --accent: light-dark(#11634e, #ffd58a);
-  --accent-hover: light-dark(#0c4d3c, #ffe4b5);
-  --accent-soft: light-dark(#dff4e8, #493b24);
-  --on-accent: light-dark(#ffffff, #123d32);
-  --solid: #11634e;
-  --rail: light-dark(#123d32, #121f21);
+  --page: light-dark(#e5d7dd, #191014);
+  --surface: light-dark(#ffffff, #281b21);
+  --surface-2: light-dark(#f9f6f7, #312128);
+  --tint: light-dark(#f4ecef, #402b35);
+  --line: light-dark(#e6dbe0, #58414c);
+  --line-strong: light-dark(#c9b6bf, #826472);
+  --ink: light-dark(#301823, #f9f4e6);
+  --ink-muted: light-dark(#634f59, #d1c2c9);
+  --ink-faint: light-dark(#6f5d65, #bca9b2);
+  --accent: light-dark(#ab2b69, #ffb0d2);
+  --accent-hover: light-dark(#8c2055, #ffc8e0);
+  --accent-soft: light-dark(#fae5ef, #52283c);
+  --on-accent: light-dark(#ffffff, #431029);
+  --rail: light-dark(#431029, #1d1117);
   --on-rail: light-dark(#ffffff, #f9f4e6);
-  --lime: #c6f190;
-  --on-lime: #123d32;
+  /* The highlight of the active tab: light pink over the rail. */
+  --lime: #ffbcd8;
+  --on-lime: #431029;
   --other: light-dark(#264493, #b1dcdc);
   --other-soft: light-dark(#e1eaff, #22454a);
-  --same: light-dark(#394a43, #e0ece6);
-  --same-soft: light-dark(#e3e8e6, #34433d);
-  --good: light-dark(#11634e, #ffd58a);
-  --good-soft: light-dark(#dff4e8, #493b24);
+  --same: light-dark(#4a3a42, #ede3e8);
+  --same-soft: light-dark(#e8e3e5, #45363d);
+  --good: light-dark(#1b6b47, #91debc);
+  --good-soft: light-dark(#dff4e8, #203f35);
   --mid: light-dark(#7a4a00, #f0cf82);
   --mid-soft: light-dark(#fdf1dc, #3a311a);
   --bad: light-dark(#a8321f, #ffb3a3);
@@ -38,15 +38,15 @@
   --cat-2: light-dark(#8551c6, #c0a2db);
   --cat-3: light-dark(#bb6226, #efaa73);
   --cat-4: light-dark(#0a8977, #66cbb9);
-  --cat-5: light-dark(#b44273, #e99587);
-  --cat-6: light-dark(#758619, #c5d77c);
+  --cat-5: light-dark(#3c8a35, #93d08a);
+  --cat-6: light-dark(#97790c, #dcc46a);
   --cat-7: light-dark(#4b6b8f, #9cacdd);
   --scenery: url("/scenery/cerrado-day.webp");
   --scenery-phone: url("/scenery/cerrado-day-phone.webp");
   --radius-window: 25px;
   --pad: 36px;
-  --shadow-window: 0 24px 65px #0c241e42, 0 2px 8px #1024191f;
-  --shadow-lift: 0 5px 18px #18332510;
+  --shadow-window: 0 24px 65px #240c1942, 0 2px 8px #2410191f;
+  --shadow-lift: 0 5px 18px #33182510;
 }
 
 :root[data-scene="dusk"] {
@@ -55,15 +55,10 @@
 }
 
 :root[data-scene="night"] {
-  --lime: #ffd58a;
-  --on-lime: #302314;
-  --on-accent: #302314;
-  --good: #91debc;
-  --good-soft: #203f35;
   --scenery:
-    linear-gradient(#101d20b8, #101d20d4), url("/scenery/cerrado-night.webp");
+    linear-gradient(#1d1018b8, #1d1018d4), url("/scenery/cerrado-night.webp");
   --scenery-phone:
-    linear-gradient(#101d20b8, #101d20d4),
+    linear-gradient(#1d1018b8, #1d1018d4),
     url("/scenery/cerrado-night-phone.webp");
   --shadow-window: 0 22px 72px #0007;
   --shadow-lift: 0 6px 22px #0002;
@@ -116,7 +111,6 @@ body::before {
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-tint: var(--tint);
-  --color-solid: var(--solid);
   --color-rail: var(--rail);
   --color-on-rail: var(--on-rail);
   --color-lime: var(--lime);
@@ -158,7 +152,8 @@ body {
 
 @layer components {
   .primary {
-    @apply min-h-11 rounded-control bg-solid px-4 text-sm font-semibold text-white hover:opacity-90;
+    /* Turned off, it goes grey and stays readable: fading it left the text at 2:1. */
+    @apply min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:bg-tint disabled:text-ink-muted;
   }
 
   .window {
@@ -305,7 +300,7 @@ body {
 
   .score-dialog::backdrop,
   .menu-dialog::backdrop {
-    background: #061b1566;
+    background: #1b061066;
   }
 
   .meeting {

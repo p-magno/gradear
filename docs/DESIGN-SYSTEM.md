@@ -2,51 +2,51 @@
 
 > Official source for Gradear's screens (ADR 0027). Written in Portuguese, like the interface (ADR 0014).
 > The tokens live in `src/app/globals.css`; when the two disagree, the code is right and this page is fixed.
-> Since ADR 0033 the look is the one of prototype V13 (a white window over the cerrado, a green rail). Section 0 holds it; sections 2.1 and 2.2 are the older paper palette and no longer describe the screens.
+> Since ADR 0033 the look is the one of prototype V13 (a white window over the cerrado, an ipê-pink rail). Section 0 holds it; sections 2.1 and 2.2 are the older paper palette and no longer describe the screens.
 
 ## 0. A janela V13 (vale no lugar das cores do papel)
 
 A tela é uma **janela** sobre a paisagem do cerrado (`public/scenery`, arquivos de 800×500 ampliados com `image-rendering: pixelated`; `-phone` até 760 px). A paisagem acompanha o relógio: dia, **tarde das 16h às 18h59** e noite quando o tema está escuro. `data-scene` (`day`, `dusk`, `night`) e `data-theme` (`light`, `dark`; ausente = segue o aparelho) ficam no `html`, postos por um script antes da primeira pintura (`src/app/theme.ts`) e refeitos a cada minuto. A escolha fica em `localStorage` (`gradear-theme`).
 
-A letra é a **IBM Plex Sans** (interface e imagem exportada) e a marca é o calendário com broto (`public/brand/calendar.png`), escolhas de 20/12/2026.
+A letra é a **IBM Plex Sans** (interface e imagem exportada) e a marca é o calendário com broto (`public/brand/calendar.png`), escolhas de 20/12/2026. A cor da identidade é o **ipê-rosa** (matiz 332), escolhida entre seis no mesmo dia; o verde ficou só para o que é bom na nota (`--good`).
 
 ### 0.1 Tokens (nomes em `src/app/globals.css`)
 
 | Papel | Variável | Claro | Escuro |
 |---|---|---|---|
-| Janela e diálogos | `--surface` | #ffffff | #192729 |
-| Painel e horários vazios | `--surface-2` | #f5f7f4 | #203134 |
-| Fundo de alternadores | `--tint` | #edf2ee | #2a3e40 |
-| Divisória | `--line` | #dce4df | #405557 |
-| Texto principal | `--ink` | #162e26 | #f9f4e6 |
-| Texto secundário | `--ink-muted` | #52655d | #c2d1ce |
-| Texto de ação e anel | `--accent` | #11634e | #ffd58a |
-| Fundo de seleção | `--accent-soft` | #dff4e8 | #493b24 |
-| Botão primário (texto branco) | `--solid` | #11634e | #11634e |
-| Trilho | `--rail` | #123d32 | #121f21 |
-| Aba ativa | `--lime` | #c6f190 | #ffd58a (noite) |
+| Janela e diálogos | `--surface` | #ffffff | #281b21 |
+| Painel e horários vazios | `--surface-2` | #f9f6f7 | #312128 |
+| Fundo de alternadores | `--tint` | #f4ecef | #402b35 |
+| Divisória | `--line` | #e6dbe0 | #58414c |
+| Texto principal | `--ink` | #301823 | #f9f4e6 |
+| Texto secundário | `--ink-muted` | #634f59 | #d1c2c9 |
+| Texto de ação e anel | `--accent` | #ab2b69 | #ffb0d2 |
+| Fundo de seleção | `--accent-soft` | #fae5ef | #52283c |
+| Botão primário | `--on-accent` sobre `--accent` | #ffffff sobre #ab2b69 | #431029 sobre #ffb0d2 |
+| Trilho | `--rail` | #431029 | #1d1117 |
+| Aba ativa | `--lime` | #ffbcd8 | #ffbcd8 |
 | Alternativa B | 7,47 | 7,01 |
-| Aulas em comum | 7,59 | 8,59 |
+| Aulas em comum | 8,38 | 9,07 |
 
-Cores das disciplinas, na ordem das escolhidas: `--cat-1` a `--cat-7` (claro #3271ce, #8551c6, #bb6226, #0a8977, #b44273, #758619, #4b6b8f). O bloco de aula usa 15% da cor sobre a janela, texto `--ink` e borda cheia (à esquerda no computador, em cima no celular). O nome da disciplina identifica o bloco; a cor nunca é a única pista.
+Cores das disciplinas, na ordem das escolhidas: `--cat-1` a `--cat-7` (claro #3271ce, #8551c6, #bb6226, #0a8977, #3c8a35, #97790c, #4b6b8f). O bloco de aula usa 15% da cor sobre a janela, texto `--ink` e borda cheia (à esquerda no computador, em cima no celular). O nome da disciplina identifica o bloco; a cor nunca é a única pista.
 
 ### 0.2 Contraste medido (WCAG, razão de luminância relativa)
 
 | Texto sobre fundo | Claro | Escuro |
 |---|---:|---:|
-| Principal sobre janela | 14,45 | 14,02 |
-| Secundário sobre janela | 6,22 | 9,76 |
-| Secundário sobre painel | 5,77 | 8,58 |
-| Secundário sobre alternador | 5,49 | 7,15 |
-| Destaque sobre janela | 7,20 | 11,10 |
-| Destaque sobre seleção | 6,25 | 7,83 |
-| Texto do botão primário | 7,20 | 7,20 |
-| Texto sobre o trilho | 12,07 | 15,37 |
-| Texto do trilho sobre lima | 9,42 | 9,42 |
+| Principal sobre janela | 16,40 | 15,06 |
+| Secundário sobre janela | 7,52 | 9,67 |
+| Secundário sobre painel | 7,00 | 8,90 |
+| Secundário sobre alternador | 6,48 | 7,60 |
+| Destaque sobre janela | 6,40 | 9,77 |
+| Destaque sobre seleção | 5,34 | 7,17 |
+| Texto do botão primário | 6,40 | 9,22 |
+| Texto sobre o trilho | 15,62 | 16,69 |
+| Texto da aba ativa | 9,99 | 9,99 |
 | Alternativa B | 7,47 | 7,01 |
-| Aulas em comum | 7,59 | 8,59 |
+| Aulas em comum | 8,38 | 9,07 |
 | Âmbar (preferência) | 6,69 | 8,54 |
-| Texto principal sobre o pior bloco de disciplina | 11,72 | 10,55 |
+| Texto principal sobre o pior bloco de disciplina | 13,38 | 10,58 |
 
 Calculado como no protótipo: `c / 12,92` até 0,04045 e `((c + 0,055) / 1,055) ** 2,4` acima; `L = 0,2126 R + 0,7152 G + 0,0722 B`. As fotos ficam atrás da janela, em áreas sem texto.
 

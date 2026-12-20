@@ -143,7 +143,7 @@ function Item({
           aria-label={`${on ? "Tirar" : "Aceitar"} ${label}`}
           disabled={!on && alternative.needsConfirmation && !confirmed}
           onClick={on ? onReject : onAccept}
-          className={`min-h-11 shrink-0 rounded-control border px-4 text-sm font-semibold disabled:opacity-50 md:min-h-9 ${on ? "border-accent bg-accent-soft" : "border-line-strong bg-surface hover:bg-tint"}`}
+          className={`min-h-11 shrink-0 rounded-control border px-4 text-sm font-semibold disabled:bg-tint disabled:text-ink-muted md:min-h-9 ${on ? "border-accent bg-accent-soft" : "border-line-strong bg-surface hover:bg-tint"}`}
         >
           {on ? "Tirar" : "Aceitar"}
         </button>

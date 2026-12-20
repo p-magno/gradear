@@ -266,7 +266,7 @@ export function Start() {
             </button>
             <button
               type="button"
-              className="primary w-full disabled:opacity-50"
+              className="primary w-full"
               disabled={marked.length === 0 && wantedCodes.length === 0}
               onClick={guide}
             >
@@ -281,7 +281,7 @@ export function Start() {
         )}
       </div>
       {example && (
-        <div className="overflow-hidden rounded-[18px] border border-line bg-surface shadow-[0_18px_44px_#0c241e29]">
+        <div className="overflow-hidden rounded-[18px] border border-line bg-surface shadow-(--shadow-window)">
           <div
             aria-hidden
             className="h-20 bg-cover bg-[position:center_64%] sm:h-36"

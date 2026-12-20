@@ -34,9 +34,9 @@ describe("weekSvg", () => {
 });
 
 describe("weekSvg look", () => {
-  it("wears the design system: a deep green header and the app font", () => {
+  it("wears the design system: the header in the colour of the identity and the app font", () => {
     const svg = weekSvg([section("2M1")], new Map(), "Minha grade");
-    expect(svg).toContain('fill="#123d32"');
+    expect(svg).toContain('fill="#431029"');
     expect(svg).toContain("IBM Plex Sans");
   });
 });

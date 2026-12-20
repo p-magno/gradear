@@ -14,6 +14,8 @@ The photos are in the public domain (CC0, Wikimedia Commons) and the dithering i
 
 The owner asked for a different object with a direct connection to planning. A pixel art calendar with a sprout replaces the owl. Dark surfaces use muted teal with amber highlights. The side panel shows full course names and keeps the collection date without a second landscape.
 
+The green identity gave way to the pink of the ipê tree, chosen by the owner among six colours tried on the real site (sky blue, cerrado earth, purple, yellow and pink ipê, graphite with amber). Green stays only where it means a good score, and the course that was pink became green.
+
 ## Considered Options
 - The current shell, with no landscape (clean and generic).
 - Eleven other directions drawn for comparison: bank statement, dotted paper, green night, card game, bus signs, record player as the main view, pieces from 21st.dev, and others.
