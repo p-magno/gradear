@@ -5,7 +5,7 @@ import { Footer } from "../footer";
 import { SITE_NAME } from "../site";
 import { brazilianDay } from "../../pwa/offline";
 import type { Panel } from "./choices";
-import { Owl } from "./owl";
+import { BrandMark } from "./brand-mark";
 
 const PATHS = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -105,7 +105,7 @@ export function Rail({
         aria-label={`${SITE_NAME}, início`}
         onClick={onPath}
       >
-        <Owl className="size-8" />
+        <BrandMark className="size-8" />
       </button>
       <button
         type="button"

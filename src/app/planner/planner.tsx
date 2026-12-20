@@ -20,7 +20,7 @@ import { ExportButtons } from "./export-buttons";
 import { campusName, plural } from "../../text/format";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
-import { Owl } from "./owl";
+import { BrandMark } from "./brand-mark";
 import { Window } from "./window";
 import { SectionDetails } from "./section-details";
 import { TranscriptPanel } from "./transcript-panel";
@@ -40,7 +40,7 @@ export function Planner({ spawn }: { spawn?: () => Worker }) {
   return (
     <main className="mx-auto my-8 w-full max-w-xl rounded-[25px] bg-surface p-6 shadow-[var(--shadow-window)]">
       <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-        <Owl className="size-9" />
+        <BrandMark className="size-9" />
         Gradear
       </h1>
       {state.status === "loading" ? (

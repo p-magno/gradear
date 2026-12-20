@@ -10,6 +10,10 @@ The site is a light window floating over a dithered photo of the cerrado, with t
 
 The photos are in the public domain (CC0, Wikimedia Commons) and the dithering is ours; the idea came from a set of side menus the owner collected.
 
+## Update on 2026-12-20
+
+The owner asked for a different object with a direct connection to planning. A pixel art calendar with a sprout replaces the owl. Dark surfaces use muted teal with amber highlights. The side panel shows full course names and keeps the collection date without a second landscape.
+
 ## Considered Options
 - The current shell, with no landscape (clean and generic).
 - Eleven other directions drawn for comparison: bank statement, dotted paper, green night, card game, bus signs, record player as the main view, pieces from 21st.dev, and others.
