@@ -47,6 +47,7 @@ export function Window({
     open,
     rank,
     looks,
+    names,
     searching,
   } = useWorkspace();
   const { dark, toggle } = useTheme();
@@ -101,7 +102,7 @@ export function Window({
           sections: open.picks.map(({ course, id }) => ({
             course,
             id,
-            short: looks.get(course)?.short ?? course,
+            name: names.get(course) ?? course,
             color: looks.get(course)?.color ?? 7,
           })),
         }
