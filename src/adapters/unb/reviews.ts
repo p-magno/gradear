@@ -15,8 +15,26 @@ interface ReviewsFile {
     readonly difficulty: number | null;
     /** Month of the newest review, "2026-03", when the source tells it. */
     readonly latest?: string;
+    readonly traits?: Traits;
   }[];
 }
+
+/** How the Course is run: `yes` answers say it, `of` the ones that tell. */
+export type Traits = Readonly<
+  Partial<Record<TraitId, { readonly yes: number; readonly of: number }>>
+>;
+
+export const TRAIT_IDS = [
+  "attendance",
+  "tutor",
+  "material",
+  "oldExams",
+  "exerciseLists",
+  "extraPoints",
+  "project",
+  "seminar",
+] as const;
+export type TraitId = (typeof TRAIT_IDS)[number];
 
 const SOURCE_NAMES = {
   undb: "UnDb",
@@ -30,6 +48,7 @@ export interface Review {
   readonly teaching: number | null;
   readonly recommend: number | null;
   readonly latest?: string;
+  readonly traits?: Traits;
 }
 
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {

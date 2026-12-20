@@ -302,7 +302,16 @@ describe("fetch-data and the ratings", () => {
   it("publishes both sources, only of who teaches and only with three answers", () => {
     const { status, term } = build(
       ratings(
-        { ...review, comment: "private" },
+        {
+          ...review,
+          comment: "private",
+          traits: {
+            tutor: { yes: 2, of: 3, who: "private" },
+            oldExams: { yes: 1, of: 2 },
+            project: { yes: 0, of: 3 },
+            gossip: { yes: 3, of: 3 },
+          },
+        },
         { ...review, course: "B2", count: 2 },
         { ...review, professor: "BIA" },
       ),
@@ -315,7 +324,7 @@ describe("fetch-data and the ratings", () => {
       "spreadsheet",
     ]);
     expect(term.reviews[1].reviews).toEqual([
-      review,
+      { ...review, traits: { tutor: { yes: 2, of: 3 } } },
       {
         ...review,
         course: "B2",

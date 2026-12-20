@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Professor ratings on the public site, from UnDb and from the @UnBGeral sheet, with the number of reviews and the month of the newest one, and an invitation to review a course on UnDb (#127, ADR 0010, ADR 0028).
+- How a course is run, told by the answers of the sheet: attendance, tutor, material, old exams, exercise lists, extra points, project and seminar, each with how many say it (#128).
 - Computer Science and Statistics in the 2027.1 offering: 382 sections of 222 courses in all.
 - A guided path of three questions, with a funnel that counts the schedules left after each answer and a third question drawn on the week, by time or as a deck of weeks (#100, #104, ADR 0032).
 - A new look: a window over the cerrado, with a rail, a side panel, tabs on a phone, light and dark themes and a landscape that follows the hour (#102, ADR 0033).

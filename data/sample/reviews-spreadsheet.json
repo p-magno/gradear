@@ -10,7 +10,21 @@
       "teaching": 0.9,
       "recommend": 1,
       "difficulty": 0.5,
-      "latest": "2026-07"
+      "latest": "2026-07",
+      "traits": {
+        "attendance": {
+          "yes": 1,
+          "of": 4
+        },
+        "tutor": {
+          "yes": 3,
+          "of": 3
+        },
+        "exerciseLists": {
+          "yes": 3,
+          "of": 4
+        }
+      }
     }
   ]
 }
