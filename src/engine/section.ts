@@ -19,4 +19,11 @@ export interface Section {
   readonly room: string | null;
   /** Null when the university does not publish them. */
   readonly seats: { readonly offered: number; readonly taken: number } | null;
+  /** How many Sections at the same times it stands for in a search; one when absent. */
+  readonly ways?: number;
+}
+
+/** How many real Schedules these Sections stand for. */
+export function waysOf(picks: readonly Section[]): number {
+  return picks.reduce((product, { ways = 1 }) => product * ways, 1);
 }

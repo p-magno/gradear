@@ -3,6 +3,7 @@ import type { Section } from "../../engine/section";
 import {
   describePlace,
   describeTimes,
+  listOf,
   personName,
   plural,
 } from "../../text/format";
@@ -41,6 +42,8 @@ export function SectionDetails({
   reviewsPublished = true,
   pinned,
   onPin,
+  twins = () => [],
+  onSwap,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
@@ -48,6 +51,9 @@ export function SectionDetails({
   reviewsPublished?: boolean;
   pinned: Readonly<Record<string, string>>;
   onPin: (course: string, id: string) => void;
+  /** The other Sections of the Course at the same times: the search shows only one of them. */
+  twins?: (section: Section) => readonly Section[];
+  onSwap?: (section: Section, twin: Section) => void;
 }) {
   return (
     <div>
@@ -109,6 +115,26 @@ export function SectionDetails({
                 </div>
               );
             })}
+            {twins(section).length > 0 && (
+              <div className="mt-2 text-sm">
+                <p className="text-ink-muted">No mesmo horário:</p>
+                <ul className="mt-1 flex flex-wrap gap-2">
+                  {twins(section).map((twin) => (
+                    <li key={twin.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSwap?.(section, twin)}
+                        className="min-h-11 rounded-control border border-line-strong px-3 text-left md:min-h-9"
+                      >
+                        Trocar pela turma {twin.id}
+                        {twin.professors.length > 0 &&
+                          ` · ${listOf(twin.professors.map(personName))}`}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </li>
         ))}
       </ul>
