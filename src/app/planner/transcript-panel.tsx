@@ -31,6 +31,7 @@ export function recordOf({
   ];
   return {
     passed: [...passed],
+    direct: [...new Set(courses.filter((c) => c.completed).map((c) => c.code))],
     pending: left.map(({ code }) => code),
     names: Object.fromEntries(
       named.flatMap(({ code, name }) =>

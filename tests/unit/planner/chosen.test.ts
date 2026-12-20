@@ -56,4 +56,18 @@ describe("chosenSchedule", () => {
     expect(open("A-01+B-02", { candidates })).toBeNull();
     expect(open("B-02", { candidates })?.picks).toEqual([b2]);
   });
+  it("opens a section that counts for two required courses, and refuses it beside either", () => {
+    const [a, b] = request.candidates;
+    const both = {
+      code: "Y",
+      credits: 4,
+      sections: [section("Y", "01", "46T12")],
+      fulfils: ["A", "B"],
+    };
+    const candidates = [a, b, both];
+    const required = ["A", "B"];
+    expect(open("Y-01", { candidates, required })?.picks).toHaveLength(1);
+    expect(open("Y-01+A-01", { candidates, required })).toBeNull();
+    expect(open("A-01", { candidates, required })).toBeNull();
+  });
 });

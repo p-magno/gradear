@@ -28,9 +28,6 @@ import { useTerm } from "./use-term";
 import { Week } from "./week";
 import { KEPT, WorkspaceProvider, useWorkspace } from "./workspace";
 
-/** The equivalent courses enter the menu with their screen (#95). */
-const HAS_EQUIVALENTS = false;
-
 export function Planner({ spawn }: { spawn?: () => Worker }) {
   const state = useTerm();
   if (state.status === "ready") {
@@ -222,6 +219,8 @@ function Panels() {
     compared,
     stranded,
     chooseCampuses,
+    replaces,
+    suggestions,
   } = useWorkspace();
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
   const Own = OWN_PANELS[panel];
@@ -241,7 +240,7 @@ function Panels() {
     (panel === "week" || panel === "schedules" || panel === "compare");
 
   return (
-    <Window equivalents={HAS_EQUIVALENTS}>
+    <Window equivalents={suggestions.items.length > 0}>
       <div className="mx-auto max-w-[1000px] space-y-4">
         <OfflineNotice collectedAt={offering.collectedAt} />
         {Own && panel === "guide" && <Notices />}
@@ -308,6 +307,8 @@ function Panels() {
             onCampuses={chooseCampuses}
             onCampus={() => go("campus")}
             onBuild={() => go("guide")}
+            offers={suggestions.byCourse}
+            onOffers={() => go("equivalents")}
           />
 
           {open && (
@@ -385,6 +386,7 @@ function Panels() {
               schedules={schedules}
               names={names}
               looks={looks}
+              replaces={replaces}
               selected={scheduleKey(open)}
               liked={liked}
               comparing={compared.map(scheduleKey)}

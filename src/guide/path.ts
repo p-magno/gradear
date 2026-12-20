@@ -87,14 +87,21 @@ export function choicesOf({ options }: Question): Choice[] {
     : shown;
 }
 
-/** Picking a time for a Course means going: from then on it is required in the search. */
+/**
+ * Picking a time for a Course means going: from then on it is required in the search. An
+ * alternative is required as what it counts for, since that is what the search checks.
+ */
 export function requiredAfter(
   required: readonly string[],
   trail: readonly Step[],
+  candidates: readonly Candidate[],
 ): string[] {
   const going = trail
     .filter(({ ids }) => ids.length > 0)
-    .map(({ course }) => course);
+    .flatMap(({ course }) => {
+      const fulfils = candidates.find(({ code }) => code === course)?.fulfils;
+      return fulfils ?? [course];
+    });
   return [...new Set([...required, ...going])];
 }
 

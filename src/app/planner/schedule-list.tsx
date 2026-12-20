@@ -4,6 +4,7 @@ import {
   describeWait,
   waitMinutes,
 } from "../../text/week-summary";
+import { listOf } from "../../text/format";
 import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
 import { ScoreRing } from "./score";
@@ -30,6 +31,7 @@ export function ScheduleList({
   schedules,
   names,
   looks,
+  replaces = new Map(),
   selected,
   liked,
   comparing,
@@ -39,6 +41,8 @@ export function ScheduleList({
   schedules: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
   looks: ReadonlyMap<string, Look>;
+  /** By course of an alternative: what it stands in for, besides itself. */
+  replaces?: ReadonlyMap<string, readonly string[]>;
   selected: string | null;
   liked: ReadonlySet<string>;
   comparing: readonly string[];
@@ -87,6 +91,18 @@ export function ScheduleList({
                     </span>
                   )}
                 </span>
+                {schedule.picks
+                  .filter(({ course }) => replaces.has(course))
+                  .map(({ course }) => (
+                    <span key={course} className="block text-sm text-ink-muted">
+                      {names.get(course) ?? course} no lugar de{" "}
+                      {listOf(
+                        (replaces.get(course) ?? []).map(
+                          (code) => names.get(code) ?? code,
+                        ),
+                      )}
+                    </span>
+                  ))}
                 <span className="block text-sm text-ink-muted">
                   {describeWait(waitMinutes(schedule.picks))} de espera ·{" "}
                   {describeFreeDays(schedule.picks)}

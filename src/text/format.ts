@@ -89,3 +89,11 @@ export function campusName(campus: string): string {
 export function describePlace({ campus, room }: Section): string {
   return room ? `${campusName(campus)}, sala ${room}` : campusName(campus);
 }
+
+/** "no Darcy", "em Gama e Ceilândia": where an alternative is given, for a sentence. */
+export function inCampusPhrase(campuses: readonly string[]): string {
+  const known = campuses.filter((campus) => campus !== "unknown");
+  if (known.length === 0) return "em campus não informado";
+  if (known.length === 1 && known[0] === "darcy-ribeiro") return "no Darcy";
+  return `em ${listOf(known.map(campusName))}`;
+}

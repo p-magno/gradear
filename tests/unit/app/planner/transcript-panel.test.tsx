@@ -322,6 +322,7 @@ describe("recordOf, with equivalences", () => {
       }),
     ).toEqual({
       passed: ["TST0001", "TST0004", "TST0005"],
+      direct: ["TST0001"],
       pending: ["TST0002"],
       names: {
         TST0001: "Cálculo 1",

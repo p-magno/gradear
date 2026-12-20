@@ -86,6 +86,7 @@ describe("requiredAfter", () => {
           { course: "B", ids: ["01"] },
           { course: "C", ids: [] },
         ],
+        candidates,
       ),
     ).toEqual(["A", "B"]);
   });

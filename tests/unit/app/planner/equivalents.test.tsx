@@ -114,7 +114,9 @@ describe("the panel", () => {
         "Vale por Eletrônica Digital 1 e Prática de Eletrônica Digital 1.",
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/Dados abertos da UnB/)).toBeTruthy();
+    expect(
+      screen.getByText(/Universidade de Brasília, Dados Abertos/),
+    ).toBeTruthy();
     expect(screen.getByText(/CC BY/)).toBeTruthy();
     expect(screen.getByText(/28\/03\/2022/)).toBeTruthy();
     expect(
