@@ -56,7 +56,7 @@ export const PANEL_LABELS: Record<Panel, string> = {
   start: "Início",
   guide: "Caminho guiado",
   ready: "Grade escolhida",
-  courses: "Matérias",
+  courses: "Disciplinas",
   schedules: "Grades",
   week: "Semana",
   compare: "Comparar",
@@ -68,7 +68,7 @@ export const PANEL_LABELS: Record<Panel, string> = {
 
 /** The five screens the shortcuts 1 to 5 open, in the order of the rail. */
 export const SCREENS = [
-  { panel: "courses", label: "Matérias", icon: "courses" },
+  { panel: "courses", label: "Disciplinas", icon: "courses" },
   { panel: "schedules", label: "Grades", icon: "schedules" },
   { panel: "week", label: "Semana", icon: "week" },
   { panel: "compare", label: "Comparar", icon: "compare" },

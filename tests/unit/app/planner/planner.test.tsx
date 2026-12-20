@@ -48,7 +48,7 @@ function serve(body: unknown, ok = true) {
 }
 async function choose(query: string, code = query) {
   await opened();
-  navigate("Matérias");
+  navigate("Disciplinas");
   fireEvent.change(await screen.findByRole("searchbox"), {
     target: { value: query },
   });
@@ -387,7 +387,7 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning&s=semana");
     render(<Planner spawn={spawn} />);
     await opened();
-    navigate("Matérias");
+    navigate("Disciplinas");
     expect(
       await screen.findByRole("button", {
         name: "Tirar Requisitos de Software",
@@ -405,7 +405,7 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/");
     render(<Planner spawn={spawn} />);
     await opened();
-    navigate("Matérias");
+    navigate("Disciplinas");
     expect(
       await screen.findByRole("button", { name: /^Tirar Estruturas/ }),
     ).toBeTruthy();
@@ -491,7 +491,7 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/#d=FGA0146,FGA0108&s=semana");
     render(<Planner spawn={spawn} />);
     await opened();
-    navigate("Matérias");
+    navigate("Disciplinas");
     expect(await screen.findByText(/Já cursada: fica fora/)).toBeTruthy();
     expect(await screen.findByText("2 grades possíveis.")).toBeTruthy();
     fireEvent.click(
@@ -639,7 +639,7 @@ describe("Where the site opens", () => {
     await opened();
     expect(
       screen.getByRole("heading", {
-        name: "Quais matérias você quer cursar?",
+        name: "Quais disciplinas você quer cursar?",
       }),
     ).toBeTruthy();
   });

@@ -185,7 +185,7 @@ export function Start() {
           tabIndex={-1}
           className="text-[39px] leading-[1.03] font-bold tracking-[-0.065em] lg:text-[clamp(42px,4vw,62px)]"
         >
-          Quais matérias você quer cursar?
+          Quais disciplinas você quer cursar?
         </h2>
         <p className="text-[15px] leading-relaxed text-ink-muted lg:text-[17px]">
           Abra seu histórico da UnB ou escolha as disciplinas por nome.

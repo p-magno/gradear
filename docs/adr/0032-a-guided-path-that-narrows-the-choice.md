@@ -12,6 +12,8 @@ The third question is always the one that leaves the fewest schedules on average
 
 **Owner's reason:** among thirteen prototypes, he liked the "five minutes" one for its funnel and its quiz of priorities, and asked for a better third question, with the courses drawn on the week.
 
+The archetype quiz and the duels of ADR 0003 leave the site: the path does the same job, and each answer still moves the priorities.
+
 ## Considered Options
 - The list of schedules as the first screen (today's site; complete, but it starts with 336 options).
 - Duels between two whole schedules (the first version of the third question; the cards were hard to tell apart).

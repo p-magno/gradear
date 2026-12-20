@@ -51,7 +51,7 @@ export function Intro({
         </div>
         <button type="button" onClick={onImport} className={quiet}>
           <Icon name="list" />
-          Importar histórico ou buscar matérias
+          Importar histórico ou buscar disciplinas
         </button>
       </div>
       {best && (

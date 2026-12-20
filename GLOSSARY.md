@@ -75,11 +75,15 @@ A value from 0 to 100 given to a **Schedule**: the weighted sum of its **Criteri
 **Score breakdown**:
 The share of the **Score** that each **Criterion** contributes.
 
-**Profile**:
-A ready-made set of **Weights** that the archetype quiz suggests, such as "free-day hunter".
+**Guided path**:
+The questions that take a **Student** from every possible **Schedule** to one: what the week cannot miss, what ruins it, and which time is preferred (UI: *caminho guiado*).
 
-**Duel**:
-A choice between two **Schedules** that the **Student** makes to refine the **Weights**.
+**Condition**:
+A yes or no about a week, such as a free Saturday, that an answer of the **Guided path** asks for.
+_Avoid_: filter
+
+**Funnel**:
+How many **Schedules** are left after each answer of the **Guided path**.
 
 **Character sheet**:
 The advanced mode in which the **Student** spends points on **Criteria** like the attributes of a role-playing character.

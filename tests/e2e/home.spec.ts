@@ -202,7 +202,7 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Quais matérias você quer cursar?" }),
+    page.getByRole("heading", { name: "Quais disciplinas você quer cursar?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Buscar disciplinas" }).click();
   for (const code of ["FGA0146", "FGA0157", "FGA0313"]) {

@@ -46,7 +46,7 @@ describe("Rail", () => {
         .getAllByRole("button")
         .map((b) => b.textContent)
         .filter(Boolean),
-    ).toEqual(["Guia", "Matérias", "Grades", "Semana", "Comparar", "Pesos"]);
+    ).toEqual(["Guia", "Disciplinas", "Grades", "Semana", "Comparar", "Pesos"]);
     expect(
       nav.getByRole("button", { name: "Semana" }).getAttribute("aria-current"),
     ).toBe("page");
