@@ -22,6 +22,7 @@ import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Choices, Panel } from "./choices";
+import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
 import { useChoices } from "./use-choices";
 import { usePlan } from "./use-plan";
@@ -30,6 +31,7 @@ import { useRecord } from "./use-transcript";
 /** How many Schedules the search keeps, the best ones. */
 export const KEPT = 20;
 const MAX_CREDITS = 32;
+const COLORS = 7;
 
 export interface Term {
   readonly offering: Offering;
@@ -65,6 +67,7 @@ function contextFor(
 function useWorkspaceState(
   { offering, reviews, reviewsPublished, sample }: Term,
   spawn?: () => Worker,
+  newPath = false,
 ) {
   const [choices, choose] = useChoices();
   const [record, saveRecord] = useRecord();
@@ -80,7 +83,14 @@ function useWorkspaceState(
     campuses,
     selected,
   } = choices;
-  const panel = choices.panel ?? (wanted.length ? "week" : "courses");
+  const opening: Panel = newPath
+    ? wanted.length
+      ? "guide"
+      : "start"
+    : wanted.length
+      ? "week"
+      : "courses";
+  const panel = choices.panel ?? opening;
 
   const request = useMemo<PlanRequest | null>(() => {
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
@@ -124,6 +134,18 @@ function useWorkspaceState(
     () => new Map(offering.courses.map(({ code, name }) => [code, name])),
     [offering],
   );
+
+  /** A short name and a colour for each course the student wants, the same on every screen. */
+  const looks = useMemo(() => {
+    const codes = wanted.map(({ code }) => code);
+    const short = shortNames(codes.map((code) => names.get(code) ?? code));
+    return new Map(
+      codes.map((code, i) => [
+        code,
+        { short: short[i], color: (i % COLORS) + 1 },
+      ]),
+    );
+  }, [wanted, names]);
 
   // The last plan stays on screen while a new one is searched: never with a turned-away campus.
   const schedules = useMemo(() => {
@@ -216,6 +238,7 @@ function useWorkspaceState(
     /** The title of the panel gets the focus when the panel changes. */
     title,
     names,
+    looks,
     request,
     plan,
     searching,
@@ -243,14 +266,17 @@ const WorkspaceContext = createContext<Workspace | null>(null);
 export function WorkspaceProvider({
   term,
   spawn,
+  newPath,
   children,
 }: {
   term: Term;
   spawn?: () => Worker;
+  /** Whether the site opens on the guided path (start, guide) instead of the old screens. */
+  newPath?: boolean;
   children: ReactNode;
 }) {
   return (
-    <WorkspaceContext value={useWorkspaceState(term, spawn)}>
+    <WorkspaceContext value={useWorkspaceState(term, spawn, newPath)}>
       {children}
     </WorkspaceContext>
   );

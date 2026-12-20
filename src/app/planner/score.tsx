@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { Icon } from "./navigation";
 import type { PlannedSchedule } from "../../planner/plan";
-import { plural } from "../../text/format";
 import type { ScorePart } from "../../scoring/score";
 
 const BANDS = [
@@ -8,6 +8,30 @@ const BANDS = [
   { from: 50, mark: "●", name: "Equilibrada", style: "bg-mid-soft text-mid" },
   { from: 0, mark: "▼", name: "Apertada", style: "bg-bad-soft text-bad" },
 ];
+
+/** The score as a ring that fills up to 100, with the whole number inside. */
+export function ScoreRing({
+  score,
+  size = 48,
+}: {
+  score: number;
+  size?: number;
+}) {
+  const shown = Math.round(score);
+  return (
+    <span
+      className="grid shrink-0 place-items-center rounded-full font-extrabold tracking-tight tabular-nums"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.378,
+        background: `radial-gradient(closest-side, var(--surface) 79%, transparent 81%), conic-gradient(var(--accent) ${shown}%, var(--line) 0)`,
+      }}
+    >
+      {shown}
+    </span>
+  );
+}
 
 export function ScoreBadge({ score }: { score: number }) {
   const shown = Math.round(score);
@@ -60,7 +84,8 @@ export function ScoreBreakdown({ parts }: { parts: readonly ScorePart[] }) {
   );
 }
 
-export function ScorePanel({
+/** The score in the header and, behind it, where each point came from. */
+export function ScoreButton({
   schedule,
   rank,
   onPriorities,
@@ -71,107 +96,81 @@ export function ScorePanel({
 }) {
   const [expanded, setExpanded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!expanded) return;
-    const wide = window.matchMedia("(min-width: 64rem)");
-    const close = () => dialog.current?.close();
-    wide.addEventListener("change", close);
-    return () => wide.removeEventListener("change", close);
-  }, [expanded]);
-  const { score, parts, picks } = schedule;
-  const summary = (
-    <span className="flex items-center gap-2 lg:gap-3">
-      <ScoreBadge score={score} />
-      <span className="text-left text-xs text-ink-muted">
-        <span className="block text-sm font-semibold text-ink">
-          {rank > 0 ? `Grade #${rank}` : "Sua escolha"}
-        </span>
-        {plural(picks.length, "disciplina", "disciplinas")}
-      </span>
-    </span>
-  );
-  const details = (
-    <>
-      <h3 className="font-semibold">De onde vem a nota {Math.round(score)}</h3>
-      {parts.length ? (
-        <ScoreBreakdown parts={parts} />
-      ) : (
-        <p className="py-3 text-sm text-ink-muted">
-          Nenhum critério com peso e dados disponíveis.
-        </p>
-      )}
-    </>
-  );
-  const priorities = (
-    <button
-      type="button"
-      onClick={() => {
-        if (dialog.current?.open) dialog.current.close();
-        onPriorities();
-      }}
-      className="min-h-11 w-full rounded-control border border-line-strong bg-surface text-sm font-semibold hover:bg-surface-2"
-    >
-      Ajustar prioridades
-    </button>
-  );
+  const { score, parts } = schedule;
   return (
     <>
-      <aside
-        aria-label="Nota da grade"
-        className="sticky top-6 hidden max-h-[calc(100dvh-3rem)] flex-col rounded-card border border-line bg-surface lg:flex"
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        aria-label={`Nota ${Math.round(score)}. De onde vem a nota`}
+        onClick={() => {
+          setExpanded(true);
+          dialog.current?.showModal();
+        }}
+        className="flex min-h-11 items-center gap-2.5 rounded-control px-2 text-sm font-semibold hover:bg-tint"
       >
-        <div className="border-b border-line p-4" aria-live="polite">
-          <p className="mb-3 text-xs font-semibold tracking-wider text-ink-muted uppercase">
-            Nota da grade · até 100
-          </p>
-          {summary}
-        </div>
-        <div className="overflow-y-auto px-4 pt-4">{details}</div>
-        <div className="border-t border-line p-3">{priorities}</div>
-      </aside>
-      <div className="score-dock lg:hidden">
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={expanded}
-          aria-controls="score-sheet"
-          onClick={() => {
-            setExpanded(true);
-            dialog.current?.showModal();
-          }}
-          className="flex w-full items-center justify-between gap-1 px-4 py-3 focus-visible:-outline-offset-4"
-        >
-          <span aria-live="polite">
-            <span className="sr-only">Nota de 0 a 100 </span>
-            {summary}
-          </span>
-          <span className="shrink-0 text-sm font-semibold text-accent-hover">
-            Ver nota <span aria-hidden>⌃</span>
-          </span>
-        </button>
-        <dialog
-          id="score-sheet"
-          onClose={() => setExpanded(false)}
-          aria-label="Nota da grade"
-          ref={dialog}
-          className="score-sheet text-ink backdrop:bg-black/35"
-        >
-          <div className="flex items-center justify-between border-b border-line px-4 py-2">
-            {summary}
+        <ScoreRing score={score} size={38} />
+        <span className="desktop-only">De onde vem a nota</span>
+        <span className="mobile-only">Nota</span>
+        <Icon name="down" className="size-4" />
+      </button>
+      <dialog
+        aria-label="Nota da grade"
+        ref={dialog}
+        onClose={() => setExpanded(false)}
+        className="score-dialog"
+      >
+        {expanded && (
+          <div className="flex max-h-[calc(88dvh-44px)] flex-col gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <ScoreRing score={score} size={48} />
+                <div>
+                  <h2 className="text-xl leading-tight font-bold">
+                    De onde vem a nota {Math.round(score)}
+                  </h2>
+                  <p className="text-sm text-ink-muted">
+                    {rank > 0 ? `Grade #${rank}` : "Sua escolha"} ·{" "}
+                    {oneDecimal(score)} de 100. Somamos os pontos antes de
+                    arredondar.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar"
+                className="grid size-11 shrink-0 place-items-center rounded-control hover:bg-tint"
+                onClick={() => dialog.current?.close()}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <div className="overflow-y-auto overscroll-contain">
+              {parts.length ? (
+                <ScoreBreakdown parts={parts} />
+              ) : (
+                <p className="py-3 text-sm text-ink-muted">
+                  Nenhum critério com peso e dados disponíveis.
+                </p>
+              )}
+              <p className="py-2 text-[13px] text-ink-muted">
+                Critérios sem dados ficam fora da conta.
+              </p>
+            </div>
             <button
               type="button"
-              className="min-h-11 text-sm font-semibold text-accent-hover"
-              onClick={() => dialog.current?.close()}
+              onClick={() => {
+                dialog.current?.close();
+                onPriorities();
+              }}
+              className="min-h-11 w-full rounded-control bg-solid text-sm font-semibold text-white hover:opacity-90"
             >
-              Fechar
+              Ajustar prioridades
             </button>
           </div>
-          <div className="overflow-y-auto overscroll-contain px-4 pt-4">
-            {expanded && details}
-          </div>
-          <div className="border-t border-line p-3">{priorities}</div>
-        </dialog>
-      </div>
+        )}
+      </dialog>
     </>
   );
 }

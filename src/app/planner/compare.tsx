@@ -1,5 +1,8 @@
 import type { PlannedSchedule } from "../../planner/plan";
-import { CompareIcon } from "./navigation";
+import { MiniWeek } from "./mini-week";
+import { Icon } from "./navigation";
+import { ScoreRing } from "./score";
+import { type Look, colorsOf } from "./schedule-list";
 import { describeTimes } from "../../text/format";
 
 /** The whole row says it in words, so that colour is never the only cue. */
@@ -8,11 +11,16 @@ function Row({ title, cells }: { title: string; cells: readonly string[] }) {
   return (
     <tr className={differs ? "bg-accent-soft" : ""}>
       <th scope="row" className="p-2 text-left font-medium">
-        {differs && <CompareIcon />}
+        {differs && (
+          <Icon name="compare" className="mr-1 inline size-4 text-accent" />
+        )}
         {title}
       </th>
       {cells.map((cell, i) => (
-        <td key={i} className="p-2 tabular-nums">
+        <td
+          key={i}
+          className={`p-2 tabular-nums ${differs ? "font-semibold text-accent" : ""}`}
+        >
           {cell}
           {differs && i === cells.length - 1 && (
             <span className="sr-only"> diferente</span>
@@ -60,11 +68,13 @@ export function Compare({
   schedules,
   ranked = schedules,
   names,
+  looks = new Map(),
   onClose,
 }: {
   schedules: readonly PlannedSchedule[];
   ranked?: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
+  looks?: ReadonlyMap<string, Look>;
   onClose: () => void;
 }) {
   const courses = [
@@ -72,8 +82,9 @@ export function Compare({
   ];
   const [reference] = schedules;
   const ranks = schedules.map((schedule) => ranked.indexOf(schedule) + 1);
+  const colors = colorsOf(looks);
   return (
-    <div className="mt-4 space-y-4 rounded-card border border-line bg-surface p-4">
+    <div className="mt-4 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-ink-muted">
           As linhas destacadas são as que mudam entre as grades.
@@ -81,11 +92,31 @@ export function Compare({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 rounded-control border border-line-strong px-3 text-sm md:min-h-9"
+          className="min-h-11 rounded-control border border-line px-3 text-sm font-semibold hover:bg-tint md:min-h-9"
         >
           Fechar
         </button>
       </div>
+      <ul
+        aria-label="Semanas lado a lado"
+        className="grid gap-3"
+        style={{ gridTemplateColumns: `repeat(${schedules.length}, 1fr)` }}
+      >
+        {schedules.map((schedule, i) => (
+          <li
+            key={ranks[i]}
+            className="flex flex-col items-center gap-2 rounded-card border border-line p-3"
+          >
+            <ScoreRing score={schedule.score} size={48} />
+            <b className="text-sm">Grade {ranks[i]}</b>
+            <MiniWeek
+              picks={schedule.picks}
+              colors={colors}
+              className="w-full max-w-[140px]"
+            />
+          </li>
+        ))}
+      </ul>
       <Table label="Nota" first="Critério" ranks={ranks}>
         <Row
           title="Nota"
@@ -106,7 +137,7 @@ export function Compare({
         {courses.map((course) => (
           <Row
             key={course}
-            title={names.get(course) ?? course}
+            title={looks.get(course)?.short ?? names.get(course) ?? course}
             cells={schedules.map((s) => {
               const pick = s.picks.find((p) => p.course === course);
               return pick

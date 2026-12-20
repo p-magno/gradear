@@ -53,22 +53,35 @@ describe("Week", () => {
       "Introdução à IA, Sábado 08:00–09:50, Darcy Ribeiro",
     ]);
   });
-  it("keeps different course prefixes on narrow calendars", () => {
-    show([section("MAT0026", "2M1"), section("FGA0026", "3M1")]);
+  it("writes the short name and the section on each block, whatever the width", () => {
+    render(
+      <Week
+        picks={[section("MAT0026", "2M1"), section("FGA0026", "3M1")]}
+        names={names}
+        looks={
+          new Map([
+            ["MAT0026", { short: "Cálc.", color: 1 }],
+            ["FGA0026", { short: "Prog.", color: 2 }],
+          ])
+        }
+        avoid={EMPTY_WEEK}
+        onAvoid={vi.fn()}
+      />,
+    );
     const blocks = screen.getAllByTestId("class");
-    expect(blocks[0].textContent).toMatch(/MAT\s*0026/);
-    expect(blocks[1].textContent).toMatch(/FGA\s*0026/);
+    expect(blocks[0].textContent).toBe("Cálc.");
+    expect(blocks[1].textContent).toBe("Prog.");
   });
   it("shows the same classes as a table, day by day", () => {
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Ver em tabela" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tabela" }));
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(rows.slice(1).map((r) => r.textContent)).toEqual([
       "Terça14:00–15:50Estruturas de Dados 1turma 01Gama, sala S1Lia Nogueira",
       "Quinta14:00–15:50Estruturas de Dados 1turma 01Gama, sala S1Lia Nogueira",
       "Sábado08:00–09:50Introdução à IAturma 01Darcy RibeiroLia Nogueira",
     ]);
-    fireEvent.click(screen.getByRole("button", { name: "Ver em calendário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Calendário" }));
     expect(screen.queryByRole("table")).toBeNull();
   });
   it("hides the evening when there is no evening class", () => {

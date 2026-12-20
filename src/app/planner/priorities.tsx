@@ -46,7 +46,7 @@ export function Priorities({
         Suba ou desça cada critério. Uma linha vale o dobro da seguinte, e a
         nota muda na hora.
       </p>
-      <div className="mt-3 divide-y divide-line rounded-card border border-line bg-surface">
+      <div className="mt-3 divide-y divide-line rounded-card border border-line">
         {ROWS.map((tier, row) => (
           <div key={tier} className="p-3">
             <h3 className="mb-2 flex items-center justify-between text-sm font-semibold">
