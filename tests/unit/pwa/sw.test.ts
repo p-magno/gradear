@@ -235,6 +235,16 @@ describe("service worker requests", () => {
     );
   });
 
+  it("carries the kept curricula over to the new build, so an update does not lose the offline copy", async () => {
+    stores.set(
+      "gradear-old",
+      new Map([[key("/data/curricula.json"), text('{"c":1}')]]),
+    );
+    await lifecycle("install");
+    expect(await body(CURRENT, "/data/curricula.json")).toBe('{"c":1}');
+    expect(await body("gradear-old", "/data/curricula.json")).toBe('{"c":1}');
+  });
+
   it("installs without the curricula, which only exist once the student opens them", async () => {
     await lifecycle("install");
     expect(kept()).not.toContain("/data/curricula.json");

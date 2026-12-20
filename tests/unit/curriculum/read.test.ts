@@ -4,6 +4,7 @@ import {
   degreesOf,
   findCurriculum,
   readCurricula,
+  refusedIn,
 } from "../../../src/curriculum/read";
 
 const course = (code: string, extra: object = {}) => ({
@@ -49,26 +50,27 @@ describe("readCurricula", () => {
     },
   );
 
-  it("leaves out what is not a curriculum or a course instead of failing", () => {
+  it("refuses a curriculum that is not one, instead of failing", () => {
     const read = readCurricula({
-      curricula: [
-        file("sem-codigo"),
-        file("6360/2", {
-          courses: [
-            course("MAT0025"),
-            course("x"),
-            course("MAT0026", { hours: 0 }),
-            course("MAT0027", { name: "" }),
-            null,
-          ],
-        }),
-        { code: "6360/3" },
-        7,
-      ],
+      curricula: [file("sem-codigo"), file("6360/2"), { code: "6360/3" }, 7],
     });
-    expect(read).toHaveLength(1);
-    expect(read[0].courses.map(({ code }) => code)).toEqual(["MAT0025"]);
+    expect(read.map(({ code }) => code)).toEqual(["6360/2"]);
   });
+
+  it.each([
+    ["courses that are not a list", { courses: "x" }],
+    ["no courses", { courses: [] }],
+    ["a course with a bad code", { courses: [course("MAT0025"), course("x")] }],
+    ["a course with no hours", { courses: [course("MAT0025", { hours: 0 })] }],
+    ["a course that is null", { courses: [course("MAT0025"), null] }],
+  ])(
+    "refuses the whole curriculum with %s, never an empty or short one",
+    (_n, extra) => {
+      const data = { curricula: [file("6360/2", extra), file("6360/1")] };
+      expect(readCurricula(data).map(({ code }) => code)).toEqual(["6360/1"]);
+      expect(refusedIn(data)).toEqual(["6360/2"]);
+    },
+  );
 
   it("keeps the unit of a course when the build tells it", () => {
     const [read] = readCurricula({
@@ -108,6 +110,23 @@ describe("readCurricula", () => {
       suggestedTerm: null,
       mandatory: false,
     });
+  });
+
+  it("drops a whole alternative that has an unreadable code, never shortens it", () => {
+    const [read] = readCurricula({
+      curricula: [
+        file("6360/2", {
+          courses: [
+            course("MAT0026", {
+              equivalents: [["EST0023", "bad"], ["MAT0071"], ["EST0024", 7]],
+              prerequisites: [["MAT0025", null]],
+            }),
+          ],
+        }),
+      ],
+    });
+    expect(read.courses[0].equivalents).toEqual([["MAT0071"]]);
+    expect(read.courses[0].prerequisites).toEqual([]);
   });
 
   it("accepts the optional fields as a year, a text or a number of hours", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   byLevel,
+  equivalentUsed,
   hoursOf,
   isDone,
   offerOf,
@@ -157,5 +158,52 @@ describe("offerOf when the unit of the course is not in the offering", () => {
   it("trusts a section that exists, whatever the unit says", () => {
     const has = new Map([["X", { code: "X", sections: [{ campus: "gama" }] }]]);
     expect(offerOf("X", has, ["gama"], "not-loaded")).toBe("open");
+  });
+});
+
+describe("hoursOf counts a passed course once", () => {
+  it("lets one course fulfil only one of the matrix, the mandatory one first", () => {
+    const both = curriculum([
+      course("A", { hours: 60, equivalents: [["P"]] }),
+      course("B", { hours: 90, equivalents: [["P"]] }),
+      course("O", { hours: 30, mandatory: false, equivalents: [["P"]] }),
+    ]);
+    expect(hoursOf(both, new Set(["P"]))).toEqual({
+      mandatoryLeft: 90,
+      optionalDone: 0,
+      optionalLeft: null,
+    });
+  });
+
+  it("gives the course that is in the matrix its own hours, and leaves the mandatory one pending", () => {
+    const own = curriculum([
+      course("A", { hours: 90, equivalents: [["X"]] }),
+      course("X", { hours: 60, mandatory: false }),
+    ]);
+    expect(hoursOf(own, new Set(["X"]))).toMatchObject({
+      mandatoryLeft: 90,
+      optionalDone: 60,
+    });
+  });
+
+  it("counts an equivalent of several codes once, and only when all were passed", () => {
+    const pair = curriculum([
+      course("A", { hours: 60, equivalents: [["P", "Q"]] }),
+      course("B", { hours: 60, equivalents: [["P"]] }),
+    ]);
+    expect(hoursOf(pair, new Set(["P", "Q"])).mandatoryLeft).toBe(60);
+    expect(hoursOf(pair, new Set(["Q"])).mandatoryLeft).toBe(120);
+  });
+});
+
+describe("equivalentUsed", () => {
+  const c = course("A", { equivalents: [["P", "Q"], ["R"]] });
+  it("is null when the course itself was passed or nothing fulfils it", () => {
+    expect(equivalentUsed(c, new Set(["A", "R"]))).toBeNull();
+    expect(equivalentUsed(c, new Set(["P"]))).toBeNull();
+  });
+  it("is the codes of the alternative that fulfils it", () => {
+    expect(equivalentUsed(c, new Set(["P", "Q"]))).toEqual(["P", "Q"]);
+    expect(equivalentUsed(c, new Set(["R"]))).toEqual(["R"]);
   });
 });

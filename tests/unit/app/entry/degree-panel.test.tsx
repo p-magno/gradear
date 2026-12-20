@@ -15,6 +15,7 @@ import { readOffering } from "../../../../src/adapters/unb/offering";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { DegreePanel } from "../../../../src/app/entry/degree-panel";
 import { Start } from "../../../../src/app/entry/start";
+import { Planner } from "../../../../src/app/planner/planner";
 import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
@@ -309,6 +310,89 @@ describe("DegreePanel", () => {
       }),
     );
     expect(window.location.hash).toContain("s=caminho");
+  });
+});
+
+describe("DegreePanel marking by hand", () => {
+  it("keeps the list open and the focus where it was after the first mark", async () => {
+    await open("/#m=6360-2");
+    const box = await screen.findByRole("checkbox", { name: /Cálculo 1/ });
+    const details = box.closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+    box.focus();
+    fireEvent.click(box);
+    expect(details.open).toBe(true);
+    expect(document.activeElement).toBe(
+      screen.getByRole("checkbox", { name: /Cálculo 1/ }),
+    );
+  });
+
+  it("says who fulfils a course by equivalence and lets the student undo that one", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      pending: [],
+      names: { EST0023: "Estatística Aplicada" },
+    });
+    fireEvent.click(await screen.findByText("Marcar o que já cursei"));
+    const box = screen.getByRole("checkbox", {
+      name: /Probabilidade e Estatística/,
+    }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(
+      screen.getByText(/cumprida por Estatística Aplicada \(EST0023\)/),
+    ).toBeTruthy();
+    fireEvent.click(box);
+    expect(
+      JSON.parse(window.localStorage.getItem("gradear.transcript") ?? "{}")
+        .passed,
+    ).toEqual([]);
+  });
+
+  it("warns that a curriculum was refused instead of showing it empty", async () => {
+    const broken = {
+      ...curricula,
+      curricula: [
+        ...curricula.curricula,
+        { ...curricula.curricula[0], code: "7777/1", courses: "x" },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => broken })),
+    );
+    await open();
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /7777\/1.*não pôde ser lida/,
+    );
+  });
+});
+
+describe("the whole screen and the curricula file", () => {
+  it("downloads the file only when the student opens Meu curso", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        calls.push(url);
+        const body = url.includes("curricula")
+          ? curricula
+          : {
+              sample: true,
+              offering: withUnits,
+              reviews: [sampleOf("reviews-undb")],
+            };
+        return { ok: true, status: 200, json: async () => body };
+      }),
+    );
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("button", { name: /Escolher meu curso/ });
+    await act(async () => undefined);
+    expect(calls).toEqual(["/data/term.json"]);
+    fireEvent.click(screen.getByRole("button", { name: /Escolher meu curso/ }));
+    await screen.findByLabelText("Curso", { selector: "select" });
+    expect(calls).toEqual(["/data/term.json", "/data/curricula.json"]);
   });
 });
 
