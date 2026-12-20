@@ -501,3 +501,80 @@ describe("Planner", () => {
     expect(await screen.findByText(/Subiu:|Desceu:/)).toBeTruthy();
   });
 });
+
+describe("Planner with several campuses", () => {
+  const section = (id: string, campus: string, meetingTimes: string) => ({
+    id,
+    professors: ["ANA"],
+    meetingTimes,
+    campus,
+    room: null,
+    seats: null,
+  });
+  const course = (code: string, name: string, sections: unknown[]) => ({
+    code,
+    name,
+    hours: 60,
+    sections,
+  });
+  const twoCampuses = {
+    ...offering,
+    courses: [
+      course("MAT0025", "CALCULO 1", [
+        section("01", "gama", "35M12"),
+        section("02", "darcy-ribeiro", "24T23"),
+        section("03", "unknown", "46M34"),
+      ]),
+      course("FIS0001", "FISICA 1", [section("01", "darcy-ribeiro", "24M45")]),
+    ],
+  };
+  beforeEach(() => serve({ sample: false, offering: twoCampuses, reviews }));
+
+  it("keeps the sections of campuses nobody accepted out of the schedules", async () => {
+    window.history.replaceState(null, "", "/#d=MAT0025&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
+    expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
+      "2",
+    );
+  });
+
+  it("brings the other campus in when the student accepts it, and writes it in the address", async () => {
+    window.history.replaceState(null, "", "/#d=MAT0025");
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
+    const nav = within(screen.getByRole("navigation", { name: "Principal" }));
+    await vi.waitFor(() =>
+      expect(nav.getByRole("button", { name: "Grades" }).textContent).toContain(
+        "3",
+      ),
+    );
+  });
+
+  it("offers the campus of a course that has no section at the accepted one", async () => {
+    window.history.replaceState(null, "", "/#d=FIS0001&s=disciplinas");
+    render(<Planner spawn={spawn} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Aceitar Darcy Ribeiro" }),
+    );
+    expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
+    expect(screen.queryByText(/Sem turma em Gama/)).toBeNull();
+  });
+
+  it("opens a shared address with the campus already accepted", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FIS0001&c=darcy-ribeiro&s=semana",
+    );
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByRole("region", { name: "Grade aberta" }),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Gama") as HTMLInputElement).checked).toBe(
+      false,
+    );
+  });
+});
