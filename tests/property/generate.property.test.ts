@@ -26,6 +26,14 @@ const offering: fc.Arbitrary<Candidate[]> = fc
   .array(
     fc.record({
       credits: fc.constantFrom(2, 4, 6),
+      /** Mostly the course itself; sometimes it counts as others, which may overlap. */
+      fulfils: fc.option(
+        fc.uniqueArray(fc.constantFrom("C0", "C1", "C2"), {
+          minLength: 1,
+          maxLength: 2,
+        }),
+        { freq: 3 },
+      ),
       sections: fc.array(
         fc.record({
           campus: fc.constantFrom("gama", "darcy-ribeiro"),
@@ -37,9 +45,10 @@ const offering: fc.Arbitrary<Candidate[]> = fc
     { maxLength: 4 },
   )
   .map((courses) =>
-    courses.map(({ credits, sections }, c) => ({
+    courses.map(({ credits, fulfils, sections }, c) => ({
       code: `C${c}`,
       credits,
+      ...(fulfils && { fulfils }),
       sections: sections.map((s, i) => ({
         ...s,
         course: `C${c}`,
@@ -85,11 +94,11 @@ function bruteForce(courses: Candidate[], rules: Rules): Section[][] {
   let sets: { codes: string[]; credits: number; picks: Section[] }[] = [
     { codes: [], credits: 0, picks: [] },
   ];
-  for (const { code, credits, sections } of courses) {
+  for (const { code, credits, fulfils, sections } of courses) {
     sets = sets.flatMap((set) => [
       set,
       ...sections.map((s) => ({
-        codes: [...set.codes, code],
+        codes: [...set.codes, ...(fulfils ?? [code])],
         credits: set.credits + credits,
         picks: [...set.picks, s],
       })),
@@ -99,6 +108,7 @@ function bruteForce(courses: Candidate[], rules: Rules): Section[][] {
     .filter(
       ({ codes, credits, picks }) =>
         picks.length > 0 &&
+        new Set(codes).size === codes.length &&
         credits >= rules.credits.min &&
         credits <= rules.credits.max &&
         rules.required.every((code) => codes.includes(code)) &&

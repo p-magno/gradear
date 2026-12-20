@@ -103,4 +103,70 @@ describe("generateSchedules", () => {
       generateSchedules([ed1], { ...rules, keep: 0 }, () => 0),
     ).toThrow(RangeError);
   });
+
+  describe("with alternatives", () => {
+    // One course elsewhere that counts as both, like Circuitos Digitais at Darcy Ribeiro.
+    const both = {
+      ...course("ALT", 6, section("alt-a", 2, 0)),
+      fulfils: ["ED1", "MD2"],
+    };
+    it("never puts a course and its equivalent in the same schedule", () => {
+      const { schedules, found } = generateSchedules(
+        [ed1, md2, both],
+        rules,
+        everyScheduleIsWorthTheSame,
+      );
+      expect(names(schedules)).toEqual([
+        "alt-a",
+        "ed1-a",
+        "ed1-b",
+        "ed1-b+md2-a",
+        "md2-a",
+      ]);
+      expect(found).toBe(5);
+    });
+    it("accepts the equivalent where the course is required", () => {
+      const { schedules } = generateSchedules(
+        [ed1, md2, both],
+        { ...rules, required: ["ED1", "MD2"] },
+        everyScheduleIsWorthTheSame,
+      );
+      expect(names(schedules)).toEqual(["alt-a", "ed1-b+md2-a"]);
+    });
+    it("refuses two alternatives that count as the same course", () => {
+      const other = {
+        ...course("OTH", 4, section("oth-a", 3, 0)),
+        fulfils: ["MD2"],
+      };
+      const { schedules } = generateSchedules(
+        [both, other],
+        rules,
+        everyScheduleIsWorthTheSame,
+      );
+      expect(names(schedules)).toEqual(["alt-a", "oth-a"]);
+    });
+    it("counts the credits of the course actually taken", () => {
+      const { schedules } = generateSchedules(
+        [ed1, md2, both],
+        { ...rules, credits: { min: 6, max: 6 } },
+        everyScheduleIsWorthTheSame,
+      );
+      expect(names(schedules)).toEqual(["alt-a"]);
+    });
+    it("finds nothing when a required course has no way to be fulfilled", () => {
+      expect(
+        generateSchedules(
+          [md2],
+          { ...rules, required: ["ED1"] },
+          everyScheduleIsWorthTheSame,
+        ),
+      ).toEqual({ schedules: [], found: 0 });
+    });
+    it("refuses more courses than it has bits for", () => {
+      const many = Array.from({ length: 32 }, (_, i) => course(`C${i}`, 1));
+      expect(() =>
+        generateSchedules(many, rules, everyScheduleIsWorthTheSame),
+      ).toThrow(RangeError);
+    });
+  });
 });
