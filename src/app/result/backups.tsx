@@ -8,7 +8,7 @@ import type { PlanRequest } from "../../planner/plan";
 import { describePlace, describeTimes, plural } from "../../text/format";
 
 const BUTTON =
-  "min-h-11 rounded-control border border-line-strong px-3 text-sm font-medium hover:bg-surface-2 md:min-h-9";
+  "min-h-11 shrink-0 rounded-control border border-line-strong px-3 text-sm font-medium whitespace-nowrap hover:bg-surface-2 md:min-h-9";
 
 /** For each Section, what to take if it fills up; nothing changes before the student confirms. */
 export function Backups({
