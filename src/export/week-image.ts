@@ -2,17 +2,20 @@ import { DAY_BLOCKS } from "../adapters/unb/meeting-time";
 import type { Section } from "../engine/section";
 import { DAY_NAMES, describePlace, spansOf } from "../text/format";
 
+/** The category colors of the design system, deep enough for white text (4.5:1). */
 const COLORS = [
-  "#2563a6",
-  "#1f7a4c",
-  "#8f5614",
-  "#9b2c2c",
-  "#6441b5",
-  "#1e6e70",
-  "#a13d63",
+  "#2a5fae",
+  "#6d3fa8",
+  "#9a4f1b",
+  "#07695c",
+  "#9a3562",
+  "#5b6a12",
+  "#3d5a7d",
 ];
+const FONT = "DM Sans, sans-serif";
+const HEADER = 64;
 const LEFT = 70;
-const TOP = 90;
+const TOP = 120;
 const COLUMN = 180;
 const ROW = 44;
 
@@ -47,17 +50,18 @@ export function weekSvg(
     value: string,
     extra = "",
   ) =>
-    `<text x="${x}" y="${y}" font-size="${size}" font-family="sans-serif" ${extra}>${xml(value)}</text>`;
+    `<text x="${x}" y="${y}" font-size="${size}" font-family="${FONT}" ${extra}>${xml(value)}</text>`;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<rect width="100%" height="100%" fill="#ffffff"/>`,
-    label(20, 40, 26, title, `font-weight="700" fill="#1d1f24"`),
+    `<rect width="100%" height="${HEADER}" fill="#123d32"/>`,
+    label(20, 41, 26, title, `font-weight="700" fill="#ffffff"`),
     ...DAY_NAMES.map((day, i) =>
-      label(LEFT + i * COLUMN + 10, TOP - 14, 16, day, `fill="#525660"`),
+      label(LEFT + i * COLUMN + 10, TOP - 12, 16, day, `fill="#52655d"`),
     ),
     ...DAY_BLOCKS.slice(0, lastBlock + 1).flatMap(({ starts }, row) => [
-      `<line x1="${LEFT}" y1="${TOP + row * ROW}" x2="${width - 20}" y2="${TOP + row * ROW}" stroke="#dfdcd2"/>`,
-      label(10, TOP + row * ROW + 18, 14, starts, `fill="#525660"`),
+      `<line x1="${LEFT}" y1="${TOP + row * ROW}" x2="${width - 20}" y2="${TOP + row * ROW}" stroke="#dce4df"/>`,
+      label(10, TOP + row * ROW + 18, 14, starts, `fill="#52655d"`),
     ]),
     ...classes.map(({ day, first, last, section, color }) => {
       const x = LEFT + day * COLUMN + 4;
