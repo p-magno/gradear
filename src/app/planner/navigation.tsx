@@ -287,7 +287,7 @@ export function SideBody({
           />
           <p className="px-3 pt-2 text-[13px] font-bold">UnB · Gama</p>
           <p className="px-3 pb-2 text-xs text-ink-muted">
-            Dados de {brazilianDay(collectedAt) ?? collectedAt}
+            Dados de {brazilianDay(collectedAt) ?? "data desconhecida"}
             {` · ${term}`}
           </p>
         </div>
