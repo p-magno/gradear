@@ -91,6 +91,25 @@ describe("requiredAfter", () => {
   });
 });
 
+describe("requiredAfter with an alternative", () => {
+  const circuits = {
+    code: "Y",
+    credits: 4,
+    sections: [],
+    fulfils: ["X1", "X2"],
+  };
+  it("requires what the picked alternative counts for, not its own code", () => {
+    expect(
+      requiredAfter(["X1"], [{ course: "Y", ids: ["01"] }], [circuits]),
+    ).toEqual(["X1", "X2"]);
+  });
+  it("still requires the course itself when nothing says it counts for others", () => {
+    expect(
+      requiredAfter([], [{ course: "B", ids: ["01"] }], candidates),
+    ).toEqual(["B"]);
+  });
+});
+
 describe("splitCourses", () => {
   it("fixes the courses with one time and leaves open the ones with several", () => {
     const counts = { left: 4, sections: { "A-01": 2, "A-02": 2, "B-01": 4 } };

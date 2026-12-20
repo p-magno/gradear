@@ -73,6 +73,7 @@ describe("recordOf", () => {
   it("keeps the codes passed, the ones pending and not being taken, and their names", () => {
     expect(recordOf(transcript)).toEqual({
       passed: ["TST0001"],
+      direct: ["TST0001"],
       pending: ["TST0002", "TST0004"],
       names: {
         TST0001: "Cálculo 1",
