@@ -142,11 +142,15 @@ describe("DegreePanel", () => {
     const versions = within(screen.getByLabelText("Matriz"))
       .getAllByRole("option")
       .map((option) => option.textContent);
-    expect(versions).toEqual([
-      "6360/2 · em vigor desde 2024 (vigente)",
-      "6360/1 · em vigor desde 2017",
-    ]);
+    expect(versions).toEqual(["6360/2 (atual)", "6360/1"]);
     expect(window.location.hash).toBe("#m=6360-2");
+  });
+
+  it("does not ask for the version when the degree has only one", async () => {
+    await open();
+    pick("Curso", "Engenharia de Testes");
+    expect(screen.queryByLabelText("Matriz")).toBeNull();
+    expect(window.location.hash).toMatch(/^#m=/);
   });
 
   it("finds the curriculum by itself from the transcript and keeps it out of the address", async () => {
