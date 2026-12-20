@@ -103,14 +103,21 @@ describe("SideBody", () => {
         open={{
           rank: 3,
           sections: [
-            { course: "A", short: "Estruturas 1", id: "02", color: 1 },
+            {
+              course: "A",
+              name: "Engenharia de Segurança do Trabalho",
+              id: "02",
+              color: 1,
+            },
           ],
         }}
       />,
     );
     expect(screen.getByText(/Dados de 19\/12\/2026/)).toBeTruthy();
     expect(screen.getByText(/Grade aberta · #03/)).toBeTruthy();
-    expect(screen.getByText("Estruturas 1")).toBeTruthy();
+    expect(
+      screen.getByText("Engenharia de Segurança do Trabalho"),
+    ).toBeTruthy();
   });
 
   it("does not guess a date it cannot read", () => {

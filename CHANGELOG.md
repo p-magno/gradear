@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The side panel wraps full course names. A sprouting calendar replaces the owl and the dark theme uses warmer highlights.
+
 ### Added
 
 - A guided path of three questions, with a funnel that counts the schedules left after each answer and a third question drawn on the week, by time or as a deck of weeks (#100, #104, ADR 0032).

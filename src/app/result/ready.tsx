@@ -46,7 +46,7 @@ export function Ready() {
       <div className="space-y-4">
         {heading}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/owl-nothing.svg" alt="" className="mx-auto h-32" />
+        <img src="/icons/icon-192.png" alt="" className="mx-auto h-32" />
         <p className="text-center">Ainda não há uma grade aberta.</p>
         <button
           type="button"

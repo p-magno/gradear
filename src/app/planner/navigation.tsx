@@ -5,7 +5,7 @@ import { Footer } from "../footer";
 import { SITE_NAME } from "../site";
 import { brazilianDay } from "../../pwa/offline";
 import type { Panel } from "./choices";
-import { Owl } from "./owl";
+import { BrandMark } from "./brand-mark";
 
 const PATHS = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -105,7 +105,7 @@ export function Rail({
         aria-label={`${SITE_NAME}, início`}
         onClick={onPath}
       >
-        <Owl className="size-8" />
+        <BrandMark className="size-8" />
       </button>
       <button
         type="button"
@@ -181,7 +181,7 @@ export interface SideProps extends Nav {
     rank: number;
     sections: readonly {
       course: string;
-      short: string;
+      name: string;
       id: string;
       color: number;
     }[];
@@ -242,17 +242,19 @@ export function SideBody({
               : "sua escolha"}
           </p>
           <ul>
-            {open.sections.map(({ course, short, id, color }) => (
+            {open.sections.map(({ course, name, id, color }) => (
               <li
                 key={course}
-                className="flex min-h-9 items-center gap-2.5 px-2 text-[13px] font-semibold"
+                className="flex min-h-9 items-start gap-2 px-2 py-1.5 text-[13px] font-semibold"
               >
                 <span
                   aria-hidden
-                  className="size-2.5 shrink-0 rounded-[3px]"
+                  className="mt-1 size-2.5 shrink-0 rounded-[3px]"
                   style={{ background: `var(--cat-${color})` }}
                 />
-                <span className="min-w-0 flex-1 truncate">{short}</span>
+                <span className="min-w-0 flex-1 leading-snug wrap-anywhere">
+                  {name}
+                </span>
                 <span className="rounded-[7px] bg-tint px-2 py-0.5 text-[11px] font-semibold">
                   {id}
                 </span>
@@ -277,18 +279,12 @@ export function SideBody({
       </div>
       <div className="mt-auto flex-none space-y-2 pt-3">
         <div className="overflow-hidden rounded-control border border-line bg-surface">
-          <div
-            aria-hidden
-            className="h-16 bg-cover bg-[position:center_65%]"
-            style={{
-              backgroundImage: "var(--scenery)",
-              imageRendering: "pixelated",
-            }}
-          />
-          <p className="px-3 pt-2 text-[13px] font-bold">UnB · Gama</p>
+          <p className="flex items-center gap-2 px-3 pt-2 text-[13px] font-bold">
+            <Icon name="campus" className="size-4" />
+            UnB · {term}
+          </p>
           <p className="px-3 pb-2 text-xs text-ink-muted">
             Dados de {brazilianDay(collectedAt) ?? "data desconhecida"}
-            {` · ${term}`}
           </p>
         </div>
         <Footer />

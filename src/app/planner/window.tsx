@@ -12,7 +12,7 @@ import {
   SCREENS,
   SidePanel,
 } from "./navigation";
-import { Owl } from "./owl";
+import { BrandMark } from "./brand-mark";
 import { scheduleKey } from "./schedule-list";
 import { ScoreButton } from "./score";
 import { useTheme } from "./use-theme";
@@ -47,6 +47,7 @@ export function Window({
     open,
     rank,
     looks,
+    names,
     searching,
   } = useWorkspace();
   const { dark, toggle } = useTheme();
@@ -101,7 +102,7 @@ export function Window({
           sections: open.picks.map(({ course, id }) => ({
             course,
             id,
-            short: looks.get(course)?.short ?? course,
+            name: names.get(course) ?? course,
             color: looks.get(course)?.color ?? 7,
           })),
         }
@@ -130,7 +131,7 @@ export function Window({
           <Icon name="menu" />
         </button>
         <h1 className="brand-mark">
-          <Owl className="mobile-only size-7" />
+          <BrandMark className="mobile-only size-7" />
           <span className="brand-word">{SITE_NAME}</span>
         </h1>
         <Crumb term={offering.term} label={PANEL_LABELS[panel]} />

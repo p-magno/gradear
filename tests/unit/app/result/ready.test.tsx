@@ -51,7 +51,7 @@ function setup(open: unknown) {
 }
 
 describe("Ready", () => {
-  it("shows the owl and the way back when no schedule is open", () => {
+  it("shows the calendar and the way back when no schedule is open", () => {
     const { go } = setup(undefined);
     render(<Ready />);
     expect(screen.getByRole("heading", { name: "É esta" })).toBeTruthy();

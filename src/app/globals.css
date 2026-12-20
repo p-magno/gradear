@@ -6,41 +6,41 @@
  */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#d9e4dc, #0d1b16);
-  --surface: light-dark(#ffffff, #15251f);
-  --surface-2: light-dark(#f5f7f4, #1b2e27);
-  --tint: light-dark(#edf2ee, #263d34);
-  --line: light-dark(#dce4df, #385449);
-  --line-strong: light-dark(#b7c6bd, #4d6d60);
-  --ink: light-dark(#162e26, #f0f7f2);
-  --ink-muted: light-dark(#52655d, #b9cec4);
-  --ink-faint: light-dark(#5f7169, #a3bbb0);
-  --accent: light-dark(#11634e, #b9ee97);
-  --accent-hover: light-dark(#0c4d3c, #cdf5b2);
-  --accent-soft: light-dark(#dff4e8, #284b39);
+  --page: light-dark(#d9e4dc, #101a1c);
+  --surface: light-dark(#ffffff, #192729);
+  --surface-2: light-dark(#f5f7f4, #203134);
+  --tint: light-dark(#edf2ee, #2a3e40);
+  --line: light-dark(#dce4df, #405557);
+  --line-strong: light-dark(#b7c6bd, #67817e);
+  --ink: light-dark(#162e26, #f9f4e6);
+  --ink-muted: light-dark(#52655d, #c2d1ce);
+  --ink-faint: light-dark(#5f7169, #a6bcb8);
+  --accent: light-dark(#11634e, #ffd58a);
+  --accent-hover: light-dark(#0c4d3c, #ffe4b5);
+  --accent-soft: light-dark(#dff4e8, #493b24);
   --on-accent: light-dark(#ffffff, #123d32);
   --solid: #11634e;
-  --rail: light-dark(#123d32, #092c23);
-  --on-rail: light-dark(#ffffff, #f0f7f2);
+  --rail: light-dark(#123d32, #121f21);
+  --on-rail: light-dark(#ffffff, #f9f4e6);
   --lime: #c6f190;
   --on-lime: #123d32;
-  --other: light-dark(#264493, #c9d9ff);
-  --other-soft: light-dark(#e1eaff, #253c62);
+  --other: light-dark(#264493, #b1dcdc);
+  --other-soft: light-dark(#e1eaff, #22454a);
   --same: light-dark(#394a43, #e0ece6);
   --same-soft: light-dark(#e3e8e6, #34433d);
-  --good: light-dark(#11634e, #b9ee97);
-  --good-soft: light-dark(#dff4e8, #284b39);
+  --good: light-dark(#11634e, #ffd58a);
+  --good-soft: light-dark(#dff4e8, #493b24);
   --mid: light-dark(#7a4a00, #f0cf82);
   --mid-soft: light-dark(#fdf1dc, #3a311a);
   --bad: light-dark(#a8321f, #ffb3a3);
   --bad-soft: light-dark(#fdebe7, #472822);
-  --cat-1: light-dark(#3271ce, #6ea4f0);
-  --cat-2: light-dark(#8551c6, #b98cf0);
-  --cat-3: light-dark(#bb6226, #eb9a63);
-  --cat-4: light-dark(#0a8977, #47c9b4);
-  --cat-5: light-dark(#b44273, #ea82ad);
-  --cat-6: light-dark(#758619, #b7c94f);
-  --cat-7: light-dark(#4b6b8f, #93b3d6);
+  --cat-1: light-dark(#3271ce, #8abed7);
+  --cat-2: light-dark(#8551c6, #c0a2db);
+  --cat-3: light-dark(#bb6226, #efaa73);
+  --cat-4: light-dark(#0a8977, #66cbb9);
+  --cat-5: light-dark(#b44273, #e99587);
+  --cat-6: light-dark(#758619, #c5d77c);
+  --cat-7: light-dark(#4b6b8f, #9cacdd);
   --scenery: url("/scenery/cerrado-day.webp");
   --scenery-phone: url("/scenery/cerrado-day-phone.webp");
   --radius-window: 25px;
@@ -55,8 +55,16 @@
 }
 
 :root[data-scene="night"] {
-  --scenery: url("/scenery/cerrado-night.webp");
-  --scenery-phone: url("/scenery/cerrado-night-phone.webp");
+  --lime: #ffd58a;
+  --on-lime: #302314;
+  --on-accent: #302314;
+  --good: #91debc;
+  --good-soft: #203f35;
+  --scenery:
+    linear-gradient(#101d20b8, #101d20d4), url("/scenery/cerrado-night.webp");
+  --scenery-phone:
+    linear-gradient(#101d20b8, #101d20d4),
+    url("/scenery/cerrado-night-phone.webp");
   --shadow-window: 0 22px 72px #0007;
   --shadow-lift: 0 6px 22px #0002;
 }
@@ -67,7 +75,10 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--page) var(--scenery) center / cover;
+  background-color: var(--page);
+  background-image: var(--scenery);
+  background-position: center;
+  background-size: cover;
   image-rendering: pixelated;
 }
 
@@ -238,7 +249,7 @@ body {
     width: 44px;
     min-height: 44px;
     margin-bottom: 12px;
-    background: var(--lime);
+    background: var(--surface-2);
   }
 
   .rail .theme {
