@@ -72,6 +72,129 @@ const OWN_PANELS: Partial<Record<Panel, ComponentType>> = {
   equivalents: EquivalentsPanel,
 };
 
+/** What keeps schedules from appearing, and the way out; the guided path shows it too. */
+function Notices() {
+  const {
+    offering,
+    choices,
+    choose,
+    names,
+    request,
+    plan,
+    searching,
+    failed,
+    hiddenFavourites,
+    missing,
+    stranded,
+    elsewhere,
+    chooseCampuses,
+  } = useWorkspace();
+  const { wanted, pinned, campuses } = choices;
+  return (
+    <>
+      {missing.length > 0 && (
+        <p
+          role="alert"
+          className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
+        >
+          Sem turma em {offering.term}:{" "}
+          {missing.map(({ code }) => code).join(", ")}. Essas disciplinas ficam
+          fora de todas as grades.
+        </p>
+      )}
+      {stranded.length > 0 && (
+        <div
+          role="alert"
+          className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
+        >
+          <p>
+            Sem turma no campus aceito:{" "}
+            {stranded.map(({ code }) => code).join(", ")}.{" "}
+            {stranded.some((w) => w.required)
+              ? "Enquanto houver uma obrigatória assim, não há grade."
+              : "Essas disciplinas ficam fora das grades."}
+          </p>
+          {elsewhere.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {elsewhere.map((campus) => (
+                <button
+                  key={campus}
+                  type="button"
+                  onClick={() =>
+                    chooseCampuses(
+                      KNOWN_CAMPUSES.filter(
+                        (other) => other === campus || campuses.includes(other),
+                      ),
+                    )
+                  }
+                  className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-ink md:min-h-9"
+                >
+                  Aceitar {campusName(campus)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {hiddenFavourites > 0 && !searching && (
+        <p className="mt-2 text-sm text-ink-muted">
+          {plural(hiddenFavourites, "favorita não está", "favoritas não estão")}{" "}
+          entre as {KEPT} melhores com as escolhas de agora.
+        </p>
+      )}
+      {request && !searching && plan?.complete && plan.found === 0 && (
+        <div className="mt-3 rounded-card border border-bad bg-bad-soft p-4">
+          {Object.keys(pinned).length > 0 && (
+            <button
+              type="button"
+              onClick={() => choose({ pinned: {} })}
+              className="mb-3 min-h-11 rounded-control bg-accent px-3 text-sm font-medium text-on-accent md:min-h-9"
+            >
+              Soltar as turmas fixadas
+            </button>
+          )}
+          {plan.drops.length === 0 ? (
+            <p>Nem tirando uma obrigatória aparece grade.</p>
+          ) : (
+            <>
+              <p className="font-medium">
+                Se uma destas virar “Se couber”, aparecem grades:
+              </p>
+              <ul className="mt-2 space-y-2">
+                {plan.drops.map(({ course, found }) => (
+                  <li key={course}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        choose({
+                          wanted: wanted.map((w) =>
+                            w.code === course ? { ...w, required: false } : w,
+                          ),
+                        })
+                      }
+                      className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-sm md:min-h-9"
+                    >
+                      {names.get(course)} ({plural(found, "grade", "grades")})
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+      {failed && (
+        <p
+          className="mt-3 rounded-card border border-bad bg-bad-soft p-4 text-bad"
+          role="alert"
+        >
+          A busca falhou. Tire uma disciplina e tente de novo.
+        </p>
+      )}
+    </>
+  );
+}
+
 function Panels() {
   const {
     offering,
@@ -94,13 +217,10 @@ function Panels() {
     open,
     rank,
     liked,
-    hiddenFavourites,
     comparing,
     setComparing,
     compared,
-    missing,
     stranded,
-    elsewhere,
     chooseCampuses,
   } = useWorkspace();
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
@@ -124,6 +244,7 @@ function Panels() {
     <Window equivalents={HAS_EQUIVALENTS}>
       <div className="mx-auto max-w-[1000px] space-y-4">
         <OfflineNotice collectedAt={offering.collectedAt} />
+        {Own && panel === "guide" && <Notices />}
         {Own && <Own />}
         <div hidden={!!Own}>
           {open && panel === "week" && (
@@ -165,114 +286,7 @@ function Panels() {
           {panel === "courses" && (
             <p className="mt-1 text-sm text-ink-muted">{SITE_DESCRIPTION}</p>
           )}
-          {missing.length > 0 && (
-            <p
-              role="alert"
-              className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
-            >
-              Sem turma em {offering.term}:{" "}
-              {missing.map(({ code }) => code).join(", ")}. Essas disciplinas
-              ficam fora de todas as grades.
-            </p>
-          )}
-          {stranded.length > 0 && (
-            <div
-              role="alert"
-              className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid"
-            >
-              <p>
-                Sem turma no campus aceito:{" "}
-                {stranded.map(({ code }) => code).join(", ")}.{" "}
-                {stranded.some((w) => w.required)
-                  ? "Enquanto houver uma obrigatória assim, não há grade."
-                  : "Essas disciplinas ficam fora das grades."}
-              </p>
-              {elsewhere.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {elsewhere.map((campus) => (
-                    <button
-                      key={campus}
-                      type="button"
-                      onClick={() =>
-                        chooseCampuses(
-                          KNOWN_CAMPUSES.filter(
-                            (other) =>
-                              other === campus || campuses.includes(other),
-                          ),
-                        )
-                      }
-                      className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-ink md:min-h-9"
-                    >
-                      Aceitar {campusName(campus)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          {hiddenFavourites > 0 && !searching && (
-            <p className="mt-2 text-sm text-ink-muted">
-              {plural(
-                hiddenFavourites,
-                "favorita não está",
-                "favoritas não estão",
-              )}{" "}
-              entre as {KEPT} melhores com as escolhas de agora.
-            </p>
-          )}
-          {request && !searching && plan?.complete && plan.found === 0 && (
-            <div className="mt-3 rounded-card border border-bad bg-bad-soft p-4">
-              {Object.keys(pinned).length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => choose({ pinned: {} })}
-                  className="mb-3 min-h-11 rounded-control bg-accent px-3 text-sm font-medium text-on-accent md:min-h-9"
-                >
-                  Soltar as turmas fixadas
-                </button>
-              )}
-              {plan.drops.length === 0 ? (
-                <p>Nem tirando uma obrigatória aparece grade.</p>
-              ) : (
-                <>
-                  <p className="font-medium">
-                    Se uma destas virar “Se couber”, aparecem grades:
-                  </p>
-                  <ul className="mt-2 space-y-2">
-                    {plan.drops.map(({ course, found }) => (
-                      <li key={course}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            choose({
-                              wanted: wanted.map((w) =>
-                                w.code === course
-                                  ? { ...w, required: false }
-                                  : w,
-                              ),
-                            })
-                          }
-                          className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-sm md:min-h-9"
-                        >
-                          {names.get(course)} (
-                          {plural(found, "grade", "grades")})
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          )}
-          {failed && (
-            <p
-              className="mt-3 rounded-card border border-bad bg-bad-soft p-4 text-bad"
-              role="alert"
-            >
-              A busca falhou. Tire uma disciplina e tente de novo.
-            </p>
-          )}
-
+          {!Own && <Notices />}
           {needsCourses && (
             <button
               type="button"

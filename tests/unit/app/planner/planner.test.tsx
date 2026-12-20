@@ -654,8 +654,27 @@ describe("Where the site opens", () => {
   it("opens an old address with a schedule on its week", async () => {
     window.history.replaceState(null, "", "/#d=FGA0157&a=FGA0157-01");
     render(<Planner spawn={spawn} />);
-    expect(
+    const week = within(
       await screen.findByRole("region", { name: "Grade aberta" }),
+    );
+    // Section 01 and not the best one, which is another.
+    expect(
+      week.getByRole("button", { name: /^Fixar .* turma 01$/ }),
+    ).toBeTruthy();
+  });
+  it("says on the path what keeps schedules from appearing, with the way out", async () => {
+    // Sections 02 of both meet on Tuesdays and Thursdays at 14:00.
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0146,MAT0026,ZZZ9999&f=FGA0146-02,MAT0026-02&s=caminho",
+    );
+    render(<Planner spawn={spawn} />);
+    expect(
+      await screen.findByText(/Sem turma em 2027.1: ZZZ9999/),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Soltar as turmas fixadas" }),
     ).toBeTruthy();
   });
   it("shows the week as a record too", async () => {

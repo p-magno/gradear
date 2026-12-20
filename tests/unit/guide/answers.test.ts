@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyAnswers,
+  baseOf,
   changedCriteria,
   maskOf,
 } from "../../../src/guide/answers";
@@ -44,5 +45,26 @@ describe("maskOf", () => {
     expect(maskOf(["freeSaturday", "freeSaturday"])).toBe(
       maskOf(["freeSaturday"]),
     );
+  });
+});
+
+describe("baseOf", () => {
+  const before = NO_CHOICES.tiers;
+  it("goes back to the priorities from before the answers", () => {
+    for (const now of [
+      before,
+      applyAnswers(before, ["aFreeDay"], []),
+      applyAnswers(before, ["aFreeDay"], ["noMarathon"]),
+    ]) {
+      expect(baseOf(before, now, ["aFreeDay"], ["noMarathon"])).toBe(before);
+    }
+  });
+  it("keeps what the student moved by hand after the path", () => {
+    const mine = {
+      ...applyAnswers(before, ["aFreeDay"], []),
+      seatsLeft: "S" as const,
+    };
+    expect(baseOf(before, mine, ["aFreeDay"], [])).toBe(mine);
+    expect(baseOf(null, mine, [], [])).toBe(mine);
   });
 });
