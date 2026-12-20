@@ -142,3 +142,19 @@ describe("hoursOf", () => {
     ).toBeNull();
   });
 });
+
+describe("offerOf when the unit of the course is not in the offering", () => {
+  const none = new Map();
+  it("says no section only when the unit is loaded", () => {
+    expect(offerOf("X", none, ["gama"], "loaded")).toBe("none");
+    expect(offerOf("X", none, ["gama"])).toBe("none");
+  });
+  it("says not loaded, or not known, instead of no section", () => {
+    expect(offerOf("X", none, ["gama"], "not-loaded")).toBe("not-loaded");
+    expect(offerOf("X", none, ["gama"], "unknown")).toBe("unknown");
+  });
+  it("trusts a section that exists, whatever the unit says", () => {
+    const has = new Map([["X", { code: "X", sections: [{ campus: "gama" }] }]]);
+    expect(offerOf("X", has, ["gama"], "not-loaded")).toBe("open");
+  });
+});

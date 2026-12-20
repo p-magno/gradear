@@ -70,6 +70,23 @@ describe("readCurricula", () => {
     expect(read[0].courses.map(({ code }) => code)).toEqual(["MAT0025"]);
   });
 
+  it("keeps the unit of a course when the build tells it", () => {
+    const [read] = readCurricula({
+      curricula: [
+        file("6360/2", {
+          courses: [
+            course("MAT0025", { unit: "INSTITUTO DE MATEMÁTICA" }),
+            course("MAT0026"),
+          ],
+        }),
+      ],
+    });
+    expect(read.courses.map(({ unit }) => unit)).toEqual([
+      "INSTITUTO DE MATEMÁTICA",
+      null,
+    ]);
+  });
+
   it("keeps the alternatives that are made of course codes only", () => {
     const [read] = readCurricula({
       curricula: [

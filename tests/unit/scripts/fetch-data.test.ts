@@ -430,6 +430,27 @@ describe("fetch-data and the curricula", () => {
     expect(stdout).toMatch(/2 curricula/);
   });
 
+  it("tells the unit of each course from the catalogue, null when the catalogue does not know it", () => {
+    const course = (code: string) => ({
+      code,
+      name: code,
+      hours: 60,
+      suggestedTerm: 1,
+      mandatory: true,
+      prerequisites: [],
+      equivalents: [],
+    });
+    const dir = cloneWithCurricula({
+      "a.json": curriculum("6360/2", {
+        courses: [course("FGA0146"), course("ZZZ9999")],
+      }),
+    });
+    const { curricula } = run({ GRADEAR_DATA_DIR: dir });
+    const [published] = curricula.curricula;
+    expect(published.courses[0].unit).toMatch(/FACULDADE/);
+    expect(published.courses[1].unit).toBeNull();
+  });
+
   it("keeps the build going without the folder and publishes no file", () => {
     const { status, stdout, term, curricula } = run({
       GRADEAR_DATA_DIR: clone({

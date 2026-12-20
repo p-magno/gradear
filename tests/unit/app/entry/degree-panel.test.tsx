@@ -10,6 +10,7 @@ import {
 import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
+import { readCatalog } from "../../../../src/adapters/unb/catalog";
 import { readOffering } from "../../../../src/adapters/unb/offering";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { DegreePanel } from "../../../../src/app/entry/degree-panel";
@@ -19,17 +20,39 @@ import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const FCTE = "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA";
+// Only the FCTE is in the offering, as in the real data: the other units are not loaded yet.
+const rawOffering = sampleOf("offering");
+const offering = readOffering({
+  ...rawOffering,
+  courses: rawOffering.courses.map((course: object) => ({
+    ...course,
+    unit: FCTE,
+  })),
+});
 const term = {
-  offering: readOffering(sampleOf("offering")),
+  offering,
+  catalog: readCatalog({ offering: { courses: offering.courses } }),
   reviews: readReviews([sampleOf("reviews-undb")]),
   reviewsPublished: true,
   sample: true,
 };
+const unitOf = (code: string) =>
+  code.startsWith("MAT") ? "INSTITUTO DE MATEMÁTICA" : FCTE;
 const curricula = {
   sample: true,
-  curricula: readdirSync("data/sample/curriculum").map((name) =>
-    JSON.parse(readFileSync(`data/sample/curriculum/${name}`, "utf8")),
-  ),
+  curricula: readdirSync("data/sample/curriculum").map((name) => {
+    const file = JSON.parse(
+      readFileSync(`data/sample/curriculum/${name}`, "utf8"),
+    );
+    return {
+      ...file,
+      courses: file.courses.map((course: { code: string }) => ({
+        ...course,
+        unit: unitOf(course.code),
+      })),
+    };
+  }),
 };
 
 function spawn(): Worker {
@@ -203,9 +226,8 @@ describe("DegreePanel", () => {
     const left = await screen.findByRole("region", {
       name: "Obrigatórias que faltam",
     });
-    expect(
-      within(left).getAllByText("Sem turma em 2027.1").length,
-    ).toBeGreaterThanOrEqual(2);
+    // The FCTE is loaded and has no section of the TCC: that one is really without a section.
+    expect(within(left).getAllByText("Sem turma em 2027.1")).toHaveLength(1);
     expect(window.location.hash).not.toContain("d=");
     const choose = within(left).getByRole("button", {
       name: "Escolher Matemática Discreta 2",
@@ -224,6 +246,22 @@ describe("DegreePanel", () => {
       }),
     );
     expect(window.location.hash).not.toContain("FGA0108");
+  });
+
+  it("does not call no section the courses of a unit that is not loaded, and warns once", async () => {
+    await open("/#m=6360-2");
+    const left = await screen.findByRole("region", {
+      name: "Obrigatórias que faltam",
+    });
+    // Cálculo 1 is of the Institute of Mathematics, which the offering does not have yet.
+    expect(
+      within(left).getAllByText("Turmas ainda não carregadas"),
+    ).toHaveLength(1);
+    const warnings = within(left).getAllByText(/ainda não foram carregadas/);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].textContent).toMatch(
+      /Faltam as turmas de Matemática: elas ainda não foram carregadas\. Confira no SIGAA\./,
+    );
   });
 
   it("offers no button for what has no section", async () => {
