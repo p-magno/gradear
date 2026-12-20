@@ -18,9 +18,13 @@
    - **Given** X accepts Y, **When** Y has sections, **Then** Y is suggested under X; X is never suggested under Y unless the data say so.
    - **Given** X accepts Y and Z together, **Then** both appear as one alternative.
    - **Given** no section of Y this term, **Then** the line says so and nothing can be accepted.
-3. **Accept one (P1, v1.1)**: after accepting, each schedule has either X or its equivalent, never both, and travel time between campuses still cuts the impossible ones.
-   - **Given** Y counts for X1 and X2 and both were accepted, **Then** a single section of Y fulfils the two.
-   - **Given** Y was already passed, **Then** X counts as passed.
+   - **Given** a transcript was read and it does not meet Y's prerequisites, **Then** the line says what is missing and Y cannot be accepted; without a transcript, the prerequisites are shown.
+   - **Given** the campus of Y's sections was not published, **Then** the line says "campus não informado" instead of naming one.
+3. **Accept one (P1, v1.1)**: after accepting, a schedule may have X or its equivalent, never both, and travel time between campuses still cuts the impossible ones.
+   - **Given** X is required, **Then** every schedule has X or an accepted equivalent; **Given** X is "Se couber", **Then** a schedule may have neither.
+   - **Given** Y counts for X1 and X2 and both are wanted, **Then** a single section of Y fulfils the two, and no schedule has Y together with X1, X2 or another alternative that also counts for one of them.
+   - **Given** a section of X is pinned, **Then** no alternative to X enters the schedules until it is unpinned.
+   - **Given** Y was already passed, even with no section this term, **Then** X counts as passed.
 4. **Trust (P1, v1.1)**: the line shows the source and its date, and tells the student to confirm on SIGAA before enrolling.
 
 ## Requirements
@@ -28,6 +32,7 @@
 - **FR-001**: no schedule contains a campus the student did not accept.
 - **FR-002**: an equivalence is never inferred, reversed or chained (A→B and B→C do not give A→C).
 - **FR-003**: "unknown" (course newer than the data) is shown differently from "has no equivalent".
+- **FR-005**: credits are those of the course actually taken.
 - **FR-004**: accepted alternatives go in the address and in the browser, like the other choices.
 
 ## Owner's decisions (2026-12-19)
