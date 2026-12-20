@@ -34,7 +34,8 @@
 
 Whole university instead of the departments only; suggestions the student accepts; official source, Software Engineering checked first; sections before the classmates' test and equivalents right after.
 
-## Open questions
+## Decided without a question (delegated, reversible)
 
-- Default campus: asked once or read from the degree in the transcript?
-- Sections with seats reserved for other degrees: the public list does not show the reservation.
+- The default campus is Gama, with a visible control to accept others.
+- The public list does not show seats reserved for other degrees, so the section details say "pode haver vagas reservadas: confira no SIGAA" for sections of other units.
+- An alternative made of two courses together is shown, but cannot be accepted in the first cut: none of the eight FCTE cases needs it.

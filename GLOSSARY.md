@@ -31,6 +31,14 @@ _Avoid_: histórico, record
 **Pending course**:
 A **Course** of the **Curriculum** not yet passed whose prerequisites the **Transcript** meets.
 
+**Equivalent course**:
+A **Course** whose approval counts as another one, in the direction the university publishes: passing Y fulfils X, which does not mean that passing X fulfils Y (UI: *equivalente*).
+_Avoid_: similar course, substitute
+
+**Alternative**:
+An **Equivalent course**, or a group of them required together, that the **Student** accepted for a wanted **Course**; a **Schedule** has the course or the alternative, never both.
+_Avoid_: option, replacement
+
 **Campus**:
 A university site where a **Section** meets; Gama (FCTE) and Darcy Ribeiro are far apart.
 
