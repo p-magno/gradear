@@ -30,11 +30,9 @@ function typing(target: EventTarget | null): boolean {
 
 /** The window over the cerrado: rail, left panel, header and the screen of the moment. */
 export function Window({
-  newPath,
   equivalents,
   children,
 }: {
-  newPath: boolean;
   equivalents: boolean;
   children: ReactNode;
 }) {
@@ -94,7 +92,6 @@ export function Window({
     go,
     term: offering.term,
     collectedAt: offering.collectedAt,
-    newPath,
     campuses: campuses.length > 1,
     equivalents,
     hasChosen: choices.selected !== null,
@@ -164,7 +161,6 @@ export function Window({
       <Rail
         active={panel}
         go={go}
-        newPath={newPath}
         onPath={toStart}
         dark={dark}
         onTheme={toggle}

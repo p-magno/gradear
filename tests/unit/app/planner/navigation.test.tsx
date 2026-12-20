@@ -20,7 +20,6 @@ const side = {
   go: vi.fn(),
   term: "2027.1",
   collectedAt: "2026-12-19T10:00:00Z",
-  newPath: false,
   campuses: true,
   equivalents: true,
   hasChosen: true,
@@ -28,12 +27,11 @@ const side = {
 };
 
 describe("Rail", () => {
-  const rail = (newPath: boolean, active: "week" | "guide" = "week") =>
+  const rail = (active: "week" | "guide" = "week") =>
     render(
       <Rail
         active={active}
         go={vi.fn()}
-        newPath={newPath}
         onPath={vi.fn()}
         dark={false}
         onTheme={vi.fn()}
@@ -41,24 +39,24 @@ describe("Rail", () => {
     );
 
   it("holds the five screens, and marks the one on show", () => {
-    rail(false);
+    rail();
     const nav = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(
       nav
         .getAllByRole("button")
         .map((b) => b.textContent)
         .filter(Boolean),
-    ).toEqual(["Matérias", "Grades", "Semana", "Comparar", "Pesos"]);
+    ).toEqual(["Guia", "Matérias", "Grades", "Semana", "Comparar", "Pesos"]);
     expect(
       nav.getByRole("button", { name: "Semana" }).getAttribute("aria-current"),
     ).toBe("page");
   });
 
-  it("adds the way back to the path only when the path is on", () => {
-    rail(true);
+  it("starts with the way back to the path", () => {
+    rail();
     expect(screen.getByRole("button", { name: "Guia" })).toBeTruthy();
     cleanup();
-    rail(true, "guide");
+    rail("guide");
     expect(screen.getByRole("button", { name: "Início" })).toBeTruthy();
   });
 });
@@ -69,12 +67,8 @@ describe("SideBody", () => {
     return screen.getAllByRole("button").map((b) => b.textContent);
   };
 
-  it("offers only the history while the new screens are off", () => {
-    expect(labels({})).toEqual(["Histórico"]);
-  });
-
-  it("offers the screens of the path when they are on", () => {
-    expect(labels({ newPath: true })).toEqual([
+  it("offers every screen", () => {
+    expect(labels({})).toEqual([
       "Caminho guiado",
       "Importar ou buscar",
       "Histórico",
@@ -87,7 +81,6 @@ describe("SideBody", () => {
   it("leaves campus, equivalences and the chosen schedule out when there is nothing to show", () => {
     expect(
       labels({
-        newPath: true,
         campuses: false,
         equivalents: false,
         hasChosen: false,

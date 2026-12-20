@@ -1,27 +1,23 @@
 "use client";
 
-import { type ComponentType, useMemo, useState } from "react";
+import type { ComponentType } from "react";
 import { KNOWN_CAMPUSES } from "../../adapters/unb/campus";
-import { CRITERIA, NO_CONTEXT } from "../../criteria/criteria";
-import { factsOf } from "../../criteria/facts";
+import { NO_CONTEXT } from "../../criteria/criteria";
 import type { Plan } from "../../planner/plan";
 import { twinsOf } from "../../planner/same-times";
-import { CRITERION_IDS } from "../../scoring/weights";
-import type { Values } from "../../scoring/duels";
 import { CampusPanel } from "../entry/campus-panel";
 import { EquivalentsPanel } from "../entry/equivalents-panel";
 import { Start } from "../entry/start";
 import { Guide } from "../guide/guide";
 import { OfflineNotice } from "../offline-notice";
 import { Ready } from "../result/ready";
+import { Record as ScoreRecord } from "../result/record";
 import { SITE_DESCRIPTION } from "../site";
 import type { Choices, Panel } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
-import { campusName, describeTimes, plural } from "../../text/format";
-import { Duel, type DuelOption } from "./duel";
-import { Quiz } from "./quiz";
+import { campusName, plural } from "../../text/format";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
 import { Owl } from "./owl";
@@ -32,19 +28,14 @@ import { useTerm } from "./use-term";
 import { Week } from "./week";
 import { KEPT, WorkspaceProvider, useWorkspace } from "./workspace";
 
-/**
- * Whether the site opens on the guided path (start, guide) and offers its screens in the menu.
- * Off while those screens are empty on main; the coordination turns it on once they land.
- */
-export const NEW_PATH = false;
-/** Equivalences enter the menu only when the data carry them. */
+/** The equivalent courses enter the menu with their screen (#95). */
 const HAS_EQUIVALENTS = false;
 
 export function Planner({ spawn }: { spawn?: () => Worker }) {
   const state = useTerm();
   if (state.status === "ready") {
     return (
-      <WorkspaceProvider term={state} spawn={spawn} newPath={NEW_PATH}>
+      <WorkspaceProvider term={state} spawn={spawn}>
         <Panels />
       </WorkspaceProvider>
     );
@@ -113,25 +104,6 @@ function Panels() {
     chooseCampuses,
   } = useWorkspace();
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
-  const [helper, setHelper] = useState<Helper | null>(null);
-  /** Only computed while a duel is open: twelve schedules, twelve criteria each. */
-  const duelOptions = useMemo<DuelOption[]>(() => {
-    if (helper !== "duel" || !request) return [];
-    return schedules.slice(0, DUEL_POOL).map((s) => {
-      const facts = factsOf(s.picks);
-      return {
-        key: scheduleKey(s),
-        score: s.score,
-        summary: `Nota ${Math.round(s.score)} · aulas ${s.picks.map(describeTimes).join(" · ")}`,
-        values: Object.fromEntries(
-          CRITERION_IDS.map((id) => [
-            id,
-            CRITERIA[id].measure(facts, request.context),
-          ]),
-        ) as Values,
-      };
-    });
-  }, [helper, request, schedules]);
   const Own = OWN_PANELS[panel];
   const titles: Partial<Record<Panel, string>> = {
     courses: "Escolha as disciplinas",
@@ -142,14 +114,14 @@ function Panels() {
         ? `Comparar ${compared.length} grades`
         : "Comparar grades",
     priorities: "Suas prioridades",
-    history: "Histórico escolar",
+    history: "Seu histórico",
   };
   const needsCourses =
     (!request || failed) &&
     (panel === "week" || panel === "schedules" || panel === "compare");
 
   return (
-    <Window newPath={NEW_PATH} equivalents={NEW_PATH && HAS_EQUIVALENTS}>
+    <Window equivalents={HAS_EQUIVALENTS}>
       <div className="mx-auto max-w-[1000px] space-y-4">
         <OfflineNotice collectedAt={offering.collectedAt} />
         {Own && <Own />}
@@ -320,6 +292,8 @@ function Panels() {
             accepted={campuses}
             onChange={(next) => choose({ wanted: next, panel: "courses" })}
             onCampuses={chooseCampuses}
+            onCampus={() => go("campus")}
+            onBuild={() => go("guide")}
           />
 
           {open && (
@@ -337,6 +311,9 @@ function Panels() {
           className="rounded-card border border-line bg-surface p-4"
         >
           <TranscriptPanel
+            term={offering.term}
+            onCampus={() => go("campus")}
+            onSearch={() => go("courses")}
             record={record}
             courses={offering.courses}
             wanted={wanted.map(({ code }) => code)}
@@ -352,38 +329,13 @@ function Panels() {
           />
         </div>
         <div hidden={panel !== "priorities"} className="space-y-4">
-          {NEW_PATH ? (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => go(choices.wanted.length ? "guide" : "start")}
-            >
-              Refazer o caminho
-            </button>
-          ) : (
-            <PriorityHelpers
-              helper={helper}
-              canDuel={schedules.length > 1}
-              onHelper={setHelper}
-            />
-          )}
-          {!NEW_PATH && helper === "quiz" && (
-            <Quiz
-              onClose={() => setHelper(null)}
-              onApply={(next, nextShift) => {
-                choose({ tiers: next, shift: nextShift });
-                setHelper(null);
-              }}
-            />
-          )}
-          {!NEW_PATH && helper === "duel" && (
-            <Duel
-              options={duelOptions}
-              tiers={tiers}
-              onApply={(next) => choose({ tiers: next })}
-              onClose={() => setHelper(null)}
-            />
-          )}
+          <button
+            type="button"
+            className="primary"
+            onClick={() => go(wanted.length ? "guide" : "start")}
+          >
+            Refazer o caminho
+          </button>
           <Priorities
             tiers={tiers}
             shift={shift}
@@ -470,6 +422,13 @@ function Panels() {
                 looks={looks}
                 avoid={avoid}
                 onAvoid={(next) => choose({ avoid: next })}
+                record={
+                  <ScoreRecord
+                    picks={open.picks}
+                    parts={open.parts}
+                    score={open.score}
+                  />
+                }
               />
             </div>
             <ExportButtons
@@ -559,47 +518,4 @@ function summary({ found, complete }: Plan, shown: number): string {
   return found > shown
     ? `${possible}. Estas são as ${shown} melhores.`
     : `${possible}.`;
-}
-
-type Helper = "quiz" | "duel";
-const DUEL_POOL = 12;
-
-/** Two ways in to the priority list (ADR 0003): a quiz to start, duels to refine. */
-function PriorityHelpers({
-  helper,
-  canDuel,
-  onHelper,
-}: {
-  helper: Helper | null;
-  canDuel: boolean;
-  onHelper: (helper: Helper | null) => void;
-}) {
-  const style = (on: boolean) =>
-    `min-h-11 rounded-control border px-4 text-sm font-medium transition-transform active:scale-[0.97] md:min-h-9 ${on ? "border-accent bg-accent-soft" : "border-line-strong hover:bg-surface-2"}`;
-  return (
-    <div className="flex flex-wrap gap-2">
-      <button
-        type="button"
-        aria-pressed={helper === "quiz"}
-        onClick={() => onHelper(helper === "quiz" ? null : "quiz")}
-        className={style(helper === "quiz")}
-      >
-        Descobrir meu perfil
-      </button>
-      <button
-        type="button"
-        aria-pressed={helper === "duel"}
-        disabled={!canDuel && helper !== "duel"}
-        onClick={() => onHelper(helper === "duel" ? null : "duel")}
-        className={`${style(helper === "duel")} disabled:opacity-50`}
-      >
-        Refinar com duelos
-      </button>
-      {!canDuel && helper !== "duel" && (
-        <p className="w-full text-sm text-ink-muted">
-          Os duelos aparecem quando houver pelo menos duas grades.
-        </p>
-      )}
-    </div>
-  );
 }

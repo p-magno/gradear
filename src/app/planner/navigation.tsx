@@ -86,12 +86,10 @@ interface Nav {
 export function Rail({
   active,
   go,
-  newPath,
   onPath,
   dark,
   onTheme,
 }: Nav & {
-  newPath: boolean;
   /** Where the first button leads: the path guide, or the first screen for who has no courses. */
   onPath: () => void;
   dark: boolean;
@@ -104,20 +102,18 @@ export function Rail({
         type="button"
         className="logo"
         aria-label={`${SITE_NAME}, início`}
-        onClick={newPath ? onPath : () => go("courses")}
+        onClick={onPath}
       >
         <Owl className="size-8" />
       </button>
-      {newPath && (
-        <button
-          type="button"
-          aria-current={onPathNow ? "page" : undefined}
-          onClick={onPath}
-        >
-          <Icon name="home" className="size-[22px]" />
-          {onPathNow ? "Início" : "Guia"}
-        </button>
-      )}
+      <button
+        type="button"
+        aria-current={onPathNow ? "page" : undefined}
+        onClick={onPath}
+      >
+        <Icon name="home" className="size-[22px]" />
+        {onPathNow ? "Início" : "Guia"}
+      </button>
       {SCREENS.map(({ panel, label, icon }, index) => (
         <button
           key={panel}
@@ -177,7 +173,6 @@ function MenuButton({
 export interface SideProps extends Nav {
   term: string;
   collectedAt: string;
-  newPath: boolean;
   campuses: boolean;
   equivalents: boolean;
   hasChosen: boolean;
@@ -199,7 +194,6 @@ export function SideBody({
   go,
   term,
   collectedAt,
-  newPath,
   campuses,
   equivalents,
   hasChosen,
@@ -211,20 +205,14 @@ export function SideBody({
     onClose?.();
   };
   const entries: { icon: IconName; label: string; panel: Panel }[] = [
-    ...(newPath
-      ? [
-          { icon: "home", label: "Caminho guiado", panel: "guide" },
-          { icon: "upload", label: "Importar ou buscar", panel: "start" },
-        ]
-      : []),
+    { icon: "home", label: "Caminho guiado", panel: "guide" },
+    { icon: "upload", label: "Importar ou buscar", panel: "start" },
     { icon: "history", label: "Histórico", panel: "history" },
-    ...(newPath && campuses
-      ? [{ icon: "campus", label: "Campus", panel: "campus" }]
-      : []),
-    ...(newPath && equivalents
+    ...(campuses ? [{ icon: "campus", label: "Campus", panel: "campus" }] : []),
+    ...(equivalents
       ? [{ icon: "equivalents", label: "Equivalências", panel: "equivalents" }]
       : []),
-    ...(newPath && hasChosen
+    ...(hasChosen
       ? [{ icon: "check", label: "Grade escolhida", panel: "ready" }]
       : []),
   ] as { icon: IconName; label: string; panel: Panel }[];

@@ -56,7 +56,7 @@ function Switcher({
 
 /** The guided path (#104, ADR 0032): three questions, a funnel that shows what is left. */
 export function Guide() {
-  const { request, choices, choose, go, names, offering, title } =
+  const { request, choices, choose, go, names, offering, title, spawn } =
     useWorkspace();
   const offer = `${offering.term}|${offering.collectedAt}|${
     request?.candidates
@@ -74,7 +74,7 @@ export function Guide() {
     () => request && { ...request, keep: KEPT, guide: { must } },
     [request, must],
   );
-  const base = usePlan(baseRequest);
+  const base = usePlan(baseRequest, spawn);
   const narrowRequest = useMemo(
     () =>
       request && third && trail.length > 0
@@ -88,7 +88,7 @@ export function Guide() {
         : null,
     [request, third, trail, mask],
   );
-  const narrow = usePlan(narrowRequest);
+  const narrow = usePlan(narrowRequest, spawn);
   const active = trail.length > 0 ? narrow : base;
 
   const first = useRef(true);
