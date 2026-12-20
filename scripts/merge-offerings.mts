@@ -7,9 +7,15 @@ export interface OfferingFile {
   readonly courses: readonly OfferedCourse[];
 }
 
+interface Section {
+  readonly id: string;
+  readonly professors: readonly string[];
+  readonly [field: string]: unknown;
+}
+
 interface OfferedCourse {
   readonly code: string;
-  readonly sections: readonly { readonly id: string }[];
+  readonly sections: readonly Section[];
   readonly [field: string]: unknown;
 }
 
@@ -35,7 +41,7 @@ export function mergeOfferings(files: readonly OfferingFile[]): OfferingFile {
     string,
     { course: OfferedCourse; at: string; sections: Map<string, SectionAt> }
   >();
-  type SectionAt = { section: { id: string }; at: string };
+  type SectionAt = { section: Section; at: string };
   for (const { term, collectedAt, courses } of files) {
     if (term !== first.term) {
       throw new Error(`Files of different terms: ${first.term} and ${term}`);

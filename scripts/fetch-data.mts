@@ -1,5 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { checkSize, mergeOfferings } from "./merge-offerings.mts";
 
 // Puts the data where the site serves them (ADR 0016), from the first source available:
 //   GRADEAR_DATA_DIR    a local clone of gradear-dados
@@ -7,44 +9,74 @@ import { join } from "node:path";
 //   neither             the invented sample, which the screen labels as such
 const REPOSITORY = "p-magno/gradear-dados";
 const FILES = {
-  offering: {
-    path: "data/offering/2027.1/fcte.json",
-    sample: "data/sample/offering.json",
-  },
   undb: {
     path: "data/reviews/undb.json",
     sample: "data/sample/reviews-undb.json",
   },
 };
+// One file per unit, all in the same format; the ones the collector rejected stay out.
+const OFFERING_DIR = "data/offering/2027.1";
+const OFFERING_SAMPLE = "data/sample/offering.json";
+const isOffering = (name: string) =>
+  name.endsWith(".json") && !name.endsWith(".rejected.json");
+const RAW = "application/vnd.github.raw+json";
 const { GRADEAR_DATA_DIR: dir, GRADEAR_DATA_TOKEN: token } = process.env;
 // Professor ratings stay off the public site until the owner turns them on (ADR 0028).
 const publishReviews = process.env.GRADEAR_PUBLISH_REVIEWS === "1";
 
-async function load({ path, sample }: { path: string; sample: string }) {
-  if (dir) return readFileSync(join(dir, path), "utf8");
-  if (!token) return readFileSync(sample, "utf8");
+async function get(path: string, accept: string) {
   const response = await fetch(
     `https://api.github.com/repos/${REPOSITORY}/contents/${path}`,
-    {
-      headers: {
-        Accept: "application/vnd.github.raw+json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
+    { headers: { Accept: accept, Authorization: `Bearer ${token}` } },
   );
   // A build with a token must never fall back to the sample in silence.
   if (!response.ok) {
     throw new Error(`Could not read ${path}: HTTP ${response.status}`);
   }
-  return response.text();
+  return response;
+}
+
+async function load({ path, sample }: { path: string; sample: string }) {
+  if (dir) return readFileSync(join(dir, path), "utf8");
+  if (!token) return readFileSync(sample, "utf8");
+  return (await get(path, RAW)).text();
+}
+
+/** The text of each offering file, in the order of their names. A failure ends the build. */
+async function loadOfferings(): Promise<string[]> {
+  if (dir) {
+    const names = readdirSync(join(dir, OFFERING_DIR)).filter(isOffering);
+    return names
+      .sort()
+      .map((name) => readFileSync(join(dir, OFFERING_DIR, name), "utf8"));
+  }
+  if (!token) return [readFileSync(OFFERING_SAMPLE, "utf8")];
+  const listing = (await (
+    await get(OFFERING_DIR, "application/vnd.github+json")
+  ).json()) as { name: string; type: string }[];
+  const names = listing
+    .filter(({ type, name }) => type === "file" && isOffering(name))
+    .map(({ name }) => name)
+    .sort();
+  const texts: string[] = [];
+  for (const name of names) {
+    const response = await get(`${OFFERING_DIR}/${name}`, RAW);
+    texts.push(await response.text());
+  }
+  return texts;
 }
 
 const sample = !dir && !token;
-const offering = JSON.parse(await load(FILES.offering));
+const files = (await loadOfferings()).map((text) => JSON.parse(text));
+if (files.length === 0) throw new Error(`No offering file in ${OFFERING_DIR}`);
+const offering = mergeOfferings(files);
 const undb = JSON.parse(await load(FILES.undb));
 
 // This file is public: only what the screen shows leaves the private repository.
-type Taught = { code: string; sections: { professors: string[] }[] };
+type Taught = {
+  code: string;
+  sections: readonly { professors: readonly string[] }[];
+};
 const taught = new Set(
   offering.courses.flatMap(({ code, sections }: Taught) =>
     sections.flatMap(({ professors }) =>
@@ -84,5 +116,10 @@ const data = {
   reviews: [{ schemaVersion, source, collectedAt, reviews }],
 };
 mkdirSync("public/data", { recursive: true });
-writeFileSync("public/data/term.json", JSON.stringify(data));
-console.log(`Data ready: ${sample ? "invented sample" : "gradear-dados"}`);
+const text = JSON.stringify(data);
+const compressed = gzipSync(text, { level: 9 }).length;
+checkSize(compressed);
+writeFileSync("public/data/term.json", text);
+console.log(
+  `Data ready: ${sample ? "invented sample" : "gradear-dados"}, ${files.length} offering ${files.length === 1 ? "file" : "files"}, term.json ${(text.length / 1024).toFixed(0)} KB, ${(compressed / 1024).toFixed(0)} KB compressed`,
+);
