@@ -63,7 +63,7 @@ describe("choicesOf", () => {
   it("joins the rest as other times when there are more than four", () => {
     const choices = choicesOf({ course: "A", options: options(6) });
     expect(choices).toHaveLength(4);
-    expect(choices[3].others).toBe(true);
+    expect(choices[3].others).toBe(3);
     expect(choices[3].left).toBe(7 + 6 + 5);
   });
   it("keeps 'without' apart from the letters", () => {
