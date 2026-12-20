@@ -163,7 +163,7 @@ function Panels() {
           )}
           <div className="flex items-center justify-between gap-2">
             <h2
-              id="panel-title"
+              id={Own ? undefined : "panel-title"}
               ref={title}
               tabIndex={-1}
               className="text-[21px] leading-tight font-bold tracking-tight lg:text-2xl"

@@ -25,7 +25,7 @@ test("reads a transcript PDF in the browser and uses it", async ({ page }) => {
     page.getByText(/1 disciplina cursada e 2 obrigatórias pendentes/),
   ).toBeVisible();
   await page.getByRole("button", { name: /Adicionar 2 pendentes/ }).click();
-  await page.getByRole("button", { name: "Disciplinas", exact: true }).click();
+  await page.getByRole("button", { name: "Matérias", exact: true }).click();
   await expect(page.getByText(/Já cursada: fica fora/)).toBeVisible();
   await expect(page.getByText(/grades possíveis/)).toBeVisible();
 });

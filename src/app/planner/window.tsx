@@ -21,10 +21,10 @@ import { useWorkspace } from "./workspace";
 /** Typing in a field or having a dialog open keeps the shortcuts quiet. */
 function typing(target: EventTarget | null): boolean {
   return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-      document.querySelector("dialog[open]") !== null)
+    document.querySelector("dialog[open]") !== null ||
+    (target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)))
   );
 }
 
@@ -122,14 +122,6 @@ export function Window({
   );
   return (
     <div className="window">
-      <Rail
-        active={panel}
-        go={go}
-        newPath={newPath}
-        onPath={toStart}
-        dark={dark}
-        onTheme={toggle}
-      />
       <SidePanel {...side} />
       <header className="topbar">
         <button
@@ -169,6 +161,14 @@ export function Window({
       >
         {children}
       </main>
+      <Rail
+        active={panel}
+        go={go}
+        newPath={newPath}
+        onPath={toStart}
+        dark={dark}
+        onTheme={toggle}
+      />
     </div>
   );
 }

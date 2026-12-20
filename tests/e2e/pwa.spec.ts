@@ -9,8 +9,8 @@ test("the manifest and its icons make the app installable", async ({
     start_url: "/",
     display: "standalone",
     lang: "pt-BR",
-    theme_color: "#1f6feb",
-    background_color: "#f6f5f1",
+    theme_color: "#123d32",
+    background_color: "#d9e4dc",
   });
   const sizes = manifest.icons.map(
     (icon: { sizes: string; purpose?: string }) =>

@@ -161,6 +161,78 @@ describe("Planner", () => {
     expect(window.location.hash).toBe("#d=FGA0157&s=prioridades");
   });
 
+  it("opens the screens with the number keys and walks the schedules with the arrows", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    fireEvent.keyDown(document, { key: "2" });
+    expect(window.location.hash).toContain("s=grades");
+    fireEvent.keyDown(document, { key: "3" });
+    expect(window.location.hash).toContain("s=semana");
+    fireEvent.keyDown(document, { key: "ArrowDown" });
+    expect(await screen.findByText(/^Grade #02 ·/)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "ArrowUp" });
+    expect(await screen.findByText(/^Grade #01 ·/)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "ArrowUp" });
+    expect(screen.getByText(/^Grade #01 ·/)).toBeTruthy();
+  });
+
+  it("keeps the shortcuts quiet while typing or with a dialog open", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    fireEvent.keyDown(screen.getAllByRole("searchbox", { hidden: true })[0], {
+      key: "2",
+    });
+    expect(window.location.hash).toContain("s=semana");
+    fireEvent.keyDown(document, { key: "2", ctrlKey: true });
+    expect(window.location.hash).toContain("s=semana");
+    openScore();
+    fireEvent.keyDown(document, { key: "2" });
+    expect(window.location.hash).toContain("s=semana");
+  });
+
+  it("flips the theme and remembers it on this device", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Usar tema escuro" })[0],
+    );
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("gradear-theme")).toBe("dark");
+    expect(document.documentElement.dataset.scene).toBe("night");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Usar tema claro" })[0],
+    );
+    expect(document.documentElement.dataset.theme).toBe("light");
+    delete document.documentElement.dataset.theme;
+  });
+
+  it("opens and closes the menu of the phone", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir o menu" }));
+    const menu = within(screen.getByRole("dialog", { name: "Menu" }));
+    fireEvent.click(menu.getByRole("button", { name: "Histórico" }));
+    expect(window.location.hash).toContain("s=historico");
+    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+  });
+
+  it("sends the first visit to the old screens while the path is off", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    expect(
+      screen.getByRole("main", { name: "Escolha as disciplinas" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Guia" })).toBeNull();
+  });
+
+  it("keeps a single panel title in the page", async () => {
+    render(<Planner spawn={spawn} />);
+    await opened();
+    expect(document.querySelectorAll("#panel-title")).toHaveLength(1);
+  });
+
   it("opens a shared comparison even without in-memory picks", async () => {
     window.history.replaceState(null, "", "/#d=FGA0157&s=comparar");
     render(<Planner spawn={spawn} />);

@@ -2,7 +2,69 @@
 
 > Official source for Gradear's screens (ADR 0027). Written in Portuguese, like the interface (ADR 0014).
 > The tokens live in `src/app/globals.css`; when the two disagree, the code is right and this page is fixed.
-> Differences from the prototypes it came from: the font is Geist, already loaded by the app, and `--mid` is a little darker for contrast.
+> Since ADR 0033 the look is the one of prototype V13 (a white window over the cerrado, a green rail). Section 0 holds it; sections 2.1 and 2.2 are the older paper palette and no longer describe the screens.
+
+## 0. A janela V13 (vale no lugar das cores do papel)
+
+A tela é uma **janela** sobre a paisagem do cerrado (`public/scenery`, arquivos de 800×500 ampliados com `image-rendering: pixelated`; `-phone` até 760 px). A paisagem acompanha o relógio: dia, **tarde das 16h às 18h59** e noite quando o tema está escuro. `data-scene` (`day`, `dusk`, `night`) e `data-theme` (`light`, `dark`; ausente = segue o aparelho) ficam no `html`, postos por um script antes da primeira pintura (`src/app/theme.ts`) e refeitos a cada minuto. A escolha fica em `localStorage` (`gradear-theme`).
+
+### 0.1 Tokens (nomes em `src/app/globals.css`)
+
+| Papel | Variável | Claro | Escuro |
+|---|---|---|---|
+| Janela e diálogos | `--surface` | #ffffff | #15251f |
+| Painel e horários vazios | `--surface-2` | #f5f7f4 | #1b2e27 |
+| Fundo de alternadores | `--tint` | #edf2ee | #263d34 |
+| Divisória | `--line` | #dce4df | #385449 |
+| Texto principal | `--ink` | #162e26 | #f0f7f2 |
+| Texto secundário | `--ink-muted` | #52655d | #b9cec4 |
+| Texto de ação e anel | `--accent` | #11634e | #b9ee97 |
+| Fundo de seleção | `--accent-soft` | #dff4e8 | #284b39 |
+| Botão primário (texto branco) | `--solid` | #11634e | #11634e |
+| Trilho | `--rail` | #123d32 | #092c23 |
+| Aba ativa e centro da marca | `--lime` | #c6f190 | #c6f190 |
+| Alternativa B | `--other` sobre `--other-soft` | #264493 / #e1eaff | #c9d9ff / #253c62 |
+| Aulas em comum | `--same` sobre `--same-soft` | #394a43 / #e3e8e6 | #e0ece6 / #34433d |
+
+Cores das disciplinas, na ordem das escolhidas: `--cat-1` a `--cat-7` (claro #3271ce, #8551c6, #bb6226, #0a8977, #b44273, #758619, #4b6b8f). O bloco de aula usa 15% da cor sobre a janela, texto `--ink` e borda cheia (à esquerda no computador, em cima no celular). O nome da disciplina identifica o bloco; a cor nunca é a única pista.
+
+### 0.2 Contraste medido (WCAG, razão de luminância relativa)
+
+| Texto sobre fundo | Claro | Escuro |
+|---|---:|---:|
+| Principal sobre janela | 14,45 | 14,66 |
+| Secundário sobre janela | 6,22 | 9,64 |
+| Secundário sobre painel | 5,77 | 8,65 |
+| Secundário sobre alternador | 5,49 | 7,05 |
+| Verde sobre janela | 7,20 | 11,96 |
+| Verde sobre seleção | 6,25 | 7,30 |
+| Texto do botão primário | 7,20 | 7,20 |
+| Texto sobre o trilho | 12,07 | 13,82 |
+| Texto do trilho sobre lima | 9,42 | 9,42 |
+| Alternativa B | 7,47 | 7,81 |
+| Aulas em comum | 7,59 | 8,59 |
+| Âmbar (preferência) | 6,69 | 8,54 |
+| Texto principal sobre o pior bloco de disciplina | 11,72 | 10,55 |
+
+Calculado como no protótipo: `c / 12,92` até 0,04045 e `((c + 0,055) / 1,055) ** 2,4` acima; `L = 0,2126 R + 0,7152 G + 0,0722 B`. As fotos ficam atrás da janela, em áreas sem texto.
+
+### 0.3 Componentes da casca
+
+| Componente | Computador | Celular (390×844) |
+|---|---|---|
+| Janela `.window` | até 1256×836, 93vw × 90dvh, raio 25, sombra `--shadow-window`; só o conteúdo rola | largura total, margens de 8, raio 19 |
+| Trilho `nav[aria-label=Principal]` | 72 de largura, botões de 52, marca de 44; Matérias, Grades, Semana, Comparar, Pesos (e Guia com o caminho ligado) | barra de 62 embaixo, mesmas ações; tema e marca saem do trilho |
+| Painel esquerdo `aside[aria-label=Menu]` | 232 (204 até 1160 px): minha matrícula, grade aberta com as turmas, atalhos, cartão da paisagem e rodapé | vira o diálogo "Menu" |
+| Cabeçalho | 64: caminho e botão da nota | 55: menu, marca, nota e tema |
+| Anel da nota `ScoreRing` | 38 no cabeçalho, 48 na lista | 34 e 41 |
+| Diálogo "De onde vem a nota" | 530 de largura, décimos e pontos por critério, "Ajustar prioridades" | 94vw |
+| Miniatura `MiniWeek` | 6 dias × 5 faixas de duas horas (mais uma à noite, se houver aula) | igual |
+
+Breakpoints: 1160 px (painel mais estreito), 1000 px (o painel vira menu), 760 px (trilho embaixo). Atalhos: 1 a 5 abrem Matérias, Grades, Semana, Comparar e Pesos; ↑ e ↓ percorrem as grades na Semana. Ficam quietos em campos, seletores e diálogos. Toque de 44 px, foco de 3 px, `prefers-reduced-motion` desliga animações.
+
+### 0.4 Nomes curtos
+
+`shortName` e `shortNames` (`src/text/short-name.ts`) dão nomes de até uns 16 caracteres ("Estruturas de Dados 1" → "Estruturas 1"; "Teoria de Eletrônica Digital 1" → "Eletr. Digital 1 (T)") e nunca repetem entre as escolhidas. Espera e dias livres da lista vêm de `src/text/week-summary.ts`.
 
 ## 1. Direção visual e princípios
 

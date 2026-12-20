@@ -64,10 +64,14 @@ export function ScheduleList({
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(key)}
-              className="flex w-full items-center gap-3 rounded-card p-3 text-left hover:bg-tint md:p-4"
+              className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-card p-3 text-left hover:bg-tint md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:p-4"
             >
-              <ScoreRing score={schedule.score} size={48} />
-              <span className="min-w-0 flex-1">
+              <ScoreRing
+                score={schedule.score}
+                size={48}
+                className="md:col-start-1 md:row-span-2 md:row-start-1"
+              />
+              <span className="min-w-0 md:col-start-2 md:row-start-1">
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <b className="text-base font-bold">
                     Grade #{String(rank).padStart(2, "0")}
@@ -87,26 +91,33 @@ export function ScheduleList({
                   {describeWait(waitMinutes(schedule.picks))} de espera ·{" "}
                   {describeFreeDays(schedule.picks)}
                 </span>
-                <span className="mt-1.5 flex flex-wrap gap-1.5">
-                  {schedule.picks.map((section) => {
-                    const look = looks.get(section.course);
-                    return (
-                      <span
-                        key={section.course}
-                        title={names.get(section.course) ?? section.course}
-                        className="rounded-[7px] px-2 py-0.5 text-xs font-semibold"
-                        style={{
-                          background: `color-mix(in srgb, var(--cat-${look?.color ?? 7}) 14%, var(--surface))`,
-                        }}
-                      >
-                        {look?.short ?? section.course} {section.id}
-                      </span>
-                    );
-                  })}
-                </span>
               </span>
-              <MiniWeek picks={schedule.picks} colors={colors} />
-              <Icon name="right" className="size-4 text-ink-muted" />
+              <span className="order-last col-span-3 flex flex-wrap gap-1.5 md:order-none md:col-span-1 md:col-start-2 md:row-start-2">
+                {schedule.picks.map((section) => {
+                  const look = looks.get(section.course);
+                  return (
+                    <span
+                      key={section.course}
+                      title={names.get(section.course) ?? section.course}
+                      className="rounded-[7px] px-2 py-0.5 text-xs font-semibold"
+                      style={{
+                        background: `color-mix(in srgb, var(--cat-${look?.color ?? 7}) 14%, var(--surface))`,
+                      }}
+                    >
+                      {look?.short ?? section.course} {section.id}
+                    </span>
+                  );
+                })}
+              </span>
+              <MiniWeek
+                picks={schedule.picks}
+                colors={colors}
+                className="w-[92px] md:row-span-2 md:row-start-1 md:col-start-3 md:w-[104px]"
+              />
+              <Icon
+                name="right"
+                className="hidden size-4 text-ink-muted md:col-start-4 md:row-span-2 md:row-start-1 md:block"
+              />
             </button>
             <label className="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm text-ink-muted md:min-h-8">
               <input

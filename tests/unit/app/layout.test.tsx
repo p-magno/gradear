@@ -19,6 +19,7 @@ describe("RootLayout", () => {
     expect(html).toContain('<html lang="pt-BR"');
     expect(html).toContain("dm-sans");
     expect(html).toContain("<p>conteúdo</p>");
+    expect(html).toContain("dataset.scene");
   });
 
   it("uses the site name as the title and the site description", () => {

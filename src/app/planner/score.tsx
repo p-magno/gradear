@@ -13,14 +13,16 @@ const BANDS = [
 export function ScoreRing({
   score,
   size = 48,
+  className = "",
 }: {
   score: number;
   size?: number;
+  className?: string;
 }) {
   const shown = Math.round(score);
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-full font-extrabold tracking-tight tabular-nums"
+      className={`grid shrink-0 place-items-center rounded-full font-extrabold tracking-tight tabular-nums ${className}`}
       style={{
         width: size,
         height: size,

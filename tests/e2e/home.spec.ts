@@ -23,6 +23,7 @@ test("a student picks courses and gets ranked schedules from the real worker", a
   await expect(
     page.getByRole("list", { name: "Melhores grades" }).getByRole("button"),
   ).not.toHaveCount(0);
+  await page.getByRole("button", { name: /De onde vem a nota/ }).click();
   await expect(page.getByText(/De onde vem a nota \d+/)).toBeVisible();
 });
 
@@ -52,20 +53,21 @@ test("the open schedule goes to a calendar file and to a picture", async ({
   expect(readFileSync(path).subarray(1, 4).toString()).toBe("PNG");
 });
 
-test("the phone keeps the open score above navigation and explains it on demand", async ({
+test("the phone keeps the score in the header and explains it on demand", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const address = "/#d=FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071~";
   await page.goto(address);
-  const nav = page.getByRole("navigation", { name: "Abas" });
-  const score = page.getByRole("button", { name: /Ver nota/ });
+  const tabs = page.getByRole("navigation", { name: "Principal" });
+  const score = page.getByRole("button", { name: /De onde vem a nota/ });
   await expect(score).toBeInViewport({ ratio: 1 });
-  await nav.getByRole("button", { name: "Prioridades" }).click();
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await tabs.getByRole("button", { name: "Pesos" }).click();
   await expect(score).toBeInViewport({ ratio: 1 });
-  await expect(nav.getByRole("button", { name: "Prioridades" })).toBeInViewport(
-    { ratio: 1 },
+  await expect(tabs.getByRole("button", { name: "Pesos" })).toHaveAttribute(
+    "aria-current",
+    "page",
   );
   await score.click();
   const sheet = page.getByRole("dialog");
@@ -76,13 +78,42 @@ test("the phone keeps the open score above navigation and explains it on demand"
   await score.click();
   await sheet.getByRole("button", { name: "Fechar" }).click();
   await expect(sheet).toBeHidden();
-  await score.click();
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(sheet).toBeHidden();
-  await expect(
-    page.getByRole("complementary", { name: "Nota da grade" }),
-  ).toBeInViewport();
   await expect(page).toHaveURL(address + "&s=prioridades");
+});
+
+test("the number keys change the screen and the arrows walk the schedules", async ({
+  page,
+}) => {
+  await page.goto("/#d=FGA0157");
+  const nav = page.getByRole("navigation", { name: "Principal" });
+  await expect(
+    page.getByRole("region", { name: "Grade aberta" }),
+  ).toBeVisible();
+  await page.keyboard.press("2");
+  await expect(nav.getByRole("button", { name: "Grades" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.keyboard.press("3");
+  await expect(page.getByText(/^Grade #01 ·/)).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByText(/^Grade #02 ·/)).toBeVisible();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByText(/^Grade #01 ·/)).toBeVisible();
+});
+
+test("the theme button flips the window and the choice survives a reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const html = page.locator("html");
+  await page.getByRole("button", { name: "Usar tema escuro" }).first().click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(html).toHaveAttribute("data-scene", "night");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Usar tema claro" }).first().click();
+  await expect(html).toHaveAttribute("data-theme", "light");
 });
 
 test("reloading restores the open panel and the chosen schedule", async ({
@@ -95,16 +126,14 @@ test("reloading restores the open panel and the chosen schedule", async ({
   await expect(list).toBeVisible();
   await list.getByRole("button").nth(1).click();
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Semana da grade #2" }),
-  ).toBeVisible();
+  await expect(page.getByText(/^Grade #02 ·/)).toBeVisible();
   await page.goto("/#d=FGA0157&s=comparar");
   await expect(
     page.getByRole("main", { name: "Comparar grades" }),
   ).toBeVisible();
 });
 
-test("mobile keyboard order follows the header, content and bottom tabs", async ({
+test("mobile keyboard order follows the header, content and tabs", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -112,17 +141,22 @@ test("mobile keyboard order follows the header, content and bottom tabs", async 
   const search = page.getByRole("searchbox");
   await expect(search).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Histórico" })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Abrir o menu" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Usar tema escuro" }).first(),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   // The sample has a Darcy Ribeiro section, so the campus control comes before the search.
   await expect(page.getByLabel("Darcy Ribeiro")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Disciplinas", exact: true }),
-  ).toBeFocused();
-  await page.getByRole("button", { name: "Prioridades", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("button", { name: "Pesos" })
+    .click();
   await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
 });
 
