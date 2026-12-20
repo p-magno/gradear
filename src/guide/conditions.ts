@@ -15,11 +15,23 @@ export interface Condition {
   readonly criterion: CriterionId;
   /** The least the Criterion may measure, from 0 to 1. */
   readonly atLeast: number;
+  readonly weekday?: number;
 }
 
 /** Waiting in a whole week, on the scale of the Criterion (ten hours is the worst). */
 const TWO_HOURS = 0.8;
 const FIVE_HOURS = 0.5;
+
+function freeOn(weekday: number, label: string) {
+  return {
+    asks: "want",
+    label,
+    detail: "Sem aula nesse dia",
+    criterion: "freeDays",
+    atLeast: 1,
+    weekday,
+  } as const;
+}
 
 export const CONDITIONS = {
   freeSaturday: {
@@ -78,6 +90,11 @@ export const CONDITIONS = {
     criterion: "fewGaps",
     atLeast: FIVE_HOURS,
   },
+  freeMonday: freeOn(0, "Segunda livre"),
+  freeTuesday: freeOn(1, "Terça livre"),
+  freeWednesday: freeOn(2, "Quarta livre"),
+  freeThursday: freeOn(3, "Quinta livre"),
+  freeFriday: freeOn(4, "Sexta livre"),
 } as const satisfies Record<string, Condition>;
 
 export type ConditionId = keyof typeof CONDITIONS;
@@ -92,8 +109,11 @@ export function maskFor(ids: readonly ConditionId[]): number {
 }
 
 const CHECKS = CONDITION_IDS.map((id) => {
-  const { criterion, atLeast } = CONDITIONS[id];
-  const { measure }: Criterion = CRITERIA[criterion];
+  const { criterion, atLeast, weekday }: Condition = CONDITIONS[id];
+  const measure: Criterion["measure"] =
+    weekday === undefined
+      ? CRITERIA[criterion].measure
+      : ({ days }) => Number(days[weekday].length === 0);
   return { measure, atLeast, bit: maskFor([id]) };
 });
 

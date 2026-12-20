@@ -36,7 +36,21 @@ describe("conditionsOf", () => {
       "noMarathon",
       "lunchMostDays",
       "noLongWaiting",
+      "freeTuesday",
+      "freeThursday",
+      "freeFriday",
     ]);
+  });
+  it.each([
+    ["34567M12", "freeMonday"],
+    ["24567M12", "freeTuesday"],
+    ["23567M12", "freeWednesday"],
+    ["23467M12", "freeThursday"],
+    ["23457M12", "freeFriday"],
+  ])("distinguishes the only free weekday in %s", (times, day) => {
+    expect(
+      met(times).filter((id) => CONDITIONS[id].criterion === "freeDays"),
+    ).toEqual(["aFreeDay", day]);
   });
   it("reads a heavy one", () => {
     // Every weekday, eight hours of waiting, a lonely Saturday and no time for lunch on Monday.

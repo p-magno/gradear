@@ -38,3 +38,27 @@ test("the path is not wider than a phone, in the deck as well", async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a weekday replaces any free day even with both priorities in use", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#d=FGA0146,FGA0108,FGA0157&s=caminho");
+  const button = (name: RegExp) => page.getByRole("button", { name });
+  await button(/Começar/).click();
+  await button(/Sábado livre/).click();
+  await button(/Um dia livre/).click();
+  await expect(button(/Sexta livre/)).toContainText("2ficariam");
+  await button(/Sexta livre/).click();
+  await expect(button(/Um dia livre/)).toHaveAttribute("aria-pressed", "false");
+  await page.getByText("Escolher de segunda a quinta").click();
+  await expect(button(/Terça livre/)).toBeDisabled();
+  await button(/Segunda livre/).click();
+  await expect(button(/Sábado livre/)).toContainText("4restam");
+  await expect(button(/Sexta livre/)).toHaveAttribute("aria-pressed", "false");
+  await button(/Um dia livre/).click();
+  await expect(button(/Sábado livre/)).toContainText("6restam");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

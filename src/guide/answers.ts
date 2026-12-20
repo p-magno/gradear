@@ -2,6 +2,19 @@ import type { CriterionId } from "../criteria/criteria";
 import { type Tier, CRITERION_IDS } from "../scoring/weights";
 import { type ConditionId, CONDITIONS, maskFor } from "./conditions";
 
+/** A specific weekday replaces the previous day choice in the same priority slot. */
+export function toggleAnswer(
+  chosen: readonly ConditionId[],
+  id: ConditionId,
+): ConditionId[] {
+  if (chosen.includes(id)) return chosen.filter((answer) => answer !== id);
+  const keep =
+    CONDITIONS[id].criterion === "freeDays"
+      ? chosen.filter((answer) => CONDITIONS[answer].criterion !== "freeDays")
+      : chosen;
+  return [...keep, id];
+}
+
 const RANK: readonly Tier[] = ["off", "C", "B", "A", "S"];
 
 export const maskOf = (ids: readonly ConditionId[]): number =>
