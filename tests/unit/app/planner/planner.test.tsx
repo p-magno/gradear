@@ -729,9 +729,11 @@ describe("Planner with several campuses", () => {
   });
 
   it("brings the other campus in when the student accepts it, and writes it in the address", async () => {
-    window.history.replaceState(null, "", "/#d=MAT0025");
+    window.history.replaceState(null, "", "/#d=MAT0025&s=campus");
     render(<Planner spawn={spawn} />);
-    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Darcy Ribeiro/ }),
+    );
     expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
     expect(await screen.findByText(/^3 grades possíveis/)).toBeTruthy();
   });
@@ -761,9 +763,12 @@ describe("Planner with several campuses", () => {
     expect(
       await screen.findByRole("region", { name: "Grade aberta" }),
     ).toBeTruthy();
-    expect((screen.getByLabelText("Gama") as HTMLInputElement).checked).toBe(
-      false,
-    );
+    window.location.hash = window.location.hash.replace("s=semana", "s=campus");
+    expect(
+      (await screen.findByRole("button", { name: /Gama/ })).getAttribute(
+        "aria-pressed",
+      ),
+    ).toBe("false");
   });
 
   it("gives no schedule when a required course has no section at the accepted campus", async () => {
@@ -790,12 +795,14 @@ describe("Planner with several campuses", () => {
     window.history.replaceState(
       null,
       "",
-      "/#d=MAT0025&c=gama.darcy-ribeiro&f=MAT0025-02&s=disciplinas",
+      "/#d=MAT0025&c=gama.darcy-ribeiro&f=MAT0025-02&s=campus",
     );
     render(<Planner spawn={spawn} />);
-    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Darcy Ribeiro/ }),
+    );
     expect(window.location.hash).not.toContain("f=");
-    fireEvent.click(screen.getByLabelText("Darcy Ribeiro"));
+    fireEvent.click(screen.getByRole("button", { name: /Darcy Ribeiro/ }));
     expect(window.location.hash).toContain("c=gama.darcy-ribeiro");
     expect(window.location.hash).not.toContain("f=");
   });
@@ -804,10 +811,12 @@ describe("Planner with several campuses", () => {
     window.history.replaceState(
       null,
       "",
-      "/#d=MAT0025&c=gama.darcy-ribeiro&f=MAT0025-01&s=disciplinas",
+      "/#d=MAT0025&c=gama.darcy-ribeiro&f=MAT0025-01&s=campus",
     );
     render(<Planner spawn={spawn} />);
-    fireEvent.click(await screen.findByLabelText("Darcy Ribeiro"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Darcy Ribeiro/ }),
+    );
     expect(window.location.hash).toContain("f=MAT0025-01");
   });
 
@@ -835,8 +844,12 @@ describe("Planner with several campuses", () => {
     answers[0](plan(asked[0], travelMinutes));
     const week = await screen.findByRole("region", { name: "Grade aberta" });
     expect(week.textContent).toContain("Darcy Ribeiro");
-    fireEvent.click(screen.getByLabelText("Darcy Ribeiro"));
-    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    window.location.hash = window.location.hash.replace("s=semana", "s=campus");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Darcy Ribeiro/ }),
+    );
+    window.location.hash = window.location.hash.replace("s=campus", "s=semana");
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThan(1));
     const open = screen.queryByRole("region", { name: "Grade aberta" });
     expect(open?.textContent ?? "").not.toContain("Darcy Ribeiro");
   });

@@ -14,9 +14,8 @@ const transcript = makePdf([
 ]);
 
 test("reads a transcript PDF in the browser and uses it", async ({ page }) => {
-  await page.goto("/#d=FGA0146");
-  await page.getByRole("button", { name: "Histórico" }).click();
-  await page.getByLabel(/Escolher o PDF/).setInputFiles({
+  await page.goto("/#d=FGA0146&s=historico");
+  await page.getByLabel(/Abrir PDF/).setInputFiles({
     name: "historico.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from(transcript),

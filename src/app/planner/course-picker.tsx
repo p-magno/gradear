@@ -54,6 +54,8 @@ export function CoursePicker({
   accepted,
   onChange,
   onCampuses,
+  onCampus,
+  onBuild,
 }: {
   courses: readonly OfferedCourse[];
   wanted: readonly Wanted[];
@@ -62,10 +64,14 @@ export function CoursePicker({
   accepted: readonly string[];
   onChange: (wanted: Wanted[]) => void;
   onCampuses: (campuses: string[]) => void;
+  /** Opens the panel of campuses; the shortcut shows only when the data have another campus. */
+  onCampus?: () => void;
+  /** Goes on to the guided path with the courses chosen. */
+  onBuild?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
-  const campusControl = useRef<HTMLFieldSetElement>(null);
+  const campusControl = useRef<HTMLButtonElement>(null);
   const chosen = new Set(wanted.map(({ code }) => code));
   const found = searchCourses(courses, query);
   const matches = found.filter(({ code }) => !chosen.has(code));
@@ -85,39 +91,30 @@ export function CoursePicker({
 
   return (
     <div>
-      {showCampus && (
-        <fieldset ref={campusControl} tabIndex={-1} className="mb-4">
-          <legend className="text-sm font-semibold">Campus</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {campuses.map((campus) => {
-              const on = accepted.includes(campus);
-              return (
-                <label
-                  key={campus}
-                  className={`flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm md:min-h-9 ${on ? "border-accent bg-accent-soft font-medium" : "border-line-strong"}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    disabled={on && accepted.length === 1}
-                    onChange={() =>
-                      onCampuses(
-                        campuses.filter((other) =>
-                          other === campus ? !on : accepted.includes(other),
-                        ),
-                      )
-                    }
-                  />
-                  {campusName(campus)}
-                </label>
-              );
-            })}
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            Só as turmas dos campi marcados entram nas grades.
-          </p>
-        </fieldset>
-      )}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <p className="text-xs font-bold tracking-wider text-accent uppercase">
+          {plural(wanted.length, "marcada", "marcadas")}
+          {" · "}
+          {plural(credits, "crédito", "créditos")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {showCampus && onCampus && (
+            <button
+              ref={campusControl}
+              type="button"
+              onClick={onCampus}
+              className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
+            >
+              Campus
+            </button>
+          )}
+          {onBuild && wanted.length > 0 && (
+            <button type="button" className="primary" onClick={onBuild}>
+              Montar grade →
+            </button>
+          )}
+        </div>
+      </div>
       <label htmlFor={searchId} className="block text-sm font-semibold">
         Busque pelo nome ou pelo código
       </label>
@@ -192,7 +189,7 @@ export function CoursePicker({
               return (
                 <li
                   key={code}
-                  className="flex items-center gap-2 rounded-control border border-line bg-surface py-1 pr-1 pl-3"
+                  className="flex items-center gap-2 rounded-card bg-accent-soft py-2 pr-1 pl-3"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium [overflow-wrap:anywhere]">

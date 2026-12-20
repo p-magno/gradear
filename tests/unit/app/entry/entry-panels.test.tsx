@@ -12,6 +12,8 @@ import { readOffering } from "../../../../src/adapters/unb/offering";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { CampusPanel } from "../../../../src/app/entry/campus-panel";
 import { Start } from "../../../../src/app/entry/start";
+import { travelMinutes } from "../../../../src/adapters/unb/campus";
+import { type PlanRequest, plan } from "../../../../src/planner/plan";
 import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
 
 const sampleOf = (name: string) =>
@@ -23,11 +25,24 @@ const term = {
   sample: true,
 };
 
+/** Answers like the real worker, on the same thread. */
+function spawn(): Worker {
+  const worker = {
+    onmessage: null as ((event: { data: unknown }) => void) | null,
+    terminate: () => undefined,
+    postMessage: (request: PlanRequest) =>
+      queueMicrotask(() =>
+        worker.onmessage?.({ data: plan(request, travelMinutes) }),
+      ),
+  };
+  return worker as unknown as Worker;
+}
+
 function open(panel: "start" | "campus") {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
   return render(
-    <WorkspaceProvider term={term}>
+    <WorkspaceProvider term={term} spawn={spawn}>
       {panel === "start" ? <Start /> : <CampusPanel />}
     </WorkspaceProvider>,
   );
@@ -43,8 +58,10 @@ describe("Start", () => {
     ).toBeTruthy();
     expect(screen.getByLabelText("Abrir PDF do histórico")).toBeTruthy();
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
-    expect(screen.getByText("Uma semana possível")).toBeTruthy();
-    expect(screen.getByText(/exemplo/i)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: /Uma semana possível/ }),
+    ).toBeTruthy();
+    expect(screen.getByText("exemplo")).toBeTruthy();
   });
 
   it("goes to the search", () => {
@@ -72,13 +89,16 @@ describe("CampusPanel", () => {
   it("shows how many sections each campus brings and the travel time", () => {
     open("campus");
     expect(
-      screen.getByRole("heading", { name: "Em quais campi você aceita aulas?" }),
+      screen.getByRole("heading", {
+        name: "Em quais campi você aceita aulas?",
+      }),
     ).toBeTruthy();
     const gama = screen.getByRole("button", { name: /Gama/ });
     expect(gama.getAttribute("aria-pressed")).toBe("true");
     expect(gama.textContent).toMatch(/16 turmas/);
-    expect(screen.getByRole("button", { name: /Darcy Ribeiro/ }).textContent)
-      .toMatch(/2 turmas/);
+    expect(
+      screen.getByRole("button", { name: /Darcy Ribeiro/ }).textContent,
+    ).toMatch(/2 turmas/);
     expect(screen.getByText(/90 minutos/)).toBeTruthy();
   });
 

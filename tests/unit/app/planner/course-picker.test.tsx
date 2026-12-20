@@ -72,37 +72,24 @@ describe("CoursePicker campus", () => {
     expect(screen.queryByText(/campus/)).toBeNull();
   });
 
-  it("offers the campuses of the data, with Gama ticked", () => {
-    show(several);
-    const group = within(screen.getByRole("group", { name: "Campus" }));
-    expect(
-      group
-        .getAllByRole("checkbox")
-        .map((box) => [
-          box.parentElement?.textContent,
-          (box as HTMLInputElement).checked,
-        ]),
-    ).toEqual([
-      ["Gama", true],
-      ["Darcy Ribeiro", false],
-    ]);
-  });
-
-  it("accepts another campus, and lets go of it", () => {
-    const { onCampuses } = show(several);
-    fireEvent.click(screen.getByLabelText("Darcy Ribeiro"));
-    expect(onCampuses).toHaveBeenLastCalledWith(["gama", "darcy-ribeiro"]);
+  it("shows the campus shortcut only when the data have another campus", () => {
+    const onCampus = vi.fn();
+    show(several, { onCampus });
+    fireEvent.click(screen.getByRole("button", { name: "Campus" }));
+    expect(onCampus).toHaveBeenCalledTimes(1);
     cleanup();
-    const again = show(several, { accepted: ["gama", "darcy-ribeiro"] });
-    fireEvent.click(screen.getByLabelText("Gama"));
-    expect(again.onCampuses).toHaveBeenLastCalledWith(["darcy-ribeiro"]);
+    show(onlyGama, { onCampus });
+    expect(screen.queryByRole("button", { name: "Campus" })).toBeNull();
   });
 
-  it("never lets the last campus go", () => {
-    show(several);
-    expect((screen.getByLabelText("Gama") as HTMLInputElement).disabled).toBe(
-      true,
-    );
+  it("builds the grade from the courses chosen", () => {
+    const onBuild = vi.fn();
+    show(several, { onBuild });
+    expect(screen.queryByRole("button", { name: /Montar grade/ })).toBeNull();
+    cleanup();
+    show(several, { onBuild, wanted: [{ code: "MAT0025", required: true }] });
+    fireEvent.click(screen.getByRole("button", { name: /Montar grade/ }));
+    expect(onBuild).toHaveBeenCalledTimes(1);
   });
 
   it("says where the sections of each result are", () => {
@@ -148,14 +135,17 @@ describe("CoursePicker campus", () => {
   });
 
   it("takes the focus to the campus control when the button that had it goes away", () => {
-    show(several, { wanted: [{ code: "FIS0001", required: true }] });
+    show(several, {
+      wanted: [{ code: "FIS0001", required: true }],
+      onCampus: vi.fn(),
+    });
     const button = screen.getByRole("button", {
       name: "Aceitar Darcy Ribeiro",
     });
     button.focus();
     fireEvent.click(button);
     expect(document.activeElement).toBe(
-      screen.getByRole("group", { name: "Campus" }),
+      screen.getByRole("button", { name: "Campus" }),
     );
   });
 });
