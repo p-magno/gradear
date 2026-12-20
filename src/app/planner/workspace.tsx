@@ -69,7 +69,6 @@ function contextFor(
 function useWorkspaceState(
   { offering, reviews, reviewsPublished, sample }: Term,
   spawn?: () => Worker,
-  newPath = false,
 ) {
   const [choices, choose] = useChoices();
   const [record, saveRecord] = useRecord();
@@ -85,13 +84,10 @@ function useWorkspaceState(
     campuses,
     selected,
   } = choices;
-  const opening: Panel = newPath
-    ? wanted.length
-      ? "guide"
-      : "start"
-    : wanted.length
-      ? "week"
-      : "courses";
+  /** An address from before the guided path has no panel: with a schedule, it opens the week. */
+  let opening: Panel = "start";
+  if (selected) opening = "week";
+  else if (wanted.length > 0) opening = "guide";
   const panel = choices.panel ?? opening;
 
   const request = useMemo<PlanRequest | null>(() => {
@@ -235,6 +231,8 @@ function useWorkspaceState(
   /** Zero when it is not among the ones kept. */
   const rank = open ? schedules.indexOf(open) + 1 : 0;
   return {
+    /** How to start a search; the tests give one on the same thread. */
+    spawn,
     offering,
     reviews,
     reviewsPublished,
@@ -277,17 +275,14 @@ const WorkspaceContext = createContext<Workspace | null>(null);
 export function WorkspaceProvider({
   term,
   spawn,
-  newPath,
   children,
 }: {
   term: Term;
   spawn?: () => Worker;
-  /** Whether the site opens on the guided path (start, guide) instead of the old screens. */
-  newPath?: boolean;
   children: ReactNode;
 }) {
   return (
-    <WorkspaceContext value={useWorkspaceState(term, spawn, newPath)}>
+    <WorkspaceContext value={useWorkspaceState(term, spawn)}>
       {children}
     </WorkspaceContext>
   );

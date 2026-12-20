@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { DAY_BLOCKS } from "../../adapters/unb/meeting-time";
 import type { Section } from "../../engine/section";
 import type { WeekMask } from "../../engine/week-mask";
@@ -54,20 +54,30 @@ function toggle(week: WeekMask, day: number, block: number): WeekMask {
   return next;
 }
 
+type View = "calendar" | "table" | "record";
+const VIEWS: readonly (readonly [View, string])[] = [
+  ["calendar", "Calendário"],
+  ["table", "Tabela"],
+  ["record", "Disco"],
+];
+
 export function Week({
   picks,
   names,
   looks = new Map(),
   avoid,
   onAvoid,
+  record,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   looks?: ReadonlyMap<string, Look>;
   avoid: WeekMask;
   onAvoid: (avoid: WeekMask) => void;
+  /** The week as a record (ADR 0033), as a third way to see it. */
+  record?: ReactNode;
 }) {
-  const [asTable, setAsTable] = useState(false);
+  const [view, setView] = useState<View>("calendar");
   const classes = classesOf(picks, names, looks);
   return (
     <div>
@@ -76,27 +86,28 @@ export function Week({
         aria-label="Como ver a semana"
         className="mb-3 inline-flex rounded-control bg-tint p-[3px]"
       >
-        {[
-          [false, "Calendário"],
-          [true, "Tabela"],
-        ].map(([table, label]) => (
-          <button
-            key={String(table)}
-            type="button"
-            aria-pressed={asTable === table}
-            onClick={() => setAsTable(table as boolean)}
-            className="min-h-11 rounded-[9px] px-3.5 text-[13px] font-bold text-ink-muted aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm md:min-h-9"
-          >
-            {label}
-          </button>
-        ))}
+        {VIEWS.filter(([id]) => id !== "record" || record).map(
+          ([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+              className="min-h-11 rounded-[9px] px-3.5 text-[13px] font-bold text-ink-muted aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm md:min-h-9"
+            >
+              {label}
+            </button>
+          ),
+        )}
       </div>
-      {asTable ? (
-        <ClassTable classes={classes} />
-      ) : (
+      {view === "table" && <ClassTable classes={classes} />}
+      {view === "record" && record}
+      {view === "calendar" && (
         <Calendar classes={classes} avoid={avoid} onAvoid={onAvoid} />
       )}
-      <Avoided classes={classes} avoid={avoid} onAvoid={onAvoid} />
+      {view !== "record" && (
+        <Avoided classes={classes} avoid={avoid} onAvoid={onAvoid} />
+      )}
     </div>
   );
 }

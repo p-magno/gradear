@@ -11,6 +11,7 @@ test("a student picks courses and gets ranked schedules from the real worker", a
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Buscar disciplinas" }).click();
   for (const code of ["FGA0146", "FGA0157", "FGA0313"]) {
     await page.getByRole("searchbox").fill(code);
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
@@ -29,7 +30,7 @@ test("a student picks courses and gets ranked schedules from the real worker", a
 
 test("nothing is wider than a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/");
+  await page.goto("/#s=disciplinas");
   await page.getByRole("searchbox").fill("prob");
   await page.getByRole("button", { name: /^FGA0157/ }).click();
   await expect(page.getByText(/grades possíveis/)).toBeVisible();
@@ -42,7 +43,7 @@ test("nothing is wider than a phone", async ({ page }) => {
 test("the open schedule goes to a calendar file and to a picture", async ({
   page,
 }) => {
-  await page.goto("/#d=FGA0146,FGA0157");
+  await page.goto("/#d=FGA0146,FGA0157&s=semana");
   const calendar = page.waitForEvent("download");
   await page.getByRole("button", { name: /calendário/ }).click();
   expect((await calendar).suggestedFilename()).toBe("gradear-2027.1.ics");
@@ -84,7 +85,7 @@ test("the phone keeps the score in the header and explains it on demand", async 
 test("the number keys change the screen and the arrows walk the schedules", async ({
   page,
 }) => {
-  await page.goto("/#d=FGA0157");
+  await page.goto("/#d=FGA0157&s=semana");
   const nav = page.getByRole("navigation", { name: "Principal" });
   await expect(
     page.getByRole("region", { name: "Grade aberta" }),
@@ -137,7 +138,7 @@ test("mobile keyboard order follows the header, content and tabs", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/#s=disciplinas");
   const search = page.getByRole("searchbox");
   await expect(search).toBeVisible();
   await page.keyboard.press("Tab");
@@ -147,6 +148,10 @@ test("mobile keyboard order follows the header, content and tabs", async ({
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Usar tema escuro" }).first(),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("main").getByRole("button", { name: /Campus/ }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
@@ -184,9 +189,43 @@ test("with data of Gama only the screen has no campus control", async ({
     );
     await route.fulfill({ response, body: text });
   });
-  await page.goto("/");
+  await page.goto("/#s=disciplinas");
   await page.getByRole("searchbox").fill("prob");
   await page.getByRole("button", { name: /^FGA0157/ }).click();
   await expect(page.getByText(/grades possíveis/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Campus" })).toHaveCount(0);
+});
+
+test("in a few touches: from the first screen to the codes of SIGAA", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Quais disciplinas você quer cursar?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Buscar disciplinas" }).click();
+  for (const code of ["FGA0146", "FGA0157", "FGA0313"]) {
+    await page.getByRole("searchbox").fill(code);
+    await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
+  }
+  await page.getByRole("button", { name: "Montar grade" }).click();
+  await page.getByRole("button", { name: /Começar/ }).click();
+  await expect(
+    page.getByRole("heading", { name: /não pode faltar/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Continuar/ }).click();
+  await page.getByRole("button", { name: /Ver finalistas/ }).click();
+  const answers = page.getByRole("button", { name: /grades? · nota até/ });
+  for (let round = 0; round < 12; round += 1) {
+    if (page.url().includes("s=pronta")) break;
+    await answers.first().click();
+    await page.waitForTimeout(300);
+  }
+  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copiar os 3 códigos" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Disco", exact: true }).click();
+  await expect(page.getByText("de 100")).toBeVisible();
 });

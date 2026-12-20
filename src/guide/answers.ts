@@ -34,3 +34,24 @@ export function changedCriteria(
 ): CriterionId[] {
   return CRITERION_IDS.filter((id) => before[id] !== after[id]);
 }
+
+/**
+ * The priorities from before the answers. When the ones in use are not what the path left, the
+ * student moved them by hand in the meantime: theirs win, and become the new starting point.
+ */
+export function baseOf(
+  before: Readonly<Record<CriterionId, Tier>> | null,
+  now: Readonly<Record<CriterionId, Tier>>,
+  want: readonly ConditionId[],
+  avoid: readonly ConditionId[],
+): Readonly<Record<CriterionId, Tier>> {
+  if (!before) return now;
+  const left = [
+    before,
+    applyAnswers(before, want, []),
+    applyAnswers(before, want, avoid),
+  ];
+  return left.some((tiers) => changedCriteria(tiers, now).length === 0)
+    ? before
+    : now;
+}

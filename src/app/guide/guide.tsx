@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CRITERIA } from "../../criteria/criteria";
-import { applyAnswers, changedCriteria, maskOf } from "../../guide/answers";
+import {
+  applyAnswers,
+  baseOf,
+  changedCriteria,
+  maskOf,
+} from "../../guide/answers";
 import { type ConditionId, countWith } from "../../guide/conditions";
 import { nextQuestion } from "../../guide/next-question";
 import { type Step, requiredAfter, restrict } from "../../guide/path";
@@ -57,7 +62,7 @@ function Switcher({
 
 /** The guided path (#104, ADR 0032): three questions, a funnel that shows what is left. */
 export function Guide() {
-  const { request, choices, choose, go, names, offering, title } =
+  const { request, choices, choose, go, names, offering, title, spawn } =
     useWorkspace();
   const offer = `${offering.term}|${offering.collectedAt}|${
     request?.candidates
@@ -75,7 +80,7 @@ export function Guide() {
     () => request && { ...request, keep: KEPT, guide: { must } },
     [request, must],
   );
-  const base = usePlan(baseRequest);
+  const base = usePlan(baseRequest, spawn);
   const narrowRequest = useMemo(
     () =>
       request && third && trail.length > 0
@@ -89,7 +94,7 @@ export function Guide() {
         : null,
     [request, third, trail, mask],
   );
-  const narrow = usePlan(narrowRequest);
+  const narrow = usePlan(narrowRequest, spawn);
   const active = trail.length > 0 ? narrow : base;
 
   /** An answer, not an undo nor a return, may end the path by itself. */
@@ -131,7 +136,7 @@ export function Guide() {
   const tally = base.plan?.guide?.tally ?? null;
   const complete = base.plan?.complete ?? true;
   const all = tally ? countWith(tally, 0) : null;
-  const baseTiers = session.base ?? choices.tiers;
+  const baseTiers = baseOf(session.base, choices.tiers, want, avoid);
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
   /** What the search found for the answers so far; nothing while it runs again. */
@@ -239,7 +244,7 @@ export function Guide() {
             });
           }}
           onList={() => go("schedules")}
-          onImport={() => go("courses")}
+          onImport={() => go("start")}
         />
       )}
       {(screen === "want" || screen === "avoid") && (

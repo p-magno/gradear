@@ -58,7 +58,9 @@ describe("Start", () => {
   it("offers the PDF and the search, with a week that is only an example", () => {
     open("start");
     expect(
-      screen.getByRole("heading", { name: "Quais matérias você quer cursar?" }),
+      screen.getByRole("heading", {
+        name: "Quais disciplinas você quer cursar?",
+      }),
     ).toBeTruthy();
     expect(screen.getByLabelText("Abrir PDF do histórico")).toBeTruthy();
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();

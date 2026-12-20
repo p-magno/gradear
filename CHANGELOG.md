@@ -9,14 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A guided path of three questions, with a funnel that counts the schedules left after each answer and a third question drawn on the week, by time or as a deck of weeks (#100, #104, ADR 0032).
+- A new look: a window over the cerrado, with a rail, a side panel, tabs on a phone, light and dark themes and a landscape that follows the hour. The burrowing owl is the mark (#102, ADR 0033).
+- The schedule as a record: a groove for each criterion and the week as a sound wave, next to the calendar and the table (#105).
+- "É esta": the codes and sections to copy into SIGAA, and for each section what to take if it fills up (#106).
+- A first screen that starts with the transcript or a search and shows a possible week (#103).
+- Passed and pending courses by name, with search and no codes to remember (#89).
+- A campus control: only sections of the accepted campuses enter the schedules, Gama by default (#91, #92, ADR 0030).
+- Equivalences and prerequisites of UnB's open data in the public file, with their source and date, and the logic to accept an equivalent course (#93, #94, ADR 0031).
+- Sections at the same times as one option, with a button to swap one for another; six courses with 40 sections each are now searched in a third of a second (#101).
 - Real 2027.1 offering on the public site: 133 courses and 229 sections, every one compared with SIGAA's page (#31, ADR 0028).
-- Side navigation on computers and tabs on phones, with the score always in view (#2).
 - Installable app that opens offline with the last term data (#29).
-- Start the priority list with a profile quiz and refine it by choosing between two schedules (#26, #27).
 - System design page: today's architecture, enrollment day, the first bottlenecks and what v2 adds.
 - Privacy page, a footer on every page and a public issue form to ask for corrections (#28, ADR 0029).
 - Professor ratings kept off the public site until `GRADEAR_PUBLISH_REVIEWS` is turned on (ADR 0028).
 - Production on Vercel at <https://gradear.vercel.app>, a preview for every pull request and the uptime check turned on (#30).
+
+### Changed
+
+- The profile quiz and the duels between two schedules gave way to the guided path.
+- An address without a screen opens on the guided path; one that names a schedule still opens its week.
 
 ## [0.1.0] - 2026-12-19
 
