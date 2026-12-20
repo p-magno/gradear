@@ -46,7 +46,7 @@ function Choose({
       aria-pressed={on}
       aria-label={`Escolher ${name}`}
       onClick={onToggle}
-      className={`min-h-11 shrink-0 rounded-control px-3 text-xs font-bold ${on ? "bg-solid text-white" : "border border-line bg-tint"}`}
+      className={`min-h-11 shrink-0 rounded-control px-3 text-xs font-bold ${on ? "bg-accent text-on-accent" : "border border-line bg-tint"}`}
     >
       {on ? "Escolhida ✓" : "Escolher"}
     </button>
@@ -496,7 +496,7 @@ export function DegreePanel() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              className="primary w-full disabled:opacity-50 sm:w-auto"
+              className="primary w-full sm:w-auto"
               disabled={wantedCodes.length === 0}
               onClick={() => go("guide")}
             >
