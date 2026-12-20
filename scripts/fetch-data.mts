@@ -322,9 +322,9 @@ function isApprovedLine(line: Opinion & { kind: string; latest: string }) {
     /^\d{4}-(0[1-9]|1[0-2])$/.test(line.latest) &&
     (line.kind === "class" ||
       (line.kind === "conduct" &&
-        /^(?:Aluno relata|Uma pessoa relata|Alunos relatam) que /.test(
-          line.text,
-        )))
+        (line.count === 1
+          ? /^(?:Uma pessoa|Aluno) relata que /.test(line.text)
+          : line.text.startsWith("Alunos relatam que "))))
   );
 }
 
