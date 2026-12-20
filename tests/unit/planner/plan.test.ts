@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseMeetingTimes } from "../../../src/adapters/unb/meeting-time";
 import { NO_CONTEXT } from "../../../src/criteria/criteria";
 import type { Section } from "../../../src/engine/section";
+import { countWith, maskFor } from "../../../src/guide/conditions";
 import { type PlanRequest, plan } from "../../../src/planner/plan";
 import { weightsFromPoints } from "../../../src/scoring/weights";
 
@@ -51,5 +52,36 @@ describe("plan", () => {
     expect(plan(structuredClone(request), () => 0)).toEqual(
       plan(request, () => 0),
     );
+  });
+
+  describe("with the guide", () => {
+    it("counts every combination of answers in one search", () => {
+      const { guide, found } = plan(
+        { ...request, guide: { must: 0 } },
+        () => 0,
+      );
+      expect(found).toBe(2);
+      expect(countWith(guide!.tally, 0)).toBe(2);
+      expect(countWith(guide!.tally, maskFor(["freeSaturday"]))).toBe(1);
+      expect(guide!.left).toBe(2);
+      expect(guide!.sections).toEqual({
+        "ED1-01": 1,
+        "ED1-02": 1,
+        "MD2-01": 2,
+      });
+    });
+    it("keeps only what meets the answers, and still counts the rest", () => {
+      const { guide, found, schedules } = plan(
+        { ...request, guide: { must: maskFor(["freeSaturday"]) } },
+        () => 0,
+      );
+      expect(found).toBe(2);
+      expect(guide!.left).toBe(1);
+      expect(guide!.sections).toEqual({ "ED1-02": 1, "MD2-01": 1 });
+      expect(schedules).toHaveLength(1);
+    });
+    it("leaves the plan as it was when nobody asks for it", () => {
+      expect(plan(request, () => 0)).not.toHaveProperty("guide");
+    });
   });
 });
