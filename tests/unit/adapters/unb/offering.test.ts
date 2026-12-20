@@ -86,7 +86,7 @@ describe("readOffering", () => {
       readFileSync("data/sample/offering.json", "utf8"),
     );
     const { courses, skipped } = readOffering(sample);
-    expect(courses).toHaveLength(8);
+    expect(courses).toHaveLength(12);
     expect(skipped).toEqual([]);
   });
 });

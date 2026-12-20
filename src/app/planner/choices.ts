@@ -29,6 +29,8 @@ export interface Choices {
   readonly favourites: readonly string[];
   /** Campuses whose Sections may enter the Schedules, in the order of `KNOWN_CAMPUSES`. */
   readonly campuses: readonly string[];
+  /** Keys of the equivalent alternatives accepted (ADR 0031), as `alternativesFor` writes them. */
+  readonly alternatives: readonly string[];
 }
 
 export const NO_CHOICES: Choices = {
@@ -54,17 +56,19 @@ export const NO_CHOICES: Choices = {
   pinned: {},
   favourites: [],
   campuses: DEFAULT_CAMPUSES,
+  alternatives: [],
 };
 
 const SHIFTS: readonly Shift[] = ["morning", "afternoon", "evening"];
 const COURSE = /^([A-Z]{2,6}\d{3,4})(~?)$/;
+const ALTERNATIVE = /^[A-Z]{2,6}\d{3,4}$/;
 const SECTION = /^[A-Z]{2,6}\d{3,4}-\w{1,6}$/;
 const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
 
 /**
  * Written after the "#", which the browser never sends to a server. Short names because the
  * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
- * g(rades favoritas), c(ampi aceitos), s(eção) and a(berta).
+ * g(rades favoritas), c(ampi aceitos), q(ual equivalente aceito), s(eção) and a(berta).
  */
 export function toHash(choices: Choices): string {
   const {
@@ -75,6 +79,7 @@ export function toHash(choices: Choices): string {
     pinned,
     favourites,
     campuses,
+    alternatives,
     panel,
     selected,
   } = choices;
@@ -106,6 +111,7 @@ export function toHash(choices: Choices): string {
         ? ""
         : campuses.join("."),
     ],
+    ["q", alternatives.map((key) => key.replaceAll("+", ".")).join(",")],
     ["s", panel ? PANEL_SLUGS[panel] : ""],
     ["a", selected?.replaceAll("+", ".") ?? ""],
   ].filter(([, value]) => value !== "");
@@ -117,6 +123,11 @@ export function toHash(choices: Choices): string {
 function readSchedule(value: string): string | null {
   const picks = value.split(".");
   return picks.every((pick) => SECTION.test(pick)) ? picks.join("+") : null;
+}
+
+function readAlternative(value: string): string | null {
+  const codes = value.split(".");
+  return codes.every((code) => ALTERNATIVE.test(code)) ? codes.join("+") : null;
 }
 
 /** Anyone can edit an address, so each piece is checked and the odd ones are left out. */
@@ -161,5 +172,12 @@ export function fromHash(hash: string): Choices {
       .map(readSchedule)
       .filter((key) => key !== null),
     campuses: accepted.length > 0 ? accepted : DEFAULT_CAMPUSES,
+    alternatives: [
+      ...new Set(
+        list("q")
+          .map(readAlternative)
+          .filter((key) => key !== null),
+      ),
+    ],
   };
 }

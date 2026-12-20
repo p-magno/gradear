@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -39,6 +40,11 @@ function clone(files: Record<string, unknown>) {
   const dir = mkdtempSync(join(tmpdir(), "fetch-data-"));
   mkdirSync(join(dir, OFFERING), { recursive: true });
   mkdirSync(join(dir, "data/reviews"), { recursive: true });
+  mkdirSync(join(dir, "data/catalog"), { recursive: true });
+  cpSync(
+    join(sample, "catalog.json"),
+    join(dir, "data/catalog/components.json"),
+  );
   cpSync(
     join(sample, "reviews-undb.json"),
     join(dir, "data/reviews/undb.json"),
@@ -92,7 +98,8 @@ describe("fetch-data from a local clone", () => {
   it("gives with one file what it always gave", () => {
     const only = offering("2026-12-19", "A1", "01", "02");
     const { term } = run({ GRADEAR_DATA_DIR: clone({ "fcte.json": only }) });
-    expect(term.offering).toEqual(only);
+    expect(term.offering.courses[0]).toMatchObject(only.courses[0]);
+    expect(term.offering.collectedAt).toBe(only.collectedAt);
   });
 
   it("fails the build when one file is broken", () => {
@@ -134,6 +141,48 @@ describe("fetch-data from a local clone", () => {
   });
 });
 
+describe("fetch-data and the catalogue", () => {
+  const catalog = JSON.parse(
+    readFileSync(join(sample, "catalog.json"), "utf8"),
+  );
+  const offered = offering("2026-12-19", "FGA0073", "01");
+
+  it("publishes equivalents, prerequisites and the cited courses with the source date", () => {
+    const { status, term } = run({
+      GRADEAR_DATA_DIR: clone({ "fcte.json": offered }),
+    });
+    expect(status).toBe(0);
+    expect(term.offering.courses[0]).toMatchObject({
+      unit: expect.any(String),
+      equivalents: [["CIC0094"]],
+      prerequisites: [],
+    });
+    expect(term.catalog.courses.CIC0094).toMatchObject({
+      name: "CIRCUITOS DIGITAIS",
+    });
+    expect(term.catalog.source).toMatchObject({ license: "CC BY" });
+    expect(JSON.stringify(term.catalog.source)).toContain("2022-03-28");
+  });
+
+  it("fails when the clone has no catalogue", () => {
+    const dir = clone({ "fcte.json": offered });
+    rmSync(join(dir, "data/catalog"), { recursive: true });
+    const { status, term } = run({ GRADEAR_DATA_DIR: dir });
+    expect(status).not.toBe(0);
+    expect(term).toBeNull();
+  });
+
+  it("fails when the catalogue is not version 1", () => {
+    const dir = clone({ "fcte.json": offered });
+    writeFileSync(
+      join(dir, "data/catalog/components.json"),
+      JSON.stringify({ ...catalog, schemaVersion: 2 }),
+    );
+    const { status } = run({ GRADEAR_DATA_DIR: dir });
+    expect(status).not.toBe(0);
+  });
+});
+
 describe("fetch-data from the private repository", () => {
   const mock = (listing: unknown, failing = "") => {
     const dir = mkdtempSync(join(tmpdir(), "fetch-mock-"));
@@ -143,6 +192,9 @@ describe("fetch-data from the private repository", () => {
       `const files = ${JSON.stringify({
         "fcte.json": offering("2026-12-19", "A1", "01"),
         "ic.json": offering("2026-12-18", "B2", "01"),
+        "components.json": JSON.parse(
+          readFileSync(join(sample, "catalog.json"), "utf8"),
+        ),
         "undb.json": JSON.parse(
           readFileSync(join(sample, "reviews-undb.json"), "utf8"),
         ),
@@ -178,6 +230,7 @@ globalThis.fetch = async (url) => {
       "GET data/offering/2027.1",
       "GET data/offering/2027.1/fcte.json",
       "GET data/offering/2027.1/ic.json",
+      "GET data/catalog/components.json",
       "GET data/reviews/undb.json",
     ]);
   });
@@ -197,6 +250,16 @@ globalThis.fetch = async (url) => {
       mock(listing, "ic.json"),
     );
     expect(status).not.toBe(0);
+    expect(term).toBeNull();
+  });
+
+  it("fails the build when the catalogue cannot be read", () => {
+    const { status, stderr, term } = run(
+      { GRADEAR_DATA_TOKEN: "t" },
+      mock(listing, "components.json"),
+    );
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/components\.json/);
     expect(term).toBeNull();
   });
 });
