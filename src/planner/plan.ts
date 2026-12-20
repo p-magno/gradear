@@ -3,7 +3,7 @@ import { factsOf } from "../criteria/facts";
 import type { CreditRange, TravelMinutes } from "../engine/constraints";
 import { type Candidate, generateSchedules } from "../engine/generate";
 import { type Section, waysOf } from "../engine/section";
-import { CONDITION_IDS, conditionsOf } from "../guide/conditions";
+import { conditionsOf } from "../guide/conditions";
 import { type Left, sectionKey } from "../guide/next-question";
 import { type ScorePart, breakdownOf, scoreOf } from "../scoring/score";
 import type { Weights } from "../scoring/weights";
@@ -69,7 +69,8 @@ export function plan(
 ): Plan {
   const { candidates: all, weights, context, guide, ...rules } = request;
   const candidates = groupSameTimes(all, { context, weights });
-  const tally = Array.from({ length: 1 << CONDITION_IDS.length }, () => 0);
+  // Only masks actually seen need entries, even as more optional filters are added.
+  const tally: number[] = [];
   const sections: Record<string, number> = {};
   let left = 0;
   const score = (picks: readonly Section[]) => {
@@ -77,7 +78,7 @@ export function plan(
     if (guide) {
       const met = conditionsOf(facts, context);
       const ways = waysOf(picks);
-      tally[met] += ways;
+      tally[met] = (tally[met] ?? 0) + ways;
       if ((met & guide.must) !== guide.must) return null;
       left += ways;
       for (const pick of picks) {

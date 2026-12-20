@@ -55,6 +55,28 @@ describe("plan", () => {
   });
 
   describe("with the guide", () => {
+    it("counts any free weekday separately from Friday, including parallel sections", () => {
+      const sections = ["2345M12", "2345M12", "3456M12", "23456M12"].map(
+        (times, i) => section("ED1", String(i), times),
+      );
+      const { guide, found } = plan(
+        {
+          ...request,
+          candidates: [{ code: "ED1", credits: 8, sections }],
+          required: ["ED1"],
+          guide: { must: maskFor(["freeFriday"]) },
+        },
+        () => 0,
+      );
+      expect(found).toBe(4);
+      expect(guide!.left).toBe(2);
+      expect(countWith(guide!.tally, maskFor(["aFreeDay"]))).toBe(3);
+      expect(
+        countWith(guide!.tally, maskFor(["freeMonday", "freeSaturday"])),
+      ).toBe(1);
+      expect(countWith(guide!.tally, maskFor(["freeTuesday"]))).toBe(0);
+    });
+
     it("counts every combination of answers in one search", () => {
       const { guide, found } = plan(
         { ...request, guide: { must: 0 } },

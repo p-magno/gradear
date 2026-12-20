@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CRITERIA } from "../../criteria/criteria";
 import {
+  toggleAnswer,
   applyAnswers,
   baseOf,
   changedCriteria,
@@ -167,7 +168,7 @@ export function Guide() {
   function toggle(kind: "want" | "avoid", id: ConditionId) {
     const list = kind === "want" ? want : avoid;
     update({
-      [kind]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+      [kind]: toggleAnswer(list, id),
     });
   }
   function finish(key: string) {

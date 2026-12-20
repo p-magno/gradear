@@ -1,6 +1,6 @@
 import { CONDITIONS, CONDITION_IDS, countWith } from "../../guide/conditions";
 import type { ConditionId } from "../../guide/conditions";
-import { maskOf } from "../../guide/answers";
+import { maskOf, toggleAnswer } from "../../guide/answers";
 import { plural } from "../../text/format";
 import {
   Icon,
@@ -16,6 +16,16 @@ const ICONS: Record<ConditionId, IconName> = {
   freeSaturday: "sab",
   lunchEveryDay: "almoco",
   aFreeDay: "sol",
+  freeMonday: "sol",
+  freeTuesday: "sol",
+  freeWednesday: "sol",
+  freeThursday: "sol",
+  freeFriday: "sol",
+  fewerDays: "sab",
+  freeMornings: "sol",
+  freeAfternoons: "sol",
+  noLateThenEarly: "buraco",
+
   littleWaiting: "buraco",
   neverForOneClass: "uma",
   noMarathon: "maratona",
@@ -57,9 +67,80 @@ export function Question({
   const total = tally
     ? countWith(tally, maskOf([...settled, ...chosen]))
     : null;
-  const options = CONDITION_IDS.filter((id) => CONDITIONS[id].asks === asks);
+  const options = CONDITION_IDS.filter(
+    (id) =>
+      CONDITIONS[id].asks === asks &&
+      CONDITIONS[id].criterion &&
+      !("weekday" in CONDITIONS[id]),
+  );
+  const filters = CONDITION_IDS.filter(
+    (id) => CONDITIONS[id].asks === asks && !CONDITIONS[id].criterion,
+  );
+  const otherDays = CONDITION_IDS.filter(
+    (id) => "weekday" in CONDITIONS[id] && id !== "freeFriday",
+  );
+  const selectedDay = otherDays.find((id) => chosen.includes(id));
   const atLeast = complete ? "" : "pelo menos ";
 
+  function option(id: ConditionId) {
+    const { label, detail } = CONDITIONS[id];
+    const on = chosen.includes(id);
+    const next = toggleAnswer(chosen, id);
+    const count =
+      on || !tally ? total : countWith(tally, maskOf([...settled, ...next]));
+    const full = next.length > MOST;
+    const none = !on && count === 0;
+    const counting = !on && !tally;
+    const blocked = full || none || counting;
+    return (
+      <button
+        key={id}
+        type="button"
+        aria-pressed={on}
+        disabled={blocked}
+        onClick={() => onToggle(id)}
+        className={`grid min-h-[3.75rem] w-full grid-cols-[2.25rem_1fr_auto] items-center gap-2.5 rounded-card border p-2.5 text-left md:min-h-[5.5rem] md:grid-cols-[2.6rem_1fr_auto] md:gap-3 md:p-4 ${
+          on
+            ? "border-transparent bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]"
+            : blocked
+              ? "border-dashed border-line-strong bg-surface text-ink-muted"
+              : "border-line bg-surface hover:bg-surface-2"
+        }`}
+      >
+        <span
+          className={`grid size-9 place-items-center rounded-control md:size-[2.6rem] ${
+            on ? "bg-accent text-on-accent" : "bg-accent-soft text-accent"
+          } ${blocked ? "!bg-tint !text-ink-muted" : ""}`}
+        >
+          <Icon name={on ? "check" : ICONS[id]} />
+        </span>
+        <span>
+          <strong className="block text-sm md:text-base">{label}</strong>
+          <small className="block text-xs text-ink-muted md:text-sm">
+            {counting
+              ? "Contando as grades…"
+              : none
+                ? "Nenhuma grade combina com o que você marcou"
+                : full
+                  ? "Desmarque uma opção para trocar"
+                  : on
+                    ? first
+                      ? detail
+                      : "Fora da sua lista"
+                    : detail}
+          </small>
+        </span>
+        <span className="text-right">
+          <b className="block text-base tabular-nums md:text-xl">
+            {blocked ? "–" : count?.toLocaleString("pt-BR")}
+          </b>
+          <small className="block text-[11px] text-ink-muted md:text-xs">
+            {on ? "restam" : "ficariam"}
+          </small>
+        </span>
+      </button>
+    );
+  }
   return (
     <section
       className="space-y-3 md:space-y-4"
@@ -74,76 +155,37 @@ export function Question({
         </StepTitle>
         <p className="text-sm text-ink-muted md:text-[15px]">
           {first
-            ? "Escolha até duas prioridades. Elas viram essenciais na nota e filtram as grades."
-            : "Escolha até duas situações. Elas filtram as grades e ganham peso na nota antes da pergunta final."}
+            ? "Escolha até duas opções. As prioridades abaixo viram essenciais na nota."
+            : "Escolha até duas opções. As situações abaixo ganham peso na nota."}
         </p>
       </div>
       <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
-        {options.map((id) => {
-          const { label, detail } = CONDITIONS[id];
-          const on = chosen.includes(id);
-          const count =
-            on || !tally
-              ? total
-              : countWith(tally, maskOf([...settled, ...chosen, id]));
-          const full = !on && chosen.length >= MOST;
-          const none = !on && count === 0;
-          const counting = !on && !tally;
-          const blocked = full || none || counting;
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                aria-pressed={on}
-                disabled={blocked}
-                onClick={() => onToggle(id)}
-                className={`grid min-h-[3.75rem] w-full grid-cols-[2.25rem_1fr_auto] items-center gap-2.5 rounded-card border p-2.5 text-left md:min-h-[5.5rem] md:grid-cols-[2.6rem_1fr_auto] md:gap-3 md:p-4 ${
-                  on
-                    ? "border-transparent bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]"
-                    : blocked
-                      ? "border-dashed border-line-strong bg-surface text-ink-muted"
-                      : "border-line bg-surface hover:bg-surface-2"
-                }`}
-              >
-                <span
-                  className={`grid size-9 place-items-center rounded-control md:size-[2.6rem] ${
-                    on
-                      ? "bg-accent text-on-accent"
-                      : "bg-accent-soft text-accent"
-                  } ${blocked ? "!bg-tint !text-ink-muted" : ""}`}
-                >
-                  <Icon name={on ? "check" : ICONS[id]} />
-                </span>
-                <span>
-                  <strong className="block text-sm md:text-base">
-                    {label}
-                  </strong>
-                  <small className="block text-xs text-ink-muted md:text-sm">
-                    {counting
-                      ? "Contando as grades…"
-                      : none
-                        ? "Nenhuma grade combina com o que você marcou"
-                        : full
-                          ? "Desmarque uma opção para trocar"
-                          : on
-                            ? first
-                              ? detail
-                              : "Fora da sua lista"
-                            : detail}
-                  </small>
-                </span>
-                <span className="text-right">
-                  <b className="block text-base tabular-nums md:text-xl">
-                    {blocked ? "–" : count?.toLocaleString("pt-BR")}
-                  </b>
-                  <small className="block text-[11px] text-ink-muted md:text-xs">
-                    {on ? "restam" : "ficariam"}
-                  </small>
-                </span>
-              </button>
+        {options.map((id) => (
+          <li key={id}>{option(id)}</li>
+        ))}
+        {first && (
+          <>
+            <li>{option("freeFriday")}</li>
+            <li>
+              <details>
+                <summary className="cursor-pointer rounded-card border border-line bg-surface p-4 text-sm font-bold text-accent md:text-base">
+                  {selectedDay
+                    ? CONDITIONS[selectedDay].label + " · Trocar dia"
+                    : "Escolher de segunda a quinta"}
+                </summary>
+                <div className="mt-2 grid gap-2">{otherDays.map(option)}</div>
+              </details>
             </li>
-          );
-        })}
+          </>
+        )}
+      </ul>
+      <p className="text-sm font-semibold text-ink-muted">
+        Filtros que mantêm os pesos da nota
+      </p>
+      <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
+        {filters.map((id) => (
+          <li key={id}>{option(id)}</li>
+        ))}
       </ul>
       {total === 0 && (
         <p role="alert" className="text-sm text-bad">

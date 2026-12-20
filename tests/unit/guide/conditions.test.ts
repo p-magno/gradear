@@ -36,13 +36,53 @@ describe("conditionsOf", () => {
       "noMarathon",
       "lunchMostDays",
       "noLongWaiting",
+      "freeTuesday",
+      "freeThursday",
+      "freeFriday",
+      "fewerDays",
+      "freeAfternoons",
+      "noLateThenEarly",
     ]);
+  });
+  it.each([
+    ["34567M12", "freeMonday"],
+    ["24567M12", "freeTuesday"],
+    ["23567M12", "freeWednesday"],
+    ["23467M12", "freeThursday"],
+    ["23457M12", "freeFriday"],
+  ])("distinguishes the only free weekday in %s", (times, day) => {
+    expect(
+      met(times).filter((id) => CONDITIONS[id].criterion === "freeDays"),
+    ).toEqual(["aFreeDay", day]);
+  });
+  it("uses the full free-days score independently of Saturday", () => {
+    expect(met("237M1")).toContain("fewerDays");
+    expect(met("234M1")).not.toContain("fewerDays");
+  });
+  it("uses the existing shift boundaries, including Saturday", () => {
+    expect(met("7M5")).not.toContain("freeMornings");
+    expect(met("7T1")).toContain("freeMornings");
+    expect(met("7T1")).not.toContain("freeAfternoons");
+    expect(met("2T5")).not.toContain("freeAfternoons");
+    expect(met("2T6")).toEqual(
+      expect.arrayContaining(["freeMornings", "freeAfternoons"]),
+    );
+  });
+  it.each([
+    ["2N4 3M1", false],
+    ["6T6 7M5", false],
+    ["2T5 3M1", true],
+    ["2N4 4M1", true],
+    ["7N4 2M1", true],
+    ["2M1 2N4 3T1", true],
+  ])("checks consecutive days for %s", (times, allowed) => {
+    expect(met(times).includes("noLateThenEarly")).toBe(allowed);
   });
   it("reads a heavy one", () => {
     // Every weekday, eight hours of waiting, a lonely Saturday and no time for lunch on Monday.
     expect(
       met("2M12345", "2T12", "3M12", "3T45", "4M12", "4T45", "56M12", "7M12"),
-    ).toEqual(["lunchMostDays"]);
+    ).toEqual(["lunchMostDays", "noLateThenEarly"]);
   });
   it("has a question and an explanation for each, and no repeated bit", () => {
     expect(new Set(CONDITION_IDS.map((id) => maskFor([id]))).size).toBe(

@@ -4,6 +4,7 @@ import {
   baseOf,
   changedCriteria,
   maskOf,
+  toggleAnswer,
 } from "../../../src/guide/answers";
 import { NO_CHOICES } from "../../../src/app/planner/choices";
 
@@ -67,4 +68,27 @@ describe("baseOf", () => {
     expect(baseOf(before, mine, ["aFreeDay"], [])).toBe(mine);
     expect(baseOf(null, mine, [], [])).toBe(mine);
   });
+});
+
+it("switches weekdays without spending another priority or changing weights", () => {
+  const any = ["freeSaturday", "aFreeDay"] as const;
+  const friday = toggleAnswer(any, "freeFriday");
+  expect(friday).toEqual(["freeSaturday", "freeFriday"]);
+  expect(applyAnswers(base, friday, [])).toEqual(applyAnswers(base, any, []));
+  const monday = toggleAnswer(friday, "freeMonday");
+  expect(toggleAnswer(monday, "aFreeDay")).toEqual(any);
+  expect(toggleAnswer(monday, "freeMonday")).toEqual(["freeSaturday"]);
+});
+
+it("leaves priorities alone for filters without a scoring preference", () => {
+  expect(
+    applyAnswers(base, ["freeMornings", "fewerDays"], ["noLateThenEarly"]),
+  ).toEqual(base);
+  expect(
+    applyAnswers(base, ["freeAfternoons", "freeFriday"], ["neverForOneClass"]),
+  ).toEqual(applyAnswers(base, ["freeFriday"], ["neverForOneClass"]));
+  expect(toggleAnswer(["freeFriday"], "fewerDays")).toEqual([
+    "freeFriday",
+    "fewerDays",
+  ]);
 });

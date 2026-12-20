@@ -45,8 +45,8 @@ const ENOUGH_FREE_DAYS = 3;
 const TOO_MUCH_WAITING = 10 * 60;
 const LONGEST_GOOD_RUN = 4;
 const HARD = 0.6;
-const AFTERNOON = minutes("12:55");
-const EVENING = minutes("18:00");
+const AFTERNOON = "12:55";
+const EVENING = "18:00";
 
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
@@ -111,10 +111,10 @@ function longestRun({ days }: Facts): number {
   return longest;
 }
 
-function shiftOf({ starts }: DayMeeting): Shift {
-  const at = minutes(starts);
-  if (at < AFTERNOON) return "morning";
-  return at < EVENING ? "afternoon" : "evening";
+export function shiftOf({ starts }: DayMeeting): Shift {
+  // Meeting times are zero-padded HH:MM and sort chronologically.
+  if (starts < AFTERNOON) return "morning";
+  return starts < EVENING ? "afternoon" : "evening";
 }
 
 const SHIFT_NAMES: Record<Shift, string> = {
