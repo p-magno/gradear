@@ -154,6 +154,15 @@
       "equivalents": [],
       "prerequisites": [],
       "corequisites": []
+    },
+    {
+      "code": "FGA0999",
+      "name": "TRABALHO DE CONCLUSÃO DE CURSO 1",
+      "unit": "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA",
+      "hours": 60,
+      "equivalents": [],
+      "prerequisites": [],
+      "corequisites": []
     }
   ]
 }

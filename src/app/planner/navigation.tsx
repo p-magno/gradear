@@ -65,6 +65,7 @@ export const PANEL_LABELS: Record<Panel, string> = {
   history: "Histórico",
   campus: "Campus",
   equivalents: "Equivalências",
+  degree: "Meu curso",
 };
 
 /** The five screens the shortcuts 1 to 5 open, in the order of the rail. */

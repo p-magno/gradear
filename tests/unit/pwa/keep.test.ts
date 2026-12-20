@@ -15,6 +15,8 @@ describe("loadedFiles", () => {
       `${ORIGIN}/_next/static/media/f.woff2`,
       `${ORIGIN}/data/term.json`,
       `${ORIGIN}/data/term.json?x=1`,
+      `${ORIGIN}/data/curricula.json`,
+      `${ORIGIN}/data/other.json`,
       `${ORIGIN}/api/health`,
       `${ORIGIN}/`,
       "https://fonts.example/_next/static/chunks/b.js",
@@ -30,6 +32,7 @@ describe("loadedFiles", () => {
       `${ORIGIN}/_next/static/media/f.woff2`,
       `${ORIGIN}/data/term.json`,
       `${ORIGIN}/data/term.json?x=1`,
+      `${ORIGIN}/data/curricula.json`,
     ]);
   });
 

@@ -5,6 +5,7 @@ import {
   readTranscript,
 } from "../../adapters/unb/transcript";
 import type { Transcript } from "../../transcript/types";
+import { curriculumCodeIn } from "../../curriculum/read";
 import { plural } from "../../text/format";
 import { searchCourses } from "./course-picker";
 import { type Record, NO_RECORD } from "./use-transcript";
@@ -17,6 +18,7 @@ export function recordOf({
   courses,
   pending,
   equivalences,
+  curriculum,
 }: Transcript): Record {
   const passed = new Set([
     ...courses.filter((c) => c.completed).map((c) => c.code),
@@ -29,7 +31,9 @@ export function recordOf({
     ...pending,
     ...courses,
   ];
+  const code = curriculumCodeIn(curriculum);
   return {
+    ...(code && { curriculum: code }),
     passed: [...passed],
     direct: [...new Set(courses.filter((c) => c.completed).map((c) => c.code))],
     pending: left.map(({ code }) => code),
@@ -180,6 +184,7 @@ export function TranscriptPanel({
   onRecord,
   onAdd,
   onCampus,
+  onDegree,
   onSearch,
   read,
 }: {
@@ -191,6 +196,8 @@ export function TranscriptPanel({
   onRecord: (record: Record) => void;
   onAdd: (codes: string[]) => void;
   onCampus?: () => void;
+  /** Opens "Meu curso". */
+  onDegree?: () => void;
   onSearch?: () => void;
   read?: (file: Blob) => Promise<Transcript>;
 }) {
@@ -257,6 +264,17 @@ export function TranscriptPanel({
           primary={false}
           onFile={load}
         />
+        {onDegree && (
+          <button
+            type="button"
+            className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
+            onClick={onDegree}
+          >
+            {record.curriculum
+              ? `Meu curso (${record.curriculum})`
+              : "Meu curso"}
+          </button>
+        )}
         {onCampus && (
           <button type="button" className="primary" onClick={onCampus}>
             Escolher campus →

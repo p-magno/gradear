@@ -84,6 +84,20 @@ describe("recordOf", () => {
   });
 });
 
+describe("recordOf and the curriculum", () => {
+  it("keeps the code of the curriculum the transcript names, and only the code", () => {
+    expect(
+      recordOf({ ...transcript, curriculum: "6360/2 - 2019.1" }),
+    ).toMatchObject({ curriculum: "6360/2" });
+  });
+  it("keeps nothing when the transcript names none, or names it in a way nobody can read", () => {
+    expect(recordOf(transcript)).not.toHaveProperty("curriculum");
+    expect(
+      recordOf({ ...transcript, curriculum: "antigo" }),
+    ).not.toHaveProperty("curriculum");
+  });
+});
+
 describe("TranscriptPanel", () => {
   it("saves what the transcript says", async () => {
     const onRecord = show(async () => transcript);

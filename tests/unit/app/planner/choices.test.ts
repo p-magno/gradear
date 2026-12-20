@@ -21,6 +21,7 @@ const choices: Choices = {
   favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
   campuses: ["gama", "darcy-ribeiro"],
   alternatives: ["CIC0094"],
+  curriculum: "6360/2",
 };
 
 describe("the address of a set of choices", () => {
@@ -106,5 +107,26 @@ describe("the accepted alternatives in the address", () => {
     expect(
       fromHash("#q=CIC0094,<b>,cic0094,CIC0094,,EST0023~,X").alternatives,
     ).toEqual(["CIC0094"]);
+  });
+});
+
+describe("the curriculum picked by hand in the address", () => {
+  it("is written in a short parameter, with a dash where the code has a slash", () => {
+    expect(toHash({ ...NO_CHOICES, curriculum: "6360/2" })).toBe("#m=6360-2");
+    expect(fromHash("#m=6360-2").curriculum).toBe("6360/2");
+  });
+  it("is not written when none was picked, and old addresses stay valid", () => {
+    expect(toHash(NO_CHOICES)).not.toContain("m=");
+    expect(fromHash("#d=FGA0146&c=gama").curriculum).toBeNull();
+  });
+  it.each(["", "6360", "6360-", "-2", "<b>-1", "abc-1", "6360-2-3", "12-3"])(
+    "leaves out %j, since anyone can edit an address",
+    (value) => {
+      expect(fromHash(`#m=${value}`).curriculum).toBeNull();
+    },
+  );
+  it("has its own panel", () => {
+    expect(toHash({ ...NO_CHOICES, panel: "degree" })).toBe("#s=curso");
+    expect(fromHash("#s=curso").panel).toBe("degree");
   });
 });

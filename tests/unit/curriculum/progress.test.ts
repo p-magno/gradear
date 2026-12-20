@@ -1,0 +1,223 @@
+import { describe, expect, it } from "vitest";
+import {
+  byLevel,
+  equivalentUsed,
+  hoursOf,
+  isDone,
+  offerOf,
+  pendingByLevel,
+} from "../../../src/curriculum/progress";
+import {
+  type Curriculum,
+  type CurriculumCourse,
+} from "../../../src/curriculum/read";
+
+const course = (
+  code: string,
+  extra: Partial<CurriculumCourse> = {},
+): CurriculumCourse => ({
+  code,
+  name: code,
+  hours: 60,
+  suggestedTerm: 1,
+  mandatory: true,
+  unit: null,
+  prerequisites: [],
+  equivalents: [],
+  ...extra,
+});
+const curriculum = (
+  courses: CurriculumCourse[],
+  optionalHours: number | null = null,
+): Curriculum => ({
+  degree: "Engenharia",
+  code: "1/1",
+  inForceFrom: null,
+  optionalHours,
+  minHoursPerTerm: null,
+  maxHoursPerTerm: null,
+  courses,
+});
+
+describe("isDone", () => {
+  const cálculo = course("MAT0026", { equivalents: [["A1", "A2"], ["B1"]] });
+  it("counts the course itself", () => {
+    expect(isDone(cálculo, new Set(["MAT0026"]))).toBe(true);
+  });
+  it("counts an equivalent only when every code of its list was passed", () => {
+    expect(isDone(cálculo, new Set(["A1"]))).toBe(false);
+    expect(isDone(cálculo, new Set(["A1", "A2"]))).toBe(true);
+    expect(isDone(cálculo, new Set(["B1"]))).toBe(true);
+  });
+  it("is not done with nothing passed", () => {
+    expect(isDone(cálculo, new Set())).toBe(false);
+  });
+});
+
+describe("byLevel and pendingByLevel", () => {
+  const all = curriculum([
+    course("C3", { suggestedTerm: 3 }),
+    course("C1", { suggestedTerm: 1 }),
+    course("FREE", { suggestedTerm: null }),
+    course("C1B", { suggestedTerm: 1 }),
+    course("OPT", { suggestedTerm: null, mandatory: false }),
+    course("C2", { suggestedTerm: 2, equivalents: [["EQ"]] }),
+  ]);
+
+  it("orders the levels and leaves the ones with no level for last", () => {
+    expect(byLevel(all.courses).map(({ level }) => level)).toEqual([
+      1,
+      2,
+      3,
+      null,
+    ]);
+  });
+
+  it("lists the mandatory courses that are not done, by level", () => {
+    const left = pendingByLevel(all, new Set(["C1B", "EQ"]));
+    expect(
+      left.map(({ level, courses }) => [level, courses.map((c) => c.code)]),
+    ).toEqual([
+      [1, ["C1"]],
+      [3, ["C3"]],
+      [null, ["FREE"]],
+    ]);
+  });
+
+  it("is empty when everything mandatory is done", () => {
+    expect(
+      pendingByLevel(all, new Set(["C1", "C1B", "C2", "C3", "FREE"])),
+    ).toEqual([]);
+  });
+});
+
+describe("offerOf", () => {
+  const offered = new Map([
+    ["A", { code: "A", sections: [{ campus: "gama" }] }],
+    ["B", { code: "B", sections: [{ campus: "darcy-ribeiro" }] }],
+    ["U", { code: "U", sections: [{ campus: "unknown" }] }],
+    ["E", { code: "E", sections: [] }],
+  ]);
+  it.each([
+    ["A", "open"],
+    ["B", "other-campus"],
+    ["U", "open"],
+    ["E", "none"],
+    ["Z", "none"],
+  ])("%s is %s with Gama accepted", (code, offer) => {
+    expect(offerOf(code, offered, ["gama"])).toBe(offer);
+  });
+  it("opens with the other campus accepted", () => {
+    expect(offerOf("B", offered, ["gama", "darcy-ribeiro"])).toBe("open");
+  });
+});
+
+describe("hoursOf", () => {
+  const all = curriculum(
+    [
+      course("A", { hours: 90 }),
+      course("B", { hours: 60 }),
+      course("O1", { hours: 60, mandatory: false }),
+      course("O2", { hours: 30, mandatory: false }),
+    ],
+    120,
+  );
+  it("counts what is left of the mandatory and what the optional ones already gave", () => {
+    expect(hoursOf(all, new Set(["A", "O1"]))).toEqual({
+      mandatoryLeft: 60,
+      optionalDone: 60,
+      optionalLeft: 60,
+    });
+  });
+  it("never goes below zero", () => {
+    expect(hoursOf(all, new Set(["O1", "O2", "X"])).optionalLeft).toBe(30);
+    expect(
+      hoursOf(
+        curriculum([course("O", { hours: 200, mandatory: false })], 120),
+        new Set(["O"]),
+      ).optionalLeft,
+    ).toBe(0);
+  });
+  it("does not invent the optional hours the data does not tell", () => {
+    expect(
+      hoursOf(curriculum([course("A")]), new Set()).optionalLeft,
+    ).toBeNull();
+  });
+});
+
+describe("offerOf when the unit of the course is not in the offering", () => {
+  const none = new Map();
+  it("says no section only when the unit is loaded", () => {
+    expect(offerOf("X", none, ["gama"], "loaded")).toBe("none");
+    expect(offerOf("X", none, ["gama"])).toBe("none");
+  });
+  it("says not loaded, or not known, instead of no section", () => {
+    expect(offerOf("X", none, ["gama"], "not-loaded")).toBe("not-loaded");
+    expect(offerOf("X", none, ["gama"], "unknown")).toBe("unknown");
+  });
+  it("trusts a section that exists, whatever the unit says", () => {
+    const has = new Map([["X", { code: "X", sections: [{ campus: "gama" }] }]]);
+    expect(offerOf("X", has, ["gama"], "not-loaded")).toBe("open");
+  });
+});
+
+describe("hoursOf counts a passed course once", () => {
+  it("lets one course fulfil only one of the matrix, the mandatory one first", () => {
+    const both = curriculum([
+      course("A", { hours: 60, equivalents: [["P"]] }),
+      course("B", { hours: 90, equivalents: [["P"]] }),
+      course("O", { hours: 30, mandatory: false, equivalents: [["P"]] }),
+    ]);
+    expect(hoursOf(both, new Set(["P"]))).toEqual({
+      mandatoryLeft: 90,
+      optionalDone: 0,
+      optionalLeft: null,
+    });
+  });
+
+  it("gives the course that is in the matrix its own hours, and leaves the mandatory one pending", () => {
+    const own = curriculum([
+      course("A", { hours: 90, equivalents: [["X"]] }),
+      course("X", { hours: 60, mandatory: false }),
+    ]);
+    expect(hoursOf(own, new Set(["X"]))).toMatchObject({
+      mandatoryLeft: 90,
+      optionalDone: 60,
+    });
+  });
+
+  it("counts an equivalent of several codes once, and only when all were passed", () => {
+    const pair = curriculum([
+      course("A", { hours: 60, equivalents: [["P", "Q"]] }),
+      course("B", { hours: 60, equivalents: [["P"]] }),
+    ]);
+    expect(hoursOf(pair, new Set(["P", "Q"])).mandatoryLeft).toBe(60);
+    expect(hoursOf(pair, new Set(["Q"])).mandatoryLeft).toBe(120);
+  });
+});
+
+describe("equivalentUsed", () => {
+  const c = course("A", { equivalents: [["P", "Q"], ["R"]] });
+  it("is null when the course itself was passed or nothing fulfils it", () => {
+    expect(equivalentUsed(c, new Set(["A", "R"]))).toBeNull();
+    expect(equivalentUsed(c, new Set(["P"]))).toBeNull();
+  });
+  it("is the codes of the alternative that fulfils it", () => {
+    expect(equivalentUsed(c, new Set(["P", "Q"]))).toEqual(["P", "Q"]);
+    expect(equivalentUsed(c, new Set(["R"]))).toEqual(["R"]);
+  });
+});
+
+describe("pendingByLevel follows the same rule as the hours", () => {
+  it("keeps pending the mandatory course whose only equivalent is a course of the matrix that counts for itself", () => {
+    const c = curriculum([
+      course("A", { equivalents: [["X"]] }),
+      course("X", { mandatory: false }),
+    ]);
+    expect(
+      pendingByLevel(c, new Set(["X"])).flatMap((l) =>
+        l.courses.map((k) => k.code),
+      ),
+    ).toEqual(["A"]);
+  });
+});

@@ -9,6 +9,8 @@ export interface Record {
   readonly pending: readonly string[];
   /** By code: the transcript also names courses that have no section this term. */
   readonly names: Names;
+  /** "6360/2": the Curriculum the transcript names. It stays in this browser, like the rest. */
+  readonly curriculum?: string;
 }
 export type Names = { readonly [code: string]: string };
 
@@ -21,6 +23,7 @@ export const NO_RECORD: Record = {
 const KEY = "gradear.transcript";
 const CHANGED = "gradear-transcript";
 const CODE = /^[A-Z]{2,6}\d{3,4}$/;
+const CURRICULUM = /^\d{3,6}\/\d+$/;
 
 let lastText: string | null = null;
 let lastRecord = NO_RECORD;
@@ -54,12 +57,15 @@ function snapshot(): Record {
   if (text !== lastText) {
     lastText = text;
     try {
-      const { passed, direct, pending, names } = JSON.parse(text ?? "{}");
+      const { passed, direct, pending, names, curriculum } = JSON.parse(
+        text ?? "{}",
+      );
       lastRecord = {
         passed: codes(passed),
         direct: codes(direct),
         pending: codes(pending),
         names: named(names),
+        ...(CURRICULUM.test(curriculum) && { curriculum }),
       };
     } catch {
       lastRecord = NO_RECORD;

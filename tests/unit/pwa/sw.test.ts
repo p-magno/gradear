@@ -224,6 +224,32 @@ describe("service worker requests", () => {
     );
   });
 
+  it("serves the curricula from the network and keeps them for the next time offline", async () => {
+    network.set("/data/curricula.json", text('{"c":1}'));
+    expect(await (await ask("/data/curricula.json")).response?.text()).toBe(
+      '{"c":1}',
+    );
+    network.set("/data/curricula.json", "down");
+    expect(await (await ask("/data/curricula.json")).response?.text()).toBe(
+      '{"c":1}',
+    );
+  });
+
+  it("carries the kept curricula over to the new build, so an update does not lose the offline copy", async () => {
+    stores.set(
+      "gradear-old",
+      new Map([[key("/data/curricula.json"), text('{"c":1}')]]),
+    );
+    await lifecycle("install");
+    expect(await body(CURRENT, "/data/curricula.json")).toBe('{"c":1}');
+    expect(await body("gradear-old", "/data/curricula.json")).toBe('{"c":1}');
+  });
+
+  it("installs without the curricula, which only exist once the student opens them", async () => {
+    await lifecycle("install");
+    expect(kept()).not.toContain("/data/curricula.json");
+  });
+
   it("does not keep a failed answer over a good one", async () => {
     await ask("/data/term.json");
     network.set("/data/term.json", new Response("oops", { status: 500 }));

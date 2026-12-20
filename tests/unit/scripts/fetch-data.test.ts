@@ -76,9 +76,13 @@ function run(env: Record<string, string>, args: string[] = []) {
     },
   });
   const out = join(cwd, "public/data/term.json");
+  const curricula = join(cwd, "public/data/curricula.json");
   return {
     ...result,
     term: existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null,
+    curricula: existsSync(curricula)
+      ? JSON.parse(readFileSync(curricula, "utf8"))
+      : null,
   };
 }
 
@@ -188,7 +192,7 @@ describe("fetch-data and the catalogue", () => {
 });
 
 describe("fetch-data from the private repository", () => {
-  const mock = (listing: unknown, failing = "") => {
+  const mock = (listing: unknown, failing = "", curricula: unknown = null) => {
     const dir = mkdtempSync(join(tmpdir(), "fetch-mock-"));
     const file = join(dir, "mock.mjs");
     writeFileSync(
@@ -205,12 +209,16 @@ describe("fetch-data from the private repository", () => {
         "spreadsheet.json": JSON.parse(
           readFileSync(join(sample, "reviews-spreadsheet.json"), "utf8"),
         ),
+        "6360-2.json": curriculum("6360/2"),
       })};
 globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
+  if (name === "curriculum") {
+    return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
+  }
   return new Response(JSON.stringify(files[name]));
 };
 `,
@@ -224,7 +232,7 @@ globalThis.fetch = async (url) => {
   ];
 
   it("lists the folder and reads each file, one after the other", () => {
-    const { status, stderr, term } = run(
+    const { status, stderr, term, curricula } = run(
       { GRADEAR_DATA_TOKEN: "t", GRADEAR_PUBLISH_REVIEWS: "1" },
       mock(listing),
     );
@@ -240,7 +248,25 @@ globalThis.fetch = async (url) => {
       "GET data/catalog/components.json",
       "GET data/reviews/undb.json",
       "GET data/reviews/spreadsheet.json",
+      "GET data/curriculum",
     ]);
+    expect(curricula).toBeNull();
+  });
+
+  it("reads the curricula of the private repository when the folder is there", () => {
+    const { status, stderr, curricula } = run(
+      { GRADEAR_DATA_TOKEN: "t" },
+      mock(listing, "", [
+        { name: "6360-2.json", type: "file" },
+        { name: "6360-2.rejected.json", type: "file" },
+      ]),
+    );
+    expect(status).toBe(0);
+    expect(curricula.curricula.map((c: { code: string }) => c.code)).toEqual([
+      "6360/2",
+    ]);
+    expect(stderr).toContain("GET data/curriculum/6360-2.json");
+    expect(stderr).not.toContain("rejected");
   });
 
   it("fails when the list leaves out fcte.json", () => {
@@ -358,5 +384,109 @@ describe("fetch-data without data", () => {
     const { status, term } = run({});
     expect(status).toBe(0);
     expect(term.sample).toBe(true);
+  });
+});
+
+const curriculum = (code: string, extra: object = {}) => ({
+  schemaVersion: 1,
+  university: "unb",
+  degree: "ENGENHARIA DE SOFTWARE",
+  code,
+  minHoursPerTerm: 120,
+  maxHoursPerTerm: 450,
+  courses: [],
+  ...extra,
+});
+
+/** A clone of gradear-dados with an offering and the given files in the curriculum folder. */
+function cloneWithCurricula(files: Record<string, unknown>) {
+  const dir = clone({ "fcte.json": offering("2026-12-19", "A1", "01") });
+  mkdirSync(join(dir, "data/curriculum"), { recursive: true });
+  for (const [name, content] of Object.entries(files)) {
+    writeFileSync(
+      join(dir, "data/curriculum", name),
+      typeof content === "string" ? content : JSON.stringify(content),
+    );
+  }
+  return dir;
+}
+
+describe("fetch-data and the curricula", () => {
+  it("publishes the curricula in a file of their own, not in term.json", () => {
+    const dir = cloneWithCurricula({
+      "6360-2.json": curriculum("6360/2", { effectiveFrom: "2024.2" }),
+      "6360-1.json": curriculum("6360/1"),
+      "6360-1.rejected.json": "not even json",
+      "notes.txt": "ignored",
+    });
+    const { status, stdout, term, curricula } = run({ GRADEAR_DATA_DIR: dir });
+    expect(status).toBe(0);
+    expect(term).not.toHaveProperty("curricula");
+    expect(curricula.curricula.map((c: { code: string }) => c.code)).toEqual([
+      "6360/1",
+      "6360/2",
+    ]);
+    expect(curricula.curricula[1].effectiveFrom).toBe("2024.2");
+    expect(stdout).toMatch(/2 curricula/);
+  });
+
+  it("tells the unit of each course from the catalogue, null when the catalogue does not know it", () => {
+    const course = (code: string) => ({
+      code,
+      name: code,
+      hours: 60,
+      suggestedTerm: 1,
+      mandatory: true,
+      prerequisites: [],
+      equivalents: [],
+    });
+    const dir = cloneWithCurricula({
+      "a.json": curriculum("6360/2", {
+        courses: [course("FGA0146"), course("ZZZ9999")],
+      }),
+    });
+    const { curricula } = run({ GRADEAR_DATA_DIR: dir });
+    const [published] = curricula.curricula;
+    expect(published.courses[0].unit).toMatch(/FACULDADE/);
+    expect(published.courses[1].unit).toBeNull();
+  });
+
+  it("keeps the build going without the folder and publishes no file", () => {
+    const { status, stdout, term, curricula } = run({
+      GRADEAR_DATA_DIR: clone({
+        "fcte.json": offering("2026-12-19", "A1", "01"),
+      }),
+    });
+    expect(status).toBe(0);
+    expect(term).not.toBeNull();
+    expect(curricula).toBeNull();
+    expect(stdout).toMatch(/no curricula/i);
+  });
+
+  it("fails the build when a curriculum file is broken", () => {
+    const { status, curricula } = run({
+      GRADEAR_DATA_DIR: cloneWithCurricula({ "bad.json": "{ broken" }),
+    });
+    expect(status).not.toBe(0);
+    expect(curricula).toBeNull();
+  });
+
+  it("leaves out what is not a curriculum and says so", () => {
+    const { status, stdout, curricula } = run({
+      GRADEAR_DATA_DIR: cloneWithCurricula({
+        "ok.json": curriculum("6360/2"),
+        "odd.json": { hello: "world" },
+      }),
+    });
+    expect(status).toBe(0);
+    expect(curricula.curricula).toHaveLength(1);
+    expect(stdout).toMatch(/odd\.json/);
+  });
+
+  it("publishes the invented sample when there is no source", () => {
+    const { status, curricula } = run({});
+    expect(status).toBe(0);
+    expect(curricula.sample).toBe(true);
+    expect(curricula.curricula.length).toBeGreaterThanOrEqual(3);
   });
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { travelMinutes } from "../../adapters/unb/campus";
 import type { Alternatives } from "../../adapters/unb/catalog";
 import type { Alternative } from "../../equivalents/alternatives";
+import { coverageOf, loadedUnits } from "../../equivalents/units";
 import { campusName, listOf, plural } from "../../text/format";
 import { useWorkspace } from "../planner/workspace";
 
@@ -168,12 +169,15 @@ export function EquivalentsPanel() {
   const nameOf = (code: string) => names.get(code) ?? code;
   // Only the FCTE offering is published for now: a course of a unit that offers nothing in the
   // data is "not loaded yet", not "no section this term" (ADR 0030).
-  const loaded = new Set(
-    offering.courses.map(({ code }) => catalog.courses.get(code)?.unit),
-  );
+  const loaded = loadedUnits({
+    courses: offering.courses.map(
+      ({ code }) => catalog.courses.get(code) ?? {},
+    ),
+  });
   const notLoaded = suggestions.items.some(({ courses }) =>
     courses.some(
-      ({ sections, unit }) => sections === 0 && unit && !loaded.has(unit),
+      ({ sections, unit }) =>
+        sections === 0 && coverageOf(unit, loaded) === "not-loaded",
     ),
   );
   const { source } = catalog;
