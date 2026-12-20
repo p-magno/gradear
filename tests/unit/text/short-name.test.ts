@@ -4,10 +4,7 @@ import { shortName, shortNames } from "../../../src/text/short-name";
 describe("shortName", () => {
   it.each([
     ["Estruturas de Dados 1", "Estruturas 1"],
-    [
-      "Probabilidade e Estatística Aplicado a Engenharia",
-      "Probab. e Estat.",
-    ],
+    ["Probabilidade e Estatística Aplicado a Engenharia", "Probab. e Estat."],
     ["Teoria de Eletrônica Digital 1", "Eletr. Digital 1 (T)"],
     ["Laboratório de Eletrônica Digital 1", "Eletr. Digital 1 (L)"],
     ["Cálculo 1", "Cálculo 1"],
