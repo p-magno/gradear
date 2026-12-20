@@ -5,7 +5,7 @@ import {
   compatible,
   withinCredits,
 } from "./constraints";
-import type { Section } from "./section";
+import { type Section, waysOf } from "./section";
 
 /** Something the Student can take: a wanted Course, or an accepted Alternative to one. */
 export interface Candidate {
@@ -34,7 +34,12 @@ export interface Generated {
   readonly schedules: readonly Schedule[];
   /** How many possible Schedules exist, kept or not. */
   readonly found: number;
+  /** False when the time ended first: then `found` is only what was seen. */
+  readonly complete: boolean;
 }
+
+/** Steps of the search between two looks at the clock. */
+const STEPS = 2048;
 
 /** The bits JavaScript's bitwise operators keep positive. */
 const MOST_BITS = 31;
@@ -70,6 +75,7 @@ export function generateSchedules(
   candidates: readonly Candidate[],
   { credits: range, travelMinutes, required, keep }: Rules,
   score: (picks: readonly Section[]) => number | null,
+  outOfTime: () => boolean = () => false,
 ): Generated {
   const best = new Best<Schedule>(keep);
   if (new Set(candidates.map(({ code }) => code)).size < candidates.length) {
@@ -90,13 +96,18 @@ export function generateSchedules(
   );
   const picks: Section[] = [];
   let found = 0;
+  let steps = 0;
+  let complete = true;
 
   function visit(index: number, credits: number, covered: number): void {
+    steps += 1;
+    if (steps % STEPS === 0 && complete) complete = !outOfTime();
+    if (!complete) return;
     if (credits > range.max || credits + reachable[index] < range.min) return;
     if ((needed & ~(covered | ahead[index])) !== 0) return;
     if (index === candidates.length) {
       if (picks.length === 0 || !withinCredits(credits, range)) return;
-      found += 1;
+      found += waysOf(picks);
       const value = score(picks);
       if (value !== null && best.admits(value)) {
         best.add({ picks: [...picks], score: value });
@@ -115,5 +126,5 @@ export function generateSchedules(
   }
 
   visit(0, 0, 0);
-  return { schedules: best.sorted(), found };
+  return { schedules: best.sorted(), found, complete };
 }

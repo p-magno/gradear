@@ -92,7 +92,7 @@ describe("generateSchedules", () => {
         { ...rules, required: ["MD2"] },
         everyScheduleIsWorthTheSame,
       ),
-    ).toEqual({ schedules: [], found: 0 });
+    ).toEqual({ schedules: [], found: 0, complete: true });
   });
   it("never returns the empty schedule, even with no minimum of credits", () => {
     const { found } = generateSchedules(
@@ -169,7 +169,7 @@ describe("generateSchedules", () => {
           { ...rules, required: ["ED1"] },
           everyScheduleIsWorthTheSame,
         ),
-      ).toEqual({ schedules: [], found: 0 });
+      ).toEqual({ schedules: [], found: 0, complete: true });
     });
     it("takes any number of optional courses, and up to 31 required ones", () => {
       const many = Array.from({ length: 40 }, (_, i) =>
