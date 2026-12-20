@@ -18,6 +18,10 @@ describe("privacy page", () => {
       "Pedir correção ou retirada",
     ]);
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
+    expect(
+      screen.getByText(/matriz do curso que você escolher à mão/),
+    ).toBeTruthy();
+    expect(screen.getByText(/não vai para o endereço/)).toBeTruthy();
   });
   it("sends a correction to the public issue form", () => {
     render(<Privacy />);

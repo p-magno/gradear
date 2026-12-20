@@ -192,7 +192,7 @@ describe("fetch-data and the catalogue", () => {
 });
 
 describe("fetch-data from the private repository", () => {
-  const mock = (listing: unknown, failing = "") => {
+  const mock = (listing: unknown, failing = "", curricula: unknown = null) => {
     const dir = mkdtempSync(join(tmpdir(), "fetch-mock-"));
     const file = join(dir, "mock.mjs");
     writeFileSync(
@@ -209,12 +209,16 @@ describe("fetch-data from the private repository", () => {
         "spreadsheet.json": JSON.parse(
           readFileSync(join(sample, "reviews-spreadsheet.json"), "utf8"),
         ),
+        "6360-2.json": curriculum("6360/2"),
       })};
 globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
+  if (name === "curriculum") {
+    return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
+  }
   return new Response(JSON.stringify(files[name]));
 };
 `,
@@ -228,7 +232,7 @@ globalThis.fetch = async (url) => {
   ];
 
   it("lists the folder and reads each file, one after the other", () => {
-    const { status, stderr, term } = run(
+    const { status, stderr, term, curricula } = run(
       { GRADEAR_DATA_TOKEN: "t", GRADEAR_PUBLISH_REVIEWS: "1" },
       mock(listing),
     );
@@ -244,7 +248,25 @@ globalThis.fetch = async (url) => {
       "GET data/catalog/components.json",
       "GET data/reviews/undb.json",
       "GET data/reviews/spreadsheet.json",
+      "GET data/curriculum",
     ]);
+    expect(curricula).toBeNull();
+  });
+
+  it("reads the curricula of the private repository when the folder is there", () => {
+    const { status, stderr, curricula } = run(
+      { GRADEAR_DATA_TOKEN: "t" },
+      mock(listing, "", [
+        { name: "6360-2.json", type: "file" },
+        { name: "6360-2.rejected.json", type: "file" },
+      ]),
+    );
+    expect(status).toBe(0);
+    expect(curricula.curricula.map((c: { code: string }) => c.code)).toEqual([
+      "6360/2",
+    ]);
+    expect(stderr).toContain("GET data/curriculum/6360-2.json");
+    expect(stderr).not.toContain("rejected");
   });
 
   it("fails when the list leaves out fcte.json", () => {

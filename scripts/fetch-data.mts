@@ -1,4 +1,11 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { checkSize, mergeOfferings } from "./merge-offerings.mts";
@@ -38,6 +45,9 @@ function withBase(names: string[]): string[] {
 }
 const isOffering = (name: string) =>
   name.endsWith(".json") && !name.endsWith(".rejected.json");
+// One file per version of a degree's curriculum; the folder may not exist yet.
+const CURRICULUM_DIR = "data/curriculum";
+const CURRICULUM_SAMPLE = "data/sample/curriculum";
 const RAW = "application/vnd.github.raw+json";
 const { GRADEAR_DATA_DIR: dir, GRADEAR_DATA_TOKEN: token } = process.env;
 // Professor ratings stay off the public site until the owner turns them on (ADR 0028).
@@ -86,6 +96,69 @@ async function loadOfferings(): Promise<string[]> {
     texts.push(await response.text());
   }
   return texts;
+}
+
+/** The text of each curriculum file, or null while the data repository has no such folder. */
+async function loadCurricula(): Promise<Named[] | null> {
+  if (dir) {
+    const folder = join(dir, CURRICULUM_DIR);
+    return existsSync(folder) ? readTexts(folder) : null;
+  }
+  if (!token) return readTexts(CURRICULUM_SAMPLE);
+  const response = await fetch(
+    `https://api.github.com/repos/${REPOSITORY}/contents/${CURRICULUM_DIR}`,
+    {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(
+      `Could not read ${CURRICULUM_DIR}: HTTP ${response.status}`,
+    );
+  }
+  const listing = (await response.json()) as { name: string; type: string }[];
+  const texts: Named[] = [];
+  for (const { name } of listing
+    .filter(({ type, name }) => type === "file" && isOffering(name))
+    .sort((a, b) => a.name.localeCompare(b.name))) {
+    texts.push({
+      name,
+      text: await (await get(`${CURRICULUM_DIR}/${name}`, RAW)).text(),
+    });
+  }
+  return texts;
+}
+type Named = { name: string; text: string };
+function readTexts(folder: string): Named[] {
+  return readdirSync(folder)
+    .filter(isOffering)
+    .sort()
+    .map((name) => ({ name, text: readFileSync(join(folder, name), "utf8") }));
+}
+
+type CurriculumFile = {
+  degree?: unknown;
+  code?: unknown;
+  courses?: unknown;
+  [field: string]: unknown;
+};
+/** This file is public: only the fields the screen reads leave the private repository. */
+function publishCurriculum(file: CurriculumFile) {
+  const { degree, code, courses } = file;
+  const { inForceFrom, optionalHours, minHoursPerTerm, maxHoursPerTerm } = file;
+  return {
+    degree,
+    code,
+    inForceFrom,
+    optionalHours,
+    minHoursPerTerm,
+    maxHoursPerTerm,
+    courses,
+  };
 }
 
 const ENOUGH_REVIEWS = 3;
@@ -196,6 +269,37 @@ const text = JSON.stringify(data);
 const compressed = gzipSync(text, { level: 9 }).length;
 checkSize(compressed);
 writeFileSync("public/data/term.json", text);
+
+// The curricula have a file of their own, which the page only reads when the student opens the
+// choice of the degree. Without the folder the build goes on and the screen says so.
+const curriculaTexts = await loadCurricula();
+const curriculaFile = "public/data/curricula.json";
+rmSync(curriculaFile, { force: true });
+let curriculaNote = "no curricula in the data repository yet";
+if (curriculaTexts) {
+  const files = curriculaTexts.map(({ name, text }) => ({
+    name,
+    file: JSON.parse(text) as CurriculumFile,
+  }));
+  const isCurriculum = ({ degree, code, courses }: CurriculumFile) =>
+    typeof degree === "string" &&
+    typeof code === "string" &&
+    Array.isArray(courses);
+  const valid = files.filter(({ file }) => isCurriculum(file));
+  for (const { name } of files.filter(({ file }) => !isCurriculum(file))) {
+    console.log(`Left out of the curricula, not a curriculum: ${name}`);
+  }
+  if (valid.length > 0) {
+    writeFileSync(
+      curriculaFile,
+      JSON.stringify({
+        sample,
+        curricula: valid.map(({ file }) => publishCurriculum(file)),
+      }),
+    );
+  }
+  curriculaNote = `${valid.length} curricula`;
+}
 console.log(
-  `Data ready: ${sample ? "invented sample" : "gradear-dados"}, ${files.length} offering ${files.length === 1 ? "file" : "files"}, term.json ${(text.length / 1024).toFixed(0)} KB, ${(compressed / 1024).toFixed(0)} KB compressed`,
+  `Data ready: ${sample ? "invented sample" : "gradear-dados"}, ${files.length} offering ${files.length === 1 ? "file" : "files"}, term.json ${(text.length / 1024).toFixed(0)} KB, ${(compressed / 1024).toFixed(0)} KB compressed, ${curriculaNote}`,
 );

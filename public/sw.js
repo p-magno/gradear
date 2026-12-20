@@ -3,6 +3,9 @@ importScripts("/sw-version.js");
 const CACHE = `gradear-${self.GRADEAR_BUILD}`;
 const SHELL = "/";
 const DATA = "/data/term.json";
+// Fetched only when the student opens the choice of the degree, so it is not part of the install.
+const LAZY_DATA = "/data/curricula.json";
+const isData = (pathname) => pathname === DATA || pathname === LAZY_DATA;
 const STATIC = "/_next/static/";
 const HASHED = /\/_next\/static\/[^"'\\\s)]+/g;
 
@@ -78,7 +81,7 @@ async function keepListed(urls) {
       const url = new URL(href, self.location.origin);
       const wanted =
         url.origin === self.location.origin &&
-        (url.pathname === DATA || url.pathname.startsWith(STATIC));
+        (isData(url.pathname) || url.pathname.startsWith(STATIC));
       if (wanted && !(await cache.match(url.href))) {
         await remember(url.href, await fetch(url.href));
       }
@@ -116,7 +119,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname === DATA) {
+  if (isData(url.pathname)) {
     event.respondWith(networkFirst(request));
   } else if (url.pathname.startsWith(STATIC)) {
     event.respondWith(cacheFirst(event));

@@ -6,6 +6,7 @@ import { NO_CONTEXT } from "../../criteria/criteria";
 import type { Plan } from "../../planner/plan";
 import { twinsOf } from "../../planner/same-times";
 import { CampusPanel } from "../entry/campus-panel";
+import { DegreePanel } from "../entry/degree-panel";
 import { EquivalentsPanel } from "../entry/equivalents-panel";
 import { Start } from "../entry/start";
 import { Guide } from "../guide/guide";
@@ -67,6 +68,7 @@ const OWN_PANELS: Partial<Record<Panel, ComponentType>> = {
   ready: Ready,
   campus: CampusPanel,
   equivalents: EquivalentsPanel,
+  degree: DegreePanel,
 };
 
 /** What keeps schedules from appearing, and the way out; the guided path shows it too. */
@@ -332,6 +334,7 @@ function Panels() {
           <TranscriptPanel
             term={offering.term}
             onCampus={() => go("campus")}
+            onDegree={() => go("degree")}
             onSearch={() => go("courses")}
             record={record}
             courses={offering.courses}

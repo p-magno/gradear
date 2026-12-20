@@ -212,6 +212,15 @@ export function Start() {
           </button>
           <button
             type="button"
+            onClick={() => go("degree")}
+            className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
+          >
+            Escolher meu curso
+            {(choices.curriculum ?? record.curriculum) &&
+              ` (${choices.curriculum ?? record.curriculum})`}
+          </button>
+          <button
+            type="button"
             onClick={() => go("history")}
             className="min-h-11 text-sm font-semibold text-accent"
           >

@@ -16,6 +16,7 @@ const PANEL_SLUGS = {
   history: "historico",
   campus: "campus",
   equivalents: "equivalentes",
+  degree: "curso",
 } as const;
 export type Panel = keyof typeof PANEL_SLUGS;
 const PANELS = Object.keys(PANEL_SLUGS) as Panel[];
@@ -36,6 +37,8 @@ export interface Choices {
   readonly campuses: readonly string[];
   /** Keys of the equivalent alternatives accepted (ADR 0031), as `alternativesFor` writes them. */
   readonly alternatives: readonly string[];
+  /** The Curriculum the student picked by hand, as "6360/2"; the one in the transcript stays off the address. */
+  readonly curriculum: string | null;
 }
 
 export const NO_CHOICES: Choices = {
@@ -62,18 +65,20 @@ export const NO_CHOICES: Choices = {
   favourites: [],
   campuses: DEFAULT_CAMPUSES,
   alternatives: [],
+  curriculum: null,
 };
 
 const SHIFTS: readonly Shift[] = ["morning", "afternoon", "evening"];
 const COURSE = /^([A-Z]{2,6}\d{3,4})(~?)$/;
 const ALTERNATIVE = /^[A-Z]{2,6}\d{3,4}$/;
 const SECTION = /^[A-Z]{2,6}\d{3,4}-\w{1,6}$/;
+const CURRICULUM = /^(\d{3,6})-(\d+)$/;
 const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
 
 /**
  * Written after the "#", which the browser never sends to a server. Short names because the
  * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
- * g(rades favoritas), c(ampi aceitos), q(ual equivalente aceito), s(eção) and a(berta).
+ * g(rades favoritas), c(ampi aceitos), q(ual equivalente aceito), m(atriz do curso), s(eção) and a(berta).
  */
 export function toHash(choices: Choices): string {
   const {
@@ -85,6 +90,7 @@ export function toHash(choices: Choices): string {
     favourites,
     campuses,
     alternatives,
+    curriculum,
     panel,
     selected,
   } = choices;
@@ -117,6 +123,7 @@ export function toHash(choices: Choices): string {
         : campuses.join("."),
     ],
     ["q", alternatives.map((key) => key.replaceAll("+", ".")).join(",")],
+    ["m", curriculum?.replace("/", "-") ?? ""],
     ["s", panel ? PANEL_SLUGS[panel] : ""],
     ["a", selected?.replaceAll("+", ".") ?? ""],
   ].filter(([, value]) => value !== "");
@@ -158,6 +165,7 @@ export function fromHash(hash: string): Choices {
       ([id, tier]) =>
         CRITERION_IDS.includes(id as CriterionId) && Object.hasOwn(TIERS, tier),
     );
+  const [, degree, version] = CURRICULUM.exec(parts.get("m") ?? "") ?? [];
   return {
     panel:
       PANELS.find((panel) => PANEL_SLUGS[panel] === parts.get("s")) ?? null,
@@ -184,5 +192,6 @@ export function fromHash(hash: string): Choices {
           .filter((key) => key !== null),
       ),
     ],
+    curriculum: degree ? `${degree}/${version}` : null,
   };
 }

@@ -138,6 +138,17 @@ describe("DegreePanel", () => {
     expect(window.location.hash).not.toContain("m=");
   });
 
+  it("does not trust a curriculum code that someone wrote into the browser by hand", async () => {
+    await open("/", {
+      passed: [],
+      pending: [],
+      names: {},
+      curriculum: "<img src=x>",
+    });
+    await screen.findByLabelText("Curso");
+    expect(screen.queryByText(/Achada no seu histórico/)).toBeNull();
+  });
+
   it("lets the student change the one from the transcript, and go back to it", async () => {
     await open("/", {
       passed: ["MAT0025"],
