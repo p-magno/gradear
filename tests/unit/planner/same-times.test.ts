@@ -4,7 +4,11 @@ import { NO_CONTEXT } from "../../../src/criteria/criteria";
 import type { Section } from "../../../src/engine/section";
 import { countWith, maskFor } from "../../../src/guide/conditions";
 import { type PlanRequest, plan } from "../../../src/planner/plan";
-import { groupSameTimes, twinsOf } from "../../../src/planner/same-times";
+import {
+  groupSameTimes,
+  twinsOf,
+  withSections,
+} from "../../../src/planner/same-times";
 import { weightsFromPoints } from "../../../src/scoring/weights";
 
 function section(
@@ -64,6 +68,22 @@ describe("twinsOf", () => {
   });
 });
 
+describe("withSections", () => {
+  const offered = [a1, a2, a3, a4, b1];
+  it("gives back the sections that an address names", () => {
+    expect(withSections([a2, b1], new Set(["A-01", "B-01"]), offered)).toEqual([
+      a1,
+      b1,
+    ]);
+  });
+  it("refuses another timetable, and one with more or fewer courses", () => {
+    expect(
+      withSections([a2, b1], new Set(["A-04", "B-01"]), offered),
+    ).toBeNull();
+    expect(withSections([a2, b1], new Set(["A-02"]), offered)).toBeNull();
+  });
+});
+
 describe("plan, with sections at the same times", () => {
   it("shows each timetable once and still counts every schedule", () => {
     const { found, schedules, complete } = plan(request, () => 0);
@@ -108,5 +128,30 @@ describe("plan, with sections at the same times", () => {
     expect(complete).toBe(false);
     expect(found).toBeGreaterThan(0);
     expect(schedules).toHaveLength(10);
+  });
+  it("never says that nothing fits when it had no time to look", () => {
+    const clash = section("B", "01", "24M12");
+    const impossible = {
+      ...request,
+      credits: { min: 4, max: 99 },
+      required: ["A", "B"],
+      candidates: [
+        { code: "A", credits: 4, sections: [a1] },
+        { code: "B", credits: 4, sections: [clash] },
+      ],
+    };
+    expect(plan(impossible, () => 0).drops).not.toEqual([]);
+    const { candidates } = impossible;
+    const many = Array.from({ length: 14 }, (_, c) => ({
+      code: `C${c}`,
+      credits: 1,
+      sections: [section(`C${c}`, "01", `${3 + (c % 5)}N${1 + (c % 3)}`)],
+    }));
+    const late = plan(
+      { ...impossible, candidates: [...many, ...candidates] },
+      () => 0,
+      () => true,
+    );
+    expect(late).toMatchObject({ complete: false, found: 0, drops: [] });
   });
 });

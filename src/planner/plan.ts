@@ -90,8 +90,9 @@ export function plan(
       }
     }
   }
+  /** Only a search that saw everything can say that nothing fits. */
   const drops =
-    found > 0
+    found > 0 || !complete
       ? []
       : rules.required
           .map((course) => ({
@@ -104,7 +105,8 @@ export function plan(
                 keep: 1,
                 travelMinutes,
               },
-              () => 0,
+              () => null,
+              outOfTime,
             ).found,
           }))
           .filter((drop) => drop.found > 0)

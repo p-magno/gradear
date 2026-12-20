@@ -24,6 +24,28 @@ export function twinsOf(
 }
 
 /**
+ * The same timetable with the Sections named in `keys` ("course-id") in place of the ones at
+ * the same times. Null when it is another timetable. An address or a favourite may name any of
+ * the Sections that the search tried as one.
+ */
+export function withSections(
+  picks: readonly Section[],
+  keys: ReadonlySet<string>,
+  offered: readonly Section[],
+): Section[] | null {
+  if (picks.length !== keys.size) return null;
+  const named: Section[] = [];
+  for (const pick of picks) {
+    const section = [pick, ...twinsOf(pick, offered)].find((s) =>
+      keys.has(`${s.course}-${s.id}`),
+    );
+    if (!section) return null;
+    named.push(section);
+  }
+  return named;
+}
+
+/**
  * Leaves one Section for each time and Campus, the one that scores the most by itself: at the
  * same times, only what belongs to the Section (seats, Professors) can tell them apart. It
  * says how many it stands for, so that the counts stay true. The best ones come first, which
