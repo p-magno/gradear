@@ -17,6 +17,14 @@ const FILES = {
 // One file per unit, all in the same format; the ones the collector rejected stay out.
 const OFFERING_DIR = "data/offering/2027.1";
 const OFFERING_SAMPLE = "data/sample/offering.json";
+// The FCTE is the base unit: a list without it is partial, and a partial site must not go up.
+const BASE_UNIT = "fcte.json";
+function withBase(names: string[]): string[] {
+  if (!names.includes(BASE_UNIT)) {
+    throw new Error(`${OFFERING_DIR}/${BASE_UNIT} is not in the offering list`);
+  }
+  return names;
+}
 const isOffering = (name: string) =>
   name.endsWith(".json") && !name.endsWith(".rejected.json");
 const RAW = "application/vnd.github.raw+json";
@@ -45,7 +53,9 @@ async function load({ path, sample }: { path: string; sample: string }) {
 /** The text of each offering file, in the order of their names. A failure ends the build. */
 async function loadOfferings(): Promise<string[]> {
   if (dir) {
-    const names = readdirSync(join(dir, OFFERING_DIR)).filter(isOffering);
+    const names = withBase(
+      readdirSync(join(dir, OFFERING_DIR)).filter(isOffering),
+    );
     return names
       .sort()
       .map((name) => readFileSync(join(dir, OFFERING_DIR, name), "utf8"));
@@ -54,10 +64,11 @@ async function loadOfferings(): Promise<string[]> {
   const listing = (await (
     await get(OFFERING_DIR, "application/vnd.github+json")
   ).json()) as { name: string; type: string }[];
-  const names = listing
-    .filter(({ type, name }) => type === "file" && isOffering(name))
-    .map(({ name }) => name)
-    .sort();
+  const names = withBase(
+    listing
+      .filter(({ type, name }) => type === "file" && isOffering(name))
+      .map(({ name }) => name),
+  ).sort();
   const texts: string[] = [];
   for (const name of names) {
     const response = await get(`${OFFERING_DIR}/${name}`, RAW);

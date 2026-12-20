@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { OfferedCourse } from "../../adapters/unb/offering";
 import type { Section } from "../../engine/section";
 import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
@@ -65,6 +65,7 @@ export function CoursePicker({
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
+  const campusControl = useRef<HTMLFieldSetElement>(null);
   const chosen = new Set(wanted.map(({ code }) => code));
   const found = searchCourses(courses, query);
   const matches = found.filter(({ code }) => !chosen.has(code));
@@ -85,7 +86,7 @@ export function CoursePicker({
   return (
     <div>
       {showCampus && (
-        <fieldset className="mb-4">
+        <fieldset ref={campusControl} tabIndex={-1} className="mb-4">
           <legend className="text-sm font-semibold">Campus</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {campuses.map((campus) => {
@@ -211,15 +212,17 @@ export function CoursePicker({
                             <button
                               key={campus}
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
                                 onCampuses(
                                   campuses.filter(
                                     (other) =>
                                       other === campus ||
                                       accepted.includes(other),
                                   ),
-                                )
-                              }
+                                );
+                                // The button goes away: its focus goes to the campus control.
+                                campusControl.current?.focus();
+                              }}
                               className="min-h-11 rounded-control border border-line-strong bg-surface px-2 text-ink md:min-h-9"
                             >
                               Aceitar {campusName(campus)}

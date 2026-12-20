@@ -52,10 +52,12 @@ export function mergeOfferings(files: readonly OfferingFile[]): OfferingFile {
         at: collectedAt,
         sections: new Map<string, SectionAt>(),
       };
+      const hours = knownHours(known.course, course);
       if (collectedAt >= known.at) {
         known.course = course;
         known.at = collectedAt;
       }
+      known.course = { ...known.course, hours };
       for (const section of course.sections) {
         const same = known.sections.get(section.id);
         if (!same || collectedAt >= same.at) {
@@ -77,4 +79,15 @@ export function mergeOfferings(files: readonly OfferingFile[]): OfferingFile {
 
 function oldest(a: string, b: string): string {
   return b < a ? b : a;
+}
+
+/** The hours one file knows win over a null in the other; two different ones stop the build. */
+function knownHours(a: OfferedCourse, b: OfferedCourse): unknown {
+  if (a.hours === null || a.hours === undefined) return b.hours;
+  if (b.hours === null || b.hours === undefined || a.hours === b.hours) {
+    return a.hours;
+  }
+  throw new Error(
+    `Course ${a.code} has ${a.hours} hours in one file and ${b.hours} in another`,
+  );
 }

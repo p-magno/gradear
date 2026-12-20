@@ -76,6 +76,9 @@ export function SectionDetails({
               {describeTimes(section)} · {describePlace(section)}
               {section.seats &&
                 ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres`}
+              {section.seats &&
+                section.campus !== "gama" &&
+                ". Pode haver vagas reservadas: confira no SIGAA"}
             </p>
             {section.professors.length === 0 && (
               <p className="text-sm text-ink-muted">Docente a definir</p>
