@@ -20,6 +20,7 @@ const choices: Choices = {
   pinned: { FGA0146: "02" },
   favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
   campuses: ["gama", "darcy-ribeiro"],
+  alternatives: ["CIC0094"],
 };
 
 describe("the address of a set of choices", () => {
@@ -85,5 +86,25 @@ describe("the address of a set of choices", () => {
     expect(fromHash("#d=FGA0146,FGA0146~").wanted).toEqual([
       { code: "FGA0146", required: true },
     ]);
+  });
+});
+
+describe("the accepted alternatives in the address", () => {
+  const withAlternatives: Choices = {
+    ...NO_CHOICES,
+    alternatives: ["CIC0094", "EST0023"],
+  };
+  it("brings them back, in a short parameter", () => {
+    expect(toHash(withAlternatives)).toBe("#q=CIC0094,EST0023");
+    expect(fromHash("#q=CIC0094,EST0023")).toEqual(withAlternatives);
+  });
+  it("is not written when nothing was accepted, and old addresses stay valid", () => {
+    expect(toHash(NO_CHOICES)).not.toContain("q=");
+    expect(fromHash("#d=FGA0146&c=gama").alternatives).toEqual([]);
+  });
+  it("keeps only valid codes, once each", () => {
+    expect(
+      fromHash("#q=CIC0094,<b>,cic0094,CIC0094,,EST0023~,X").alternatives,
+    ).toEqual(["CIC0094"]);
   });
 });

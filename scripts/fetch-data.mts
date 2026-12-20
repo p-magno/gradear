@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { checkSize, mergeOfferings } from "./merge-offerings.mts";
+import { publishCatalog } from "./publish-catalog.mts";
 
 // Puts the data where the site serves them (ADR 0016), from the first source available:
 //   GRADEAR_DATA_DIR    a local clone of gradear-dados
@@ -9,6 +10,11 @@ import { checkSize, mergeOfferings } from "./merge-offerings.mts";
 //   neither             the invented sample, which the screen labels as such
 const REPOSITORY = "p-magno/gradear-dados";
 const FILES = {
+  // Over 1 MB, so the contents API only gives it with the raw media type, the one `get` uses.
+  catalog: {
+    path: "data/catalog/components.json",
+    sample: "data/sample/catalog.json",
+  },
   undb: {
     path: "data/reviews/undb.json",
     sample: "data/sample/reviews-undb.json",
@@ -80,7 +86,10 @@ async function loadOfferings(): Promise<string[]> {
 const sample = !dir && !token;
 const files = (await loadOfferings()).map((text) => JSON.parse(text));
 if (files.length === 0) throw new Error(`No offering file in ${OFFERING_DIR}`);
-const offering = mergeOfferings(files);
+const { offering, catalog } = publishCatalog(
+  mergeOfferings(files),
+  JSON.parse(await load(FILES.catalog)),
+);
 const undb = JSON.parse(await load(FILES.undb));
 
 // This file is public: only what the screen shows leaves the private repository.
@@ -124,6 +133,7 @@ const data = {
   sample,
   reviewsPublished: sample || publishReviews,
   offering,
+  catalog,
   reviews: [{ schemaVersion, source, collectedAt, reviews }],
 };
 mkdirSync("public/data", { recursive: true });
