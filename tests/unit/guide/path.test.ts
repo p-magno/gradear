@@ -42,8 +42,8 @@ describe("restrict", () => {
 
 describe("timeLabel", () => {
   it("says the days and the hour", () => {
-    expect(timeLabel([a1])).toBe("ter e qui 8h");
-    expect(timeLabel([b2])).toBe("qua e sex 14h");
+    expect(timeLabel([a1])).toBe("seg e qua 8h");
+    expect(timeLabel([b2])).toBe("ter e qui 14h");
   });
 });
 
