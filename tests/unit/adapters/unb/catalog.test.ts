@@ -61,7 +61,53 @@ describe("readCatalog", () => {
       url: "https://dados.unb.br/dataset/componente-curricular",
       license: "CC BY",
       equivalencesAt: "2022-03-28",
+      verified: null,
     });
+  });
+
+  it("reads the SIGAA verification metadata when present", () => {
+    const verified = {
+      title: "Consulta pública de componentes curriculares (SIGAA)",
+      publisher: "Universidade de Brasília",
+      url: "https://sigaa.unb.br/sigaa/public/componentes/busca_componentes.jsf",
+      checkedAt: "2026-12-21",
+      count: 46,
+    };
+    const withVerified = {
+      ...term,
+      catalog: {
+        ...term.catalog,
+        source: { ...source, verified },
+      },
+    };
+    expect(readCatalog(withVerified).source?.verified).toEqual(verified);
+  });
+
+  it("returns verified as null when the verification metadata is malformed", () => {
+    for (const bad of [
+      null,
+      {},
+      {
+        title: "T",
+        publisher: "P",
+        url: "https://x",
+        checkedAt: "2026-12-21",
+        count: 0,
+      },
+      {
+        title: "T",
+        publisher: "P",
+        url: "https://x",
+        checkedAt: "2026-12-21",
+        count: 1.5,
+      },
+    ]) {
+      const data = {
+        ...term,
+        catalog: { ...term.catalog, source: { ...source, verified: bad } },
+      };
+      expect(readCatalog(data).source?.verified).toBeNull();
+    }
   });
 
   it("reads an old term.json, without catalogue, as nothing known", () => {

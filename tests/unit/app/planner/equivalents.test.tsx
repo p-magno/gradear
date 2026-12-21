@@ -22,6 +22,7 @@ const reviews = [sampleOf("reviews-undb")];
 /** The sample as the build publishes it, with changes for one case. */
 function term(change?: {
   catalog?: (file: typeof catalogFile) => void;
+  verified?: unknown;
   only?: string;
 }) {
   const file = structuredClone(catalogFile);
@@ -32,7 +33,11 @@ function term(change?: {
       c.code.startsWith(change.only as string),
     );
   }
-  return { sample: true, ...publishCatalog(offering, file), reviews };
+  return {
+    sample: true,
+    ...publishCatalog(offering, file, change?.verified),
+    reviews,
+  };
 }
 function serve(body: unknown) {
   vi.stubGlobal(
@@ -119,7 +124,55 @@ describe("the panel", () => {
     expect(
       screen.getByText(/confira no SIGAA antes de se matricular/i),
     ).toBeTruthy();
+    expect(screen.queryByText(/conferid[ao]s? no/i)).toBeNull();
     expect(screen.queryByText(/ainda não foram carregadas/)).toBeNull();
+  });
+  it("shows the SIGAA verification date and link in the footer when verified metadata is present", async () => {
+    const url =
+      "https://sigaa.unb.br/sigaa/public/componentes/busca_componentes.jsf";
+    serve(
+      term({
+        verified: {
+          schemaVersion: 1,
+          university: "unb",
+          source: {
+            title: "Consulta pública de componentes curriculares (SIGAA)",
+            publisher: "Universidade de Brasília",
+            url,
+          },
+          components: [
+            {
+              code: "FGA0073",
+              name: "ELETRÔNICA DIGITAL 1",
+              unit: "FACULDADE DO GAMA",
+              hours: 60,
+              equivalents: [["CIC0094"]],
+              expression: "( CIC0094 )",
+              checkedAt: "2026-12-21",
+              degree: "6360/2",
+            },
+            {
+              code: "FGA0071",
+              name: "PRÁTICA DE ELETRÔNICA DIGITAL 1",
+              unit: "FACULDADE DO GAMA",
+              hours: 30,
+              equivalents: [["CIC0094"]],
+              expression: "( CIC0094 )",
+              checkedAt: "2026-12-21",
+              degree: "6360/2",
+            },
+          ],
+        },
+      }),
+    );
+    await open(`#${both}&s=equivalentes`);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.textContent).toContain(
+      "2 disciplinas conferidas no SIGAA em 21/12/2026",
+    );
+    const link = within(footer).getByRole("link", { name: "SIGAA" });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
   it("warns about the travel time, then accepts, adds the campus and can take it back", async () => {
     await open(`#${both}&s=equivalentes`);
