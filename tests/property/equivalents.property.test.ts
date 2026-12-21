@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { generateSchedules } from "../../src/engine/generate";
 import type { Candidate } from "../../src/engine/generate";
