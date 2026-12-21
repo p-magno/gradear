@@ -103,3 +103,16 @@ it("restores the full list only when another pair qualifies", () => {
   expect(invite(rows, asked)).toEqual(invite(rows));
   expect(invite(rows, asked)).toHaveLength(2);
 });
+
+it("keeps the latest eligible attempt for a pair in either transcript order", () => {
+  const earlier: Taken = {
+    ...course,
+    professors: ["ana silva"],
+    term: "2025.2",
+    status: "failed",
+    mention: "MI",
+  };
+  const latest = invite([course]);
+  expect(invite([earlier, course])).toEqual(latest);
+  expect(invite([course, earlier])).toEqual(latest);
+});
