@@ -14,6 +14,10 @@ export interface TranscriptCourse {
   readonly hours: number;
   /** "2024.1" */
   readonly term: string;
+  /** As printed, title removed. */
+  readonly professors?: readonly string[];
+  /** SS, MS, MM, MI, II or SR. Stays on the device unless the student sends it (ADR 0009). */
+  readonly mention?: string;
   readonly status: CourseStatus;
   /** True when the course counts as taken: approved, waived or credited. */
   readonly completed: boolean;
@@ -36,7 +40,7 @@ export interface Equivalence {
   readonly by: string;
 }
 
-/** What is kept of a transcript. Nothing about the student as a person. */
+/** Academic record read on the device, without student identifiers (ADR 0009). */
 export interface Transcript {
   readonly courses: readonly TranscriptCourse[];
   readonly pending: readonly PendingCourse[];

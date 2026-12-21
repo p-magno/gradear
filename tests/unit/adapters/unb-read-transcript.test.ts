@@ -22,6 +22,8 @@ describe("readTranscript", () => {
       courses: [
         {
           code: "TST0001",
+          professors: ["FULANO INVENTADO"],
+          mention: "MS",
           name: "INTRODUÇÃO A TESTES",
           hours: 60,
           term: "2024.1",
