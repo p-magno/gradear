@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { SectionDetails } from "../../../../src/app/planner/section-details";
@@ -192,14 +192,65 @@ describe("SectionDetails reviews", () => {
       ),
     ).toBeTruthy();
   });
-  it.each([
-    [{ recommend: null }, "didática 4,5 de 5"],
-    [{ teaching: null }, "100% recomendam"],
-  ])("shows the one rating a source has (%o)", (missing, told) => {
-    reviewed("groups", missing);
-    expect(
-      screen.getByText(`Grupos de WhatsApp: ${told} · 6 avaliações`),
-    ).toBeTruthy();
+  describe("a row of the groups", () => {
+    const aspects = groups;
+    const fromGroups = (
+      counts: { teaching: number; recommend: number; difficulty: number },
+      more: object = {},
+    ) =>
+      reviewed("groups", {
+        count: Math.max(...Object.values(counts)),
+        counts,
+        teaching: counts.teaching >= 3 ? 0.9 : null,
+        recommend: counts.recommend >= 3 ? 1 : null,
+        difficulty: counts.difficulty >= 3 ? 0.5 : null,
+        ...more,
+      });
+    const text = () => screen.getByText(/^Grupos de WhatsApp:/).textContent;
+
+    it("tells the people behind each number, and which are few", () => {
+      fromGroups(
+        { teaching: 3, recommend: 6, difficulty: 10 },
+        { latest: "2026-03" },
+      );
+      expect(text()).toBe(
+        "Grupos de WhatsApp: didática 4,5 de 5 (3 pessoas, poucas), 100% recomendam (6 pessoas), dificuldade (10 pessoas) · a última de março de 2026",
+      );
+      expect(screen.getByText(/^Grupos/).className).toContain("border-accent");
+    });
+    it("shows difficulty alone instead of saying it is too little", () => {
+      fromGroups({ teaching: 0, recommend: 2, difficulty: 6 });
+      expect(text()).toBe("Grupos de WhatsApp: dificuldade (6 pessoas)");
+    });
+    it("looks uncertain when every number is few or there is none", () => {
+      fromGroups({ teaching: 4, recommend: 0, difficulty: 0 });
+      expect(screen.getByText(/^Grupos/).className).toContain("border-dashed");
+      cleanup();
+      fromGroups({ teaching: 2, recommend: 0, difficulty: 0 });
+      expect(text()).toBe("Grupos de WhatsApp: ainda é pouco para dar nota");
+    });
+    it("with only the routine shows it, old exams included, and no empty rating", () => {
+      fromGroups(
+        { teaching: 0, recommend: 0, difficulty: 0 },
+        { traits: { oldExams: { yes: 3, of: 3 } } },
+      );
+      expect(screen.queryByText(/^Grupos de WhatsApp:/)).toBeNull();
+      expect(screen.queryByText(/0 avalia/)).toBeNull();
+      expect(screen.getByText(/sem avaliações/)).toBeTruthy();
+      expect(rows(aspects()[0])).toEqual([
+        "Material e provas antigas",
+        "Falam de provas antigas 3 de 3",
+      ]);
+    });
+  });
+  it("keeps apart two sentences that only differ in their people", () => {
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    reviewed("undb", {}, true, [line, { ...line, count: 3 }]);
+    expect(rows(groups()[0])).toHaveLength(3);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
   it.each([undefined, "2026-13", "ontem"])(
     "says nothing about the date it does not know (%s)",

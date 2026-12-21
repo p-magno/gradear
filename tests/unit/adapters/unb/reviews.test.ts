@@ -122,6 +122,19 @@ describe("readReviews", () => {
       expect(ratings.get("ANA")?.value).toBeCloseTo(0.7);
       expect(ratings.get("ANA")?.reviews).toBe(9);
     });
+    it("keeps a row with only the routine, and drops an empty one", () => {
+      const counts = { teaching: 0, recommend: 0, difficulty: 0 };
+      const routine = groups(null, null, null, counts);
+      expect(readReviews([routine]).of("TST0001", "ANA")).toEqual([]);
+      Object.assign(routine.reviews[0]!, {
+        traits: { oldExams: { yes: 3, of: 3 } },
+      });
+      const { ratings, difficulty, of } = readReviews([routine]);
+      expect(of("TST0001", "ANA")[0]?.traits).toEqual({
+        oldExams: { yes: 3, of: 3 },
+      });
+      expect(ratings.size + difficulty.size).toBe(0);
+    });
     it("counts difficulty by its own people, and keeps the traits without a rating", () => {
       const only = groups(null, null, 0.5, {
         teaching: 0,
