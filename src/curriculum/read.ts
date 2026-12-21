@@ -13,12 +13,16 @@ export interface CurriculumCourse {
   readonly equivalents: readonly (readonly string[])[];
 }
 
+export type CurriculumConfidence = "official" | "hours-match" | "unconfirmed";
+
 /** One version of a degree's Curriculum, as `schemas/curriculum.schema.json` of gradear-dados says. */
 export interface Curriculum {
   /** "ENGENHARIA DE SOFTWARE", as the university writes it, in title case. */
   readonly degree: string;
   /** "6360/2": the degree and the version. */
   readonly code: string;
+  /** Whether the mandatory list is confirmed in SIGAA or inferred from a community copy. */
+  readonly confidence: CurriculumConfidence;
   /** The year this version came into force, when the data tells. */
   readonly inForceFrom: number | null;
   /** Hours of optional courses the degree asks for, when the data tells. */
@@ -32,6 +36,18 @@ export const NO_CURRICULA: readonly Curriculum[] = [];
 
 const COURSE_CODE = /^[A-Z]{2,6}\d{3,4}$/;
 const CURRICULUM_CODE = /(\d{3,6})\s*\/\s*(\d+)/;
+const CONFIDENCES: readonly CurriculumConfidence[] = [
+  "official",
+  "hours-match",
+  "unconfirmed",
+];
+
+function confidenceOf(value: unknown): CurriculumConfidence {
+  return typeof value === "string" &&
+    CONFIDENCES.includes(value as CurriculumConfidence)
+    ? (value as CurriculumConfidence)
+    : "official";
+}
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -92,6 +108,7 @@ function curriculumOf(value: unknown): Curriculum | null {
   return {
     degree: titleCase(degree),
     code: code.replace(/\s+/g, ""),
+    confidence: confidenceOf(entry.confidence),
     inForceFrom: yearOf(entry.effectiveFrom),
     optionalHours: count(entry.minElectiveHours),
     minHoursPerTerm: count(entry.minHoursPerTerm),

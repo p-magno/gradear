@@ -32,6 +32,7 @@ const curriculum = (
 ): Curriculum => ({
   degree: "Engenharia",
   code: "1/1",
+  confidence: "official",
   inForceFrom: null,
   optionalHours,
   minHoursPerTerm: null,

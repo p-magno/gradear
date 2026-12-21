@@ -356,9 +356,7 @@ describe("DegreePanel", () => {
       const region = await screen.findByRole("region", {
         name: "Obrigatórias que faltam",
       });
-      expect(
-        within(region).queryByText(/não confirmada no SIGAA/i),
-      ).toBeNull();
+      expect(within(region).queryByText(/não confirmada no SIGAA/i)).toBeNull();
       cleanup();
     }
   });

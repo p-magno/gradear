@@ -866,7 +866,7 @@ describe("fetch-data and the curricula", () => {
     });
     const { status, curricula } = run({ GRADEAR_DATA_DIR: dir });
     expect(status).toBe(0);
-    const byCode = new Map(
+    const byCode = new Map<string, { code: string; confidence?: unknown }>(
       curricula.curricula.map((c: { code: string; confidence?: unknown }) => [
         c.code,
         c,

@@ -178,15 +178,17 @@ function readTexts(folder: string): Named[] {
     .map((name) => ({ name, text: readFileSync(join(folder, name), "utf8") }));
 }
 
+const CONFIDENCES = new Set(["official", "hours-match", "unconfirmed"]);
 type CurriculumFile = {
   degree?: unknown;
   code?: unknown;
+  confidence?: unknown;
   courses?: unknown;
   [field: string]: unknown;
 };
 /** This file is public: only the fields the screen reads leave the private repository. */
 function publishCurriculum(file: CurriculumFile) {
-  const { degree, code, courses } = file;
+  const { degree, code, confidence, courses } = file;
   const { effectiveFrom, minElectiveHours, minHoursPerTerm, maxHoursPerTerm } =
     file;
   return {
@@ -196,6 +198,9 @@ function publishCurriculum(file: CurriculumFile) {
     minElectiveHours,
     minHoursPerTerm,
     maxHoursPerTerm,
+    ...(typeof confidence === "string" && CONFIDENCES.has(confidence)
+      ? { confidence }
+      : {}),
     courses: (courses as { code: string }[]).map((course) => ({
       ...course,
       unit: unitOf.get(course.code) ?? null,
