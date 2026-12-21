@@ -85,6 +85,61 @@ describe("readReviews", () => {
     expect(ratings.get("ANA")?.reviews).toBe(15);
     expect(of("TST0001", "ANA")[2]?.source).toBe("Grupos de WhatsApp");
   });
+  describe("with a count for each number (groups)", () => {
+    const groups = (
+      teaching: number | null,
+      recommend: number | null,
+      difficulty: number | null,
+      counts: { teaching: number; recommend: number; difficulty: number },
+    ) => ({
+      ...file({
+        ...review,
+        count: Math.max(...Object.values(counts)),
+        counts,
+        teaching,
+        recommend,
+        difficulty,
+      }),
+      source: "groups",
+    });
+    const sheet = { ...file(review), source: "spreadsheet" };
+    it.each([
+      ["didactics", 0.2, null, { teaching: 3, recommend: 1, difficulty: 8 }],
+      [
+        "recommendation",
+        null,
+        0.2,
+        { teaching: 1, recommend: 3, difficulty: 8 },
+      ],
+    ])("rates with %s alone, by the people behind it", (_, t, r, counts) => {
+      const { ratings } = readReviews([sheet, groups(t, r, null, counts)]);
+      expect(ratings.get("ANA")?.value).toBeCloseTo((0.7 * 5 + 0.2 * 3) / 8);
+      expect(ratings.get("ANA")?.reviews).toBe(8);
+    });
+    it("weighs each of the two numbers by its own people", () => {
+      const counts = { teaching: 9, recommend: 3, difficulty: 0 };
+      const { ratings } = readReviews([groups(0.8, 0.4, null, counts)]);
+      expect(ratings.get("ANA")?.value).toBeCloseTo(0.7);
+      expect(ratings.get("ANA")?.reviews).toBe(9);
+    });
+    it("counts difficulty by its own people, and keeps the traits without a rating", () => {
+      const only = groups(null, null, 0.5, {
+        teaching: 0,
+        recommend: 0,
+        difficulty: 15,
+      });
+      Object.assign(only.reviews[0]!, {
+        count: 20,
+        traits: { tutor: { yes: 3, of: 3 } },
+      });
+      const { ratings, difficulty, of } = readReviews([sheet, only]);
+      expect(difficulty.get("TST0001")).toBeCloseTo((1 * 5 + 0.5 * 15) / 20);
+      expect(ratings.get("ANA")).toEqual({ value: 0.7, reviews: 5 });
+      expect(of("TST0001", "ANA")[1]?.traits).toEqual({
+        tutor: { yes: 3, of: 3 },
+      });
+    });
+  });
   it("finds nothing for a professor nobody reviewed", () => {
     expect(readReviews([file(review)]).of("TST0001", "CAIO")).toEqual([]);
     expect(readReviews([]).ratings.size).toBe(0);

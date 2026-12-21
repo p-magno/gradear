@@ -453,6 +453,29 @@ describe("fetch-data and the ratings", () => {
     expect(build("0").reviews).toEqual([]);
   });
 
+  it("asks three people of each number of the groups, one by one", () => {
+    const dir = clone({ "fcte.json": taught });
+    const groups = {
+      ...review,
+      count: 4,
+      counts: { teaching: 2, recommend: 4, difficulty: 3 },
+    };
+    writeFileSync(
+      join(dir, "data/reviews/groups.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        source: "groups",
+        collectedAt: "2026-12-20",
+        reviews: [groups],
+      }),
+    );
+    const { term } = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    });
+    expect(term.reviews[2].reviews).toEqual([{ ...groups, teaching: null }]);
+  });
+
   it("publishes both sources, only of who teaches and only with three answers", () => {
     const { status, term } = build(
       ratings(

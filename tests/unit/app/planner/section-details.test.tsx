@@ -192,6 +192,15 @@ describe("SectionDetails reviews", () => {
       ),
     ).toBeTruthy();
   });
+  it.each([
+    [{ recommend: null }, "didática 4,5 de 5"],
+    [{ teaching: null }, "100% recomendam"],
+  ])("shows the one rating a source has (%o)", (missing, told) => {
+    reviewed("groups", missing);
+    expect(
+      screen.getByText(`Grupos de WhatsApp: ${told} · 6 avaliações`),
+    ).toBeTruthy();
+  });
   it.each([undefined, "2026-13", "ontem"])(
     "says nothing about the date it does not know (%s)",
     (latest) => {
