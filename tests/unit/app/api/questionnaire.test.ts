@@ -23,6 +23,7 @@ const valid = {
   },
 };
 const github = vi.fn<typeof fetch>();
+
 function submit(input: unknown = valid, headers: Record<string, string> = {}) {
   return POST(
     new Request(origin + "/api/questionnaire", {
@@ -32,6 +33,7 @@ function submit(input: unknown = valid, headers: Record<string, string> = {}) {
     }),
   );
 }
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-01-10T14:58:32Z"));
@@ -40,6 +42,7 @@ beforeEach(() => {
   for (const method of ["log", "warn", "error", "info"] as const)
     vi.spyOn(console, method).mockImplementation(() => {});
 });
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -104,6 +107,7 @@ it.each([
   });
   expect(path).toBe(base + "/2027011014-" + file.id + ".json");
 });
+
 it.each([
   { course: "abc123" },
   { course: ["ABC123"] },
@@ -119,6 +123,7 @@ it.each([
   expect((await submit({ ...valid, ...patch })).status).toBe(400);
   expect(github).not.toHaveBeenCalled();
 });
+
 it("rejects malformed input and foreign origins and ignores bots", async () => {
   expect((await submit("{")).status).toBe(400);
   expect((await submit(null)).status).toBe(400);
@@ -131,12 +136,14 @@ it("rejects malformed input and foreign origins and ignores bots", async () => {
   expect(GET().status).toBe(405);
   expect(github).not.toHaveBeenCalled();
 });
+
 it("counts bytes even without an accurate length header", async () => {
   const body = JSON.stringify({ ...valid, extra: "é".repeat(2000) });
   expect((await submit(body)).status).toBe(413);
   expect((await submit(body, { "Content-Length": "1" })).status).toBe(413);
   expect(github).not.toHaveBeenCalled();
 });
+
 function listing(count: number) {
   return Response.json([
     ...Array.from({ length: count }, (_, i) => ({
@@ -145,6 +152,7 @@ function listing(count: number) {
     { name: "2027011013-old.json" },
   ]);
 }
+
 it("stops at 60 files in this UTC hour", async () => {
   github.mockResolvedValueOnce(listing(60));
   const response = await submit();
@@ -154,12 +162,14 @@ it("stops at 60 files in this UTC hour", async () => {
   );
   expect(github).toHaveBeenCalledTimes(1);
 });
+
 it("accepts exactly 4096 bytes below the cap", async () => {
   github
     .mockResolvedValueOnce(listing(59))
     .mockResolvedValueOnce(new Response(null, { status: 201 }));
   expect((await submit(JSON.stringify(valid).padEnd(4096))).status).toBe(201);
 });
+
 it("handles listing, write and network failures", async () => {
   const failure = new Response(null, { status: 500 });
   github
@@ -171,4 +181,19 @@ it("handles listing, write and network failures", async () => {
     expect((await submit()).status).toBe(502);
     expect(github).toHaveBeenCalledTimes(calls);
   }
+});
+
+it("cancels a stream when cumulative bytes exceed the limit", async () => {
+  const cancel = vi.fn();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(4096));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel,
+  });
+  const init = { method: "POST", body, duplex: "half" };
+  expect((await POST(new Request(origin, init))).status).toBe(413);
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(github).not.toHaveBeenCalled();
 });
