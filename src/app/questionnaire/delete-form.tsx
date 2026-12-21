@@ -37,7 +37,11 @@ export function DeleteForm() {
             disabled={status === 0}
           />
         </label>
-        <button className={primary} disabled={status === 0 || status === 202}>
+        <button
+          type="submit"
+          className={primary}
+          disabled={status === 0 || status === 202}
+        >
           Apagar minha resposta
         </button>
         {status === 202 && (

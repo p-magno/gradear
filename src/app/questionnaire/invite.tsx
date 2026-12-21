@@ -95,17 +95,29 @@ function InvitationList({ taken, reviewCount, termEnd }: Props) {
                     {item.professor} · {item.term}
                   </p>
                 </div>
-                <button className={primary} onClick={() => setSelected(item)}>
+                <button
+                  type="button"
+                  className={primary}
+                  onClick={() => setSelected(item)}
+                >
                   Responder
                 </button>
               </li>
             ))}
           </ul>
           <div className="flex flex-wrap justify-between gap-2 text-accent">
-            <button className="min-h-11" onClick={() => dismiss(false)}>
+            <button
+              type="button"
+              className="min-h-11"
+              onClick={() => dismiss(false)}
+            >
               Agora não
             </button>
-            <button className="min-h-11" onClick={() => dismiss(true)}>
+            <button
+              type="button"
+              className="min-h-11"
+              onClick={() => dismiss(true)}
+            >
               Não perguntar de novo
             </button>
           </div>

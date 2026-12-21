@@ -61,7 +61,7 @@ function Receipt({ code }: { code: string }) {
         Privacidade.
       </p>
       <code className="block select-all text-lg">{code}</code>
-      <button className={primary} onClick={copy}>
+      <button type="button" className={primary} onClick={copy}>
         Copiar código
       </button>
       <p>{notice}</p>
@@ -172,12 +172,13 @@ export function Questionnaire({ item, onSent, onBack }: Props) {
               Não foi possível enviar. Tente novamente mais tarde.
             </p>
           )}
-          <button className={primary} disabled={busy}>
+          <button type="submit" className={primary} disabled={busy}>
             {busy ? "Enviando…" : "Enviar"}
           </button>
         </form>
       )}
       <button
+        type="button"
         className="mt-2 min-h-11 text-accent"
         disabled={busy}
         onClick={onBack}
