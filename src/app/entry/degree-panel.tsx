@@ -65,6 +65,20 @@ function Where({ offer, where }: { offer: Offer; where: readonly string[] }) {
   return <span className={offer === "open" ? "" : "text-mid"}>{text}</span>;
 }
 
+/** Why "Seguir para o caminho guiado" is still disabled, based on what remains of the matrix. */
+function guideDisabledHint(offers: readonly Offer[]): string {
+  if (offers.includes("open")) {
+    return 'Toque em "Escolher" em pelo menos uma disciplina com turmas disponíveis para avançar.';
+  }
+  if (offers.includes("other-campus")) {
+    return "As turmas disponíveis desta matriz estão em outro campus. Aceite outro campus acima ou procure disciplinas na aba Disciplinas.";
+  }
+  if (offers.includes("not-loaded")) {
+    return "As turmas deste curso ainda não foram carregadas. Confira no SIGAA ou procure disciplinas de outras unidades na aba Disciplinas.";
+  }
+  return "Não há turmas disponíveis desta matriz para escolher agora. Procure outras disciplinas na aba Disciplinas.";
+}
+
 /** "Meu curso" (#129): the degree and the version of its Curriculum, and what is left of it. */
 export function DegreePanel() {
   const {
@@ -83,6 +97,7 @@ export function DegreePanel() {
   const state = useCurricula();
   const degreeId = useId();
   const versionId = useId();
+  const guideHintId = useId();
   /** Only the student opens or closes it: marking a course must not fold the list. */
   const [markOpen, setMarkOpen] = useState(record.passed.length === 0);
 
@@ -232,6 +247,10 @@ export function DegreePanel() {
   const elsewhere = pending.some(({ courses }) =>
     courses.some((course) => offerAt(course) === "other-campus"),
   );
+  const remainingOffers = [
+    ...pending.flatMap(({ courses }) => courses),
+    ...optional.filter((course) => !fulfilled.has(course.code)),
+  ].map(offerAt);
 
   return (
     <section className="space-y-4">
@@ -386,6 +405,13 @@ export function DegreePanel() {
             <h3 className="text-xl font-bold">
               Obrigatórias que faltam · {pendingCount}
             </h3>
+            {active.confidence === "unconfirmed" && (
+              <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
+                Esta matriz veio de uma cópia da comunidade ainda não confirmada
+                no SIGAA. Algumas disciplinas listadas nos níveis podem ser
+                optativas sugeridas; confira no seu fluxo oficial.
+              </p>
+            )}
             {notLoaded.length > 0 && (
               <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
                 Faltam as turmas de {listOf(notLoaded)}: elas ainda não foram
@@ -492,11 +518,19 @@ export function DegreePanel() {
               })}
             </ul>
           </details>
+          {wantedCodes.length === 0 && (
+            <p id={guideHintId} className="text-sm text-ink-muted">
+              {guideDisabledHint(remainingOffers)}
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
               className="primary w-full sm:w-auto"
               disabled={wantedCodes.length === 0}
+              aria-describedby={
+                wantedCodes.length === 0 ? guideHintId : undefined
+              }
               onClick={() => go("guide")}
             >
               Seguir para o caminho guiado →

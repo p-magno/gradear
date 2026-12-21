@@ -139,6 +139,24 @@ describe("readCurricula", () => {
     expect(a).toMatchObject({ inForceFrom: 2019, optionalHours: 120 });
     expect(b).toMatchObject({ inForceFrom: 2010, optionalHours: null });
   });
+
+  it("reads confidence and defaults to official when missing or invalid", () => {
+    const read = readCurricula({
+      curricula: [
+        file("6360/1", { confidence: "official" }),
+        file("6360/2", { confidence: "hours-match" }),
+        file("6360/3", { confidence: "unconfirmed" }),
+        file("6360/4", { confidence: "unknown" }),
+        file("6360/5"),
+      ],
+    });
+    const byCode = new Map(read.map((item) => [item.code, item.confidence]));
+    expect(byCode.get("6360/1")).toBe("official");
+    expect(byCode.get("6360/2")).toBe("hours-match");
+    expect(byCode.get("6360/3")).toBe("unconfirmed");
+    expect(byCode.get("6360/4")).toBe("official");
+    expect(byCode.get("6360/5")).toBe("official");
+  });
 });
 
 describe("degreesOf", () => {
