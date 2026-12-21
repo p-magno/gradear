@@ -80,9 +80,10 @@ export function invitations(
     for (const professor of professors) {
       const normalized = normalizeName(professor);
       const key = `${course}|${normalized}`;
+      const previous = pairs.get(key);
       if (
         !normalized ||
-        pairs.has(key) ||
+        (previous && order(previous.term) >= order(term)) ||
         asked.answered.includes(key) ||
         reviewCount(course, professor) >= 3
       )
