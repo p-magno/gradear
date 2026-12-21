@@ -215,7 +215,7 @@ globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
-  if (name === "lines.json" || name === "groups.json" || name === "questionnaire.json" || name === "pass-rates.json") return new Response(null, { status: 404 });
+  if (name === "verified.json" || name === "lines.json" || name === "groups.json" || name === "questionnaire.json" || name === "pass-rates.json") return new Response(null, { status: 404 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
   if (name === "curriculum") {
     return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
@@ -247,6 +247,7 @@ globalThis.fetch = async (url) => {
       "GET data/offering/2027.1/fcte.json",
       "GET data/offering/2027.1/ic.json",
       "GET data/catalog/components.json",
+      "GET data/catalog/verified.json",
       "GET data/reviews/undb.json",
       "GET data/reviews/spreadsheet.json",
       "GET data/reviews/groups.json",
