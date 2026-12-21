@@ -1,0 +1,52 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import {
+  invalid,
+  isRecord,
+  readSubmission,
+  writeAnswer,
+} from "../../../questionnaire/inbox";
+import {
+  validateAnswers,
+  validateComment,
+} from "../../../questionnaire/questions";
+
+export function GET() {
+  return new Response(null, { status: 405, headers: { Allow: "POST" } });
+}
+
+function validateResult(input: unknown) {
+  if (input === undefined) return undefined;
+  if (!isRecord(input)) return null;
+  const { status, mention } = input;
+  if (status !== "approved" && status !== "failed") return null;
+  if (
+    typeof mention !== "string" ||
+    !["SS", "MS", "MM", "MI", "II", "SR"].includes(mention)
+  )
+    return null;
+  return { status, mention };
+}
+
+export async function POST(request: Request) {
+  const input = await readSubmission(request);
+  if (input instanceof Response) return input;
+  const { course, term } = input;
+  if (typeof course !== "string" || !/^[A-Z]{2,6}[0-9]{3,4}$/.test(course))
+    return invalid();
+  if (typeof term !== "string" || !/^[0-9]{4}\.[12]$/.test(term))
+    return invalid();
+  const professor =
+    typeof input.professor === "string" ? input.professor.trim() : "";
+  if (!professor || professor.length > 120) return invalid();
+  const answers = validateAnswers(input.answers);
+  const comment = validateComment(input.comment);
+  const result = validateResult(input.result);
+  if (!answers || comment === null || result === null) return invalid();
+  const code = randomBytes(12).toString("base64url");
+  const deleteHash = createHash("sha256").update(code).digest("hex");
+  return writeAnswer(
+    { course, term, professor, answers, comment, result, deleteHash },
+    randomUUID(),
+    code,
+  );
+}

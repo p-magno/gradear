@@ -36,11 +36,14 @@
 10. **Publication.** Apply `GRADEAR_PUBLISH_REVIEWS` to everything evaluating professors (ADR 0028), use environment variables for feature flags (level 1) and require three people per published review number (ADR 0034). The labelled provisional pass rate is the owner's explicit exception to the official data rule.
     **His reason:** preserve the existing publication rules and distinguish student estimates from official figures.
 
+## Inbox decisions
+
+- **Decision 1 B (owner, 2026-12-21).** Write each answer to `inbox/questionnaire` on the orphan branch `inbox` in private `gradear-dados`. This keeps responses out of the history and CI of `main`. After weekly import, the Mac replaces only `inbox` with an empty orphan branch. GitHub may temporarily retain unreachable objects.
+- **Decision 3 A (delegated by the owner, reversible).** Before writing, list that directory on `inbox` and count filenames starting with the current UTC hour (`YYYYMMDDHH`). Reject submissions at 60 per hour across the site. This avoids another service. Concurrent requests can see the same count.
+
 ## Open questions
 
-- Open: Where will responses be stored and how will deletion address Git history?
 - Open: How will students request deletion with their code?
-- Open: Where will the route count submissions against the hourly cap?
 - Open: What format will the repositories use to publish provisional pass rates?
 - Open: Will provisional rates appear only on screen or also affect schedule scores?
 - Open: How will sources represent class end times, count "Às vezes" and "Em parte", and treat attendance, tutoring and materials with no affirmative answers?

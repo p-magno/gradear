@@ -1,0 +1,199 @@
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { POST, GET } from "../../../../src/app/api/questionnaire/route";
+
+const base =
+  "https://api.github.com/repos/p-magno/gradear-dados/contents/inbox/questionnaire";
+const origin = "https://example.org";
+const valid = {
+  course: "ABC123",
+  professor: "Professor Test",
+  term: "2026.2",
+  answers: {
+    teaching: 4,
+    recommend: "yes",
+    passEase: "easy",
+    ssEase: "hard",
+    fairExams: "partly",
+    classEnd: "early",
+    attendance: "sometimes",
+    studyHours: "2to5",
+    materialEnough: "no",
+    tutor: "yes",
+  },
+};
+const github = vi.fn<typeof fetch>();
+
+function submit(input: unknown = valid, headers: Record<string, string> = {}) {
+  return POST(
+    new Request(origin + "/api/questionnaire", {
+      method: "POST",
+      headers: { "x-forwarded-for": "192.0.2.1", ...headers },
+      body: typeof input === "string" ? input : JSON.stringify(input),
+    }),
+  );
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-10T14:58:32Z"));
+  vi.stubEnv("GRADEAR_INBOX_TOKEN", "test-only");
+  vi.stubGlobal("fetch", github.mockReset());
+  for (const method of ["log", "warn", "error", "info"] as const)
+    vi.spyOn(console, method).mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  try {
+    for (const method of ["log", "warn", "error", "info"] as const)
+      expect(console[method]).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
+it.each([
+  {},
+  { comment: "Ótimo", result: { status: "approved", mention: "MS" } },
+])("writes only allowed fields %j", async (optional) => {
+  github
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response(null, { status: 201 }));
+  const response = await submit(
+    {
+      ...valid,
+      ...optional,
+      website: "",
+      extra: "private",
+      professor: " Professor Test ",
+    },
+    { Origin: origin },
+  );
+  expect(response.status).toBe(201);
+  const data = await response.json();
+  expect(data).toEqual({
+    code: expect.stringMatching(/^[A-Za-z0-9_-]{16,32}$/),
+  });
+  expect(github).toHaveBeenCalledTimes(2);
+  const [[url, get], [path, put]] = github.mock.calls;
+  expect(url).toBe(base + "?ref=inbox");
+  expect(get?.method).toBe("GET");
+  for (const init of [get, put])
+    expect(new Headers(init?.headers).get("Authorization")).toBe(
+      "Bearer test-only",
+    );
+  expect(put?.method).toBe("PUT");
+  const payload = JSON.parse(String(put?.body));
+  expect(payload).toEqual({
+    message: "chore(inbox): questionnaire answer",
+    branch: "inbox",
+    content: expect.any(String),
+  });
+  const raw = Buffer.from(payload.content, "base64").toString();
+  expect(raw).not.toContain(data.code);
+  const file = JSON.parse(raw);
+  expect(file).toStrictEqual({
+    ...valid,
+    ...optional,
+    schemaVersion: 1,
+    id: expect.stringMatching(
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
+    ),
+    receivedAt: "2027-01-10T14",
+    deleteHash: createHash("sha256").update(data.code).digest("hex"),
+  });
+  expect(path).toBe(base + "/2027011014-" + file.id + ".json");
+});
+
+it.each([
+  { course: "abc123" },
+  { course: ["ABC123"] },
+  { term: "2026.3" },
+  { professor: "  " },
+  { professor: "a".repeat(121) },
+  { answers: {} },
+  { comment: "x".repeat(1001) },
+  { result: { status: "other", mention: "SS" } },
+  { result: { status: "failed", mention: "X" } },
+  { result: null },
+])("rejects invalid field %#", async (patch) => {
+  expect((await submit({ ...valid, ...patch })).status).toBe(400);
+  expect(github).not.toHaveBeenCalled();
+});
+
+it("rejects malformed input and foreign origins and ignores bots", async () => {
+  expect((await submit("{")).status).toBe(400);
+  expect((await submit(null)).status).toBe(400);
+  expect(
+    (await submit(valid, { Origin: "https://other.example" })).status,
+  ).toBe(403);
+  expect((await submit({ website: "bot" })).status).toBe(204);
+  vi.stubEnv("GRADEAR_INBOX_TOKEN", undefined);
+  expect((await submit()).status).toBe(503);
+  expect(GET().status).toBe(405);
+  expect(github).not.toHaveBeenCalled();
+});
+
+it("counts bytes even without an accurate length header", async () => {
+  const body = JSON.stringify({ ...valid, extra: "é".repeat(2000) });
+  expect((await submit(body)).status).toBe(413);
+  expect((await submit(body, { "Content-Length": "1" })).status).toBe(413);
+  expect(github).not.toHaveBeenCalled();
+});
+
+function listing(count: number) {
+  return Response.json([
+    ...Array.from({ length: count }, (_, i) => ({
+      name: "2027011014-" + i + ".json",
+    })),
+    { name: "2027011013-old.json" },
+  ]);
+}
+
+it("stops at 60 files in this UTC hour", async () => {
+  github.mockResolvedValueOnce(listing(60));
+  const response = await submit();
+  expect(response.status).toBe(429);
+  expect(await response.text()).toContain(
+    "Muitas respostas agora. Tente de novo mais tarde.",
+  );
+  expect(github).toHaveBeenCalledTimes(1);
+});
+
+it("accepts exactly 4096 bytes below the cap", async () => {
+  github
+    .mockResolvedValueOnce(listing(59))
+    .mockResolvedValueOnce(new Response(null, { status: 201 }));
+  expect((await submit(JSON.stringify(valid).padEnd(4096))).status).toBe(201);
+});
+
+it("handles listing, write and network failures", async () => {
+  const failure = new Response(null, { status: 500 });
+  github
+    .mockResolvedValueOnce(failure)
+    .mockResolvedValueOnce(listing(0))
+    .mockResolvedValueOnce(failure)
+    .mockRejectedValueOnce(new Error("offline"));
+  for (const calls of [1, 3, 4]) {
+    expect((await submit()).status).toBe(502);
+    expect(github).toHaveBeenCalledTimes(calls);
+  }
+});
+
+it("cancels a stream when cumulative bytes exceed the limit", async () => {
+  const cancel = vi.fn();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(4096));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel,
+  });
+  const init = { method: "POST", body, duplex: "half" };
+  expect((await POST(new Request(origin, init))).status).toBe(413);
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(github).not.toHaveBeenCalled();
+});
