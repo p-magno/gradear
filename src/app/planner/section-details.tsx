@@ -1,9 +1,11 @@
 import {
+  type AspectId,
+  ASPECT_IDS,
+  type Opinion,
   type Review,
   type Reviews,
+  STANCES,
   type TraitId,
-  type Traits,
-  TRAIT_IDS,
 } from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
 import {
@@ -44,6 +46,10 @@ function describeAge(latest?: string) {
   return name ? `, a última de ${name} de ${year}` : "";
 }
 
+function stars(teaching: number) {
+  return `${(teaching * 5).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} de 5`;
+}
+
 function describeReview({
   source,
   count,
@@ -55,11 +61,8 @@ function describeReview({
   if (teaching === null || recommend === null) {
     return `${source}: ${reviews}. Ainda é pouco para dar nota`;
   }
-  const stars = (teaching * 5).toLocaleString("pt-BR", {
-    maximumFractionDigits: 1,
-  });
   const few = count < ENOUGH_REVIEWS ? " (poucas)" : "";
-  return `${source}: didática ${stars} de 5, ${percent(recommend)} recomendam · ${reviews}${few}`;
+  return `${source}: didática ${stars(teaching)}, ${percent(recommend)} recomendam · ${reviews}${few}`;
 }
 
 const TRAIT_LABELS: Record<TraitId, string> = {
@@ -73,27 +76,111 @@ const TRAIT_LABELS: Record<TraitId, string> = {
   seminar: "Falam de seminário",
 };
 
-/** What the answers tell of the routine of the course, each with how many say it. */
-function HowItIsRun({ traits }: { traits: Traits }) {
+const ASPECT_LABELS: Record<AspectId, string> = {
+  teaching: "Didática",
+  grading: "Avaliação e menção",
+  schedule: "Duração e horário",
+  attendance: "Presença",
+  workload: "Carga de trabalho",
+  material: "Material e provas antigas",
+  tutor: "Monitoria",
+  conduct: "Conduta",
+  recommendation: "Recomendação",
+  general: "Geral",
+};
+
+const ASPECT_TRAITS: Partial<Record<AspectId, readonly TraitId[]>> = {
+  grading: ["extraPoints"],
+  attendance: ["attendance"],
+  workload: ["exerciseLists", "project", "seminar"],
+  material: ["material", "oldExams"],
+  tutor: ["tutor"],
+};
+
+/** What each source counts of one aspect. */
+function counted(aspect: AspectId, known: readonly Review[]) {
+  const traits = (ASPECT_TRAITS[aspect] ?? []).flatMap((id) => {
+    const told = known.flatMap(({ source, traits }) => {
+      const of = traits?.[id];
+      return of ? [{ source, ...of }] : [];
+    });
+    return told.map(({ source, yes, of }) => ({
+      key: `${id}|${source}`,
+      label: TRAIT_LABELS[id],
+      value: `${yes} de ${of}${told.length > 1 ? ` · ${source}` : ""}`,
+    }));
+  });
+  const rating = known.flatMap(({ source, teaching, recommend }) => {
+    const value =
+      aspect === "teaching" && teaching !== null
+        ? stars(teaching)
+        : aspect === "recommendation" && recommend !== null
+          ? `${percent(recommend)} recomendam`
+          : null;
+    return value ? [{ key: source, label: `${source}:`, value }] : [];
+  });
+  return { traits, rating };
+}
+
+/** "2026-03" as "mar/2026". */
+function shortMonth(latest: string) {
+  const [year, month] = latest.split("-");
+  return `${MONTHS[Number(month) - 1]?.slice(0, 3)}/${year}`;
+}
+
+/** The sentences of a professor by aspect, each beside what the sources count of it. */
+function ByAspect({
+  opinions,
+  known,
+}: {
+  opinions: readonly Opinion[];
+  known: readonly Review[];
+}) {
+  const groups = ASPECT_IDS.flatMap((aspect) => {
+    // Who disagrees stays together: one line for each side, the one more people back first.
+    const said = opinions
+      .filter((opinion) => opinion.aspect === aspect)
+      .sort(
+        (a, b) =>
+          b.count - a.count ||
+          STANCES.indexOf(a.stance) - STANCES.indexOf(b.stance),
+      );
+    const { traits, rating } = counted(aspect, known);
+    // A rating alone is already in the line of its source.
+    const figures = said.length > 0 ? [...rating, ...traits] : traits;
+    return said.length + figures.length > 0 ? [{ aspect, said, figures }] : [];
+  });
   return (
-    <ul
-      aria-label="Como é a disciplina"
-      className="my-1 flex flex-wrap gap-1.5 pl-2 text-xs"
-    >
-      {TRAIT_IDS.map((id) => {
-        const told = traits[id];
-        return (
-          told && (
-            <li key={id} className="rounded-control bg-tint px-2 py-1">
-              {TRAIT_LABELS[id]}{" "}
-              <span className="text-ink-muted tabular-nums">
-                {told.yes} de {told.of}
-              </span>
-            </li>
-          )
-        );
-      })}
-    </ul>
+    groups.length > 0 && (
+      <ul
+        aria-label="Avaliação por aspecto"
+        className="my-1 space-y-2 border-l-2 border-accent pl-2 wrap-anywhere"
+      >
+        {groups.map(({ aspect, said, figures }) => (
+          <li key={aspect}>
+            <p className="font-medium">{ASPECT_LABELS[aspect]}</p>
+            {figures.length > 0 && (
+              <ul className="my-1 flex flex-wrap gap-1.5 text-xs">
+                {figures.map(({ key, label, value }) => (
+                  <li key={key} className="rounded-control bg-tint px-2 py-1">
+                    {label}{" "}
+                    <span className="text-ink-muted tabular-nums">{value}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {said.map(({ stance, text, count, latest }) => (
+              <p key={`${aspect}|${stance}|${text}`}>
+                {plural(count, "pessoa", "pessoas")}: {text}{" "}
+                <span className="text-ink-muted">
+                  · até {shortMonth(latest)}
+                </span>
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+    )
   );
 }
 
@@ -177,34 +264,23 @@ export function SectionDetails({
                       </span>
                     )}
                   {known.map((review) => (
-                    <div key={review.source}>
-                      <p
-                        className={
-                          review.count < ENOUGH_REVIEWS
-                            ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
-                            : "border-l-2 border-accent pl-2"
-                        }
-                      >
-                        {describeReview(review)}
-                      </p>
-                      {review.traits && <HowItIsRun traits={review.traits} />}
-                    </div>
+                    <p
+                      key={review.source}
+                      className={
+                        review.count < ENOUGH_REVIEWS
+                          ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
+                          : "border-l-2 border-accent pl-2"
+                      }
+                    >
+                      {describeReview(review)}
+                    </p>
                   ))}
+                  <ByAspect opinions={opinions} known={known} />
                   {opinions.length > 0 && (
-                    <div className="border-l-2 border-accent pl-2 wrap-anywhere">
-                      {opinions.map(({ text, count }) => (
-                        <p key={text}>
-                          {text} ·{" "}
-                          {count === 1
-                            ? "Relato individual"
-                            : `${count} respostas`}
-                        </p>
-                      ))}
-                      <p className="text-xs text-ink-muted">
-                        As opiniões foram reescritas por IA para tornar os
-                        relatos impessoais.
-                      </p>
-                    </div>
+                    <p className="text-xs text-ink-muted">
+                      As opiniões foram reescritas por IA para tornar os relatos
+                      impessoais.
+                    </p>
                   )}
                 </div>
               );

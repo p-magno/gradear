@@ -10,7 +10,13 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { checkSize, mergeOfferings } from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
-import { type Opinion, TRAIT_IDS } from "../src/adapters/unb/reviews.ts";
+import {
+  ASPECT_IDS,
+  type AspectId,
+  type Opinion,
+  STANCES,
+  TRAIT_IDS,
+} from "../src/adapters/unb/reviews.ts";
 
 // Puts the data where the site serves them (ADR 0016), from the first source available:
 //   GRADEAR_DATA_DIR    a local clone of gradear-dados
@@ -32,6 +38,8 @@ const FILES = {
     sample: "data/sample/reviews-spreadsheet.json",
   },
 };
+// Not there until gradear-dados publishes it; the invented sample has none.
+const GROUPS_PATH = "data/reviews/groups.json";
 // One file per unit, all in the same format; the ones the collector rejected stay out.
 const OFFERING_DIR = "data/offering/2027.1";
 const OFFERING_SAMPLE = "data/sample/offering.json";
@@ -74,6 +82,21 @@ async function load({ path, sample }: { path: string; sample: string }) {
   if (dir) return readFileSync(join(dir, path), "utf8");
   if (!token) return readFileSync(sample, "utf8");
   return (await get(path, RAW)).text();
+}
+
+/** The text of a file the data may not have yet, or null. The sample never has it. */
+async function loadOptional(path: string): Promise<string | null> {
+  if (dir) {
+    const file = join(dir, path);
+    return existsSync(file) ? readFileSync(file, "utf8") : null;
+  }
+  if (!token) return null;
+  const response = await request(path, RAW);
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`Could not read ${path}: HTTP ${response.status}`);
+  }
+  return response.text();
 }
 
 /** The text of each offering file, in the order of their names. A failure ends the build. */
@@ -226,6 +249,10 @@ const reviewFiles: ReviewsFile[] = [];
 for (const file of showReviews ? [FILES.undb, FILES.spreadsheet] : []) {
   reviewFiles.push(JSON.parse(await load(file)));
 }
+if (showReviews) {
+  const groups = await loadOptional(GROUPS_PATH);
+  if (groups !== null) reviewFiles.push(JSON.parse(groups));
+}
 
 // This file is public: only what the screen shows leaves the private repository.
 type Taught = {
@@ -275,20 +302,9 @@ const reviews = reviewFiles.map(
   }),
 );
 async function loadLines(): Promise<Opinion[]> {
-  if (!publishReviews || sample) return [];
-  const path = "data/reviews/lines.json";
-  let text: string;
-  if (dir) {
-    const file = join(dir, path);
-    if (!existsSync(file)) return [];
-    text = readFileSync(file, "utf8");
-  } else {
-    const response = await request(path, RAW);
-    if (response.status === 404) return [];
-    if (!response.ok)
-      throw new Error(`Could not read ${path}: HTTP ${response.status}`);
-    text = await response.text();
-  }
+  if (!publishReviews) return [];
+  const text = await loadOptional("data/reviews/lines.json");
+  if (text === null) return [];
   const file = JSON.parse(text);
   if (
     file?.schemaVersion !== 1 ||
@@ -298,15 +314,25 @@ async function loadLines(): Promise<Opinion[]> {
     return [];
   return file.lines
     .filter(isApprovedLine)
-    .map(({ course, professor, text, count }: Opinion) => ({
-      course,
-      professor,
-      text,
-      count,
+    .map((line: Opinion & { kind: string }) => ({
+      course: line.course,
+      professor: line.professor,
+      aspect: aspectOf(line),
+      stance: STANCES.includes(line.stance) ? line.stance : "neutral",
+      text: line.text,
+      count: line.count,
+      latest: line.latest,
     }));
 }
 
-function isApprovedLine(line: Opinion & { kind: string; latest: string }) {
+/** Conduct comes from the kind of the sentence, which its wording was checked against. */
+function aspectOf({ kind, aspect }: Opinion & { kind: string }): AspectId {
+  if (kind === "conduct") return "conduct";
+  const known = ASPECT_IDS.includes(aspect) && aspect !== "conduct";
+  return known ? aspect : "general";
+}
+
+function isApprovedLine(line: Opinion & { kind: string }) {
   return (
     line != null &&
     typeof line.course === "string" &&

@@ -39,6 +39,7 @@ export type TraitId = (typeof TRAIT_IDS)[number];
 const SOURCE_NAMES = {
   undb: "UnDb",
   spreadsheet: "Planilha @UnBGeral",
+  groups: "Grupos de WhatsApp",
 } as const;
 
 /** What one source says of a Professor in a Course. */
@@ -51,11 +52,35 @@ export interface Review {
   readonly traits?: Traits;
 }
 
+/** What an opinion sentence is about, in the order the screen shows. */
+export const ASPECT_IDS = [
+  "teaching",
+  "grading",
+  "schedule",
+  "attendance",
+  "workload",
+  "material",
+  "tutor",
+  "conduct",
+  "recommendation",
+  "general",
+] as const;
+export type AspectId = (typeof ASPECT_IDS)[number];
+
+/** In the order the screen shows the sides of one aspect. */
+export const STANCES = ["positive", "negative", "neutral"] as const;
+export type Stance = (typeof STANCES)[number];
+
 export interface Opinion {
   readonly course: string;
   readonly professor: string;
+  readonly aspect: AspectId;
+  readonly stance: Stance;
   readonly text: string;
+  /** How many people or answers back it. */
   readonly count: number;
+  /** Month of the newest one, "2026-03". */
+  readonly latest: string;
 }
 
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {
