@@ -74,6 +74,17 @@ describe("readReviews", () => {
       ["Planilha @UnBGeral", "2026-03"],
     ]);
   });
+  it("weighs each person of the groups as one review, beside the other two", () => {
+    const groups = {
+      ...file({ ...review, teaching: 0.2, recommend: 0 }),
+      source: "groups",
+    };
+    const sheet = { ...file(review), source: "spreadsheet" };
+    const { ratings, of } = readReviews([file(review), sheet, groups]);
+    expect(ratings.get("ANA")?.value).toBeCloseTo((0.7 * 10 + 0.1 * 5) / 15);
+    expect(ratings.get("ANA")?.reviews).toBe(15);
+    expect(of("TST0001", "ANA")[2]?.source).toBe("Grupos de WhatsApp");
+  });
   it("finds nothing for a professor nobody reviewed", () => {
     expect(readReviews([file(review)]).of("TST0001", "CAIO")).toEqual([]);
     expect(readReviews([]).ratings.size).toBe(0);

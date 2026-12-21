@@ -215,7 +215,7 @@ globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
-  if (name === "lines.json") return new Response(null, { status: 404 });
+  if (name === "lines.json" || name === "groups.json") return new Response(null, { status: 404 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
   if (name === "curriculum") {
     return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
@@ -249,6 +249,7 @@ globalThis.fetch = async (url) => {
       "GET data/catalog/components.json",
       "GET data/reviews/undb.json",
       "GET data/reviews/spreadsheet.json",
+      "GET data/reviews/groups.json",
       "GET data/reviews/lines.json",
       "GET data/curriculum",
     ]);
@@ -332,8 +333,11 @@ describe("fetch-data and the ratings", () => {
     const shown = {
       course: "MAT0025",
       professor,
+      aspect: "workload",
+      stance: "neutral",
       text: "Há listas.",
       count: 2,
+      latest: "2026-12",
     };
     const individual = { ...shown, count: 1, text: "Há exercícios." };
     const reports = [
@@ -341,7 +345,7 @@ describe("fetch-data and the ratings", () => {
       { ...individual, text: "Aluno relata que há diálogo." },
       { ...individual, text: "Uma pessoa relata que há diálogo." },
     ];
-    const line = { ...shown, kind: "class", latest: "2026-12" };
+    const line = { ...shown, kind: "class" };
     writeFileSync(
       join(dir, "data/reviews/lines.json"),
       JSON.stringify({
@@ -363,14 +367,90 @@ describe("fetch-data and the ratings", () => {
           { ...line, kind: "conduct" },
           { ...line, course: "MAT0026" },
           { ...line, professor: "BIA" },
+          { ...line, latest: "2026-13" },
         ],
       }),
     );
     const buildLines = (publish: string) =>
       run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: publish }).term
         .lines;
-    expect(buildLines("1")).toEqual([shown, individual, ...reports]);
+    const conduct = reports.map((report) => ({
+      ...shown,
+      ...report,
+      aspect: "conduct",
+    }));
+    expect(buildLines("1")).toEqual([shown, individual, ...conduct]);
     expect(buildLines("0")).toEqual([]);
+  });
+
+  it("keeps the aspect and the side, and tolerates old or unknown ones", () => {
+    const dir = clone({ "fcte.json": offering("2026-12-19", "MAT0025", "01") });
+    const line = {
+      course: "MAT0025",
+      professor,
+      text: "Há listas.",
+      kind: "class",
+      count: 2,
+      latest: "2019-03",
+    };
+    writeFileSync(
+      join(dir, "data/reviews/lines.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        collectedAt: "2026-12-19",
+        lines: [
+          { ...line, aspect: "schedule", stance: "negative" },
+          line,
+          { ...line, aspect: "parking", stance: "angry" },
+          { ...line, aspect: "conduct" },
+          {
+            ...line,
+            kind: "conduct",
+            aspect: "teaching",
+            text: "Alunos relatam que há atrasos.",
+          },
+        ],
+      }),
+    );
+    const { term } = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    });
+    expect(
+      term.lines.map(
+        (l: { aspect: string; stance: string; latest: string }) => [
+          l.aspect,
+          l.stance,
+          l.latest,
+        ],
+      ),
+    ).toEqual([
+      ["schedule", "negative", "2019-03"],
+      ["general", "neutral", "2019-03"],
+      ["general", "neutral", "2019-03"],
+      ["general", "neutral", "2019-03"],
+      ["conduct", "neutral", "2019-03"],
+    ]);
+  });
+
+  it("publishes the ratings of the groups when the file is there", () => {
+    const dir = clone({ "fcte.json": taught });
+    writeFileSync(
+      join(dir, "data/reviews/groups.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        source: "groups",
+        collectedAt: "2026-12-20",
+        reviews: [review],
+      }),
+    );
+    const build = (publish: string) =>
+      run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: publish }).term;
+    expect(build("1").reviews[2]).toMatchObject({
+      source: "groups",
+      reviews: [review],
+    });
+    expect(build("0").reviews).toEqual([]);
   });
 
   it("publishes both sources, only of who teaches and only with three answers", () => {
