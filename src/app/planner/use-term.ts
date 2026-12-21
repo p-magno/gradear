@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Offering, readOffering } from "../../adapters/unb/offering";
+import { type PassRates, readPassRates } from "../../adapters/unb/pass-rates";
 import { type Reviews, readReviews } from "../../adapters/unb/reviews";
 
 export type TermState =
@@ -11,6 +12,7 @@ export type TermState =
       readonly offering: Offering;
       readonly catalog: Catalog;
       readonly reviews: Reviews;
+      readonly passRates: PassRates;
       readonly sample: boolean;
       /** False while professor ratings are kept off the site (ADR 0028). */
       readonly reviewsPublished: boolean;
@@ -35,6 +37,7 @@ export function useTerm(): TermState {
           offering,
           catalog: readCatalog(data),
           reviews,
+          passRates: readPassRates(data.passRates),
           sample: data.sample,
           reviewsPublished: data.reviewsPublished !== false,
         });

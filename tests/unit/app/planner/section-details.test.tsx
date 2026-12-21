@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import { readPassRates } from "../../../../src/adapters/unb/pass-rates";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { SectionDetails } from "../../../../src/app/planner/section-details";
 import type { Section } from "../../../../src/engine/section";
@@ -374,5 +375,93 @@ describe("SectionDetails period", () => {
   it("says nothing of days for a whole-term section", () => {
     showPeriod();
     expect(screen.queryByText(/\d\d\/\d\d a \d\d\/\d\d/)).toBeNull();
+  });
+});
+
+describe("SectionDetails pass rates", () => {
+  const renderWithRates = (rates: readonly object[], reviewsPublished = true) =>
+    render(
+      <SectionDetails
+        picks={[{ ...section("gama"), professors: ["ANA LIMA"] }]}
+        names={new Map([["MAT0025", "Cálculo 1"]])}
+        reviews={readReviews([])}
+        passRates={readPassRates({
+          schemaVersion: 1,
+          collectedAt: "2026-12-21",
+          rates,
+        })}
+        reviewsPublished={reviewsPublished}
+        pinned={{}}
+        onPin={() => undefined}
+      />,
+    );
+
+  it("shows provisional professor pass rate and official course pass rate when reviews are published", () => {
+    renderWithRates([
+      {
+        course: "MAT0025",
+        professor: null,
+        students: 200,
+        passed: 152,
+        provisional: false,
+        source: "LAI · Tamburetei, 2024–2025",
+      },
+      {
+        course: "MAT0025",
+        professor: "ANA LIMA",
+        students: 9,
+        passed: 7,
+        usualSeats: 40,
+        provisional: true,
+      },
+    ]);
+    expect(
+      screen.getByText(
+        "Aprovação na disciplina: 76% · oficial · UnB · LAI · Tamburetei, 2024–2025",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Aprovação 78% · provisório · 9 alunos"),
+    ).toBeTruthy();
+  });
+
+  it("shows official professor pass rate when available", () => {
+    renderWithRates([
+      {
+        course: "MAT0025",
+        professor: "ANA LIMA",
+        students: 240,
+        passed: 192,
+        provisional: false,
+      },
+    ]);
+    expect(
+      screen.getByText("Aprovação 80% · 240 alunos · oficial · UnB"),
+    ).toBeTruthy();
+  });
+
+  it("hides pass rates when reviewsPublished is false", () => {
+    renderWithRates(
+      [
+        {
+          course: "MAT0025",
+          professor: null,
+          students: 200,
+          passed: 152,
+          provisional: false,
+          source: "LAI · Tamburetei, 2024–2025",
+        },
+        {
+          course: "MAT0025",
+          professor: "ANA LIMA",
+          students: 9,
+          passed: 7,
+          usualSeats: 40,
+          provisional: true,
+        },
+      ],
+      false,
+    );
+    expect(screen.queryByText(/Aprovação/)).toBeNull();
   });
 });

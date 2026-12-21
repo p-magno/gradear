@@ -15,6 +15,7 @@ import {
   travelMinutes,
 } from "../../adapters/unb/campus";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
+import { type PassRates, readPassRates } from "../../adapters/unb/pass-rates";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
@@ -47,12 +48,15 @@ const MAX_CREDITS = 32;
 const COLORS = 7;
 
 const NO_CATALOG = readCatalog(null);
+const NO_PASS_RATES = readPassRates(null);
 
 export interface Term {
   readonly offering: Offering;
   /** What each course counts as and asks for; absent in a file from before the catalogue. */
   readonly catalog?: Catalog;
   readonly reviews: Reviews;
+  /** Official and provisional pass rates; absent in a file from before pass-rates.json. */
+  readonly passRates?: PassRates;
   readonly reviewsPublished: boolean;
   /** True with the invented sample of data/sample. */
   readonly sample: boolean;
@@ -82,7 +86,14 @@ function contextFor(
  * search found. Each panel reads it with `useWorkspace` and changes it with `choose`.
  */
 function useWorkspaceState(
-  { offering, catalog = NO_CATALOG, reviews, reviewsPublished, sample }: Term,
+  {
+    offering,
+    catalog = NO_CATALOG,
+    reviews,
+    passRates = NO_PASS_RATES,
+    reviewsPublished,
+    sample,
+  }: Term,
   spawn?: () => Worker,
 ) {
   const [choices, choose] = useChoices();
@@ -391,6 +402,7 @@ function useWorkspaceState(
     offering,
     catalog,
     reviews,
+    passRates,
     reviewsPublished,
     sample,
     choices,

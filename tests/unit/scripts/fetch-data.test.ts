@@ -215,7 +215,7 @@ globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
-  if (name === "lines.json" || name === "groups.json" || name === "questionnaire.json") return new Response(null, { status: 404 });
+  if (name === "lines.json" || name === "groups.json" || name === "questionnaire.json" || name === "pass-rates.json") return new Response(null, { status: 404 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
   if (name === "curriculum") {
     return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
@@ -251,6 +251,7 @@ globalThis.fetch = async (url) => {
       "GET data/reviews/spreadsheet.json",
       "GET data/reviews/groups.json",
       "GET data/reviews/questionnaire.json",
+      "GET data/reviews/pass-rates.json",
       "GET data/reviews/lines.json",
       "GET data/curriculum",
     ]);
@@ -582,6 +583,164 @@ describe("fetch-data and the ratings", () => {
     const { status, term } = build(null, "1");
     expect(status).not.toBe(0);
     expect(term).toBeNull();
+  });
+
+  it("publishes only valid pass rates for offered courses and taught professors when enabled", () => {
+    const dir = clone({ "fcte.json": taught });
+    writeFileSync(
+      join(dir, "data/reviews/pass-rates.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        collectedAt: "2026-12-21",
+        rates: [
+          {
+            course: "A1",
+            professor: null,
+            students: 200,
+            passed: 152,
+            provisional: false,
+            source: "LAI · Tamburetei, 2024–2025",
+            extra: "discard",
+          },
+          {
+            course: "A1",
+            professor: "ANA",
+            students: 120,
+            passed: 96,
+            provisional: false,
+            source: "UnB",
+          },
+          {
+            course: "A1",
+            professor: "Ána",
+            students: 9,
+            passed: 7,
+            usualSeats: 40,
+            provisional: true,
+            note: "discard",
+          },
+          {
+            course: "A1",
+            professor: "ANA",
+            students: 4,
+            passed: 3,
+            usualSeats: 10,
+            provisional: true,
+          },
+          {
+            course: "A1",
+            professor: "ANA",
+            students: 9,
+            passed: 7,
+            usualSeats: 50,
+            provisional: true,
+          },
+          {
+            course: "A1",
+            professor: "ANA",
+            students: 10,
+            passed: 8,
+            usualSeats: 0,
+            provisional: true,
+          },
+          {
+            course: "A1",
+            professor: null,
+            students: 10,
+            passed: 8,
+            usualSeats: 40,
+            provisional: true,
+          },
+          {
+            course: "A1",
+            professor: "ANA",
+            students: 10,
+            passed: 11,
+            provisional: false,
+          },
+          {
+            course: "Z9",
+            professor: null,
+            students: 50,
+            passed: 40,
+            provisional: false,
+          },
+          {
+            course: "A1",
+            professor: "BIA",
+            students: 20,
+            passed: 15,
+            provisional: false,
+          },
+        ],
+      }),
+    );
+    const published = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    });
+    expect(published.status).toBe(0);
+    expect(published.term.passRates).toEqual({
+      schemaVersion: 1,
+      collectedAt: "2026-12-21",
+      rates: [
+        {
+          course: "A1",
+          professor: null,
+          students: 200,
+          passed: 152,
+          provisional: false,
+          source: "LAI · Tamburetei, 2024–2025",
+        },
+        {
+          course: "A1",
+          professor: "ANA",
+          students: 120,
+          passed: 96,
+          provisional: false,
+          source: "UnB",
+        },
+        {
+          course: "A1",
+          professor: "Ána",
+          students: 9,
+          passed: 7,
+          usualSeats: 40,
+          provisional: true,
+        },
+      ],
+    });
+    const hidden = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "0",
+    });
+    expect(hidden.status).toBe(0);
+    expect(hidden.term.passRates).toBeUndefined();
+  });
+
+  it("omits passRates when pass-rates.json is absent or has an unknown schema", () => {
+    const dir = clone({ "fcte.json": taught });
+    const absent = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    });
+    expect(absent.status).toBe(0);
+    expect(absent.term.passRates).toBeUndefined();
+
+    writeFileSync(
+      join(dir, "data/reviews/pass-rates.json"),
+      JSON.stringify({
+        schemaVersion: 2,
+        collectedAt: "2026-12-21",
+        rates: [],
+      }),
+    );
+    const invalid = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    });
+    expect(invalid.status).toBe(0);
+    expect(invalid.term.passRates).toBeUndefined();
   });
 });
 
