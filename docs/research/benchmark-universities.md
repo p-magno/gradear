@@ -12,7 +12,7 @@ Task [#41](https://github.com/p-magno/gradear/issues/41), story 7 of spec 003. C
 ## Method and limits
 
 - Only public pages, search results and public repositories. No login, no form was submitted, no scraping.
-- Blocking of automated reading was not tested. This page reports what was seen or is documented.
+- Blocking of automated reading was not tested. This page reports only published statements about it.
 - No terms of use about automated reading were found for any university. Not finding them is not a permission.
 - "Not confirmed" means no public source was found in this short search. It does not mean the thing does not exist.
 - "No tool found" means the same.
@@ -70,16 +70,16 @@ The UnB reviews port is tied to UnB sources ([ADR 0010](../adr/0010-review-sourc
   too old to plan next term. [Enrollment files](https://dados.ufrn.br/dataset/matriculas-componentes) reach 2026.2 and their dictionary has
   grade and status, so pass rates per section can be computed.
 - **Student tools:** no tool found.
-- **Automated reading:** `robots.txt` answers 404.
+- **Automated reading:** not confirmed.
 
 ### UFC
 
 - **Offering:** a [public class search form](https://si3.ufc.br/sigaa/public/turmas/listar.jsf) opens without login.
 - **Curricula:** a [public course list](https://si3.ufc.br/sigaa/public/curso/lista.jsf?nivel=G&aba=p-graduacao) leads to course pages that
   announce curricula. Prerequisites: not confirmed.
-- **Transcript:** issued in SIGAA under Ensino, Documentos e Declarações
-  ([guide of a graduate programme](https://ppgcom.ufc.br/wp-content/uploads/2022/08/conheCa-todas-as-informaCOes-constantes-no-seu-histOrico-2.pdf)).
-  Undergraduate layout: not confirmed.
+- **Transcript:** undergraduates generate it in SIGAA
+  ([university quick guide for new students](https://sisu.ufc.br/wp-content/uploads/2026/02/guia-rapido-ufc-2026.pdf)). File layout: not
+  confirmed.
 - **Open data:** there is a [portal](https://dados.ufc.br/). A [search for "turmas"](https://dados.ufc.br/dataset/?q=turmas) found no
   undergraduate section data.
 - **Student tools:** no tool found. [Planeja UFCA](https://github.com/IrlanBarros/planeja-ufca) serves another university (UFCA) on SIGAA.
@@ -95,7 +95,7 @@ The UnB reviews port is tied to UnB sources ([ADR 0010](../adr/0010-review-sourc
 - **Open data:** no portal found.
 - **Student tools:** [Aquário](https://github.com/aquario-ufpb/aquario), for the Informatics Center; a
   [term planner is an open issue](https://github.com/aquario-ufpb/aquario/issues/290).
-- **Automated reading:** `robots.txt` answers 404.
+- **Automated reading:** not confirmed.
 
 ### UFPA
 
@@ -105,12 +105,10 @@ The UnB reviews port is tied to UnB sources ([ADR 0010](../adr/0010-review-sourc
 - **Transcript:** not confirmed.
 - **Open data:** there is a [portal](https://dados.ufpa.br/). A [search for "turmas"](https://dados.ufpa.br/dataset/?q=turmas) found nothing.
 - **Student tools:** no tool found.
-- **Automated reading:** the request for `robots.txt` got a 403 page from a web application firewall. Treat UFPA as likely to need the
-  saved-page step.
+- **Automated reading:** not confirmed.
 
 ### Other SIGAA sites seen
 
-- UFRRJ shows a [human check before the class search](https://sigaa.ufrrj.br/sigaa/public/turmas/listar.jsf).
 - UFBA has a public SIGAA used by a student tool, [que-hora-e-essa](https://github.com/ic-ufba/que-hora-e-essa).
 
 ## Universities with other systems
@@ -125,7 +123,7 @@ The UnB reviews port is tied to UnB sources ([ADR 0010](../adr/0010-review-sourc
 - **Open data:** no central source found. One faculty has [its own page](https://dados.fflch.usp.br/turmas).
 - **Student tools:** [MatrUSP](https://github.com/matrusp/matrusp), with an [active fork](https://github.com/trqt/matrusp);
   [USPY scraper](https://github.com/Projeto-USPY/uspy-scraper). MatrUSP reads JupiterWeb daily, so reading it has precedent.
-- **Automated reading:** no rule found.
+- **Automated reading:** not confirmed.
 
 ### Unicamp
 
@@ -150,37 +148,41 @@ The UnB reviews port is tied to UnB sources ([ADR 0010](../adr/0010-review-sourc
 - **Open data:** the [open data plan](https://ufrj.br/wp-content/uploads/2020/08/pdav2_-_ufrj.pdf) lists the course offering. Published data:
   not confirmed.
 - **Student tools:** [AutoGrade](https://github.com/DaviMattos14/AutoGrade), for Computer Science, reads the BOA PDF.
-- **Automated reading:** no `robots.txt` (404).
+- **Automated reading:** not confirmed.
 
 ### UFMG
 
 - **Offering:** no central public source found. Departments publish their own, such as
   [Computer Science](https://dcc.ufmg.br/oferta-de-disciplinas-1o-semestre-de-2026/) (code, name, time, professor; no seats).
 - **Curricula:** units publish curriculum PDFs, such as
-  [Data Science](https://dcc.ufmg.br/wp-content/uploads/versao_curricular_BCD_2025.pdf). No central source found.
+  [Data Science](https://dcc.ufmg.br/wp-content/uploads/versao_curricular_BCD_2025.pdf). No central source found. Whether prerequisites are public: not confirmed.
 - **Transcript:** PDF with a QR code, issued in SIGA with login
   ([registrar guide](https://www2.ufmg.br/drca/content/download/31627/209678/file/emissaohistoricoqrcode_vers%C3%A3o%20final.pdf)).
 - **Open data:** the [portal](https://dados.ufmg.br/dataset/) has places and enrollment numbers. Section data: not found.
 - **Student tools:** [DCCHub](https://github.com/amaralthalesalves/dcchub), for Computer Science, with a schedule builder and ratings.
-- **Automated reading:** no rule found.
+- **Automated reading:** not confirmed.
 
 ## Conclusion
 
 Cheapest to support next, in order:
 
 1. **UFRN.** SIGAA, public pages and section-level open data, found nowhere else in this list. The data also give pass rates (story 6).
-2. **UFC.** SIGAA with public pages and a known path to the transcript.
-3. **UFPB.** SIGAA with public pages. One student project already covers part of it.
-4. **UFPA.** SIGAA, but its firewall may force the saved-page step.
-5. **USP.** The easiest without SIGAA: offering and prerequisites are public. MatrUSP already serves this need.
-6. **Unicamp.** Clean public timetable. Prerequisites and transcript are still open.
-7. **UFRJ.** Public timetable pages, but coverage and curricula are not confirmed.
-8. **UFMG.** One source per department. The most work.
+2. **UFC, UFPB and UFPA, tied** (alphabetical). SIGAA with public class search and course lists. No published source separates them for
+   the ports.
+3. **USP.** The easiest without SIGAA: offering and prerequisites are public. MatrUSP already serves this need.
+4. **Unicamp.** Clean public timetable. Prerequisites and transcript are still open.
+5. **UFRJ.** Public timetable pages, but coverage and curricula are not confirmed.
+6. **UFMG.** One source per department. The most work.
 
-Before committing to a SIGAA university, three checks decide whether "reuse" is true. Each needs a person, not a robot:
+Before committing to a SIGAA university, "reuse" has to be checked port by port. A person does it, not a robot:
 
-1. Get one anonymised transcript PDF from a student there and run it through the UnB parser.
-2. Save one class search result page and run it through the UnB reader.
-3. Compare the university's time blocks with the UnB table in `meeting-time.ts`.
+| Port          | What to validate                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| Offering      | Save one class search result page and run it through the UnB reader                                          |
+| Meeting times | Compare the university's time blocks with the UnB table in `meeting-time.ts`                                 |
+| Campus, terms | Find the campus list, travel times and term dates in official pages                                          |
+| Catalog       | Save one curriculum page: check that it has prerequisites and equivalences and that they can be read         |
+| Transcript    | Get one anonymised PDF from a student and run it through the UnB parser                                      |
+| Reviews       | Find out whether a source exists and whether its owner allows the use; without one, this port has no adapter |
 
 The code also needs a small change for any second university: the offering file type fixes `university: "unb"`.
