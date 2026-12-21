@@ -12,9 +12,36 @@ export interface Period {
   readonly end: string;
 }
 
-/** Whether two periods share a day; a missing one is the whole term. */
-export function overlaps(a?: Period, b?: Period): boolean {
-  return !a || !b || (a.start <= b.end && b.start <= a.end);
+const DAY_MS = 86_400_000;
+
+/** Days since 1970 of an ISO date, read as UTC so no time zone or daylight saving can move it. */
+function dayNumber(iso: string): number {
+  return (
+    Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8)) / DAY_MS
+  );
+}
+
+/**
+ * Whether two periods share at least one date that falls on one of the weekdays (bit 0 is
+ * Monday); a missing period is the whole term. Seven days or more always hold every weekday.
+ */
+export function meetOnWeekdays(
+  a: Period | undefined,
+  b: Period | undefined,
+  weekdays: number,
+): boolean {
+  const start =
+    a && b ? (a.start > b.start ? a.start : b.start) : (a ?? b)?.start;
+  const end = a && b ? (a.end < b.end ? a.end : b.end) : (a ?? b)?.end;
+  if (start === undefined || end === undefined) return true;
+  const first = dayNumber(start);
+  const last = dayNumber(end);
+  if (last - first >= 6) return true;
+  for (let day = first; day <= last; day++) {
+    /** 1970-01-01 was a Thursday, the fourth day of a week that starts on Monday. */
+    if ((weekdays >> ((day + 3) % 7)) & 1) return true;
+  }
+  return false;
 }
 
 /** One offering of a Course. */

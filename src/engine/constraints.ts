@@ -1,5 +1,5 @@
 import { minutes } from "./clock";
-import { type Meeting, type Section, overlaps } from "./section";
+import { type Meeting, type Section, meetOnWeekdays } from "./section";
 import { clashes } from "./week-mask";
 
 /** Minutes needed to go from one Campus to another; the university's adapter knows them. */
@@ -26,7 +26,28 @@ export function compatible(
   b: Section,
   travelMinutes: TravelMinutes,
 ): boolean {
-  return !conflict(a, b, travelMinutes) || !overlaps(a.period, b.period);
+  if (!conflict(a, b, travelMinutes)) return true;
+  // The dates are read only now, once the mask or the trip rule has found a conflict.
+  return (
+    (a.period !== undefined || b.period !== undefined) &&
+    !meetOnWeekdays(a.period, b.period, conflictDays(a, b, travelMinutes))
+  );
+}
+
+function tooClose(first: Meeting, second: Meeting, needed: number): boolean {
+  return minutes(second.starts) - minutes(first.ends) < needed;
+}
+
+function inConflict(
+  x: Meeting,
+  y: Meeting,
+  a: Section,
+  b: Section,
+  travelMinutes: TravelMinutes,
+): boolean {
+  return x.starts < y.starts
+    ? tooClose(x, y, travelMinutes(a.campus, b.campus))
+    : tooClose(y, x, travelMinutes(b.campus, a.campus));
 }
 
 /** The time and travel conflict, as if both Sections ran the whole term. */
@@ -36,17 +57,31 @@ function conflict(
   travelMinutes: TravelMinutes,
 ): boolean {
   if (clashes(a.week, b.week)) return true;
-  const inTime = (first: Meeting, second: Meeting, needed: number) =>
-    minutes(second.starts) - minutes(first.ends) >= needed;
-  return !a.meetings.every((x) =>
-    b.meetings.every(
-      (y) =>
-        x.day !== y.day ||
-        (x.starts < y.starts
-          ? inTime(x, y, travelMinutes(a.campus, b.campus))
-          : inTime(y, x, travelMinutes(b.campus, a.campus))),
+  return a.meetings.some((x) =>
+    b.meetings.some(
+      (y) => x.day === y.day && inConflict(x, y, a, b, travelMinutes),
     ),
   );
+}
+
+/** The weekdays (bit 0 is Monday) on which the two Sections conflict. */
+function conflictDays(
+  a: Section,
+  b: Section,
+  travelMinutes: TravelMinutes,
+): number {
+  let days = 0;
+  a.week.forEach((taken, day) => {
+    if ((taken & b.week[day]) !== 0) days |= 1 << day;
+  });
+  for (const x of a.meetings) {
+    for (const y of b.meetings) {
+      if (x.day === y.day && inConflict(x, y, a, b, travelMinutes)) {
+        days |= 1 << x.day;
+      }
+    }
+  }
+  return days;
 }
 
 export function canTake(

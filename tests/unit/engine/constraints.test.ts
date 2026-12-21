@@ -110,7 +110,7 @@ describe("withinCredits", () => {
 });
 
 describe("compatible with a period", () => {
-  const slot = meeting(0, 3, "10:55-11:50");
+  const slot = meeting(1, 3, "10:55-11:50");
   const early = { start: "2027-03-15", end: "2027-05-11" };
   const during = { start: "2027-05-01", end: "2027-07-16" };
   const late = { start: "2027-05-12", end: "2027-07-16" };
@@ -128,7 +128,7 @@ describe("compatible with a period", () => {
     expect(compatible(at(early), at(touching), ninetyMinutesApart)).toBe(false);
   });
   it("refuses it when one period holds the other", () => {
-    const inside = { start: "2027-04-01", end: "2027-04-02" };
+    const inside = { start: "2027-04-06", end: "2027-04-07" };
     expect(compatible(at(early), at(inside), ninetyMinutesApart)).toBe(false);
   });
   it("counts a section with no period as the whole term", () => {
@@ -141,9 +141,63 @@ describe("compatible with a period", () => {
     const darcy = withPeriod(
       late,
       "darcy-ribeiro",
-      meeting(0, 4, "12:00-12:55"),
+      meeting(1, 4, "12:00-12:55"),
     );
     expect(compatible(at(early), darcy, ninetyMinutesApart)).toBe(true);
     expect(compatible(at(during), darcy, ninetyMinutesApart)).toBe(false);
+  });
+});
+
+describe("compatible when the overlap holds no day of the class", () => {
+  // 2027-05-10 is a Monday, 2027-05-11 a Tuesday.
+  const monday = meeting(0, 3, "10:55-11:50");
+  const on = (start: string, end: string, campus = "gama", m = monday) =>
+    withPeriod({ start, end }, campus, m);
+
+  it("accepts a Monday class when the periods share only a Tuesday", () => {
+    const a = on("2027-03-15", "2027-05-11");
+    const b = on("2027-05-11", "2027-07-16");
+    expect(compatible(a, b, ninetyMinutesApart)).toBe(true);
+  });
+  it("refuses it when the shared 3 days include a Monday", () => {
+    const a = on("2027-03-15", "2027-05-12");
+    const b = on("2027-05-10", "2027-07-16");
+    expect(compatible(a, b, ninetyMinutesApart)).toBe(false);
+  });
+  it("accepts it when the shared 6 days (Tue to Sun) have no Monday", () => {
+    const a = on("2027-03-15", "2027-05-16");
+    const b = on("2027-05-11", "2027-07-16");
+    expect(compatible(a, b, ninetyMinutesApart)).toBe(true);
+  });
+  it("refuses it when 7 days are shared", () => {
+    const a = on("2027-03-15", "2027-05-17");
+    const b = on("2027-05-11", "2027-07-16");
+    expect(compatible(a, b, ninetyMinutesApart)).toBe(false);
+  });
+  it("applies the same care to a whole-term section", () => {
+    const a = withPeriod(undefined, "gama", monday);
+    expect(
+      compatible(a, on("2027-05-11", "2027-05-11"), ninetyMinutesApart),
+    ).toBe(true);
+    expect(
+      compatible(a, on("2027-05-10", "2027-05-10"), ninetyMinutesApart),
+    ).toBe(false);
+  });
+  it("applies it to the trip between campuses too", () => {
+    const a = on("2027-03-15", "2027-05-11");
+    const b = on(
+      "2027-05-11",
+      "2027-07-16",
+      "darcy-ribeiro",
+      meeting(0, 4, "12:00-12:55"),
+    );
+    expect(compatible(a, b, ninetyMinutesApart)).toBe(true);
+    const c = on(
+      "2027-05-10",
+      "2027-07-16",
+      "darcy-ribeiro",
+      meeting(0, 4, "12:00-12:55"),
+    );
+    expect(compatible(a, c, ninetyMinutesApart)).toBe(false);
   });
 });

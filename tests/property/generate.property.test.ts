@@ -156,9 +156,6 @@ describe("generateSchedules", () => {
 });
 
 describe("periods", () => {
-  const start = fc.integer({ min: 0, max: 60 });
-  const day = (n: number) =>
-    new Date(Date.UTC(2027, 2, 1 + n)).toISOString().slice(0, 10);
   it("without a period the result is the one of the time and travel rules alone", () => {
     fc.assert(
       fc.property(offering, rulesFor, (courses, rules) => {
@@ -171,27 +168,65 @@ describe("periods", () => {
       }),
     );
   });
-  it("two sections at the same time meet exactly when their periods overlap", () => {
+});
+
+describe("periods and weekdays", () => {
+  const dayNumber = fc.integer({ min: 0, max: 40 });
+  const iso = (n: number) =>
+    new Date(Date.UTC(2027, 4, 1 + n)).toISOString().slice(0, 10);
+  const blockOf = fc.integer({ min: 0, max: 3 });
+  it("agrees with a day by day check", () => {
     fc.assert(
-      fc.property(start, start, start, start, (a, b, c, d) => {
-        const first = { start: day(Math.min(a, b)), end: day(Math.max(a, b)) };
-        const second = { start: day(Math.min(c, d)), end: day(Math.max(c, d)) };
-        const meetings = [{ day: 0, block: 0, starts: "08:00", ends: "08:55" }];
-        const at = (period: Section["period"]): Section => ({
-          course: "C",
-          id: "1",
-          campus: "gama",
-          meetings,
-          week: weekOf(meetings),
-          period,
-          professors: [],
-          room: null,
-          seats: null,
-        });
-        const apart =
-          Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
-        expect(compatible(at(first), at(second), travelMinutes)).toBe(apart);
-      }),
+      fc.property(
+        fc.tuple(dayNumber, dayNumber, dayNumber, dayNumber),
+        fc.integer({ min: 0, max: 5 }),
+        fc.option(blockOf),
+        fc.boolean(),
+        ([a, b, c, d], weekday, otherBlock, sameCampus) => {
+          const [s1, e1] = [Math.min(a, b), Math.max(a, b)];
+          const [s2, e2] = [Math.min(c, d), Math.max(c, d)];
+          const make = (
+            n1: number,
+            n2: number,
+            block: number,
+            campus: string,
+          ): Section => {
+            const [starts, ends] = HOURS[block];
+            const meetings = [{ day: weekday, block, starts, ends }];
+            return {
+              course: "C",
+              id: "1",
+              campus,
+              meetings,
+              week: weekOf(meetings),
+              period: { start: iso(n1), end: iso(n2) },
+              professors: [],
+              room: null,
+              seats: null,
+            };
+          };
+          const first = make(s1, e1, 0, "gama");
+          const second = make(
+            s2,
+            e2,
+            otherBlock ?? 0,
+            sameCampus ? "gama" : "darcy-ribeiro",
+          );
+          const conflictWhole = !compatible(
+            { ...first, period: undefined },
+            { ...second, period: undefined },
+            travelMinutes,
+          );
+          let meet = false;
+          for (let n = Math.max(s1, s2); n <= Math.min(e1, e2); n++) {
+            const dow = (new Date(`${iso(n)}T00:00:00Z`).getUTCDay() + 6) % 7;
+            if (dow === weekday) meet = true;
+          }
+          expect(compatible(first, second, travelMinutes)).toBe(
+            !(conflictWhole && meet),
+          );
+        },
+      ),
     );
   });
 });
