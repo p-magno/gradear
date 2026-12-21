@@ -102,8 +102,11 @@ The advanced mode in which the **Student** spends points on **Criteria** like th
 ## Reviews
 
 **Review source**:
-An origin of evaluations of **Professors** and **Courses**: UnDb, the student evaluation spreadsheet, or the **Themes** from student groups.
+An origin of evaluations of **Professors** and **Courses**: UnDb, the student evaluation spreadsheet, student groups (numeric counts and **Themes**), or Gradear's anonymous questionnaire.
 
 **Theme**:
 A short statement about a **Professor**'s teaching or a **Course**, rewritten from student group messages without identifying who wrote them.
 _Avoid_: comment, quote
+
+**Pass rate**:
+The share of students who passed a **Course** or a **Professor**'s **Sections**, either official or provisional, shown in section details for information only without affecting the **Score** (UI: *taxa de aprovação*).
