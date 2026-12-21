@@ -1,4 +1,10 @@
 import {
+  type PassRates,
+  describeCoursePassRate,
+  describePassRate,
+  readPassRates,
+} from "../../adapters/unb/pass-rates";
+import {
   type AspectId,
   ASPECT_IDS,
   type Opinion,
@@ -20,6 +26,7 @@ import {
 
 /** Below this, a single opinion moves the mean too much. */
 const ENOUGH_REVIEWS = 5;
+const NO_PASS_RATES = readPassRates(null);
 
 function percent(value: number): string {
   return `${Math.round(value * 100)}%`;
@@ -245,6 +252,7 @@ export function SectionDetails({
   picks,
   names,
   reviews,
+  passRates = NO_PASS_RATES,
   reviewsPublished = true,
   pinned,
   onPin,
@@ -254,6 +262,7 @@ export function SectionDetails({
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   reviews: Reviews;
+  passRates?: PassRates;
   reviewsPublished?: boolean;
   pinned: Readonly<Record<string, string>>;
   onPin: (course: string, id: string) => void;
@@ -265,99 +274,117 @@ export function SectionDetails({
     <div>
       <h3 className="font-semibold">Turmas e docentes</h3>
       <ul className="divide-y divide-line">
-        {picks.map((section) => (
-          <li key={section.course} className="py-3">
-            <button
-              type="button"
-              aria-pressed={pinned[section.course] === section.id}
-              aria-label={`Fixar ${names.get(section.course) ?? section.course} turma ${section.id}`}
-              onClick={() => onPin(section.course, section.id)}
-              className={`float-right ml-2 min-h-11 rounded-control border px-3 text-sm md:min-h-9 ${pinned[section.course] === section.id ? "border-accent bg-accent-soft font-medium" : "border-line-strong"}`}
-            >
-              {pinned[section.course] === section.id ? "✓ Fixada" : "Fixar"}
-            </button>
-            <p>
-              <span className="font-medium">
-                {names.get(section.course) ?? section.course}
-              </span>{" "}
-              <span className="font-mono text-xs text-ink-muted">
-                {section.course} T{section.id}
-              </span>
-            </p>
-            <p className="text-sm text-ink-muted">
-              {describeTimes(section)} · {describePlace(section)}
-              {section.seats &&
-                ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres`}
-              {section.period && ` · ${describePeriod(section.period)}`}
-              {section.seats &&
-                section.campus !== "gama" &&
-                ". Pode haver vagas reservadas: confira no SIGAA"}
-            </p>
-            {section.professors.length === 0 && (
-              <p className="text-sm text-ink-muted">Docente a definir</p>
-            )}
-            {section.professors.map((professor) => {
-              const opinions = reviewsPublished
-                ? reviews.opinions(section.course, professor)
-                : [];
-              const known = reviews.of(section.course, professor);
-              // A row may tell only the routine of the course, with nobody behind a rating.
-              const rated = known.filter(({ count }) => count > 0);
-              return (
-                <div key={professor} className="mt-1 text-sm">
-                  <span className="font-medium">{personName(professor)}</span>
-                  {reviewsPublished &&
-                    rated.length === 0 &&
-                    opinions.length === 0 && (
-                      <span className="text-ink-muted">
-                        {" · "}
-                        {describeElsewhere(reviews.ratings.get(professor))}
-                      </span>
+        {picks.map((section) => {
+          const coursePassRate = reviewsPublished
+            ? passRates.ofCourse(section.course)
+            : undefined;
+          return (
+            <li key={section.course} className="py-3">
+              <button
+                type="button"
+                aria-pressed={pinned[section.course] === section.id}
+                aria-label={`Fixar ${names.get(section.course) ?? section.course} turma ${section.id}`}
+                onClick={() => onPin(section.course, section.id)}
+                className={`float-right ml-2 min-h-11 rounded-control border px-3 text-sm md:min-h-9 ${pinned[section.course] === section.id ? "border-accent bg-accent-soft font-medium" : "border-line-strong"}`}
+              >
+                {pinned[section.course] === section.id ? "✓ Fixada" : "Fixar"}
+              </button>
+              <p>
+                <span className="font-medium">
+                  {names.get(section.course) ?? section.course}
+                </span>{" "}
+                <span className="font-mono text-xs text-ink-muted">
+                  {section.course} T{section.id}
+                </span>
+              </p>
+              <p className="text-sm text-ink-muted">
+                {describeTimes(section)} · {describePlace(section)}
+                {section.seats &&
+                  ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres`}
+                {section.period && ` · ${describePeriod(section.period)}`}
+                {section.seats &&
+                  section.campus !== "gama" &&
+                  ". Pode haver vagas reservadas: confira no SIGAA"}
+              </p>
+              {coursePassRate && (
+                <p className="text-xs text-ink-muted tabular-nums">
+                  {describeCoursePassRate(coursePassRate)}
+                </p>
+              )}
+              {section.professors.length === 0 && (
+                <p className="text-sm text-ink-muted">Docente a definir</p>
+              )}
+              {section.professors.map((professor) => {
+                const opinions = reviewsPublished
+                  ? reviews.opinions(section.course, professor)
+                  : [];
+                const known = reviews.of(section.course, professor);
+                // A row may tell only the routine of the course, with nobody behind a rating.
+                const rated = known.filter(({ count }) => count > 0);
+                const passRate = reviewsPublished
+                  ? passRates.of(section.course, professor)
+                  : undefined;
+                return (
+                  <div key={professor} className="mt-1 text-sm">
+                    <span className="font-medium">{personName(professor)}</span>
+                    {reviewsPublished &&
+                      rated.length === 0 &&
+                      opinions.length === 0 && (
+                        <span className="text-ink-muted">
+                          {" · "}
+                          {describeElsewhere(reviews.ratings.get(professor))}
+                        </span>
+                      )}
+                    {passRate && (
+                      <p className="text-xs text-ink-muted tabular-nums">
+                        {describePassRate(passRate)}
+                      </p>
                     )}
-                  {rated.map((review) => (
-                    <p
-                      key={review.source}
-                      className={
-                        isUncertain(review)
-                          ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
-                          : "border-l-2 border-accent pl-2"
-                      }
-                    >
-                      {describeReview(review)}
-                    </p>
-                  ))}
-                  <ByAspect opinions={opinions} known={known} />
-                  {opinions.length > 0 && (
-                    <p className="text-xs text-ink-muted">
-                      As opiniões foram reescritas por IA para tornar os relatos
-                      impessoais.
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-            {twins(section).length > 0 && (
-              <div className="mt-2 text-sm">
-                <p className="text-ink-muted">No mesmo horário:</p>
-                <ul className="mt-1 flex flex-wrap gap-2">
-                  {twins(section).map((twin) => (
-                    <li key={twin.id}>
-                      <button
-                        type="button"
-                        onClick={() => onSwap?.(section, twin)}
-                        className="min-h-11 rounded-control border border-line-strong px-3 text-left md:min-h-9"
+                    {rated.map((review) => (
+                      <p
+                        key={review.source}
+                        className={
+                          isUncertain(review)
+                            ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
+                            : "border-l-2 border-accent pl-2"
+                        }
                       >
-                        Trocar pela turma {twin.id}
-                        {twin.professors.length > 0 &&
-                          ` · ${listOf(twin.professors.map(personName))}`}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </li>
-        ))}
+                        {describeReview(review)}
+                      </p>
+                    ))}
+                    <ByAspect opinions={opinions} known={known} />
+                    {opinions.length > 0 && (
+                      <p className="text-xs text-ink-muted">
+                        As opiniões foram reescritas por IA para tornar os
+                        relatos impessoais.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+              {twins(section).length > 0 && (
+                <div className="mt-2 text-sm">
+                  <p className="text-ink-muted">No mesmo horário:</p>
+                  <ul className="mt-1 flex flex-wrap gap-2">
+                    {twins(section).map((twin) => (
+                      <li key={twin.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSwap?.(section, twin)}
+                          className="min-h-11 rounded-control border border-line-strong px-3 text-left md:min-h-9"
+                        >
+                          Trocar pela turma {twin.id}
+                          {twin.professors.length > 0 &&
+                            ` · ${listOf(twin.professors.map(personName))}`}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {reviewsPublished && (
         <p className="rounded-card bg-tint p-3 text-sm">

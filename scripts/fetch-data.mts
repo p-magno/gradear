@@ -11,6 +11,11 @@ import { gzipSync } from "node:zlib";
 import { checkSize, mergeOfferings } from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
 import {
+  type PassRateRow,
+  type PassRatesFile,
+} from "../src/adapters/unb/pass-rates.ts";
+import { normalizeName } from "../src/questionnaire/eligible.ts";
+import {
   ASPECT_IDS,
   type AspectId,
   type Counts,
@@ -44,6 +49,7 @@ const FILES = {
 // Not there until gradear-dados publishes it; the invented sample has none.
 const QUESTIONNAIRE_PATH = "data/reviews/questionnaire.json";
 const GROUPS_PATH = "data/reviews/groups.json";
+const PASS_RATES_PATH = "data/reviews/pass-rates.json";
 // One file per unit, all in the same format; the ones the collector rejected stay out.
 const OFFERING_DIR = "data/offering/2027.1";
 const OFFERING_SAMPLE = "data/sample/offering.json";
@@ -400,12 +406,120 @@ function isApprovedLine(line: Opinion & { kind: string }) {
   );
 }
 
+const offeredCourses = new Set(
+  offering.courses.map(({ code }: Taught) => code),
+);
+const taughtNormalized = new Set(
+  offering.courses.flatMap(({ code, sections }: Taught) =>
+    sections.flatMap(({ professors }) =>
+      professors.map((name) => `${code}|${normalizeName(name)}`),
+    ),
+  ),
+);
+
+function publishPassRate(input: unknown): PassRateRow | undefined {
+  const row = input as Partial<PassRateRow> | null;
+  if (typeof row?.course !== "string" || !offeredCourses.has(row.course)) {
+    return;
+  }
+  const {
+    course,
+    professor,
+    students,
+    passed,
+    usualSeats,
+    provisional,
+    source,
+  } = row;
+  if (
+    typeof students !== "number" ||
+    !Number.isSafeInteger(students) ||
+    students < 1 ||
+    typeof passed !== "number" ||
+    !Number.isSafeInteger(passed) ||
+    passed < 0 ||
+    passed > students
+  ) {
+    return;
+  }
+  if (source !== undefined && typeof source !== "string") return;
+  if (professor === null) {
+    if (provisional !== false) return;
+    return {
+      course,
+      professor: null,
+      students,
+      passed,
+      provisional: false,
+      ...(source && { source }),
+    };
+  }
+  if (typeof professor !== "string") return;
+  const normalized = normalizeName(professor);
+  if (!normalized || !taughtNormalized.has(`${course}|${normalized}`)) return;
+  if (provisional === false) {
+    return {
+      course,
+      professor,
+      students,
+      passed,
+      provisional: false,
+      ...(source && { source }),
+    };
+  }
+  if (
+    provisional !== true ||
+    students < 5 ||
+    typeof usualSeats !== "number" ||
+    !Number.isFinite(usualSeats) ||
+    usualSeats <= 0 ||
+    students < 0.2 * usualSeats
+  ) {
+    return;
+  }
+  return {
+    course,
+    professor,
+    students,
+    passed,
+    usualSeats,
+    provisional: true,
+    ...(source && { source }),
+  };
+}
+
+async function loadPassRates(): Promise<PassRatesFile | undefined> {
+  if (!showReviews) return undefined;
+  const text = await loadOptional(PASS_RATES_PATH);
+  if (text === null) return undefined;
+  const file = JSON.parse(text) as Partial<PassRatesFile> | null;
+  if (
+    file?.schemaVersion !== 1 ||
+    typeof file.collectedAt !== "string" ||
+    !file.collectedAt.trim() ||
+    !Array.isArray(file.rates)
+  ) {
+    return undefined;
+  }
+  return {
+    schemaVersion: 1,
+    collectedAt: file.collectedAt,
+    rates: file.rates.flatMap((row) => {
+      const clean = publishPassRate(row);
+      return clean ? [clean] : [];
+    }),
+  };
+}
+
+const passRates = await loadPassRates();
+
 const data = {
   sample,
   reviewsPublished: showReviews,
   offering,
   catalog,
   reviews,
+  ...(passRates && { passRates }),
   lines: await loadLines(),
 };
 mkdirSync("public/data", { recursive: true });

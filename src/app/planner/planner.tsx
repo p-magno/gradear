@@ -198,6 +198,7 @@ function Panels() {
   const {
     offering,
     reviews,
+    passRates,
     reviewsPublished,
     choices,
     choose,
@@ -465,6 +466,7 @@ function Panels() {
                 picks={open.picks}
                 names={names}
                 reviews={reviews}
+                passRates={passRates}
                 reviewsPublished={reviewsPublished}
                 pinned={pinned}
                 twins={(section) =>
