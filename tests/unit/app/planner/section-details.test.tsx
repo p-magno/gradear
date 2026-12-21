@@ -263,6 +263,32 @@ describe("SectionDetails reviews", () => {
       ).toBeTruthy();
     },
   );
+  it("shows questionnaire answers by aspect without a numeric rating", () => {
+    reviewed("questionnaire", {
+      count: 0,
+      counts: { teaching: 0, recommend: 0, difficulty: 0 },
+      teaching: null,
+      recommend: null,
+      difficulty: null,
+      traits: {
+        fairExams: { yes: 3, partly: 1, no: 0 },
+        classEnd: { onTime: 2, early: 3, late: 1 },
+        material: { yes: 0, of: 3 },
+      },
+    });
+    expect(screen.queryByText(/^Questionário do Gradear:/)).toBeNull();
+    expect(groups().map(rows)).toEqual([
+      [
+        "Avaliação e menção",
+        "Provas cobram o que foi dado 3 sim · 1 em parte · 0 não",
+      ],
+      [
+        "Duração e horário",
+        "Término das aulas 2 no horário · 3 antes · 1 depois",
+      ],
+      ["Material e provas antigas", "Dizem que o material basta 0 de 3"],
+    ]);
+  });
   it("names the source of a count only when two of them count the same", () => {
     const traits = { attendance: { yes: 3, of: 4 } };
     render(
@@ -270,11 +296,19 @@ describe("SectionDetails reviews", () => {
         picks={[{ ...section("gama"), professors: ["ANA LIMA"] }]}
         names={new Map([["MAT0025", "Cálculo 1"]])}
         reviews={readReviews(
-          ["spreadsheet", "groups"].map((source) => ({
+          ["spreadsheet", "groups", "questionnaire"].map((source) => ({
             schemaVersion: 1,
             source,
             collectedAt: "2026-12-20",
-            reviews: [{ ...review, traits }],
+            reviews: [
+              {
+                ...review,
+                traits:
+                  source === "questionnaire"
+                    ? { attendance: { yes: 1, partly: 2, no: 3 } }
+                    : traits,
+              },
+            ],
           })),
         )}
         pinned={{}}
@@ -286,6 +320,7 @@ describe("SectionDetails reviews", () => {
       "Presença",
       "Dizem que cobra chamada 3 de 4 · Planilha @UnBGeral",
       "Dizem que cobra chamada 3 de 4 · Grupos de WhatsApp",
+      "Faz chamada 1 sim · 2 às vezes · 3 não · Questionário do Gradear",
     ]);
   });
   it("shows no aspect without a count or a sentence", () => {

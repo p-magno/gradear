@@ -215,7 +215,7 @@ globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
-  if (name === "lines.json" || name === "groups.json") return new Response(null, { status: 404 });
+  if (name === "lines.json" || name === "groups.json" || name === "questionnaire.json") return new Response(null, { status: 404 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
   if (name === "curriculum") {
     return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
@@ -250,6 +250,7 @@ globalThis.fetch = async (url) => {
       "GET data/reviews/undb.json",
       "GET data/reviews/spreadsheet.json",
       "GET data/reviews/groups.json",
+      "GET data/reviews/questionnaire.json",
       "GET data/reviews/lines.json",
       "GET data/curriculum",
     ]);
@@ -449,6 +450,60 @@ describe("fetch-data and the ratings", () => {
     expect(build("1").reviews[2]).toMatchObject({
       source: "groups",
       reviews: [review],
+    });
+    expect(build("0").reviews).toEqual([]);
+  });
+
+  it("publishes only eligible questionnaire counts and known answer fields", () => {
+    const dir = clone({ "fcte.json": taught });
+    const traits = {
+      fairExams: { yes: 1, partly: 2, no: 0 },
+      attendance: { yes: 0, partly: 1, no: 3 },
+      classEnd: { onTime: 2, early: 0, late: 1 },
+      tutor: { yes: 0, of: 3 },
+    };
+    const row = {
+      ...review,
+      count: 5,
+      counts: { teaching: 2, recommend: 5, difficulty: 3 },
+    };
+    writeFileSync(
+      join(dir, "data/reviews/questionnaire.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        source: "questionnaire",
+        collectedAt: "2026-12-21",
+        reviews: [
+          {
+            ...row,
+            traits: {
+              ...traits,
+              attendance: { ...traits.attendance, extra: "discard" },
+              material: { yes: 1, of: 2 },
+            },
+          },
+          {
+            ...row,
+            traits: {
+              fairExams: { yes: 1, partly: 0, no: 1 },
+              attendance: { yes: -1, partly: 2, no: 4 },
+              classEnd: { onTime: 3, early: "1", late: 0 },
+              tutor: { yes: 4, of: 3 },
+            },
+          },
+        ],
+      }),
+    );
+    const build = (publish: string) =>
+      run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: publish }).term;
+    expect(build("1").reviews[2]).toEqual({
+      schemaVersion: 1,
+      source: "questionnaire",
+      collectedAt: "2026-12-21",
+      reviews: [
+        { ...row, teaching: null, traits },
+        { ...row, teaching: null },
+      ],
     });
     expect(build("0").reviews).toEqual([]);
   });
