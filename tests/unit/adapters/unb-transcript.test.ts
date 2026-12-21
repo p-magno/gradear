@@ -28,9 +28,11 @@ const THREE_LINES = [
 describe("parseTranscriptLines", () => {
   it("reads the three-line layout with status glued to the code", () => {
     const { courses } = parseTranscriptLines(THREE_LINES);
-    expect(courses).toEqual([
+    expect(courses).toStrictEqual([
       {
         code: "TST0001",
+        professors: ["FULANO INVENTADO"],
+        mention: "MS",
         name: "INTRODUÇÃO A TESTES",
         hours: 60,
         term: "2024.1",
@@ -39,6 +41,8 @@ describe("parseTranscriptLines", () => {
       },
       {
         code: "MAT9001",
+        professors: ["BELTRANO INVENTADO"],
+        mention: "II",
         name: "CÁLCULO FICTÍCIO 1",
         hours: 90,
         term: "2024.1",
@@ -47,6 +51,7 @@ describe("parseTranscriptLines", () => {
       },
       {
         code: "MAT9002",
+        professors: ["CICLANA INVENTADA"],
         name: "ÁLGEBRA DE MENTIRA",
         hours: 60,
         term: "2024.2",
@@ -89,7 +94,7 @@ describe("parseTranscriptLines", () => {
     expect(result.warnings).toEqual([]);
   });
 
-  it("reads the professor-and-data line and the direct line", () => {
+  it("reads the professor on the data line", () => {
     const { courses, warnings } = parseTranscriptLines([
       "HISTÓRICO ESCOLAR",
       "2023.2 ESTRUTURAS DE MENTIRA",
@@ -101,8 +106,67 @@ describe("parseTranscriptLines", () => {
       ["TST0010", "ESTRUTURAS DE MENTIRA", "approved"],
       ["TST0011", "DISCIPLINA DE LINHA DIRETA", "approved"],
     ]);
+    expect(courses[0]).toMatchObject({
+      professors: ["FULANO INVENTADO"],
+      mention: "MM",
+    });
+    expect(courses[1]).toHaveProperty("mention", "SS");
+    expect(courses[1]).not.toHaveProperty("professors");
     expect(courses[1].hours).toBe(60);
     expect(warnings).toEqual([]);
+  });
+
+  function readCourse(line: string) {
+    return parseTranscriptLines([
+      "2024.1 TESTES EM DUPLA",
+      line,
+      "05 APRTST0020 60 90,0 SS",
+    ]).courses[0];
+  }
+
+  it("reads two professors", () => {
+    expect(
+      readCourse("Dr. FULANO INVENTADO (30h), Dra. CICLANA INVENTADA (30h)")
+        .professors,
+    ).toEqual(["FULANO INVENTADO", "CICLANA INVENTADA"]);
+  });
+
+  it.each(["MSc.", "Me.", "Ma.", "Esp.", "Prof.", "Profa.", "Dr.", "Dra.", ""])(
+    "strips titles: %s",
+    (title) => {
+      expect(readCourse(`${title} FULANO INVENTADO (60h)`).professors).toEqual([
+        "FULANO INVENTADO",
+      ]);
+    },
+  );
+
+  it.each([
+    ["MS*", "MS"],
+    ["SS#", "SS"],
+    ["MIe", "MI"],
+    ["SR", "SR"],
+  ])("drops the mark of the mention: %s", (raw, expected) => {
+    const { courses } = parseTranscriptLines([
+      "2024.1 TESTES",
+      `05 APRTST0020 60 90,0 ${raw}`,
+    ]);
+    expect(courses[0].mention).toBe(expected);
+  });
+
+  it("never takes a personal line as a professor", () => {
+    expect(readCourse("Nome: MARIA INVENTADA (60h)")).not.toHaveProperty(
+      "professors",
+    );
+    expect(readCourse("DISCENTE MARIA INVENTADA (60h)")).not.toHaveProperty(
+      "professors",
+    );
+  });
+
+  it("is linear on a long professor line", () => {
+    const line = "(60h)x".repeat(50_000);
+    const start = performance.now();
+    readCourse(line);
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   it("accepts a code with a trailing letter, a slash in the term and a wrapped name", () => {
@@ -190,7 +254,7 @@ describe("parseTranscriptLines", () => {
     expect(() => parseTranscriptLines([])).toThrow();
   });
 
-  it("never puts personal data in the result", () => {
+  it("never puts student identifiers or attendance in the result", () => {
     const result = parseTranscriptLines([
       ...THREE_LINES,
       "Aluno(a): OUTRO NOME INVENTADO",
@@ -207,8 +271,6 @@ describe("parseTranscriptLines", () => {
       "OUTRO NOME",
       "8,1234",
       "96,0",
-      "FULANO",
-      "CICLANA",
     ]) {
       expect(text).not.toContain(personal);
     }
@@ -220,16 +282,6 @@ describe("parseTranscriptLines", () => {
       "pending",
       "warnings",
     ]);
-    for (const course of result.courses) {
-      expect(Object.keys(course).sort()).toEqual([
-        "code",
-        "completed",
-        "hours",
-        "name",
-        "status",
-        "term",
-      ]);
-    }
   });
 });
 
