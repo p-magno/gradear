@@ -70,6 +70,32 @@ function upload() {
 }
 
 describe("recordOf", () => {
+  it("keeps only eligible statuses with professors and preserves the mention", () => {
+    const course = {
+      ...transcript.courses[0],
+      professors: ["FULANO INVENTADO"],
+      mention: "MS",
+    };
+    expect(
+      recordOf({
+        ...transcript,
+        courses: [
+          course,
+          transcript.courses[1],
+          { ...course, status: "withdrawn" },
+        ],
+      }).taken,
+    ).toEqual([
+      {
+        code: "TST0001",
+        name: "CÁLCULO 1",
+        status: "approved",
+        term: "2031.1",
+        professors: course.professors,
+        mention: "MS",
+      },
+    ]);
+  });
   it("keeps the codes passed, the ones pending and not being taken, and their names", () => {
     expect(recordOf(transcript)).toEqual({
       passed: ["TST0001"],
