@@ -37,6 +37,8 @@ import { scheduleKey } from "./schedule-list";
 import { toTop } from "./to-top";
 import { useChoices } from "./use-choices";
 import { usePlan } from "./use-plan";
+import { termDates } from "../../adapters/unb/terms";
+import { Invite } from "../questionnaire/invite";
 import { useRecord } from "./use-transcript";
 
 /** How many Schedules the search keeps, the best ones. */
@@ -432,6 +434,11 @@ export type Workspace = ReturnType<typeof useWorkspaceState>;
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
+function termEnd(term: string) {
+  const dates = termDates(term);
+  return dates ? new Date(dates.last + "T23:59:59-03:00") : null;
+}
+
 export function WorkspaceProvider({
   term,
   spawn,
@@ -441,8 +448,17 @@ export function WorkspaceProvider({
   spawn?: () => Worker;
   children: ReactNode;
 }) {
+  const workspace = useWorkspaceState(term, spawn);
+  const { taken } = workspace.record;
   return (
-    <WorkspaceContext value={useWorkspaceState(term, spawn)}>
+    <WorkspaceContext value={workspace}>
+      {process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE === "1" && taken && (
+        <Invite
+          taken={taken}
+          reviewCount={workspace.reviews.count}
+          termEnd={termEnd}
+        />
+      )}
       {children}
     </WorkspaceContext>
   );

@@ -1,7 +1,9 @@
+import type { Taken } from "../../questionnaire/eligible";
 import { useCallback, useSyncExternalStore } from "react";
 
 /** What is kept of the transcript, in this browser only and never in the address (ADR 0009). */
 export interface Record {
+  readonly taken?: readonly Taken[];
   readonly passed: readonly string[];
   /** Of those, the ones passed directly: the catalogue counts equivalents from these only. */
   readonly direct?: readonly string[];
@@ -52,12 +54,30 @@ function stored(): string | null {
   }
 }
 
+function validCourse(item: unknown): item is Taken {
+  if (!item || typeof item !== "object") return false;
+  const { code, name, term, professors, status, mention } = item as Taken;
+  return (
+    typeof code === "string" &&
+    CODE.test(code) &&
+    typeof name === "string" &&
+    typeof term === "string" &&
+    /^\d{4}\.[12]$/.test(term) &&
+    ["approved", "failed", "enrolled"].includes(status) &&
+    Array.isArray(professors) &&
+    professors.length > 0 &&
+    professors.every((value) => typeof value === "string" && value.trim()) &&
+    (mention === undefined ||
+      ["SS", "MS", "MM", "MI", "II", "SR"].includes(mention))
+  );
+}
+
 function snapshot(): Record {
   const text = stored();
   if (text !== lastText) {
     lastText = text;
     try {
-      const { passed, direct, pending, names, curriculum } = JSON.parse(
+      const { passed, direct, pending, names, taken, curriculum } = JSON.parse(
         text ?? "{}",
       );
       lastRecord = {
@@ -65,6 +85,7 @@ function snapshot(): Record {
         direct: codes(direct),
         pending: codes(pending),
         names: named(names),
+        ...(Array.isArray(taken) && { taken: taken.filter(validCourse) }),
         ...(CURRICULUM.test(curriculum) && { curriculum }),
       };
     } catch {

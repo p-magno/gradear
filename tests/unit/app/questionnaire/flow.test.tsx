@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import {
   cleanup,
+  renderHook,
   render,
   screen,
   fireEvent,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
+import { useRecord } from "../../../../src/app/planner/use-transcript";
 import { Invite } from "../../../../src/app/questionnaire/invite";
 import { DeleteForm } from "../../../../src/app/questionnaire/delete-form";
 import {
@@ -117,6 +119,10 @@ it.each([false, true])(
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /Copiar/ })).toBeTruthy();
+    click("Copiar código");
+    expect(await screen.findByText(/copiar manualmente/)).toBeTruthy();
+    click("Concluir");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(loadAsked().answered).toEqual([key]);
     const [url, init] = request.mock.calls[0];
     expect(url).toBe("/api/questionnaire");
@@ -162,4 +168,31 @@ it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
     code: "CODIGOINVENTADO123",
     website: "",
   });
+});
+
+it("drops malformed courses in a stored transcript", () => {
+  localStorage.setItem(
+    "gradear.transcript",
+    JSON.stringify({
+      taken: [
+        null,
+        course,
+        { ...course, professors: [1] },
+        { ...course, status: "withdrawn" },
+        { ...course, mention: "invalid" },
+      ],
+    }),
+  );
+  const { result } = renderHook(() => useRecord());
+  expect(result.current[0].taken).toEqual([course]);
+});
+it("returns to the list on escape and snoozes on a second escape", () => {
+  show({ ...course, mention: undefined });
+  click("Responder");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  const dialog = screen.getByRole("dialog");
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  expect(screen.getByText("Responder")).toBeTruthy();
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  expect(loadAsked().snoozed).toEqual([key]);
 });
