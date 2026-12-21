@@ -280,18 +280,28 @@ describe("publishCatalog", () => {
 
   it("refuses an invalid verified file or duplicate verified codes", () => {
     const base = file(component("FGA0085"));
-    expect(() =>
-      publishCatalog(offering("FGA0085"), base, {
-        ...verifiedFile(),
-        schemaVersion: 2,
-      }),
-    ).toThrow(/verified/i);
-    expect(() =>
-      publishCatalog(offering("FGA0085"), base, {
-        ...verifiedFile(),
-        university: "usp",
-      }),
-    ).toThrow(/verified/i);
+    for (const invalid of [
+      null,
+      { ...verifiedFile(verifiedComponent("FGA0085")), schemaVersion: 2 },
+      { ...verifiedFile(verifiedComponent("FGA0085")), university: "usp" },
+      verifiedFile(),
+      {
+        ...verifiedFile(verifiedComponent("FGA0085")),
+        source: { ...verifiedSource, url: "http://sigaa.unb.br/x" },
+      },
+      {
+        ...verifiedFile(verifiedComponent("FGA0085")),
+        source: { ...verifiedSource, url: "javascript:alert(1)" },
+      },
+      verifiedFile(verifiedComponent("invalid-code")),
+      verifiedFile(
+        verifiedComponent("FGA0085", { equivalents: [["not-a-code"]] }),
+      ),
+    ]) {
+      expect(() => publishCatalog(offering("FGA0085"), base, invalid)).toThrow(
+        /verified/i,
+      );
+    }
     expect(() =>
       publishCatalog(
         offering("FGA0085"),
@@ -304,7 +314,21 @@ describe("publishCatalog", () => {
     ).toThrow(/FGA0085/);
   });
 
-  it("stays identical when verifiedFile is null or undefined", () => {
+  it("allows an empty unit string in a verified component", () => {
+    const { offering: out } = publishCatalog(
+      offering("FGA0312"),
+      file(),
+      verifiedFile(verifiedComponent("FGA0312", { unit: "", equivalents: [] })),
+    );
+    expect(out.courses[0]).toMatchObject({
+      code: "FGA0312",
+      unit: "",
+      equivalents: [],
+      prerequisites: null,
+    });
+  });
+
+  it("stays identical when verifiedFile is undefined", () => {
     const base = file(
       component("X1", { equivalents: [["Y1"]] }),
       component("Y1"),
@@ -313,6 +337,5 @@ describe("publishCatalog", () => {
     expect(publishCatalog(offering("X1"), base, undefined)).toEqual(
       withoutVerified,
     );
-    expect(publishCatalog(offering("X1"), base, null)).toEqual(withoutVerified);
   });
 });

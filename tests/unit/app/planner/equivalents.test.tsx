@@ -168,7 +168,7 @@ describe("the panel", () => {
     await open(`#${both}&s=equivalentes`);
     const footer = screen.getByRole("contentinfo");
     expect(footer.textContent).toContain(
-      "2 disciplinas conferidas no SIGAA em 21/12/2026",
+      "2 disciplinas conferidas no SIGAA até 21/12/2026",
     );
     const link = within(footer).getByRole("link", { name: "SIGAA" });
     expect(link.getAttribute("href")).toBe(url);
