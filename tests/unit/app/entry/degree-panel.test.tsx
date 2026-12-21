@@ -315,6 +315,124 @@ describe("DegreePanel", () => {
     );
     expect(window.location.hash).toContain("s=caminho");
   });
+
+  it("warns when the active curriculum is unconfirmed and stays quiet for official or hours-match", async () => {
+    const withConfidence = (confidence: string) => ({
+      ...curricula,
+      curricula: curricula.curricula.map((item) =>
+        item.code === "6360/2" ? { ...item, confidence } : item,
+      ),
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => withConfidence("unconfirmed"),
+      })),
+    );
+    await open("/#m=6360-2");
+    const left = await screen.findByRole("region", {
+      name: "Obrigatórias que faltam",
+    });
+    expect(
+      within(left).getByText(
+        /cópia da comunidade.*não confirmada no SIGAA.*optativas sugeridas/i,
+      ),
+    ).toBeTruthy();
+    cleanup();
+
+    for (const confidence of ["official", "hours-match"]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({
+          ok: true,
+          status: 200,
+          json: async () => withConfidence(confidence),
+        })),
+      );
+      await open("/#m=6360-2");
+      const region = await screen.findByRole("region", {
+        name: "Obrigatórias que faltam",
+      });
+      expect(
+        within(region).queryByText(/não confirmada no SIGAA/i),
+      ).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("explains near the disabled guide button when courses are available to choose, and hides the hint once one is chosen", async () => {
+    await open("/#m=6360-2");
+    const guide = (await screen.findByRole("button", {
+      name: /Seguir para o caminho guiado/,
+    })) as HTMLButtonElement;
+    expect(guide.disabled).toBe(true);
+    const hint = screen.getByText(/Toque em "Escolher".*disciplina/i);
+    expect(hint).toBeTruthy();
+    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Escolher Matemática Discreta 2" }),
+    );
+    expect(guide.disabled).toBe(false);
+    expect(guide.getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByText(/Toque em "Escolher".*disciplina/i)).toBeNull();
+  });
+
+  it("explains near the disabled guide button when no course in the curriculum has open sections", async () => {
+    const unloaded = {
+      sample: true,
+      curricula: [
+        {
+          degree: "LETRAS",
+          code: "4120/1",
+          confidence: "unconfirmed",
+          courses: [
+            {
+              code: "LET0001",
+              name: "INTRODUÇÃO AOS ESTUDOS LITERÁRIOS",
+              hours: 60,
+              suggestedTerm: 1,
+              mandatory: true,
+              unit: "INSTITUTO DE LETRAS",
+              prerequisites: [],
+              equivalents: [],
+            },
+            {
+              code: "LET0002",
+              name: "OFICINA DE LEITURA",
+              hours: 60,
+              suggestedTerm: null,
+              mandatory: false,
+              unit: "INSTITUTO DE LETRAS",
+              prerequisites: [],
+              equivalents: [],
+            },
+          ],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => unloaded,
+      })),
+    );
+    await open("/#m=4120-1");
+    const guide = (await screen.findByRole("button", {
+      name: /Seguir para o caminho guiado/,
+    })) as HTMLButtonElement;
+    expect(guide.disabled).toBe(true);
+    const hint = screen.getByText(
+      /turmas deste curso ainda não foram carregadas.*SIGAA.*Disciplinas/i,
+    );
+    expect(hint).toBeTruthy();
+    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
+  });
 });
 
 describe("DegreePanel marking by hand", () => {

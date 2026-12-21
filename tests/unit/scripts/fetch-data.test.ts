@@ -854,4 +854,29 @@ describe("fetch-data and the curricula", () => {
     expect(curricula.sample).toBe(true);
     expect(curricula.curricula.length).toBeGreaterThanOrEqual(3);
   });
+
+  it("keeps valid curriculum confidence and omits invalid values", () => {
+    const dir = cloneWithCurricula({
+      "1.json": curriculum("6360/1", { confidence: "official" }),
+      "2.json": curriculum("6360/2", { confidence: "hours-match" }),
+      "3.json": curriculum("6360/3", { confidence: "unconfirmed" }),
+      "4.json": curriculum("6360/4", { confidence: "guess" }),
+      "5.json": curriculum("6360/5", { confidence: 42 }),
+      "6.json": curriculum("6360/6"),
+    });
+    const { status, curricula } = run({ GRADEAR_DATA_DIR: dir });
+    expect(status).toBe(0);
+    const byCode = new Map(
+      curricula.curricula.map((c: { code: string; confidence?: unknown }) => [
+        c.code,
+        c,
+      ]),
+    );
+    expect(byCode.get("6360/1")?.confidence).toBe("official");
+    expect(byCode.get("6360/2")?.confidence).toBe("hours-match");
+    expect(byCode.get("6360/3")?.confidence).toBe("unconfirmed");
+    expect(byCode.get("6360/4")).not.toHaveProperty("confidence");
+    expect(byCode.get("6360/5")).not.toHaveProperty("confidence");
+    expect(byCode.get("6360/6")).not.toHaveProperty("confidence");
+  });
 });
