@@ -50,13 +50,43 @@ function stars(teaching: number) {
   return `${(teaching * 5).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} de 5`;
 }
 
-function describeReview({
-  source,
+/** The groups count each number apart, so each one says its people and whether they are few. */
+function describeGroups(
+  { source, latest, teaching, recommend, difficulty }: Review,
+  counts: NonNullable<Review["counts"]>,
+) {
+  const behind = (field: keyof typeof counts) =>
+    `(${plural(counts[field], "pessoa", "pessoas")}${counts[field] < ENOUGH_REVIEWS ? ", poucas" : ""})`;
+  const told = [
+    teaching !== null && `didática ${stars(teaching)} ${behind("teaching")}`,
+    recommend !== null &&
+      `${percent(recommend)} recomendam ${behind("recommend")}`,
+    difficulty != null && `dificuldade ${behind("difficulty")}`,
+  ].filter(Boolean);
+  if (told.length === 0) return `${source}: ainda é pouco para dar nota`;
+  const age = describeAge(latest).replace(",", " ·");
+  return `${source}: ${told.join(", ")}${age}`;
+}
+
+/** Whether nothing the line tells has enough people behind it. */
+function isUncertain({
   count,
+  counts,
   teaching,
   recommend,
-  latest,
+  difficulty,
 }: Review) {
+  if (!counts) return count < ENOUGH_REVIEWS;
+  return !(
+    (teaching !== null && counts.teaching >= ENOUGH_REVIEWS) ||
+    (recommend !== null && counts.recommend >= ENOUGH_REVIEWS) ||
+    (difficulty != null && counts.difficulty >= ENOUGH_REVIEWS)
+  );
+}
+
+function describeReview(review: Review) {
+  const { source, count, counts, teaching, recommend, latest } = review;
+  if (counts) return describeGroups(review, counts);
   const reviews = `${plural(count, "avaliação", "avaliações")}${describeAge(latest)}`;
   const told = [
     teaching !== null && `didática ${stars(teaching)}`,
@@ -173,8 +203,8 @@ function ByAspect({
                 ))}
               </ul>
             )}
-            {said.map(({ stance, text, count, latest }) => (
-              <p key={`${aspect}|${stance}|${text}`}>
+            {said.map(({ stance, text, count, latest }, index) => (
+              <p key={`${aspect}|${stance}|${text}|${index}`}>
                 {plural(count, "pessoa", "pessoas")}: {text}{" "}
                 <span className="text-ink-muted">
                   · até {shortMonth(latest)}
@@ -256,22 +286,24 @@ export function SectionDetails({
                 ? reviews.opinions(section.course, professor)
                 : [];
               const known = reviews.of(section.course, professor);
+              // A row may tell only the routine of the course, with nobody behind a rating.
+              const rated = known.filter(({ count }) => count > 0);
               return (
                 <div key={professor} className="mt-1 text-sm">
                   <span className="font-medium">{personName(professor)}</span>
                   {reviewsPublished &&
-                    known.length === 0 &&
+                    rated.length === 0 &&
                     opinions.length === 0 && (
                       <span className="text-ink-muted">
                         {" · "}
                         {describeElsewhere(reviews.ratings.get(professor))}
                       </span>
                     )}
-                  {known.map((review) => (
+                  {rated.map((review) => (
                     <p
                       key={review.source}
                       className={
-                        review.count < ENOUGH_REVIEWS
+                        isUncertain(review)
                           ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
                           : "border-l-2 border-accent pl-2"
                       }

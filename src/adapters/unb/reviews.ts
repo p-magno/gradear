@@ -75,6 +75,9 @@ export interface Review {
   readonly recommend: number | null;
   readonly latest?: string;
   readonly traits?: Traits;
+  /** Groups only: the people behind each number, and the difficulty they told. */
+  readonly counts?: Counts;
+  readonly difficulty?: number | null;
 }
 
 /** What an opinion sentence is about, in the order the screen shows. */
@@ -165,9 +168,14 @@ export function readReviews(
       ...review
     } of file.reviews) {
       const { count, teaching, recommend } = review;
-      if (count === 0) continue;
+      if (count === 0 && Object.keys(review.traits ?? {}).length === 0) {
+        continue;
+      }
       const key = `${course}|${professor}`;
-      shown.set(key, [...(shown.get(key) ?? []), { source, ...review }]);
+      shown.set(key, [
+        ...(shown.get(key) ?? []),
+        { source, ...review, ...(counts && { counts, difficulty }) },
+      ]);
       const rating = ratingOf([
         [teaching, counts?.teaching ?? count],
         [recommend, counts?.recommend ?? count],

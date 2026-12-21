@@ -37,4 +37,6 @@ Delegated by the owner, reversible.
 - A source rates a professor with what it tells: the mean of `teaching` and `recommend`, each weighed by its own people, counting in the summary as the larger of those two counts. A row with one of them counts too. UnDb and the sheet come out as before.
 - Course difficulty is weighed by `counts.difficulty`, or by `count` without it.
 - The line of a source shows the rating it has, one or both.
+- The line of the groups says the people behind each number, marks "poucas" (fewer than five) number by number, names the difficulty with its people, and looks uncertain only when nothing it tells has five.
+- A row with only the routine of the course (`count` 0) is kept for its traits and has no rating line. The groups may send `oldExams`, shown as for the sheet.
 
