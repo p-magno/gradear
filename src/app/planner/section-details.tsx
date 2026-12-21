@@ -7,6 +7,7 @@ import {
 } from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
 import {
+  describePeriod,
   describePlace,
   describeTimes,
   listOf,
@@ -151,6 +152,7 @@ export function SectionDetails({
               {describeTimes(section)} · {describePlace(section)}
               {section.seats &&
                 ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres`}
+              {section.period && ` · ${describePeriod(section.period)}`}
               {section.seats &&
                 section.campus !== "gama" &&
                 ". Pode haver vagas reservadas: confira no SIGAA"}

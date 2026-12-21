@@ -5,9 +5,9 @@ import type { Section } from "../engine/section";
 import { scoreOf } from "../scoring/score";
 import type { Weights } from "../scoring/weights";
 
-/** Sections of a Course with the same key fill the week the same way. */
-function weekKey({ campus, week }: Section): string {
-  return `${campus}|${week.join(".")}`;
+/** Sections of a Course with the same key fill the week the same way, in the same days. */
+function weekKey({ campus, week, period }: Section): string {
+  return `${campus}|${week.join(".")}|${period ? `${period.start}/${period.end}` : ""}`;
 }
 
 /** The other Sections of the Course at the same times on the same Campus. */

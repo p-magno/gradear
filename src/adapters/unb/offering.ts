@@ -1,5 +1,5 @@
 import type { Candidate } from "../../engine/generate";
-import type { Section } from "../../engine/section";
+import type { Period, Section } from "../../engine/section";
 import { parseMeetingTimes } from "./meeting-time";
 
 /** The file `gradear-dados` publishes; its JSON Schema is checked there, in CI (ADR 0016). */
@@ -15,7 +15,11 @@ interface OfferingFile {
     readonly sections: readonly (Pick<
       Section,
       "id" | "professors" | "campus" | "room" | "seats"
-    > & { readonly meetingTimes: string })[];
+    > & {
+      readonly meetingTimes: string;
+      /** Only when the section runs part of the term (data contract C007, optional). */
+      readonly period?: unknown;
+    })[];
   }[];
 }
 
@@ -49,6 +53,22 @@ function isOffering(json: unknown): json is OfferingFile {
   );
 }
 
+function isDay(text: unknown): text is string {
+  if (typeof text !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return false;
+  }
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+}
+
+/** A period the engine can trust, or nothing: a bad one must not hide a section. */
+function readPeriod(raw: unknown): Period | undefined {
+  const { start, end } = (raw ?? {}) as Partial<Record<keyof Period, unknown>>;
+  return isDay(start) && isDay(end) && start <= end
+    ? { start, end }
+    : undefined;
+}
+
 /** SIGAA shouts the names: "ESTRUTURAS DE DADOS 1". */
 export function titleCase(name: string): string {
   return name
@@ -72,12 +92,20 @@ export function readOffering(json: unknown): Offering {
       skipped.push(`${code}: carga horária desconhecida`);
       return [];
     }
-    const placed = sections.flatMap(({ meetingTimes, ...section }) => {
+    const placed = sections.flatMap(({ meetingTimes, period, ...section }) => {
       if (meetingTimes === "") {
         skipped.push(`${code} turma ${section.id}: sem horário publicado`);
         return [];
       }
-      return [{ ...section, course: code, ...parseMeetingTimes(meetingTimes) }];
+      const dates = readPeriod(period);
+      return [
+        {
+          ...section,
+          course: code,
+          ...parseMeetingTimes(meetingTimes),
+          ...(dates && { period: dates }),
+        },
+      ];
     });
     if (placed.length === 0) return [];
     return [

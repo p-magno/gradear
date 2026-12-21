@@ -6,6 +6,7 @@ import {
   generateSchedules,
 } from "../../src/engine/generate";
 import type { Meeting, Section } from "../../src/engine/section";
+import { compatible } from "../../src/engine/constraints";
 import { weekOf } from "../../src/engine/week-mask";
 
 const HOURS = [
@@ -150,6 +151,47 @@ describe("generateSchedules", () => {
         );
       }),
       { numRuns: 500 },
+    );
+  });
+});
+
+describe("periods", () => {
+  const start = fc.integer({ min: 0, max: 60 });
+  const day = (n: number) =>
+    new Date(Date.UTC(2027, 2, 1 + n)).toISOString().slice(0, 10);
+  it("without a period the result is the one of the time and travel rules alone", () => {
+    fc.assert(
+      fc.property(offering, rulesFor, (courses, rules) => {
+        const found = generateSchedules(courses, rules, () => 0).found;
+        const ways = (picks: Section[]) =>
+          picks.reduce((n, { ways = 1 }) => n * ways, 1);
+        expect(found).toBe(
+          bruteForce(courses, rules).reduce((n, p) => n + ways(p), 0),
+        );
+      }),
+    );
+  });
+  it("two sections at the same time meet exactly when their periods overlap", () => {
+    fc.assert(
+      fc.property(start, start, start, start, (a, b, c, d) => {
+        const first = { start: day(Math.min(a, b)), end: day(Math.max(a, b)) };
+        const second = { start: day(Math.min(c, d)), end: day(Math.max(c, d)) };
+        const meetings = [{ day: 0, block: 0, starts: "08:00", ends: "08:55" }];
+        const at = (period: Section["period"]): Section => ({
+          course: "C",
+          id: "1",
+          campus: "gama",
+          meetings,
+          week: weekOf(meetings),
+          period,
+          professors: [],
+          room: null,
+          seats: null,
+        });
+        const apart =
+          Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
+        expect(compatible(at(first), at(second), travelMinutes)).toBe(apart);
+      }),
     );
   });
 });

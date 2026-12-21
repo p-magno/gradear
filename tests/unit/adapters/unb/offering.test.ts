@@ -105,3 +105,26 @@ describe("course names", () => {
     ).toBe(name);
   });
 });
+
+describe("readOffering period", () => {
+  const read = (extra: object) =>
+    readOffering(file({ ...course, sections: [{ ...section, ...extra }] }))
+      .courses[0].sections[0];
+  it("keeps the period of a part-term section", () => {
+    const period = { start: "2027-03-15", end: "2027-05-11" };
+    expect(read({ period }).period).toEqual(period);
+  });
+  it("leaves it out when absent", () => {
+    expect(read({})).not.toHaveProperty("period");
+  });
+  it.each([
+    { start: "2027-05-11", end: "2027-03-15" },
+    { start: "15/03", end: "11/05" },
+    { start: "2027-02-30", end: "2027-05-11" },
+    { start: "2027-03-15" },
+    "2027-03-15",
+    null,
+  ])("ignores a period it cannot trust: %j", (period) => {
+    expect(read({ period })).not.toHaveProperty("period");
+  });
+});

@@ -1,4 +1,4 @@
-import type { Meeting, Section } from "../engine/section";
+import type { Meeting, Period, Section } from "../engine/section";
 
 const DAYS = ["seg", "ter", "qua", "qui", "sex", "sáb"];
 export const DAY_NAMES = [
@@ -83,6 +83,12 @@ const CAMPUSES: Record<string, string> = {
 
 export function campusName(campus: string): string {
   return CAMPUSES[campus] ?? "campus não informado";
+}
+
+/** "15/03 a 11/05": the days a part-term Section runs, from ISO dates. */
+export function describePeriod({ start, end }: Period): string {
+  const day = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+  return `${day(start)} a ${day(end)}`;
 }
 
 /** "Gama, sala S1" */

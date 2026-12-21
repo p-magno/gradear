@@ -10,7 +10,15 @@ import { weekOf } from "../../../src/engine/week-mask";
 const ninetyMinutesApart = (a: string, b: string) => (a === b ? 0 : 90);
 
 function section(campus: string, ...meetings: Meeting[]): Section {
+  return withPeriod(undefined, campus, ...meetings);
+}
+function withPeriod(
+  period: Section["period"],
+  campus: string,
+  ...meetings: Meeting[]
+): Section {
   return {
+    ...(period && { period }),
     course: "ED1",
     id: "01",
     campus,
@@ -98,5 +106,44 @@ describe("withinCredits", () => {
     [25, false],
   ])("%i credits in a 16 to 24 range: %s", (credits, expected) => {
     expect(withinCredits(credits, { min: 16, max: 24 })).toBe(expected);
+  });
+});
+
+describe("compatible with a period", () => {
+  const slot = meeting(0, 3, "10:55-11:50");
+  const early = { start: "2027-03-15", end: "2027-05-11" };
+  const during = { start: "2027-05-01", end: "2027-07-16" };
+  const late = { start: "2027-05-12", end: "2027-07-16" };
+  const touching = { start: "2027-05-11", end: "2027-07-16" };
+  const at = (period: Section["period"]) => withPeriod(period, "gama", slot);
+
+  it("accepts the same time when the periods do not meet", () => {
+    expect(compatible(at(early), at(late), ninetyMinutesApart)).toBe(true);
+    expect(compatible(at(late), at(early), ninetyMinutesApart)).toBe(true);
+  });
+  it("refuses the same time when the periods overlap", () => {
+    expect(compatible(at(early), at(during), ninetyMinutesApart)).toBe(false);
+  });
+  it("refuses it when one period starts on the day the other ends", () => {
+    expect(compatible(at(early), at(touching), ninetyMinutesApart)).toBe(false);
+  });
+  it("refuses it when one period holds the other", () => {
+    const inside = { start: "2027-04-01", end: "2027-04-02" };
+    expect(compatible(at(early), at(inside), ninetyMinutesApart)).toBe(false);
+  });
+  it("counts a section with no period as the whole term", () => {
+    expect(compatible(at(early), at(undefined), ninetyMinutesApart)).toBe(
+      false,
+    );
+    expect(compatible(at(undefined), at(late), ninetyMinutesApart)).toBe(false);
+  });
+  it("also lets two periods that do not meet share a tight trip between campuses", () => {
+    const darcy = withPeriod(
+      late,
+      "darcy-ribeiro",
+      meeting(0, 4, "12:00-12:55"),
+    );
+    expect(compatible(at(early), darcy, ninetyMinutesApart)).toBe(true);
+    expect(compatible(at(during), darcy, ninetyMinutesApart)).toBe(false);
   });
 });

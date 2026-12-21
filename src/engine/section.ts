@@ -6,6 +6,17 @@ export interface Meeting extends WeekBlock {
   readonly ends: string;
 }
 
+/** ISO dates sort like the calendar, so they are compared as text. */
+export interface Period {
+  readonly start: string;
+  readonly end: string;
+}
+
+/** Whether two periods share a day; a missing one is the whole term. */
+export function overlaps(a?: Period, b?: Period): boolean {
+  return !a || !b || (a.start <= b.end && b.start <= a.end);
+}
+
 /** One offering of a Course. */
 export interface Section {
   /** The code of the Course it offers. */
@@ -19,6 +30,11 @@ export interface Section {
   readonly room: string | null;
   /** Null when the university does not publish them. */
   readonly seats: { readonly offered: number; readonly taken: number } | null;
+  /**
+   * Days (ISO "YYYY-MM-DD", both ends included) when it runs, when only part of the term.
+   * Absent: the whole term, so it meets every other Section.
+   */
+  readonly period?: Period;
   /** How many Sections at the same times it stands for in a search; one when absent. */
   readonly ways?: number;
 }

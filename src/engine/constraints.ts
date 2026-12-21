@@ -1,5 +1,5 @@
 import { minutes } from "./clock";
-import type { Meeting, Section } from "./section";
+import { type Meeting, type Section, overlaps } from "./section";
 import { clashes } from "./week-mask";
 
 /** Minutes needed to go from one Campus to another; the university's adapter knows them. */
@@ -26,10 +26,19 @@ export function compatible(
   b: Section,
   travelMinutes: TravelMinutes,
 ): boolean {
-  if (clashes(a.week, b.week)) return false;
+  return !conflict(a, b, travelMinutes) || !overlaps(a.period, b.period);
+}
+
+/** The time and travel conflict, as if both Sections ran the whole term. */
+function conflict(
+  a: Section,
+  b: Section,
+  travelMinutes: TravelMinutes,
+): boolean {
+  if (clashes(a.week, b.week)) return true;
   const inTime = (first: Meeting, second: Meeting, needed: number) =>
     minutes(second.starts) - minutes(first.ends) >= needed;
-  return a.meetings.every((x) =>
+  return !a.meetings.every((x) =>
     b.meetings.every(
       (y) =>
         x.day !== y.day ||
