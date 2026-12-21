@@ -35,13 +35,13 @@ const MENTION = String.raw`[A-Z-]{1,3}[*#e]*`;
 const MARK = String.raw`[*#e&@§%]?`;
 /** "2024.1 * TST0011 60 02 96,0 SS APR": the name comes after the code or on the line before. */
 const DIRECT = new RegExp(
-  String.raw`^(\d{4})[./-](\d)\s*${MARK}\s*(${CODE})(?:\s+(\S.*?))?\s+(\d{1,3})\s+(?:\d{2}|--)\s+${FREQUENCY}\s+${MENTION}\s+([A-Z]+)$`,
+  String.raw`^(\d{4})[./-](\d)\s*${MARK}\s*(${CODE})(?:\s+(\S.*?))?\s+(\d{1,3})\s+(?:\d{2}|--)\s+${FREQUENCY}\s+(${MENTION})\s+([A-Z]+)$`,
 );
 /** "2024.1 NAME OF THE COURSE" */
 const TERM_AND_NAME = /^(\d{4})[./-](\d)\s*([^\d\s].{2,})$/;
 /** "09 APRTST0001 60 96,0 MS*", also after a professor on the same line. */
 const DATA = new RegExp(
-  String.raw`(?:^|\s)(?:\d{2}|--)\s+([A-Z]+(?:\s+[A-Z]+)?\d{3,4}[A-Z]?)\s+(\d{1,3})\s+${FREQUENCY}\s+${MENTION}$`,
+  String.raw`(?:^|\s)(?:\d{2}|--)\s+([A-Z]+(?:\s+[A-Z]+)?\d{3,4}[A-Z]?)\s+(\d{1,3})\s+${FREQUENCY}\s+(${MENTION})$`,
 );
 /** "TST0103 NAME OF THE COURSE Matriculado 60 h", in the list of pending mandatory courses. */
 const PENDING = new RegExp(
@@ -55,6 +55,8 @@ const FIRST_CODE = new RegExp(String.raw`^(${CODE})\s`);
 const PERSONAL =
   /:|\d{3}|\b(?:CPF|RG|matr[ií]cula|nascimento|nome|discente)\b/i;
 const HOURS_OF_PROFESSOR = /\(\s*\d+\s*h\s*\)/;
+const TITLE = /^(?:Dra?|Me|Ma|MSc|Esp|Profa?)\.\s*/i;
+const MENTIONS = new Set(["SS", "MS", "MM", "MI", "II", "SR"]);
 const HEADING = /hist[óo]rico\s+escolar/i;
 const OTHER_LABEL = String.raw`(?=\s+(?:Matr[ií]cula|CPF|Nome|IRA|MP|Per[ií]odo|Nascimento|Data[^:]*|Aluno\(a\)|Discente|Curso|Curr[ií]culo)\s*:|$)`;
 const DEGREE = new RegExp(String.raw`Curso\s*:\s*(.+?)${OTHER_LABEL}`);
@@ -76,7 +78,30 @@ function equivalenceOf(line: string): Equivalence | undefined {
   return { fulfilled: fulfilled[1], ...(name && { name }), by: by[1] };
 }
 
+function mentionOf(raw: string): string | undefined {
+  const mention = raw.split(/[*#e]/, 1)[0];
+  return MENTIONS.has(mention) ? mention : undefined;
+}
+
+function professorsOf(text: string): string[] {
+  return text
+    .split(HOURS_OF_PROFESSOR)
+    .map((part) =>
+      part
+        .trim()
+        .replace(/^[,;]/, "")
+        .trimStart()
+        .replace(/^e /, "")
+        .replace(TITLE, ""),
+    )
+    .filter(
+      (name) =>
+        /^[A-ZÀ-Ý][A-ZÀ-Ý' .-]*[A-ZÀ-Ý]$/.test(name) && !PERSONAL.test(name),
+    );
+}
+
 interface Pending {
+  readonly professors: string[];
   readonly term: string;
   name: string;
 }
@@ -97,8 +122,8 @@ function splitStatusAndCode(token: string): [string, string] | undefined {
 
 /**
  * Turns the text lines of a UnB SIGAA transcript into its courses.
- * Only courses, their term, workload and status are kept; the student's name,
- * enrolment, CPF, birth date and marks are never copied to the result.
+ * The student's name, enrolment, CPF and birth date are never copied.
+ * The mention stays on the device for the optional questionnaire (ADR 0009).
  */
 export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
   const lines = rawLines.map(clean).filter((line) => line !== "");
@@ -127,6 +152,8 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
     status: string,
     code: string,
     hours: string,
+    professors: readonly string[],
+    mention: string | undefined,
   ) => {
     const kind = STATUSES[status] ?? "unknown";
     if (kind === "unknown") {
@@ -138,6 +165,8 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
       hours: Number(hours),
       term,
       status: kind,
+      ...(professors.length > 0 && { professors }),
+      ...(mention && { mention }),
       completed: COMPLETED.has(kind),
     });
   };
@@ -153,10 +182,18 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
     const equivalence = equivalenceOf(line);
     if (direct) {
       dropPending();
-      const [, year, half, code, sameLine, hours, status] = direct;
+      const [, year, half, code, sameLine, hours, mention, status] = direct;
       const name = sameLine ?? previous;
       if (!name) warnings.push(`No name found for ${code} (${year}.${half}).`);
-      addCourse(`${year}.${half}`, name, status, code, hours);
+      addCourse(
+        `${year}.${half}`,
+        name,
+        status,
+        code,
+        hours,
+        [],
+        mentionOf(mention),
+      );
     } else if (listed) {
       const [, code, name, enrolled, hours] = listed;
       pendingCourses.push({
@@ -169,7 +206,11 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
       equivalences.push(equivalence);
     } else if (named) {
       dropPending();
-      pending = { term: `${named[1]}.${named[2]}`, name: named[3] };
+      pending = {
+        term: `${named[1]}.${named[2]}`,
+        name: named[3],
+        professors: [],
+      };
     } else if (data) {
       const split = splitStatusAndCode(data[1]);
       if (!pending) {
@@ -179,9 +220,19 @@ export function parseTranscriptLines(rawLines: readonly string[]): Transcript {
         warnings.push(`Could not tell status and code apart in "${data[1]}".`);
         pending = undefined;
       } else {
-        addCourse(pending.term, pending.name, split[0], split[1], data[2]);
+        addCourse(
+          pending.term,
+          pending.name,
+          split[0],
+          split[1],
+          data[2],
+          [...pending.professors, ...professorsOf(line.slice(0, data.index))],
+          mentionOf(data[3]),
+        );
         pending = undefined;
       }
+    } else if (pending && HOURS_OF_PROFESSOR.test(line)) {
+      pending.professors.push(...professorsOf(line));
     } else if (
       pending &&
       !/\d/.test(line) &&
