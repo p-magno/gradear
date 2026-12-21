@@ -47,6 +47,7 @@ const FILES = {
   },
 };
 // Not there until gradear-dados publishes it; the invented sample has none.
+const VERIFIED_CATALOG_PATH = "data/catalog/verified.json";
 const QUESTIONNAIRE_PATH = "data/reviews/questionnaire.json";
 const GROUPS_PATH = "data/reviews/groups.json";
 const PASS_RATES_PATH = "data/reviews/pass-rates.json";
@@ -280,9 +281,13 @@ const sample = !dir && !token;
 const files = (await loadOfferings()).map((text) => JSON.parse(text));
 if (files.length === 0) throw new Error(`No offering file in ${OFFERING_DIR}`);
 const fullCatalog = JSON.parse(await load(FILES.catalog));
+const verifiedText = await loadOptional(VERIFIED_CATALOG_PATH);
+const verifiedCatalog =
+  verifiedText !== null ? JSON.parse(verifiedText) : undefined;
 const { offering, catalog } = publishCatalog(
   mergeOfferings(files),
   fullCatalog,
+  verifiedCatalog,
 );
 // The unit of each course, to tell "not loaded yet" from "no section this term" (ADR 0030).
 const unitOf = new Map<string, string>(
@@ -291,6 +296,9 @@ const unitOf = new Map<string, string>(
       unit ? [[code, unit] as const] : [],
   ),
 );
+for (const { code, unit } of verifiedCatalog?.components ?? []) {
+  if (unit && !unitOf.has(code)) unitOf.set(code, unit);
+}
 const showReviews = sample || publishReviews;
 // Turned off, the ratings are not even read; turned on, a source that is missing stops the build.
 const reviewFiles: ReviewsFile[] = [];
