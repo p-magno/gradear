@@ -18,7 +18,7 @@ their ADR; the open ones are listed at the end with who decides.
 
 ```mermaid
 flowchart LR
-  subgraph home["Owner's computer"]
+  subgraph home["My computer"]
     S["SIGAA page saved by the browser"] --> C["Collectors (Python)"]
     U["UnDb API"] --> C
   end
@@ -42,7 +42,7 @@ flowchart LR
 | What | Value |
 | --- | --- |
 | FCTE offering 2027.1 | 133 courses, 229 sections; 87 KB of JSON, 7 KB compressed |
-| The owner's 6 courses | 1,368 schedules, 336 with all required, about 30 ms in the browser |
+| My 6 courses | 1,368 schedules, 336 with all required, about 30 ms in the browser |
 | Synthetic 8 courses × 6 sections | 507,561 schedules in 2.6 s with the twelve criteria |
 | Whole UnB (estimate, not measured) | about 40 times the FCTE: around 3–4 MB of JSON, 0.3 MB compressed |
 
@@ -89,10 +89,10 @@ the brute-force property test that guards the generator today guards this too.
 **Delegated (cheap to undo), to do when needed:** the deploy hook from `gradear-dados` to Vercel; branch and bound in the generator; one data
 file per academic unit when the whole university arrives.
 
-**The owner's (expensive to undo), one at a time, each with options and a recommendation when it is next:**
+**Mine (expensive to undo), one at a time, each with options and a recommendation when it is next:**
 
 1. Server stack and hosting for the graduation planner (D201, #33).
 2. Identity provider for accounts (D202, #34).
 3. Database for crowd criteria and votes.
-4. How SIGAA data are refreshed during enrollment: the saved page by hand, a scheduled run of a real browser on the owner's computer, or
+4. How SIGAA data are refreshed during enrollment: the saved page by hand, a scheduled run of a real browser on my computer, or
    another source.

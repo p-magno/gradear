@@ -6,7 +6,7 @@ reason behind every point, and helps them compare and choose. It starts at the U
 ## Where to start
 
 - [Glossary](glossary.md): the vocabulary used in the code, the specs and the interface.
-- [Architecture decisions](adr/index.md): one record per decision, with the owner's reason.
+- [Architecture decisions](adr/index.md): one record per decision, with the reason.
 - Specs: [v0.1](specs/001-v0-1-engine-scores-and-sources/spec.md),
   [v1](specs/002-v1-classmates-release/spec.md) and [v2](specs/003-v2-graduation-crowd-and-university/spec.md).
 - [Application health](health.md), [security policy](security.md), [changelog](changelog.md) and
@@ -16,7 +16,7 @@ reason behind every point, and helps them compare and choose. It starts at the U
 
 Every milestone ships as fast as possible:
 
-- **v0.1**: the schedule engine, criteria and scores, with the three review sources, for the owner.
+- **v0.1**: the schedule engine, criteria and scores, with the three review sources, for me.
 - **v1**: FCTE classmates, before the 2027.1 enrollment.
 - **v2**: graduation planning, criteria voted by students, the semester retrospective and the whole university.
 

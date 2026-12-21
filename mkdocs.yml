@@ -50,7 +50,52 @@ theme:
     - content.code.copy
 
 plugins:
-  - search
+  - search:
+      lang:
+        - en
+        - pt
+  # English is the source; `<page>.pt-BR.md` translates it, and pages without one fall back to English (ADR 0037).
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+        - locale: pt-BR
+          name: Português (Brasil)
+          theme:
+            language: pt-BR
+            palette:
+              - media: "(prefers-color-scheme: light)"
+                scheme: default
+                primary: indigo
+                accent: amber
+                toggle:
+                  icon: material/brightness-7
+                  name: Mudar para o tema escuro
+              - media: "(prefers-color-scheme: dark)"
+                scheme: slate
+                primary: indigo
+                accent: amber
+                toggle:
+                  icon: material/brightness-4
+                  name: Mudar para o tema claro
+          site_description: Todas as grades sem choque de horário que um estudante pode cursar no próximo período, com nota de 0 a 100 e o motivo de cada ponto.
+          nav_translations:
+            Home: Início
+            Glossary: Glossário
+            Architecture decisions: Decisões de arquitetura
+            Specs: Especificações
+            System design: Desenho do sistema
+            Research: Pesquisa
+            Other universities: Outras universidades
+            Design system: Sistema de design
+            Project: Projeto
+            Application health: Saúde da aplicação
+            Security policy: Política de segurança
+            Changelog: Histórico de mudanças
+            AI usage: Uso de IA
 
 markdown_extensions:
   - admonition
