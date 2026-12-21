@@ -4,21 +4,17 @@ import { useEffect, useSyncExternalStore } from "react";
 import { startScene } from "../theme";
 
 const listeners = new Set<() => void>();
-const DARK = "(prefers-color-scheme: dark)";
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const device = matchMedia(DARK);
-  device.addEventListener("change", listener);
   return () => {
     listeners.delete(listener);
-    device.removeEventListener("change", listener);
   };
 }
 
+/** The site opens light; it is dark only when the student picked the dark theme. */
 function isDark(): boolean {
-  const { theme } = document.documentElement.dataset;
-  return theme ? theme === "dark" : matchMedia(DARK).matches;
+  return document.documentElement.dataset.theme === "dark";
 }
 
 /** The theme on the page, the button that flips it, and a scenery that follows the clock. */

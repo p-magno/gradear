@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 /*
- * Tokens of docs/DESIGN-SYSTEM.md (ADR 0033): a light window over the cerrado. `light-dark()` follows
- * the device, or the theme the student picked, which only sets `color-scheme` on the page.
+ * Tokens of docs/DESIGN-SYSTEM.md (ADR 0033): a light window over the cerrado. `light-dark()` is light
+ * unless the student picked the dark theme, which only sets `color-scheme` on the page.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --page: light-dark(#e5d7dd, #191014);
   --surface: light-dark(#ffffff, #281b21);
   --surface-2: light-dark(#f9f6f7, #312128);
