@@ -180,3 +180,19 @@ describe("readReviews", () => {
     expect(readReviews([read("reviews-undb")]).ratings.size).toBeGreaterThan(5);
   });
 });
+
+it("sums all sources for the same course and normalized professor only", () => {
+  const reviews = readReviews([
+    file(
+      review,
+      { ...review, course: "TST0002" },
+      { ...review, professor: "BIA" },
+    ),
+    {
+      ...file({ ...review, professor: "Ána", count: 2 }),
+      source: "spreadsheet",
+    },
+  ]);
+  expect(reviews.count("TST0001", "  aná ")).toBe(7);
+  expect(reviews.count("TST0001", "OTHER")).toBe(0);
+});
