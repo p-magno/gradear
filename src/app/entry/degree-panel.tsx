@@ -65,6 +65,20 @@ function Where({ offer, where }: { offer: Offer; where: readonly string[] }) {
   return <span className={offer === "open" ? "" : "text-mid"}>{text}</span>;
 }
 
+/** Why "Seguir para o caminho guiado" is still disabled, based on what remains of the matrix. */
+function guideDisabledHint(offers: readonly Offer[]): string {
+  if (offers.includes("open")) {
+    return 'Toque em "Escolher" em pelo menos uma disciplina com turmas disponíveis para avançar.';
+  }
+  if (offers.includes("other-campus")) {
+    return "As turmas disponíveis desta matriz estão em outro campus. Aceite outro campus acima ou procure disciplinas na aba Disciplinas.";
+  }
+  if (offers.includes("not-loaded")) {
+    return "As turmas deste curso ainda não foram carregadas. Confira no SIGAA ou procure disciplinas de outras unidades na aba Disciplinas.";
+  }
+  return "Não há turmas disponíveis desta matriz para escolher agora. Procure outras disciplinas na aba Disciplinas.";
+}
+
 /** "Meu curso" (#129): the degree and the version of its Curriculum, and what is left of it. */
 export function DegreePanel() {
   const {
@@ -233,13 +247,10 @@ export function DegreePanel() {
   const elsewhere = pending.some(({ courses }) =>
     courses.some((course) => offerAt(course) === "other-campus"),
   );
-  const hasOpenCourse =
-    pending.some(({ courses }) =>
-      courses.some((course) => offerAt(course) === "open"),
-    ) ||
-    optional.some(
-      (course) => !fulfilled.has(course.code) && offerAt(course) === "open",
-    );
+  const remainingOffers = [
+    ...pending.flatMap(({ courses }) => courses),
+    ...optional.filter((course) => !fulfilled.has(course.code)),
+  ].map(offerAt);
 
   return (
     <section className="space-y-4">
@@ -509,9 +520,7 @@ export function DegreePanel() {
           </details>
           {wantedCodes.length === 0 && (
             <p id={guideHintId} className="text-sm text-ink-muted">
-              {hasOpenCourse
-                ? 'Toque em "Escolher" em pelo menos uma disciplina com turmas disponíveis para avançar.'
-                : "As turmas deste curso ainda não foram carregadas. Confira no SIGAA ou procure disciplinas de outras unidades em Disciplinas."}
+              {guideDisabledHint(remainingOffers)}
             </p>
           )}
           <div className="flex flex-wrap gap-3">

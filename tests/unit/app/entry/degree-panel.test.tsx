@@ -431,6 +431,98 @@ describe("DegreePanel", () => {
     expect(hint).toBeTruthy();
     expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
   });
+
+  it("explains near the disabled guide button when remaining courses only have sections on another campus", async () => {
+    const otherCampusOnly = {
+      sample: true,
+      curricula: [
+        {
+          degree: "ENGENHARIA DE SOFTWARE",
+          code: "4120/2",
+          confidence: "official",
+          courses: [
+            {
+              code: "FGA0146",
+              name: "ESTRUTURAS DE DADOS 1",
+              hours: 60,
+              suggestedTerm: 1,
+              mandatory: true,
+              unit: FCTE,
+              prerequisites: [],
+              equivalents: [],
+            },
+          ],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => otherCampusOnly,
+      })),
+    );
+    await open("/#m=4120-2&c=darcy-ribeiro");
+    const guide = (await screen.findByRole("button", {
+      name: /Seguir para o caminho guiado/,
+    })) as HTMLButtonElement;
+    expect(guide.disabled).toBe(true);
+    const hint = screen.getByText(
+      /outro campus.*Aceite outro campus.*Disciplinas/i,
+    );
+    expect(hint).toBeTruthy();
+    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(
+      screen.queryByText(/turmas deste curso ainda não foram carregadas/i),
+    ).toBeNull();
+  });
+
+  it("shows a neutral hint when no remaining course is open, other-campus or not-loaded", async () => {
+    const noneOffered = {
+      sample: true,
+      curricula: [
+        {
+          degree: "ENGENHARIA DE SOFTWARE",
+          code: "4120/3",
+          confidence: "official",
+          courses: [
+            {
+              code: "FGA9999",
+              name: "TRABALHO DE CONCLUSÃO DE CURSO 1",
+              hours: 60,
+              suggestedTerm: 1,
+              mandatory: true,
+              unit: FCTE,
+              prerequisites: [],
+              equivalents: [],
+            },
+          ],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => noneOffered,
+      })),
+    );
+    await open("/#m=4120-3");
+    const guide = (await screen.findByRole("button", {
+      name: /Seguir para o caminho guiado/,
+    })) as HTMLButtonElement;
+    expect(guide.disabled).toBe(true);
+    const hint = screen.getByText(
+      /Não há turmas disponíveis desta matriz para escolher agora.*Disciplinas/i,
+    );
+    expect(hint).toBeTruthy();
+    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(
+      screen.queryByText(/turmas deste curso ainda não foram carregadas/i),
+    ).toBeNull();
+  });
 });
 
 describe("DegreePanel marking by hand", () => {
