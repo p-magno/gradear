@@ -285,6 +285,24 @@ export function EquivalentsPanel() {
                 {source.url}
               </a>
             </p>
+            {source.verified && (
+              <p>
+                {plural(
+                  source.verified.count,
+                  "disciplina conferida",
+                  "disciplinas conferidas",
+                )}{" "}
+                no{" "}
+                <a
+                  href={source.verified.url}
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  SIGAA
+                </a>{" "}
+                até {dateOf(source.verified.checkedAt)}.
+              </p>
+            )}
           </>
         ) : (
           <p>A fonte do catálogo não veio com estes dados.</p>

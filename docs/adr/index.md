@@ -5,3 +5,4 @@ and follows the numbering of the files in `docs/adr/`.
 
 - [0034. Opinion lines by aspect, and the groups as a numeric source](0034-opinion-lines-by-aspect-and-groups-as-a-source.md)
 - [0035. Questionnaire after the transcript](0035-questionnaire-after-the-transcript.md)
+- [0036. SIGAA-verified equivalents as an overlay over the open catalogue](0036-sigaa-verified-equivalents-overlay.md)

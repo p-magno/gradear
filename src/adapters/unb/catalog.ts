@@ -12,6 +12,14 @@ export interface CatalogCourse {
   readonly prerequisites: Alternatives;
 }
 
+export interface CatalogVerified {
+  readonly title: string;
+  readonly publisher: string;
+  readonly url: string;
+  readonly checkedAt: string;
+  readonly count: number;
+}
+
 export interface CatalogSource {
   readonly title: string;
   readonly publisher: string;
@@ -19,6 +27,7 @@ export interface CatalogSource {
   readonly license: string;
   /** Date of the file that has the expressions, "2022-03-28". */
   readonly equivalencesAt: string | null;
+  readonly verified: CatalogVerified | null;
 }
 
 export interface Catalog {
@@ -45,6 +54,29 @@ function alternatives(value: unknown): Alternatives {
   return valid ? (value as string[][]) : null;
 }
 
+function readVerified(value: unknown): CatalogVerified | null {
+  const verified = record(value);
+  const [title, publisher, url, checkedAt] = [
+    "title",
+    "publisher",
+    "url",
+    "checkedAt",
+  ].map((field) => text(verified?.[field]));
+  const count = verified?.count;
+  if (
+    !title ||
+    !publisher ||
+    !url ||
+    !checkedAt ||
+    typeof count !== "number" ||
+    !Number.isInteger(count) ||
+    count < 1
+  ) {
+    return null;
+  }
+  return { title, publisher, url, checkedAt, count };
+}
+
 function readSource(value: unknown): CatalogSource | null {
   const source = record(value);
   const [title, publisher, url, license] = [
@@ -64,6 +96,7 @@ function readSource(value: unknown): CatalogSource | null {
     url,
     license,
     equivalencesAt: text(expressions?.publishedAt),
+    verified: readVerified(source?.verified),
   };
 }
 
