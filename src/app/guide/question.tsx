@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { CONDITIONS, CONDITION_IDS, countWith } from "../../guide/conditions";
 import type { ConditionId } from "../../guide/conditions";
 import { maskOf, toggleAnswer } from "../../guide/answers";
@@ -60,6 +61,7 @@ export function Question({
   onNext: () => void;
   onList: () => void;
 }) {
+  const filtersId = useId();
   const asks = first ? "want" : "avoid";
   const chosen = first ? want : avoid;
   /** Question 2 counts on top of what question 1 settled. */
@@ -179,10 +181,13 @@ export function Question({
           </>
         )}
       </ul>
-      <p className="text-sm font-semibold text-ink-muted">
+      <p id={filtersId} className="text-sm font-semibold text-ink-muted">
         Filtros que mantêm os pesos da nota
       </p>
-      <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
+      <ul
+        aria-labelledby={filtersId}
+        className="grid gap-2 md:grid-cols-2 md:gap-3"
+      >
         {filters.map((id) => (
           <li key={id}>{option(id)}</li>
         ))}
