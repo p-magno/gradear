@@ -124,6 +124,21 @@ describe("parseTranscriptLines", () => {
     ]).courses[0];
   }
 
+  it("ignores text after the last professor workload", () => {
+    expect(
+      readCourse("Dr. FULANO INVENTADO (60h) TURMA EXTRA").professors,
+    ).toEqual(["FULANO INVENTADO"]);
+  });
+
+  it("ignores a data line prefix without a professor workload", () => {
+    const { courses } = parseTranscriptLines([
+      "2024.1 TESTES EM DUPLA",
+      "TURMA EXTRA 05 APRTST0020 60 90,0 SS",
+    ]);
+    expect(courses[0].code).toBe("TST0020");
+    expect(courses[0]).not.toHaveProperty("professors");
+  });
+
   it("reads two professors", () => {
     expect(
       readCourse("Dr. FULANO INVENTADO (30h), Dra. CICLANA INVENTADA (30h)")
@@ -282,6 +297,19 @@ describe("parseTranscriptLines", () => {
       "pending",
       "warnings",
     ]);
+    const allowedKeys = [
+      "code",
+      "completed",
+      "hours",
+      "mention",
+      "name",
+      "professors",
+      "status",
+      "term",
+    ];
+    for (const course of result.courses) {
+      expect(allowedKeys).toEqual(expect.arrayContaining(Object.keys(course)));
+    }
   });
 });
 
