@@ -155,3 +155,23 @@ describe("plan, with sections at the same times", () => {
     expect(late).toMatchObject({ complete: false, found: 0, drops: [] });
   });
 });
+
+describe("same times in other periods", () => {
+  const whole = section("A", "01", "24M12");
+  const partial = section("A", "02", "24M12", {
+    period: { start: "2027-03-15", end: "2027-05-11" },
+  });
+  it("does not take a part-term section as a twin of a whole-term one", () => {
+    expect(twinsOf(whole, [whole, partial])).toEqual([]);
+  });
+  it("keeps them apart when grouping", () => {
+    const [grouped] = groupSameTimes(
+      [{ code: "A", credits: 4, sections: [whole, partial] }],
+      {
+        context: NO_CONTEXT,
+        weights: weightsFromPoints({}),
+      },
+    );
+    expect(grouped.sections).toHaveLength(2);
+  });
+});

@@ -6,6 +6,7 @@ import {
   generateSchedules,
 } from "../../src/engine/generate";
 import type { Meeting, Section } from "../../src/engine/section";
+import { compatible } from "../../src/engine/constraints";
 import { weekOf } from "../../src/engine/week-mask";
 
 const HOURS = [
@@ -150,6 +151,82 @@ describe("generateSchedules", () => {
         );
       }),
       { numRuns: 500 },
+    );
+  });
+});
+
+describe("periods", () => {
+  it("without a period the result is the one of the time and travel rules alone", () => {
+    fc.assert(
+      fc.property(offering, rulesFor, (courses, rules) => {
+        const found = generateSchedules(courses, rules, () => 0).found;
+        const ways = (picks: Section[]) =>
+          picks.reduce((n, { ways = 1 }) => n * ways, 1);
+        expect(found).toBe(
+          bruteForce(courses, rules).reduce((n, p) => n + ways(p), 0),
+        );
+      }),
+    );
+  });
+});
+
+describe("periods and weekdays", () => {
+  const dayNumber = fc.integer({ min: 0, max: 40 });
+  const iso = (n: number) =>
+    new Date(Date.UTC(2027, 4, 1 + n)).toISOString().slice(0, 10);
+  const blockOf = fc.integer({ min: 0, max: 3 });
+  it("agrees with a day by day check", () => {
+    fc.assert(
+      fc.property(
+        fc.tuple(dayNumber, dayNumber, dayNumber, dayNumber),
+        fc.integer({ min: 0, max: 5 }),
+        fc.option(blockOf),
+        fc.boolean(),
+        ([a, b, c, d], weekday, otherBlock, sameCampus) => {
+          const [s1, e1] = [Math.min(a, b), Math.max(a, b)];
+          const [s2, e2] = [Math.min(c, d), Math.max(c, d)];
+          const make = (
+            n1: number,
+            n2: number,
+            block: number,
+            campus: string,
+          ): Section => {
+            const [starts, ends] = HOURS[block];
+            const meetings = [{ day: weekday, block, starts, ends }];
+            return {
+              course: "C",
+              id: "1",
+              campus,
+              meetings,
+              week: weekOf(meetings),
+              period: { start: iso(n1), end: iso(n2) },
+              professors: [],
+              room: null,
+              seats: null,
+            };
+          };
+          const first = make(s1, e1, 0, "gama");
+          const second = make(
+            s2,
+            e2,
+            otherBlock ?? 0,
+            sameCampus ? "gama" : "darcy-ribeiro",
+          );
+          const conflictWhole = !compatible(
+            { ...first, period: undefined },
+            { ...second, period: undefined },
+            travelMinutes,
+          );
+          let meet = false;
+          for (let n = Math.max(s1, s2); n <= Math.min(e1, e2); n++) {
+            const dow = (new Date(`${iso(n)}T00:00:00Z`).getUTCDay() + 6) % 7;
+            if (dow === weekday) meet = true;
+          }
+          expect(compatible(first, second, travelMinutes)).toBe(
+            !(conflictWhole && meet),
+          );
+        },
+      ),
     );
   });
 });

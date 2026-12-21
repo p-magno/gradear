@@ -6,6 +6,44 @@ export interface Meeting extends WeekBlock {
   readonly ends: string;
 }
 
+/** ISO dates sort like the calendar, so they are compared as text. */
+export interface Period {
+  readonly start: string;
+  readonly end: string;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Days since 1970 of an ISO date, read as UTC so no time zone or daylight saving can move it. */
+function dayNumber(iso: string): number {
+  return (
+    Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8)) / DAY_MS
+  );
+}
+
+/**
+ * Whether two periods share at least one date that falls on one of the weekdays (bit 0 is
+ * Monday); a missing period is the whole term. Seven days or more always hold every weekday.
+ */
+export function meetOnWeekdays(
+  a: Period | undefined,
+  b: Period | undefined,
+  weekdays: number,
+): boolean {
+  const start =
+    a && b ? (a.start > b.start ? a.start : b.start) : (a ?? b)?.start;
+  const end = a && b ? (a.end < b.end ? a.end : b.end) : (a ?? b)?.end;
+  if (start === undefined || end === undefined) return true;
+  const first = dayNumber(start);
+  const last = dayNumber(end);
+  if (last - first >= 6) return true;
+  for (let day = first; day <= last; day++) {
+    /** 1970-01-01 was a Thursday, the fourth day of a week that starts on Monday. */
+    if ((weekdays >> ((day + 3) % 7)) & 1) return true;
+  }
+  return false;
+}
+
 /** One offering of a Course. */
 export interface Section {
   /** The code of the Course it offers. */
@@ -19,6 +57,11 @@ export interface Section {
   readonly room: string | null;
   /** Null when the university does not publish them. */
   readonly seats: { readonly offered: number; readonly taken: number } | null;
+  /**
+   * Days (ISO "YYYY-MM-DD", both ends included) when it runs, when only part of the term.
+   * Absent: the whole term, so it meets every other Section.
+   */
+  readonly period?: Period;
   /** How many Sections at the same times it stands for in a search; one when absent. */
   readonly ways?: number;
 }

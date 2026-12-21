@@ -165,3 +165,24 @@ describe("SectionDetails seats", () => {
     expect(screen.queryByText(/vagas reservadas/)).toBeNull();
   });
 });
+
+describe("SectionDetails period", () => {
+  const showPeriod = (period?: { start: string; end: string }) =>
+    render(
+      <SectionDetails
+        picks={[{ ...section("gama"), ...(period && { period }) }]}
+        names={new Map([["MAT0025", "Cálculo 1"]])}
+        reviews={readReviews([])}
+        pinned={{}}
+        onPin={() => undefined}
+      />,
+    );
+  it("tells the days of a part-term section", () => {
+    showPeriod({ start: "2027-03-15", end: "2027-05-11" });
+    expect(screen.getByText(/15\/03 a 11\/05/)).toBeTruthy();
+  });
+  it("says nothing of days for a whole-term section", () => {
+    showPeriod();
+    expect(screen.queryByText(/\d\d\/\d\d a \d\d\/\d\d/)).toBeNull();
+  });
+});
