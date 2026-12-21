@@ -1,4 +1,5 @@
 import type { Context } from "../../criteria/criteria";
+import { normalizeName } from "../../questionnaire/eligible.ts";
 
 /** The files `gradear-dados` publishes, one per Review source (ADR 0010). */
 interface ReviewsFile {
@@ -112,6 +113,7 @@ export interface Opinion {
 }
 
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {
+  readonly count: (course: string, professor: string) => number;
   readonly opinions: (course: string, professor: string) => readonly Opinion[];
   readonly of: (course: string, professor: string) => readonly Review[];
 }
@@ -154,6 +156,7 @@ export function readReviews(
 ): Reviews {
   const professors = new WeightedMeans();
   const courses = new WeightedMeans();
+  const totals = new Map<string, number>();
   const shown = new Map<string, Review[]>();
   for (const file of files) {
     if (!isReviews(file)) {
@@ -172,6 +175,8 @@ export function readReviews(
         continue;
       }
       const key = `${course}|${professor}`;
+      const pair = `${course}|${normalizeName(professor)}`;
+      totals.set(pair, (totals.get(pair) ?? 0) + count);
       shown.set(key, [
         ...(shown.get(key) ?? []),
         { source, ...review, ...(counts && { counts, difficulty }) },
@@ -196,6 +201,8 @@ export function readReviews(
     difficulty: new Map(
       courses.entries().map(([course, value]) => [course, value]),
     ),
+    count: (course, professor) =>
+      totals.get(`${course}|${normalizeName(professor)}`) ?? 0,
     opinions: (course, professor) =>
       lines.filter(
         (line) => line.course === course && line.professor === professor,
