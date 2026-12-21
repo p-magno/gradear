@@ -17,5 +17,5 @@
 Idea from the "Wrapped" that a third-party SIGAA app showed at UnB in December 2026: a vertical card with the numbers of the term, made to post as a story.
 
 - **In:** classes after 18h over the term (weekly night slots × weeks of the academic calendar), days on campus, hours of class, free weekday, number of courses and credits, the professors of the term with their rating, and one line from the retrospective answer ("the schedule was good / it was not").
-- **Out:** class partners, number of classmates, attendance and absences. They exist only behind the student's own SIGAA login, and Gradear never asks for the SIGAA password: the offering comes from the public pages (ADR 0008) and the transcript from the file the student opens in the browser (ADR 0012). No other student is ever named on a card.
+- **Out:** class partners, number of classmates, attendance and absences. They exist only behind the student's own SIGAA login, and Gradear never asks for the SIGAA password: the offering comes from the public pages (ADR 0008) and the transcript from the PDF read on the device (ADR 0009). No other student is ever named on a card.
 - The card is drawn on the device and saved as an image by the student; nothing is sent to a server to make it.
