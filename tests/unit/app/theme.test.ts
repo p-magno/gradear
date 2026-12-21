@@ -36,9 +36,19 @@ describe("startScene", () => {
     expect(root.dataset.theme).toBeUndefined();
   });
 
-  it("is night in the dark, whatever the hour", () => {
+  it("opens light on a dark device until the student picks the dark theme", () => {
     at(12);
     device(true);
+    startScene();
+    expect(root.dataset.scene).toBe("day");
+    localStorage.setItem("gradear-theme", "dark");
+    startScene();
+    expect(root.dataset.scene).toBe("night");
+  });
+
+  it("is night in the dark theme, whatever the hour", () => {
+    at(9);
+    localStorage.setItem("gradear-theme", "dark");
     startScene();
     expect(root.dataset.scene).toBe("night");
   });
