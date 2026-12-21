@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A benchmark of eight other universities against the adapter ports, with what to check before supporting each one, on the docs site (#41).
 - Sections that run only part of the term (an optional `period` in the offering file): two sections at the same times conflict only when their periods overlap, and the section details show the days, such as "15/03 a 11/05" (#136).
 - Guided path: choose a specific free weekday (Friday shortcut, Monday to Thursday) or keep any weekday, and filter by free mornings, free afternoons, classes in fewer days and no night class followed by a morning class the next day. Lunch preferences are unchanged (#135).
 - "Meu curso": pick the degree and the version of its curriculum (found by itself from the transcript), mark by level what was passed, and see the mandatory courses still to take by level, the ones with a section in 2027.1 to choose with a touch, the hours left and the optional courses apart. The curricula travel in their own file and work offline after the first opening; a curriculum picked by hand goes in the address (`m=`), the one read from the transcript stays on the device (#129).
