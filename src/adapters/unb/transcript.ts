@@ -86,6 +86,7 @@ function mentionOf(raw: string): string | undefined {
 function professorsOf(text: string): string[] {
   return text
     .split(HOURS_OF_PROFESSOR)
+    .slice(0, -1)
     .map((part) =>
       part
         .trim()
