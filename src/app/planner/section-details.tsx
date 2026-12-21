@@ -5,6 +5,7 @@ import {
   type Review,
   type Reviews,
   STANCES,
+  type Trait,
   type TraitId,
 } from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
@@ -50,8 +51,8 @@ function stars(teaching: number) {
   return `${(teaching * 5).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} de 5`;
 }
 
-/** The groups count each number apart, so each one says its people and whether they are few. */
-function describeGroups(
+/** Show the sample size of each field when it varies within a source. */
+function describeByField(
   { source, latest, teaching, recommend, difficulty }: Review,
   counts: NonNullable<Review["counts"]>,
 ) {
@@ -86,7 +87,7 @@ function isUncertain({
 
 function describeReview(review: Review) {
   const { source, count, counts, teaching, recommend, latest } = review;
-  if (counts) return describeGroups(review, counts);
+  if (counts) return describeByField(review, counts);
   const reviews = `${plural(count, "avaliação", "avaliações")}${describeAge(latest)}`;
   const told = [
     teaching !== null && `didática ${stars(teaching)}`,
@@ -100,6 +101,8 @@ function describeReview(review: Review) {
 }
 
 const TRAIT_LABELS: Record<TraitId, string> = {
+  fairExams: "Provas cobram o que foi dado",
+  classEnd: "Término das aulas",
   attendance: "Dizem que cobra chamada",
   tutor: "Dizem que tem monitoria",
   material: "Dizem que o material basta",
@@ -124,24 +127,36 @@ const ASPECT_LABELS: Record<AspectId, string> = {
 };
 
 const ASPECT_TRAITS: Partial<Record<AspectId, readonly TraitId[]>> = {
-  grading: ["extraPoints"],
+  grading: ["fairExams", "extraPoints"],
+  schedule: ["classEnd"],
   attendance: ["attendance"],
   workload: ["exerciseLists", "project", "seminar"],
   material: ["material", "oldExams"],
   tutor: ["tutor"],
 };
 
+function describeTrait(id: TraitId, value: Trait) {
+  if ("of" in value) return `${value.yes} de ${value.of}`;
+  if ("onTime" in value)
+    return `${value.onTime} no horário · ${value.early} antes · ${value.late} depois`;
+  const middle = id === "attendance" ? "às vezes" : "em parte";
+  return `${value.yes} sim · ${value.partly} ${middle} · ${value.no} não`;
+}
+
 /** What each source counts of one aspect. */
 function counted(aspect: AspectId, known: readonly Review[]) {
   const traits = (ASPECT_TRAITS[aspect] ?? []).flatMap((id) => {
     const told = known.flatMap(({ source, traits }) => {
-      const of = traits?.[id];
-      return of ? [{ source, ...of }] : [];
+      const value = traits?.[id];
+      return value ? [{ source, value }] : [];
     });
-    return told.map(({ source, yes, of }) => ({
+    return told.map(({ source, value }) => ({
       key: `${id}|${source}`,
-      label: TRAIT_LABELS[id],
-      value: `${yes} de ${of}${told.length > 1 ? ` · ${source}` : ""}`,
+      label:
+        id === "attendance" && "partly" in value
+          ? "Faz chamada"
+          : TRAIT_LABELS[id],
+      value: `${describeTrait(id, value)}${told.length > 1 ? ` · ${source}` : ""}`,
     }));
   });
   const rating = known.flatMap(({ source, teaching, recommend }) => {

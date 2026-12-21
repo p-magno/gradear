@@ -16,6 +16,8 @@ import {
   type Counts,
   type Opinion,
   STANCES,
+  type Trait,
+  type TraitId,
   TRAIT_IDS,
 } from "../src/adapters/unb/reviews.ts";
 
@@ -40,6 +42,7 @@ const FILES = {
   },
 };
 // Not there until gradear-dados publishes it; the invented sample has none.
+const QUESTIONNAIRE_PATH = "data/reviews/questionnaire.json";
 const GROUPS_PATH = "data/reviews/groups.json";
 // One file per unit, all in the same format; the ones the collector rejected stay out.
 const OFFERING_DIR = "data/offering/2027.1";
@@ -195,18 +198,49 @@ function publishCurriculum(file: CurriculumFile) {
 }
 
 const ENOUGH_REVIEWS = 3;
-/** Only the known ones, only numbers and only from three answers on. */
-function publishTraits(traits: Review["traits"]) {
+function enoughAnswers(...counts: number[]) {
+  return (
+    counts.every((n) => Number.isInteger(n) && n >= 0) &&
+    counts.reduce((sum, n) => sum + n, 0) >= ENOUGH_REVIEWS
+  );
+}
+
+type RawTrait = Record<string, number>;
+
+function publishTrait(
+  id: TraitId,
+  raw: RawTrait,
+  questionnaire: boolean,
+): Trait | undefined {
+  if (id === "classEnd") {
+    const { onTime, early, late } = raw;
+    return questionnaire && enoughAnswers(onTime, early, late)
+      ? { onTime, early, late }
+      : undefined;
+  }
+  if (id === "fairExams" || (questionnaire && id === "attendance")) {
+    const { yes, partly, no } = raw;
+    return questionnaire && enoughAnswers(yes, partly, no)
+      ? { yes, partly, no }
+      : undefined;
+  }
+  if (questionnaire && id !== "material" && id !== "tutor") return;
+  const { yes, of } = raw;
+  if (
+    Number.isInteger(of) &&
+    of >= ENOUGH_REVIEWS &&
+    Number.isInteger(yes) &&
+    yes >= (questionnaire ? 0 : 1) &&
+    yes <= of
+  )
+    return { yes, of };
+}
+
+function publishTraits(traits: Review["traits"], source: unknown) {
   const known = TRAIT_IDS.flatMap((id) => {
-    const told = traits?.[id];
-    const sound =
-      told &&
-      Number.isInteger(told.yes) &&
-      Number.isInteger(told.of) &&
-      told.of >= ENOUGH_REVIEWS &&
-      told.yes > 0 &&
-      told.yes <= told.of;
-    return sound ? [[id, { yes: told.yes, of: told.of }] as const] : [];
+    const raw = traits?.[id];
+    const value = raw && publishTrait(id, raw, source === "questionnaire");
+    return value ? [[id, value] as const] : [];
   });
   return known.length > 0 ? Object.fromEntries(known) : undefined;
 }
@@ -222,7 +256,7 @@ type Review = Partial<
     unknown
   >
 > & { counts?: Counts } & {
-  traits?: Record<string, { yes: number; of: number }>;
+  traits?: Record<string, RawTrait>;
 };
 type ReviewsFile = {
   schemaVersion: unknown;
@@ -255,6 +289,8 @@ for (const file of showReviews ? [FILES.undb, FILES.spreadsheet] : []) {
 if (showReviews) {
   const groups = await loadOptional(GROUPS_PATH);
   if (groups !== null) reviewFiles.push(JSON.parse(groups));
+  const questionnaire = await loadOptional(QUESTIONNAIRE_PATH);
+  if (questionnaire !== null) reviewFiles.push(JSON.parse(questionnaire));
 }
 
 // This file is public: only what the screen shows leaves the private repository.
@@ -305,7 +341,7 @@ const reviews = reviewFiles.map(
             recommend: enough("recommend") ? recommend : null,
             difficulty: enough("difficulty") ? difficulty : null,
             latest,
-            traits: publishTraits(traits),
+            traits: publishTraits(traits, source),
           };
         },
       ),

@@ -11,7 +11,7 @@ interface ReviewsFile {
     readonly course: string;
     readonly professor: string;
     readonly count: number;
-    /** Groups only: the people behind each number; `count` is the biggest of them. */
+    /** Groups and questionnaire: the people behind each number; `count` is the biggest of them. */
     readonly counts?: Counts;
     readonly teaching: number | null;
     readonly recommend: number | null;
@@ -45,12 +45,23 @@ function ratingOf(
   return people === 0 ? null : { value: total / people, weight };
 }
 
-/** How the Course is run: `yes` answers say it, `of` the ones that tell. */
-export type Traits = Readonly<
-  Partial<Record<TraitId, { readonly yes: number; readonly of: number }>>
->;
+export type BinaryTrait = { readonly yes: number; readonly of: number };
+export type ThreeWayTrait = {
+  readonly yes: number;
+  readonly partly: number;
+  readonly no: number;
+};
+export type ClassEndTrait = {
+  readonly onTime: number;
+  readonly early: number;
+  readonly late: number;
+};
+export type Trait = BinaryTrait | ThreeWayTrait | ClassEndTrait;
+export type Traits = Readonly<Partial<Record<TraitId, Trait>>>;
 
 export const TRAIT_IDS = [
+  "fairExams",
+  "classEnd",
   "attendance",
   "tutor",
   "material",
@@ -65,6 +76,7 @@ export type TraitId = (typeof TRAIT_IDS)[number];
 const SOURCE_NAMES = {
   undb: "UnDb",
   spreadsheet: "Planilha @UnBGeral",
+  questionnaire: "Questionário do Gradear",
   groups: "Grupos de WhatsApp",
 } as const;
 
@@ -76,7 +88,7 @@ export interface Review {
   readonly recommend: number | null;
   readonly latest?: string;
   readonly traits?: Traits;
-  /** Groups only: the people behind each number, and the difficulty they told. */
+  /** Groups and questionnaire: the people behind each number, and the difficulty they told. */
   readonly counts?: Counts;
   readonly difficulty?: number | null;
 }
