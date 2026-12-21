@@ -1,5 +1,5 @@
-const folder =
-  "https://api.github.com/repos/p-magno/gradear-dados/contents/inbox/questionnaire";
+const inbox =
+  "https://api.github.com/repos/p-magno/gradear-dados/contents/inbox/";
 const maxBytes = 4096;
 
 function errorResponse(status: number, error: string) {
@@ -45,7 +45,7 @@ export async function readSubmission(request: Request) {
   return readBody(request.body).catch(invalid);
 }
 
-async function countFiles(headers: Headers, prefix: string) {
+async function countFiles(folder: string, headers: Headers, prefix: string) {
   const response = await fetch(folder + "?ref=inbox", {
     method: "GET",
     headers,
@@ -59,11 +59,19 @@ async function countFiles(headers: Headers, prefix: string) {
   ).length;
 }
 
-export async function writeAnswer(
-  answer: Record<string, unknown>,
-  id: string,
-  code: string,
-) {
+type Submission =
+  | {
+      folder: "questionnaire";
+      id: string;
+      answer: Record<string, unknown>;
+      code: string;
+    }
+  | { folder: "deletions"; id: string; deleteHash: string };
+
+export async function writeInbox(submission: Submission) {
+  const { id } = submission;
+  const folder = inbox + submission.folder;
+  const deletion = submission.folder === "deletions";
   const token = process.env.GRADEAR_INBOX_TOKEN;
   if (!token) return errorResponse(503, "Serviço indisponível.");
   const headers = new Headers({
@@ -73,27 +81,31 @@ export async function writeAnswer(
   const receivedAt = new Date().toISOString().slice(0, 13);
   const prefix = receivedAt.replaceAll(/[-T]/g, "");
   try {
-    if ((await countFiles(headers, prefix)) >= 60)
+    if ((await countFiles(folder, headers, prefix)) >= 60)
       return errorResponse(
         429,
         "Muitas respostas agora. Tente de novo mais tarde.",
       );
-    const json = JSON.stringify({
-      schemaVersion: 1,
-      id,
-      receivedAt,
-      ...answer,
-    });
+    const json = JSON.stringify(
+      deletion
+        ? { schemaVersion: 1, deleteHash: submission.deleteHash }
+        : { schemaVersion: 1, id, receivedAt, ...submission.answer },
+    );
     const response = await fetch(folder + "/" + prefix + "-" + id + ".json", {
       method: "PUT",
       headers,
       body: JSON.stringify({
         branch: "inbox",
-        message: "chore(inbox): questionnaire answer",
+        message: deletion
+          ? "chore(inbox): questionnaire deletion"
+          : "chore(inbox): questionnaire answer",
         content: Buffer.from(json).toString("base64"),
       }),
     });
-    if (response.ok) return Response.json({ code }, { status: 201 });
+    if (response.ok)
+      return deletion
+        ? new Response(null, { status: 202 })
+        : Response.json({ code: submission.code }, { status: 201 });
   } catch {
     // Never expose GitHub errors or request details.
   }
