@@ -1,0 +1,118 @@
+import { normalizeName } from "../../questionnaire/eligible.ts";
+
+export interface PassRateRow {
+  readonly course: string;
+  /** Null for course-wide official figures. */
+  readonly professor: string | null;
+  readonly students: number;
+  readonly passed: number;
+  /** Required for provisional figures. */
+  readonly usualSeats?: number;
+  readonly provisional: boolean;
+  readonly source?: string;
+}
+
+export interface PassRatesFile {
+  readonly schemaVersion: 1;
+  readonly collectedAt: string;
+  readonly rates: readonly PassRateRow[];
+}
+
+export interface PassRate {
+  readonly rate: number;
+  readonly students: number;
+  readonly passed: number;
+  readonly provisional: boolean;
+  readonly source?: string;
+}
+
+export interface PassRates {
+  readonly of: (course: string, professor: string) => PassRate | undefined;
+  readonly ofCourse: (course: string) => PassRate | undefined;
+}
+
+function rowsOf(input: unknown): readonly unknown[] {
+  const file = input as Partial<PassRatesFile> | null;
+  return file?.schemaVersion === 1 &&
+    typeof file.collectedAt === "string" &&
+    file.collectedAt.trim() &&
+    Array.isArray(file.rates)
+    ? file.rates
+    : [];
+}
+
+function isPublishable(input: unknown): input is PassRateRow {
+  const row = input as Partial<PassRateRow> | null;
+  if (typeof row?.course !== "string" || !row.course.trim()) return false;
+  const { students, passed, professor, provisional, usualSeats, source } = row;
+  if (
+    typeof students !== "number" ||
+    !Number.isSafeInteger(students) ||
+    students < 1 ||
+    typeof passed !== "number" ||
+    !Number.isSafeInteger(passed) ||
+    passed < 0 ||
+    passed > students
+  )
+    return false;
+  if (source !== undefined && typeof source !== "string") return false;
+  if (professor === null) return provisional === false;
+  if (typeof professor !== "string" || !normalizeName(professor)) return false;
+  if (provisional === false) return true;
+  return (
+    provisional === true &&
+    students >= 5 &&
+    typeof usualSeats === "number" &&
+    Number.isFinite(usualSeats) &&
+    usualSeats > 0 &&
+    students >= 0.2 * usualSeats
+  );
+}
+
+function pair(course: string, professor: string) {
+  return JSON.stringify([course, normalizeName(professor)]);
+}
+
+export function readPassRates(file: unknown): PassRates {
+  const courses = new Map<string, PassRate>();
+  const professors = new Map<string, PassRate>();
+  for (const row of rowsOf(file)) {
+    if (!isPublishable(row)) continue;
+    const { course, professor, students, passed, provisional, source } = row;
+    const rate = {
+      rate: passed / students,
+      students,
+      passed,
+      provisional,
+      ...(source && { source }),
+    };
+    if (professor === null) {
+      courses.set(course, rate);
+      continue;
+    }
+    const key = pair(course, professor);
+    if (!provisional || !professors.has(key)) professors.set(key, rate);
+  }
+  return {
+    of: (course, professor) => professors.get(pair(course, professor)),
+    ofCourse: (course) => courses.get(course),
+  };
+}
+
+function credit(source?: string) {
+  const label = source?.trim();
+  if (!label) return "UnB";
+  return /^UnB\b/.test(label) ? label : `UnB · ${label}`;
+}
+
+export function describePassRate(rate: PassRate): string {
+  const approval = `Aprovação ${Math.round(rate.rate * 100)}%`;
+  const sample = rate.students === 1 ? "1 aluno" : `${rate.students} alunos`;
+  return rate.provisional
+    ? `${approval} · provisório · ${sample}`
+    : `${approval} · ${sample} · oficial · ${credit(rate.source)}`;
+}
+
+export function describeCoursePassRate(rate: PassRate): string {
+  return `Aprovação na disciplina: ${Math.round(rate.rate * 100)}% · oficial · ${credit(rate.source)}`;
+}
