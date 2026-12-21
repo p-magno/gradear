@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Official pass rates (per course and per professor) and provisional pass rates (per professor, shown only with at least 5 students and 20% of the professor's usual seats), displayed for information only in the section details under `GRADEAR_PUBLISH_REVIEWS` (#40, ADR 0035).
+- Anonymous questionnaire after reading the transcript (enabled by `NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE=1`): on-device invitation, optional and separate transcript result sharing, a deletion code accepted on the privacy page (`POST /api/questionnaire` and `POST /api/questionnaire/delete` writing to the orphan `inbox` branch of the private data repository), and the "Questionário do Gradear" review source with three-way trait counts (#145, ADR 0035).
+- Opinion lines grouped by aspect and stance inside a professor's evaluation, student groups as a third numeric review source (`groups.json` with per-field counts), `oldExams` separated from `material`, and routine-only rows shown without a "0 avaliações" rating line (#150, ADR 0034).
 - A benchmark of eight other universities against the adapter ports, with what to check before supporting each one, on the docs site (#41).
 - Sections that run only part of the term (an optional `period` in the offering file): two sections at the same times conflict only when their periods overlap, and the section details show the days, such as "15/03 a 11/05" (#136).
 - Guided path: choose a specific free weekday (Friday shortcut, Monday to Thursday) or keep any weekday, and filter by free mornings, free afternoons, classes in fewer days and no night class followed by a morning class the next day. Lunch preferences are unchanged (#135).
