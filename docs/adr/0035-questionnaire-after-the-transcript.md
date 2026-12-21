@@ -39,11 +39,11 @@
 ## Inbox decisions
 
 - **Decision 1 B (owner, 2026-12-21).** Write each answer to `inbox/questionnaire` on the orphan branch `inbox` in private `gradear-dados`. This keeps responses out of the history and CI of `main`. After weekly import, the Mac replaces only `inbox` with an empty orphan branch. GitHub may temporarily retain unreachable objects.
-- **Decision 3 A (delegated by the owner, reversible).** Before writing, list that directory on `inbox` and count filenames starting with the current UTC hour (`YYYYMMDDHH`). Reject submissions at 60 per hour across the site. This avoids another service. Concurrent requests can see the same count.
+- **Decision 2 A (owner, 2026-12-21).** Students submit their code from the privacy page to `POST /api/questionnaire/delete`. The route writes only `{ schemaVersion: 1, deleteHash }` to `inbox/deletions/<YYYYMMDDHH>-<uuid>.json` on the orphan branch `inbox`. The hash is the hexadecimal SHA-256 digest of the code. HTTP 202 confirms receipt. The weekly run on the Mac removes the matching answer, comment and derived opinion lines.
+- **Decision 3 A (delegated by the owner, reversible).** Before writing, list the destination directory on `inbox` and count filenames starting with the current UTC hour (`YYYYMMDDHH`). Reject submissions at 60 per UTC hour per directory across the site. This avoids another service. Concurrent requests can see the same count.
 
 ## Open questions
 
-- Open: How will students request deletion with their code?
 - Open: What format will the repositories use to publish provisional pass rates?
 - Open: Will provisional rates appear only on screen or also affect schedule scores?
 - Open: How will sources represent class end times, count "Às vezes" and "Em parte", and treat attendance, tutoring and materials with no affirmative answers?

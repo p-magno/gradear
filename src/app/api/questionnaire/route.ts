@@ -3,7 +3,7 @@ import {
   invalid,
   isRecord,
   readSubmission,
-  writeAnswer,
+  writeInbox,
 } from "../../../questionnaire/inbox";
 import {
   validateAnswers,
@@ -44,9 +44,10 @@ export async function POST(request: Request) {
   if (!answers || comment === null || result === null) return invalid();
   const code = randomBytes(12).toString("base64url");
   const deleteHash = createHash("sha256").update(code).digest("hex");
-  return writeAnswer(
-    { course, term, professor, answers, comment, result, deleteHash },
-    randomUUID(),
+  return writeInbox({
+    folder: "questionnaire",
+    answer: { course, term, professor, answers, comment, result, deleteHash },
+    id: randomUUID(),
     code,
-  );
+  });
 }
