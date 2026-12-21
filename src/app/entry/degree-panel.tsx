@@ -405,13 +405,6 @@ export function DegreePanel() {
             <h3 className="text-xl font-bold">
               Obrigatórias que faltam · {pendingCount}
             </h3>
-            {active.confidence === "unconfirmed" && (
-              <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
-                Esta matriz veio de uma cópia da comunidade ainda não confirmada
-                no SIGAA. Algumas disciplinas listadas nos níveis podem ser
-                optativas sugeridas; confira no seu fluxo oficial.
-              </p>
-            )}
             {notLoaded.length > 0 && (
               <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
                 Faltam as turmas de {listOf(notLoaded)}: elas ainda não foram

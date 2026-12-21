@@ -316,51 +316,6 @@ describe("DegreePanel", () => {
     expect(window.location.hash).toContain("s=caminho");
   });
 
-  it("warns when the active curriculum is unconfirmed and stays quiet for official or hours-match", async () => {
-    const withConfidence = (confidence: string) => ({
-      ...curricula,
-      curricula: curricula.curricula.map((item) =>
-        item.code === "6360/2" ? { ...item, confidence } : item,
-      ),
-    });
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => withConfidence("unconfirmed"),
-      })),
-    );
-    await open("/#m=6360-2");
-    const left = await screen.findByRole("region", {
-      name: "Obrigatórias que faltam",
-    });
-    expect(
-      within(left).getByText(
-        /cópia da comunidade.*não confirmada no SIGAA.*optativas sugeridas/i,
-      ),
-    ).toBeTruthy();
-    cleanup();
-
-    for (const confidence of ["official", "hours-match"]) {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => ({
-          ok: true,
-          status: 200,
-          json: async () => withConfidence(confidence),
-        })),
-      );
-      await open("/#m=6360-2");
-      const region = await screen.findByRole("region", {
-        name: "Obrigatórias que faltam",
-      });
-      expect(within(region).queryByText(/não confirmada no SIGAA/i)).toBeNull();
-      cleanup();
-    }
-  });
-
   it("explains near the disabled guide button when courses are available to choose, and hides the hint once one is chosen", async () => {
     await open("/#m=6360-2");
     const guide = (await screen.findByRole("button", {
