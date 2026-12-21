@@ -35,14 +35,20 @@ interface Offered {
   readonly code: string;
 }
 
+const COURSE_CODE = /^[A-Z]{2,6}\d{3,4}$/;
+
 const isText = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
+
+const isCourseCode = (value: unknown): value is string =>
+  typeof value === "string" && COURSE_CODE.test(value);
 
 function isAlternativesList(value: unknown): value is string[][] {
   return (
     Array.isArray(value) &&
     value.every(
-      (item) => Array.isArray(item) && item.length > 0 && item.every(isText),
+      (item) =>
+        Array.isArray(item) && item.length > 0 && item.every(isCourseCode),
     )
   );
 }
@@ -64,7 +70,8 @@ function isVerifiedSource(value: unknown): value is VerifiedSource {
     typeof source === "object" &&
     isText(source.title) &&
     isText(source.publisher) &&
-    isText(source.url)
+    isText(source.url) &&
+    source.url.startsWith("https://")
   );
 }
 
@@ -73,9 +80,9 @@ function isVerifiedComponent(value: unknown): value is VerifiedComponent {
   return (
     item !== null &&
     typeof item === "object" &&
-    isText(item.code) &&
+    isCourseCode(item.code) &&
     isText(item.name) &&
-    isText(item.unit) &&
+    typeof item.unit === "string" &&
     isAlternativesList(item.equivalents) &&
     typeof item.checkedAt === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(item.checkedAt)
@@ -89,6 +96,7 @@ function isVerified(json: unknown): json is VerifiedFile {
     file.university === "unb" &&
     isVerifiedSource(file.source) &&
     Array.isArray(file.components) &&
+    file.components.length >= 1 &&
     file.components.every(isVerifiedComponent)
   );
 }
@@ -101,7 +109,7 @@ function cited(list: unknown): string[] {
 function applyVerified(
   known: Map<string, Component>,
   verified: VerifiedFile,
-): (VerifiedSource & { checkedAt: string; count: number }) | undefined {
+): VerifiedSource & { checkedAt: string; count: number } {
   const seen = new Set<string>();
   let checkedAt = "";
   for (const item of verified.components) {
@@ -124,7 +132,6 @@ function applyVerified(
           },
     );
   }
-  if (verified.components.length === 0) return undefined;
   return {
     title: verified.source.title,
     publisher: verified.source.publisher,
@@ -148,17 +155,10 @@ export function publishCatalog<
   if (!isCatalog(catalogFile)) {
     throw new Error("This is not a UnB catalog file of version 1");
   }
-  if (
-    verifiedFile !== null &&
-    verifiedFile !== undefined &&
-    !isVerified(verifiedFile)
-  ) {
+  if (verifiedFile !== undefined && !isVerified(verifiedFile)) {
     throw new Error("This is not a UnB verified catalog file of version 1");
   }
-  const verified =
-    verifiedFile !== null && verifiedFile !== undefined
-      ? verifiedFile
-      : undefined;
+  const verified = verifiedFile;
   const known = new Map<string, Component>();
   for (const component of catalogFile.components) {
     if (known.has(component.code)) {

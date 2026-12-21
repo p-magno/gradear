@@ -300,7 +300,7 @@ export function EquivalentsPanel() {
                 >
                   SIGAA
                 </a>{" "}
-                em {dateOf(source.verified.checkedAt)}.
+                até {dateOf(source.verified.checkedAt)}.
               </p>
             )}
           </>
