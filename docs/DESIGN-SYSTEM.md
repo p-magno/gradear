@@ -6,7 +6,7 @@
 
 ## 0. A janela V13 (vale no lugar das cores do papel)
 
-A tela é uma **janela** sobre a paisagem do cerrado (`public/scenery`, arquivos de 800×500 ampliados com `image-rendering: pixelated`; `-phone` até 760 px). A paisagem acompanha o relógio: dia, **tarde das 16h às 18h59** e noite quando o tema está escuro. `data-scene` (`day`, `dusk`, `night`) e `data-theme` (`light`, `dark`; ausente = segue o aparelho) ficam no `html`, postos por um script antes da primeira pintura (`src/app/theme.ts`) e refeitos a cada minuto. A escolha fica em `localStorage` (`gradear-theme`).
+A tela é uma **janela** sobre a paisagem do cerrado (`public/scenery`, arquivos de 800×500 ampliados com `image-rendering: pixelated`; `-phone` até 760 px). A paisagem acompanha o relógio: dia, **tarde das 16h às 18h59** e noite quando o tema está escuro. `data-scene` (`day`, `dusk`, `night`) e `data-theme` (`light`, `dark`; ausente = claro, o padrão) ficam no `html`, postos por um script antes da primeira pintura (`src/app/theme.ts`) e refeitos a cada minuto. A escolha fica em `localStorage` (`gradear-theme`).
 
 A letra é a **IBM Plex Sans** (interface e imagem exportada) e a marca é o calendário com broto (`public/brand/calendar.png`), escolhas de 20/12/2026. A cor da identidade é o **ipê-rosa** (matiz 332), escolhida entre seis no mesmo dia; o verde ficou só para o que é bom na nota (`--good`).
 

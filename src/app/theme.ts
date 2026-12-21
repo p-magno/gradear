@@ -1,6 +1,6 @@
 /**
  * Sets the theme the student chose and the scenery of the hour on the page: `data-theme` is the
- * choice (none follows the device) and `data-scene` is day, dusk (16h to 18h59) or night.
+ * choice (none means the light theme) and `data-scene` is day, dusk (16h to 18h59) or night.
  * It also runs as an inline script before the first paint, so it must not use anything outside.
  */
 export function startScene() {
@@ -14,9 +14,7 @@ export function startScene() {
   }
   if (chosen === "light" || chosen === "dark") root.dataset.theme = chosen;
   else delete root.dataset.theme;
-  const dark = chosen
-    ? chosen === "dark"
-    : matchMedia("(prefers-color-scheme: dark)").matches;
+  const dark = chosen === "dark";
   const hour = new Date().getHours();
   root.dataset.scene = dark
     ? "night"
