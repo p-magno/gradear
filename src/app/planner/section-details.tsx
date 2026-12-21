@@ -58,11 +58,15 @@ function describeReview({
   latest,
 }: Review) {
   const reviews = `${plural(count, "avaliação", "avaliações")}${describeAge(latest)}`;
-  if (teaching === null || recommend === null) {
+  const told = [
+    teaching !== null && `didática ${stars(teaching)}`,
+    recommend !== null && `${percent(recommend)} recomendam`,
+  ].filter(Boolean);
+  if (told.length === 0) {
     return `${source}: ${reviews}. Ainda é pouco para dar nota`;
   }
   const few = count < ENOUGH_REVIEWS ? " (poucas)" : "";
-  return `${source}: didática ${stars(teaching)}, ${percent(recommend)} recomendam · ${reviews}${few}`;
+  return `${source}: ${told.join(", ")} · ${reviews}${few}`;
 }
 
 const TRAIT_LABELS: Record<TraitId, string> = {

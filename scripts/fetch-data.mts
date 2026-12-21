@@ -13,6 +13,7 @@ import { publishCatalog } from "./publish-catalog.mts";
 import {
   ASPECT_IDS,
   type AspectId,
+  type Counts,
   type Opinion,
   STANCES,
   TRAIT_IDS,
@@ -220,7 +221,9 @@ type Review = Partial<
     | "latest",
     unknown
   >
-> & { traits?: Record<string, { yes: number; of: number }> };
+> & { counts?: Counts } & {
+  traits?: Record<string, { yes: number; of: number }>;
+};
 type ReviewsFile = {
   schemaVersion: unknown;
   source: unknown;
@@ -279,6 +282,7 @@ const reviews = reviewFiles.map(
           course,
           professor,
           count,
+          counts,
           teaching,
           recommend,
           difficulty,
@@ -286,14 +290,20 @@ const reviews = reviewFiles.map(
           traits,
         }) => {
           // A mean of one or two people is not published, whatever the file says.
-          const enough = Number(count) >= ENOUGH_REVIEWS;
+          const enough = (field: keyof Counts) =>
+            Number(counts ? counts[field] : count) >= ENOUGH_REVIEWS;
           return {
             course,
             professor,
             count,
-            teaching: enough ? teaching : null,
-            recommend: enough ? recommend : null,
-            difficulty: enough ? difficulty : null,
+            counts: counts && {
+              teaching: counts.teaching,
+              recommend: counts.recommend,
+              difficulty: counts.difficulty,
+            },
+            teaching: enough("teaching") ? teaching : null,
+            recommend: enough("recommend") ? recommend : null,
+            difficulty: enough("difficulty") ? difficulty : null,
             latest,
             traits: publishTraits(traits),
           };

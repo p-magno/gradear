@@ -27,3 +27,14 @@ Delegated by the owner, reversible.
 - `count` is shown as "pessoas": one answer or one sender is one person.
 - `groups.json` is optional, unlike the other two files, and follows `GRADEAR_PUBLISH_REVIEWS`. The mean of fewer than three is refused, as in the others.
 - The privacy page names the groups and the sentences.
+
+## A count for each number of the groups
+
+Delegated by the owner, reversible.
+
+- A row of `groups.json` carries `counts`, the people behind `teaching`, `recommend` and `difficulty`; its `count` is the biggest of the three.
+- Each number is published only with three people behind it, the floor the other sources already have.
+- A source rates a professor with what it tells: the mean of `teaching` and `recommend`, each weighed by its own people, counting in the summary as the larger of those two counts. A row with one of them counts too. UnDb and the sheet come out as before.
+- Course difficulty is weighed by `counts.difficulty`, or by `count` without it.
+- The line of a source shows the rating it has, one or both.
+

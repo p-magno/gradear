@@ -10,6 +10,8 @@ interface ReviewsFile {
     readonly course: string;
     readonly professor: string;
     readonly count: number;
+    /** Groups only: the people behind each number; `count` is the biggest of them. */
+    readonly counts?: Counts;
     readonly teaching: number | null;
     readonly recommend: number | null;
     readonly difficulty: number | null;
@@ -17,6 +19,29 @@ interface ReviewsFile {
     readonly latest?: string;
     readonly traits?: Traits;
   }[];
+}
+
+export type Counts = Readonly<
+  Record<"teaching" | "recommend" | "difficulty", number>
+>;
+
+/**
+ * The rating one source gives a Professor: the mean of what it tells, each number weighed by its
+ * people, and as heavy as the larger of the two.
+ */
+function ratingOf(
+  numbers: readonly (readonly [value: number | null, people: number])[],
+) {
+  let total = 0;
+  let people = 0;
+  let weight = 0;
+  for (const [value, count] of numbers) {
+    if (value === null || count === 0) continue;
+    total += value * count;
+    people += count;
+    weight = Math.max(weight, count);
+  }
+  return people === 0 ? null : { value: total / people, weight };
 }
 
 /** How the Course is run: `yes` answers say it, `of` the ones that tell. */
@@ -132,15 +157,26 @@ export function readReviews(
       throw new Error("This is not a reviews file of version 1");
     }
     const source = SOURCE_NAMES[file.source];
-    for (const { course, professor, difficulty, ...review } of file.reviews) {
+    for (const {
+      course,
+      professor,
+      difficulty,
+      counts,
+      ...review
+    } of file.reviews) {
       const { count, teaching, recommend } = review;
       if (count === 0) continue;
       const key = `${course}|${professor}`;
       shown.set(key, [...(shown.get(key) ?? []), { source, ...review }]);
-      if (teaching !== null && recommend !== null) {
-        professors.add(professor, (teaching + recommend) / 2, count);
+      const rating = ratingOf([
+        [teaching, counts?.teaching ?? count],
+        [recommend, counts?.recommend ?? count],
+      ]);
+      if (rating) professors.add(professor, rating.value, rating.weight);
+      const told = counts?.difficulty ?? count;
+      if (difficulty !== null && told > 0) {
+        courses.add(course, difficulty, told);
       }
-      if (difficulty !== null) courses.add(course, difficulty, count);
     }
   }
   return {
