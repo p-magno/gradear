@@ -31,9 +31,17 @@ export function recordOf({
     ...pending,
     ...courses,
   ];
+  const taken = courses.flatMap(
+    ({ code, name, term, status, professors, mention }) =>
+      professors?.length &&
+      (status === "approved" || status === "failed" || status === "enrolled")
+        ? [{ code, name, term, status, professors, mention }]
+        : [],
+  );
   const code = curriculumCodeIn(curriculum);
   return {
     ...(code && { curriculum: code }),
+    ...(taken.length && { taken }),
     passed: [...passed],
     direct: [...new Set(courses.filter((c) => c.completed).map((c) => c.code))],
     pending: left.map(({ code }) => code),
@@ -221,7 +229,8 @@ export function TranscriptPanel({
       ),
     ]),
   ];
-  const hasRecord = record.passed.length + record.pending.length > 0;
+  const hasRecord =
+    record.passed.length + record.pending.length > 0 || !!record.taken?.length;
   /** The offering writes the accents and the numerals better than the transcript. */
   const names = new Map([
     ...Object.entries(record.names),

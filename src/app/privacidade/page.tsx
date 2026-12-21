@@ -1,3 +1,4 @@
+import { DeleteForm } from "../questionnaire/delete-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CORRECTION_URL } from "../footer";
@@ -12,7 +13,7 @@ const SECTIONS = [
     title: "O que fica no seu aparelho",
     items: [
       "As disciplinas, prioridades, turmas fixadas, grades favoritas e a matriz do curso que você escolher à mão ficam no endereço da página, depois do #, e na memória deste navegador. O navegador nunca envia a parte depois do # a nenhum servidor.",
-      "O PDF do histórico é lido no seu aparelho e nunca é enviado. Do histórico, o Gradear guarda só os códigos das disciplinas cursadas e pendentes e o código da matriz do curso, neste navegador; a matriz lida do histórico não vai para o endereço. O botão “Apagar o histórico deste navegador” tira tudo.",
+      "O PDF do histórico é lido no seu aparelho e nunca é enviado. Do histórico, o Gradear guarda os códigos e nomes das disciplinas cursadas e pendentes, o código da matriz do curso e, para o questionário, professores, períodos, situações e menções, neste navegador; a matriz lida do histórico não vai para o endereço. O botão “Apagar o histórico deste navegador” remove esses dados. As preferências do convite e os pares de professor e disciplina já respondidos ficam separados.",
       "Não há conta, login, cookie de rastreamento nem ferramenta de análise de visitas.",
     ],
   },
@@ -29,6 +30,17 @@ const SECTIONS = [
       "Turmas, horários, salas, vagas e professores: a consulta pública de turmas do SIGAA da UnB.",
       "Avaliações de professores: o UnDb e a planilha de avaliações do @UnBGeral, com autorização de quem os mantém, e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
       "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas uma a uma antes de publicar, com quantas pessoas sustentam cada uma e o mês mais recente.",
+    ],
+  },
+  {
+    title: "Questionário depois do histórico",
+    items: [
+      "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
+      "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula, IP nem o histórico.",
+      "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",
+      "As respostas ficam num repositório privado até a rodada semanal, que as passa para um banco no computador do mantenedor e apaga o arquivo.",
+      "O comentário é reescrito sem nomes e só aparece depois de aprovado.",
+      "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade.",
     ],
   },
 ];
@@ -54,6 +66,7 @@ export default function Privacy() {
           </ul>
         </section>
       ))}
+      {process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE === "1" && <DeleteForm />}
       <section className="mt-6">
         <h2 className="text-lg font-semibold">Pedir correção ou retirada</h2>
         <p className="mt-2">

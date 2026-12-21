@@ -15,8 +15,39 @@ describe("privacy page", () => {
       "O que fica no seu aparelho",
       "O que chega ao servidor",
       "De onde vêm os dados",
+      "Questionário depois do histórico",
       "Pedir correção ou retirada",
     ]);
+    expect(
+      screen.getByText(
+        "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula, IP nem o histórico.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "As respostas ficam num repositório privado até a rodada semanal, que as passa para um banco no computador do mantenedor e apaga o arquivo.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "O comentário é reescrito sem nomes e só aparece depois de aprovado.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
     expect(
       screen.getByText(/matriz do curso que você escolher à mão/),
