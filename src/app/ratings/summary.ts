@@ -46,7 +46,7 @@ export function summaryOf(known: readonly Review[]): Summary {
     rated: Math.max(teaching.people, recommend.people),
     teaching: teaching.value,
     recommend: recommend.value,
-    latest: months.sort().at(-1) ?? null,
+    latest: months.sort((a, b) => a.localeCompare(b)).at(-1) ?? null,
   };
 }
 
