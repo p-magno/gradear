@@ -15,7 +15,8 @@ Delegated by the owner on 2026-12-22, reversible.
 - The card and the result open what students say of each professor of the week, with the notice that AI rewrote the sentences. A professor with no review is said to have none.
 - A rating never cuts anything: 56 of the 2,454 professors of 2027.1 have one. The student may ask, course by course, for the sections of professors rated 60, 70, 80 or 90% or more to come first. The score of a schedule is the same with and without it. The choice goes in the address (`n=`).
 - Sound is on from the start, and one button turns it off; the choice stays on the device. The owner decided it on 2026-12-22: the sounds are short effects, with no music in the background. The browser itself plays nothing before the first click. The notes are made with the Web Audio API, with no file and no library. They only follow something the student did, and whatever they say is also on the screen.
-- A groove sounds higher the more of its points were won, and longer the bigger its weight. The slider under the record does the same as the drag. "Tocar a grade" takes 5.4 seconds, can be paused, and does not spin the record when the system asks for less motion.
+- A groove sounds higher the more of its points were won, and longer the bigger its weight. The slider under the record does the same as the drag, and the record is brushed like a DJ's while it turns.
+- "Tocar a grade" is a short tune of 6.7 seconds, because the owner asked for livelier sounds after hearing single notes: a chord for each day, a bass, a beat, and each class climbing the chord from the hour it starts. A free day has no melody and the whole chord off the beat, so that a week with many free days, the best kind, is not half silent. It can be paused, and does not spin the record when the system asks for less motion.
 
 ## Considered Options
 

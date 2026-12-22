@@ -4,8 +4,8 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import type { Section } from "../../engine/section";
 import type { ScorePart } from "../../scoring/score";
 import { DAY_NAMES, listOf } from "../../text/format";
-import { grooveNote } from "../sound/notes";
-import { playNotes } from "../sound/play";
+import { grooveNotes } from "../sound/notes";
+import { brush, playNotes } from "../sound/play";
 import { SoundButton } from "../sound/sound-button";
 import { useWeekWalk } from "../sound/use-week-walk";
 import {
@@ -103,7 +103,7 @@ export function Record({
     `${p.label} · ${oneDecimal(p.points)} de ${oneDecimal(p.max)}`;
   function choose(i: number) {
     setChosen(i);
-    playNotes([grooveNote(parts[i])]);
+    playNotes(grooveNotes(parts[i]));
   }
   function turnBy(degrees: number) {
     const from = turned.current;
@@ -112,6 +112,7 @@ export function Record({
     const crossed = groovesCrossed(rings, from, turned.current);
     const last = degrees > 0 ? crossed[0] : crossed.at(-1);
     if (last !== undefined) choose(last);
+    else brush(degrees);
   }
   function onMove(event: PointerEvent<HTMLDivElement>) {
     const from = drag.current;
@@ -162,7 +163,7 @@ export function Record({
               className={`absolute inset-0 -z-10 ${walk.day === null ? "" : "motion-safe:animate-spin"}`}
               style={{
                 rotate: `${turn}deg`,
-                animationDuration: "5.4s",
+                animationDuration: "5.76s",
                 animationPlayState: walk.playing ? "running" : "paused",
               }}
             >
@@ -252,7 +253,7 @@ export function Record({
           <p className="text-sm text-ink-muted">
             Toque num sulco. O comprimento mostra o peso e a parte clara, os
             pontos ganhos. Gire o disco: cada critério que passa pela agulha tem
-            uma nota, mais aguda quanto mais pontos ganhou.
+            um toque, mais agudo quanto mais pontos ganhou.
           </p>
           <ul aria-label="Critérios da nota" className="grid">
             {parts.map((part, i) => (
@@ -297,7 +298,8 @@ export function Record({
           className="inline-flex min-h-11 border border-line px-3 text-sm font-semibold"
         />
         <p className="text-sm text-ink-muted">
-          Cada dia toca as suas aulas: mais tarde, mais agudo.
+          A semana vira música: cada aula entra na sua hora, mais tarde é mais
+          agudo, e o dia livre é a festa.
         </p>
       </div>
       <Wave picks={picks} playing={walk.day} />

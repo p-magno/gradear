@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { Section } from "../../engine/section";
-import { DAY_LENGTH, dayNotes } from "./notes";
+import { DAY_LENGTH, TAIL, dayNotes } from "./notes";
 import { playNotes } from "./play";
 
 const LAST_DAY = 5;
@@ -23,6 +23,8 @@ export function useWeekWalk(
   /** The day it is on, also while it is paused; null before it starts and after it ends. */
   const [day, setDay] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  /** Where the sound starts when it plays: the first day, or the one it was paused on. */
+  const [from, setFrom] = useState(0);
   if (walked.schedule !== schedule) {
     setWalked({ schedule, picks });
     setDay(null);
@@ -37,23 +39,33 @@ export function useWeekWalk(
     watch.observe(panel, { attributeFilter: ["hidden"] });
     return () => watch.disconnect();
   }, [playing, shown]);
+  // The days are handed to the audio clock together, so that the beat never waits for the screen.
+  useEffect(() => {
+    if (!playing) return;
+    const days = Array.from({ length: LAST_DAY + 1 - from }, (_, i) =>
+      dayNotes(walked.picks, from + i).map((note) => ({
+        ...note,
+        at: note.at + i * DAY_LENGTH,
+      })),
+    );
+    return playNotes(days.flat());
+  }, [walked, from, playing]);
   useEffect(() => {
     if (!playing || day === null) return;
-    const stop = playNotes(dayNotes(walked.picks, day));
-    const timer = setTimeout(() => {
-      if (day < LAST_DAY) setDay(day + 1);
-      else {
+    const last = day === LAST_DAY;
+    const timer = setTimeout(
+      () => {
+        if (!last) return setDay(day + 1);
         setPlaying(false);
         setDay(null);
-      }
-    }, DAY_LENGTH * 1000);
-    return () => {
-      clearTimeout(timer);
-      stop();
-    };
-  }, [walked, day, playing]);
+      },
+      (DAY_LENGTH + (last ? TAIL : 0)) * 1000,
+    );
+    return () => clearTimeout(timer);
+  }, [day, playing]);
   function toggle() {
     if (day === null) setDay(0);
+    if (!playing) setFrom(day ?? 0);
     setPlaying(!playing);
   }
   return { day, playing, toggle };

@@ -13,7 +13,8 @@ import { Record } from "../../../../src/app/result/record";
 import {
   DAY_LENGTH,
   dayNotes,
-  grooveNote,
+  grooveNotes,
+  scratchNote,
   pitchAt,
 } from "../../../../src/app/sound/notes";
 import {
@@ -31,6 +32,7 @@ const started = vi.fn();
 const stopped = vi.fn();
 const opened = vi.fn();
 const closed = vi.fn();
+const hissed = vi.fn();
 const param = () => ({
   value: 0,
   setValueAtTime: vi.fn(),
@@ -54,7 +56,13 @@ class FakeAudio {
     closed();
     return Promise.resolve();
   };
+  sampleRate = 8;
   createGain = () => node({ gain: param() });
+  createBiquadFilter = () => node({ frequency: param() });
+  createBuffer = (_: number, size: number) => ({
+    getChannelData: () => new Float32Array(size),
+  });
+  createBufferSource = () => node({ start: hissed, stop: stopped });
   createOscillator = () => {
     const frequency = param();
     return node({
@@ -158,20 +166,41 @@ describe("the sound of the site", () => {
 
 describe("the notes", () => {
   it("are higher with more points and longer with more weight", () => {
-    expect(grooveNote({ points: 9, max: 10 }).pitch).toBeGreaterThan(
-      grooveNote({ points: 1, max: 10 }).pitch,
-    );
-    expect(grooveNote({ points: 1, max: 40 }).length).toBeGreaterThan(
-      grooveNote({ points: 1, max: 5 }).length,
-    );
-    expect(grooveNote({ points: 0, max: 0 }).pitch).toBe(pitchAt(0));
+    const own = (points: number, max: number) =>
+      grooveNotes({ points, max })[0];
+    expect(own(9, 10).pitch).toBeGreaterThan(own(1, 10).pitch);
+    expect(own(1, 40).length).toBeGreaterThan(own(1, 5).length);
+    expect(own(0, 0).pitch).toBe(pitchAt(0));
   });
   it("follow the classes of the day and fit in it", () => {
     const picks = [section("2M12"), section("2N12")];
-    const [morning, night] = dayNotes(picks, 0);
-    expect(night.pitch).toBeGreaterThan(morning.pitch);
-    expect(night.at + night.length).toBeLessThanOrEqual(DAY_LENGTH);
-    expect(dayNotes(picks, 1)).toEqual([]);
+    const melody = dayNotes(picks, 0).filter((n) => n.voice === "string");
+    expect(melody[0].at).toBe(0);
+    const night = melody.at(-1)!;
+    expect(night.pitch).toBeGreaterThan(melody[0].pitch);
+    for (const { at } of dayNotes(picks, 0)) {
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(DAY_LENGTH);
+    }
+  });
+  it("make a free day the party, with whole chords instead of a melody", () => {
+    const strings = dayNotes([section("2M12")], 1).filter(
+      (n) => n.voice === "string",
+    );
+    const together = (at: number) => strings.filter((n) => n.at === at).length;
+    expect(strings.length).toBeGreaterThan(0);
+    expect(strings.every(({ at }) => together(at) === 3)).toBe(true);
+  });
+  it("close the week with the chord held", () => {
+    const last = (day: number) =>
+      Math.max(...dayNotes([], day).map((n) => n.at + n.length));
+    expect(last(5)).toBeGreaterThan(DAY_LENGTH);
+    expect(last(4)).toBeLessThan(DAY_LENGTH);
+  });
+  it("brush brighter and louder the faster the record goes, up to a limit", () => {
+    expect(scratchNote(-20).pitch).toBeGreaterThan(scratchNote(5).pitch);
+    expect(scratchNote(20).loud).toBeGreaterThan(scratchNote(5).loud ?? 0);
+    expect(scratchNote(500)).toEqual(scratchNote(30));
   });
 });
 
@@ -191,7 +220,7 @@ describe("the record", () => {
     fireEvent.change(slider, { target: { value: "306" } });
     expect(slider.getAttribute("aria-valuetext")).toContain("306 graus");
     expect(slider.getAttribute("aria-valuetext")).toContain("Dias livres");
-    expect(started).toHaveBeenCalledWith(grooveNote(parts[1]).pitch);
+    expect(started).toHaveBeenCalledWith(grooveNotes(parts[1])[0].pitch);
   });
 
   it("turns with a drag, and a short touch turns nothing", () => {
@@ -278,17 +307,38 @@ describe("the record", () => {
     const day = () => act(() => vi.advanceTimersByTime(DAY_LENGTH * 1000));
     fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
     expect(current()).toContain("Segunda");
-    expect(started).toHaveBeenCalledTimes(1);
+    // The whole week goes to the audio clock at once, and the days on screen follow it.
+    const whole = started.mock.calls.length;
+    expect(whole).toBeGreaterThan(0);
     day();
     expect(current()).toContain("Terça");
+    expect(started).toHaveBeenCalledTimes(whole);
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
     expect(stopped).toHaveBeenCalled();
     day();
     expect(current()).toContain("Terça");
+    started.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    // It goes on from Tuesday: Monday is not heard again.
+    expect(started.mock.calls.length).toBeGreaterThan(0);
+    expect(started.mock.calls.length).toBeLessThan(whole);
     for (let i = 0; i < 5; i++) day();
+    // The last chord is still in the air.
+    expect(current()).toContain("Sábado");
+    day();
     expect(current()).toBeUndefined();
     expect(screen.getByRole("button", { name: "Tocar a grade" })).toBeTruthy();
-    expect(started).toHaveBeenCalledTimes(2);
+  });
+
+  it("is brushed when it turns between two grooves", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(2_000_000);
+    setSound(true);
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "12" } });
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "24" } });
+    // Many small moves are one brush, not a machine gun.
+    expect(hissed).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+    expect(started).not.toHaveBeenCalled();
   });
 });
