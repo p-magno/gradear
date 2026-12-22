@@ -95,6 +95,7 @@ export function Week({
             <button
               key={id}
               type="button"
+              data-tour={id === "record" ? "disc" : undefined}
               aria-pressed={view === id}
               onClick={() => setView(id)}
               className="min-h-11 rounded-[9px] px-3.5 text-[13px] font-bold text-ink-muted aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm md:min-h-9"

@@ -376,13 +376,15 @@ function Panels() {
           >
             Refazer o caminho
           </button>
-          <Priorities
-            tiers={tiers}
-            shift={shift}
-            context={request?.context ?? { ...NO_CONTEXT, avoid, shift }}
-            onTiers={(next) => choose({ tiers: next })}
-            onShift={(next) => choose({ shift: next })}
-          />
+          <div data-tour="priorities">
+            <Priorities
+              tiers={tiers}
+              shift={shift}
+              context={request?.context ?? { ...NO_CONTEXT, avoid, shift }}
+              onTiers={(next) => choose({ tiers: next })}
+              onShift={(next) => choose({ shift: next })}
+            />
+          </div>
           <RatingPreference />
         </div>
         {open && (
@@ -408,18 +410,20 @@ function Panels() {
                 )}
               </div>
             )}
-            <ScheduleList
-              schedules={schedules}
-              names={names}
-              looks={looks}
-              replaces={replaces}
-              selected={scheduleKey(open)}
-              liked={liked}
-              comparing={compared.map(scheduleKey)}
-              reviews={reviewsPublished ? reviews : undefined}
-              onSelect={(key) => go("week", key)}
-              onCompare={(key) => setComparing(toggled(comparing, key))}
-            />
+            <div data-tour="schedules">
+              <ScheduleList
+                schedules={schedules}
+                names={names}
+                looks={looks}
+                replaces={replaces}
+                selected={scheduleKey(open)}
+                liked={liked}
+                comparing={compared.map(scheduleKey)}
+                reviews={reviewsPublished ? reviews : undefined}
+                onSelect={(key) => go("week", key)}
+                onCompare={(key) => setComparing(toggled(comparing, key))}
+              />
+            </div>
           </div>
         )}
         {open &&
@@ -480,7 +484,10 @@ function Panels() {
               names={names}
               term={offering.term}
             />
-            <div className="rounded-card border border-line bg-surface p-4">
+            <div
+              data-tour="details"
+              className="rounded-card border border-line bg-surface p-4"
+            >
               <SectionDetails
                 picks={open.picks}
                 names={names}

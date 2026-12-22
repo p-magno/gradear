@@ -142,6 +142,7 @@ export function CoursePicker({
       </label>
       <input
         id={searchId}
+        data-tour="search"
         type="search"
         autoComplete="off"
         value={query}
@@ -218,10 +219,11 @@ export function CoursePicker({
               return (
                 <li
                   key={code}
-                  className="flex items-center gap-2 rounded-card bg-accent-soft py-2 pr-1 pl-3"
+                  className="flex flex-wrap items-center justify-end gap-x-2 rounded-card bg-accent-soft py-2 pr-1 pl-3 md:flex-nowrap"
                 >
                   <CourseIcon code={code} className="size-8" />
-                  <span className="min-w-0 flex-1">
+                  {/* On a phone the buttons go under the text, which may be long. */}
+                  <span className="min-w-0 flex-1 basis-[75%] md:basis-0">
                     <span className="block text-sm font-medium [overflow-wrap:anywhere]">
                       {name}
                     </span>

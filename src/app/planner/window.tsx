@@ -17,6 +17,8 @@ import { scheduleKey } from "./schedule-list";
 import { ScoreButton } from "./score";
 import { SoundButton } from "../sound/sound-button";
 import { useClickSounds, useSound } from "../sound/use-sound";
+import { Tour } from "../tour/tour";
+import { useTour } from "../tour/use-tour";
 import { useTheme } from "./use-theme";
 import { useWorkspace } from "./workspace";
 
@@ -54,6 +56,7 @@ export function Window({
   } = useWorkspace();
   const { dark, toggle } = useTheme();
   useClickSounds(useSound().on);
+  const tour = useTour();
   const [menu, setMenu] = useState(false);
   const campuses = KNOWN_CAMPUSES.filter((campus) =>
     offering.courses.some((c) => c.sections.some((s) => s.campus === campus)),
@@ -99,6 +102,7 @@ export function Window({
     campuses: campuses.length > 1,
     equivalents,
     hasChosen: choices.selected !== null,
+    onTour: tour.start,
     open: open
       ? {
           rank,
@@ -162,6 +166,7 @@ export function Window({
         aria-busy={searching}
       >
         {children}
+        <Tour />
       </main>
       <Rail
         active={panel}
