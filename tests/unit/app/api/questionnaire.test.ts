@@ -158,7 +158,7 @@ function listing(count: number, truncated = false) {
         type: "blob",
       })),
       { path: "inbox/questionnaire/2027011013-old.json", type: "blob" },
-      ...Array.from({ length: 200 }, (_, i) => ({
+      ...Array.from({ length: 400 }, (_, i) => ({
         path: "inbox/deletions/2027011014-" + i + ".json",
         type: "blob",
       })),
@@ -166,8 +166,8 @@ function listing(count: number, truncated = false) {
   });
 }
 
-it("stops at 200 answers in this UTC hour", async () => {
-  github.mockResolvedValueOnce(listing(200));
+it("stops at 400 answers in this UTC hour", async () => {
+  github.mockResolvedValueOnce(listing(400));
   const response = await submit();
   expect(response.status).toBe(429);
   expect(await response.text()).toContain(
@@ -204,7 +204,7 @@ it("stops one connection at thirty without contacting GitHub or showing its addr
 
 it("accepts exactly 4096 bytes below the cap", async () => {
   github
-    .mockResolvedValueOnce(listing(199))
+    .mockResolvedValueOnce(listing(399))
     .mockResolvedValueOnce(new Response(null, { status: 201 }));
   expect((await submit(JSON.stringify(valid).padEnd(4096))).status).toBe(201);
 });

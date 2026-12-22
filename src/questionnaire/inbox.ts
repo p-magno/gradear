@@ -2,7 +2,8 @@ const repository = "https://api.github.com/repos/p-magno/gradear-dados/";
 const inbox = repository + "contents/inbox/";
 // The contents endpoint stops at 1,000 files; the tree goes to 100,000 and says when it was cut.
 const inboxTree = repository + "git/trees/inbox?recursive=1";
-const hourlyCap = { questionnaire: 200, deletions: 60 };
+// One file is one write, and GitHub takes about 500 an hour from the account (ADR 0046).
+const hourlyCap = { questionnaire: 400, deletions: 60 };
 const maxBytes = 4096;
 
 function errorResponse(status: number, error: string) {
