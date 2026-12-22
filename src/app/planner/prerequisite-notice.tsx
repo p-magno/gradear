@@ -76,7 +76,7 @@ export function PrerequisiteNotice({
           .map((all) => listOf(all.map(nameOf)))
           .join(", ou ")}
         {asked.length > SHOWN &&
-          `, ou ${plural(asked.length - SHOWN, "outra opção", "outras opções")}`}
+          `, ou mais ${plural(asked.length - SHOWN, "opção", "opções")}`}
         .
         {onHistory && (
           <button
