@@ -10,10 +10,7 @@ const ROOMY = 12;
 
 const BY_CODE = new Map(
   ATLAS.flatMap((drawing) =>
-    drawing.codes
-      .split(" ")
-      .filter(Boolean)
-      .map((code) => [code, drawing] as const),
+    drawing.codes.map((code) => [code, drawing] as const),
   ),
 );
 
@@ -35,8 +32,7 @@ interface Art {
 }
 
 /** Centres the pixels on the tile, draws the outline around them and joins each run of a paint. */
-export function artOf(pixels: string): Art {
-  const rows = pixels.trim().split("\n");
+export function artOf(rows: readonly string[]): Art {
   const width = Math.max(...rows.map((row) => row.length));
   const left = Math.floor((SIZE - width) / 2);
   const top = Math.floor((SIZE - rows.length) / 2);

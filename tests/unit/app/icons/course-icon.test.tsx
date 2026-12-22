@@ -14,9 +14,7 @@ afterEach(cleanup);
 
 describe("CourseIcon", () => {
   it("has one drawing for each of the 145 courses offered at Gama", () => {
-    const codes = ATLAS.flatMap((drawing) =>
-      drawing.codes.split(" ").filter(Boolean),
-    );
+    const codes = ATLAS.flatMap(({ codes }) => codes);
     expect(codes).toHaveLength(145);
     expect(new Set(codes).size).toBe(145);
     expect(new Set(ATLAS.map(({ name }) => name)).size).toBe(ATLAS.length);
@@ -25,7 +23,7 @@ describe("CourseIcon", () => {
   it.each(ATLAS)(
     "$name fits the tile and only uses known paints",
     (drawing) => {
-      const rows = drawing.pixels.trim().split("\n");
+      const rows = drawing.pixels;
       expect(rows.length).toBeLessThanOrEqual(14);
       for (const row of rows) {
         expect(row.length).toBeLessThanOrEqual(14);
@@ -37,7 +35,7 @@ describe("CourseIcon", () => {
   );
 
   it("puts the outline around the shape and joins the runs", () => {
-    const { paths, wide } = artOf("yy");
+    const { paths, wide } = artOf(["yy"]);
     expect(wide).toBe(false);
     expect(paths).toEqual([
       ["k", "M7 6h2v1H7ZM6 7h1v1H6ZM9 7h1v1H9ZM7 8h2v1H7Z"],
@@ -85,7 +83,7 @@ describe("CourseIcon", () => {
     const names = new Set(ATLAS.map(({ name }) => name));
     expect([...asked].filter((name) => !names.has(name))).toEqual([]);
     expect(
-      ATLAS.filter(({ codes, name }) => !codes && !asked.has(name)),
+      ATLAS.filter(({ codes, name }) => !codes.length && !asked.has(name)),
     ).toEqual([]);
   });
 

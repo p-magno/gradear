@@ -1,0 +1,1573 @@
+[
+  {
+    "name": "Estruturas 1",
+    "tile": 0,
+    "codes": ["FGA0146"],
+    "pixels": [
+      "....wwww",
+      "....wyyo",
+      "....yyyo",
+      "....oooo",
+      ".....ee",
+      ".eEEEEEEEEe",
+      ".eE......Ee",
+      ".eE......Ee",
+      "wttt....wrrr",
+      "wttd....wrrs",
+      "tttd....rrrs",
+      "dddd....ssss"
+    ]
+  },
+  {
+    "name": "Discreta 2",
+    "tile": 1,
+    "codes": ["FGA0108"],
+    "pixels": [
+      "..www..www",
+      ".wwyywwtttd",
+      "wwyykeektttd",
+      "wyykEEEEkttd",
+      "yyykeEEekttd",
+      "yyykEEEEkttd",
+      "oyyykeekttdd",
+      ".oyyykkttdd",
+      "..ooo..ddd"
+    ]
+  },
+  {
+    "name": "Estatística",
+    "tile": 2,
+    "codes": ["FGA0157"],
+    "pixels": [
+      ".........wwy",
+      ".........wyo",
+      ".........yyo",
+      ".....www.yyo",
+      ".....wtt.yyo",
+      ".....ttd.yyo",
+      ".www.ttd.yyo",
+      ".wrs.ttd.yyo",
+      ".rrs.ttd.yyo",
+      ".rrs.ttd.ooo",
+      "EEEEEEEEEEEE",
+      "eeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Requisitos",
+    "tile": 3,
+    "codes": ["FGA0313"],
+    "pixels": [
+      "....wwyy",
+      ".oooyyyyooh",
+      "owwwwwwwweeh",
+      "owwwdEEEEeeh",
+      "owddEEhhhEeh",
+      "oEEEEEEEEeeh",
+      "oEEddEEEEeeh",
+      "oEdtEEhhhEeh",
+      "oEEEEEEEEeeh",
+      "oEEddEEeeeEh",
+      "oEdtEEhhhEeh",
+      ".eeeeeeeeeh"
+    ]
+  },
+  {
+    "name": "Digital · teoria",
+    "tile": 4,
+    "codes": ["FGA0073"],
+    "pixels": [
+      "...y.y.y.y",
+      "...o.o.o.o",
+      "..wEEEEEEe",
+      "yoEttttttdey",
+      "..Etkwwwkd",
+      "yoEtkwyykdey",
+      "..Etkyookd",
+      "yoEtkkkkkdey",
+      "..Ettttttd",
+      "..edddddde",
+      "...y.y.y.y",
+      "...o.o.o.o"
+    ]
+  },
+  {
+    "name": "Digital · prática",
+    "tile": 5,
+    "codes": ["FGA0071"],
+    "pixels": [
+      ".....ww",
+      ".y...yy...y",
+      "..E......E",
+      "....wwwr",
+      "...wwrrrs",
+      "yE.wErrrs.Ey",
+      "...wrrrss",
+      "...rrrsss",
+      "..rrrrrrss",
+      "..ssssssss",
+      "....E..E",
+      "....e..e"
+    ]
+  },
+  {
+    "name": "Grafos",
+    "tile": 1,
+    "codes": ["FCTE0005", "FGA0085"],
+    "pixels": [
+      ".....www",
+      ".....wyo",
+      ".....yoo",
+      "....e..e",
+      "...e....e",
+      "..e......e",
+      ".wrr.....wtt",
+      ".rrsEEEEEttd",
+      ".rss.....tdd",
+      "...e....e",
+      "....e..e",
+      ".....wEE",
+      ".....Eee"
+    ]
+  },
+  {
+    "name": "Cálculo",
+    "tile": 1,
+    "codes": ["FGA0066", "FGA0160", "MAT0025", "MAT0026", "MAT0027", "MAT0031"],
+    "pixels": [
+      "........www",
+      ".......wwEEe",
+      ".......Eee.e",
+      "......EEe",
+      "......EEe",
+      "...wwEEEEee",
+      ".....EEe",
+      ".....EEe",
+      "....EEe",
+      ".ww.EEe",
+      ".wEEEe",
+      "..eee"
+    ]
+  },
+  {
+    "name": "Processos",
+    "tile": 2,
+    "codes": ["FGA0380"],
+    "pixels": [
+      "..wwwwwwww",
+      ".wwEEEEEEEe",
+      "wwkkEEEEkkEe",
+      "wEkkEEEEkkEe",
+      "wEEEEEEEEEEe",
+      "wEEEEkkEEEEe",
+      "wEEEEkkEEEEe",
+      "wEEEEEEEEEEe",
+      "wEkkEEEEkkEe",
+      "wEkkEEEEkkEe",
+      ".eEEEEEEEEe",
+      "..eeeeeeee"
+    ]
+  },
+  {
+    "name": "Programação",
+    "tile": 0,
+    "codes": ["FGA0003", "FGA0124", "FGA0158", "FGA0210", "FGA0242", "CIC0004"],
+    "pixels": [
+      ".wwwwwwwwwww",
+      "wrryyttEEEeee",
+      "Ekkkkkkkkkkke",
+      "Ekwwkkkkkkkke",
+      "Ekkwwkkkkkkke",
+      "Ekkkwwkkkkkke",
+      "Ekkwwkkkkkkke",
+      "Ekwwkttttkkke",
+      "Ekkkkkkkkkkke",
+      ".eeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Estruturas 2",
+    "tile": 0,
+    "codes": ["FGA0030"],
+    "pixels": [
+      "....wwww",
+      "..wwEEEEee",
+      "wwEEEEEEEEee",
+      "eeEEEEEEEEoo",
+      "..eeEEEEoo",
+      "wy..eeee..oy",
+      "oyyy....yyoo",
+      "..ooyyyyoo",
+      "wt..oooo..td",
+      "dttt....ttdd",
+      "..ddttttdd",
+      "....dddd"
+    ]
+  },
+  {
+    "name": "Banco de dados",
+    "tile": 0,
+    "codes": ["FGA0060", "FGA0137"],
+    "pixels": [
+      "..wwwwww",
+      ".wEEEEEEe",
+      "wEEEEEEEEe",
+      "wteeeeeeed",
+      ".tttttttd",
+      "wkkddddkke",
+      "wEEEEEEEEe",
+      "wyeeeeeeeo",
+      ".yyyyyyyo",
+      "wkkooookke",
+      "wEEEEEEEEe",
+      ".rreeeees",
+      "..rrrrss"
+    ]
+  },
+  {
+    "name": "Sistemas",
+    "tile": 0,
+    "codes": ["FGA0142", "FGA0170", "FGA0309"],
+    "pixels": [
+      ".wwwwwwwwww",
+      "wEEEEEEEEEEe",
+      "wEkkkkkkkkEe",
+      "wEkdtttttdEe",
+      "wEkdtttwtdEe",
+      "wEkddttttdEe",
+      "wEkkkkkkkkEe",
+      "wEEEEEEEryEe",
+      ".eeeeeeeeee",
+      "....EEee",
+      "..wwEEEEee"
+    ]
+  },
+  {
+    "name": "Redes",
+    "tile": 0,
+    "codes": ["FGA0211", "FGA0244"],
+    "pixels": [
+      "....wwwww",
+      "....wttte",
+      "....wddde",
+      "....eeeee",
+      "......e",
+      "..EEEEEEEEE",
+      "..e.......e",
+      "wwwww...wwwww",
+      "wyyye...wrrre",
+      "woooe...wssse",
+      "eeeee...eeeee"
+    ]
+  },
+  {
+    "name": "Inteligência",
+    "tile": 0,
+    "codes": ["FGA0221", "FGA0299"],
+    "pixels": [
+      ".....yr",
+      ".....ro",
+      ".....ee",
+      "..wwwwwwww",
+      ".wEEEEEEEEe",
+      ".wkkkkkkkEe",
+      "ywktkkktkEeo",
+      "owktkkktkEeh",
+      ".wkkkkkkkEe",
+      ".wEEEEEeEEe",
+      "..eeeeeeee",
+      "...tddttd"
+    ]
+  },
+  {
+    "name": "Desenvolvimento",
+    "tile": 3,
+    "codes": ["FGA0134", "FGA0208", "FGA0312", "FGA0316", "FGA0317"],
+    "pixels": [
+      "..www....www",
+      ".wEEe....wre",
+      ".wEee....rse",
+      "..e.......e",
+      "..e.......e",
+      "..e.....eEe",
+      "..e...eEe",
+      "..eeeee",
+      "..ee",
+      ".wttt",
+      ".wttd",
+      "..dd"
+    ]
+  },
+  {
+    "name": "Testes",
+    "tile": 3,
+    "codes": ["FGA0274", "FGA0314", "FGA0315"],
+    "pixels": [
+      ".wwwwwwww",
+      "wEEEEEEEEe",
+      "wErrEEEEee",
+      "wEssEEEEee",
+      "wEEEEEEEEe",
+      "wEeEeeeEEe..w",
+      "wEEEEEEEEe.wt",
+      "wEeEeeEEE.tt",
+      "wEEEEEwt.ttd",
+      "wEEEee.wttd",
+      "wEEEEee.td",
+      ".eeeeeee"
+    ]
+  },
+  {
+    "name": "Interação",
+    "tile": 7,
+    "codes": ["FGA0152", "FGA0173"],
+    "pixels": [
+      ".w",
+      ".ww",
+      ".wEw",
+      ".wEEw",
+      ".wEEEw",
+      ".wEEEEw",
+      ".wEEEEEw",
+      ".wEEEEEEw",
+      ".wEEEeeee",
+      ".wEeeE",
+      ".we.yyo",
+      "....oyyo",
+      ".....oo"
+    ]
+  },
+  {
+    "name": "Física",
+    "tile": 6,
+    "codes": ["FGA0090", "FGA0107", "FGA0117", "IFD0171", "IFD0173"],
+    "pixels": [
+      ".ww......ww",
+      "ww.e....ew.e",
+      "w...e..e...e",
+      "w....ee....e",
+      ".e..wyyy..e",
+      "..eewyyoee",
+      "..eeoyooee",
+      ".e..oooo..e",
+      "e....ee....w",
+      "e...e..e...w",
+      ".e.e....e.w",
+      "..e......e"
+    ]
+  },
+  {
+    "name": "Química",
+    "tile": 6,
+    "codes": ["FGA0047", "FGA0104", "FGA0177", "IQD0125", "IQD0126"],
+    "pixels": [
+      "...wwwwww",
+      "....wEEe",
+      "....w.Ee..w",
+      "....w.Ee",
+      "....w.te",
+      "...w...Ee",
+      "..w..t..Ee",
+      "..wtttttEe",
+      ".wtwtttttEe",
+      ".wttttwttde",
+      "wtttttttddde",
+      "wdddddddddde",
+      ".eeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Circuitos",
+    "tile": 4,
+    "codes": [
+      "FGA0057",
+      "FGA0067",
+      "FGA0068",
+      "FGA0074",
+      "FGA0099",
+      "FGA0101",
+      "FGA0261"
+    ],
+    "pixels": [
+      "...y.....y",
+      ".wEEEEEEEEEe",
+      ".wttttttttde",
+      ".wtyyyttytde",
+      ".wtttyttyyde",
+      ".wytyyytytde",
+      ".wytwwwtytde",
+      ".wytwkEtttde",
+      ".wytEEEyytde",
+      ".wyyyttyttde",
+      ".wddddddddde",
+      ".eeeeeeeeeee",
+      "...y.....y"
+    ]
+  },
+  {
+    "name": "Integrados",
+    "tile": 4,
+    "codes": ["FGA0017", "FGA0109", "FGA0201", "FGA0308", "FGA0311", "FGA0280"],
+    "pixels": [
+      "..y.y.y.y.y",
+      "..e.e.e.e.e",
+      ".wwwEEEEEEEe",
+      "wddddddddddde",
+      "wdwwdddddddke",
+      "wdddddyydddke",
+      "wdkkkkooookke",
+      ".eeeeeeeeeee",
+      "..y.y.y.y.y",
+      "..o.o.o.o.o"
+    ]
+  },
+  {
+    "name": "Medição",
+    "tile": 5,
+    "codes": [
+      "FGA0069",
+      "FGA0070",
+      "FGA0072",
+      "FGA0087",
+      "FGA0098",
+      "FGA0100",
+      "FGA0132"
+    ],
+    "pixels": [
+      "..wwwwwww",
+      ".wyyyyyyyo",
+      ".wdEEEEedo",
+      ".wdkrErkdo",
+      ".wdEEEEedo",
+      ".wyyyyyyyo",
+      ".wykkkkyyo",
+      ".wykkeekyo",
+      ".wykkkkeyo",
+      ".wyyyyyyyo",
+      ".wyrrykkyo",
+      "..ooooooo",
+      "...s...k"
+    ]
+  },
+  {
+    "name": "Magnetismo",
+    "tile": 6,
+    "codes": ["FGA0086", "FGA0119", "FGA0120"],
+    "pixels": [
+      "wEEe....wEEe",
+      "wEEe....wEEe",
+      "eeee....eeee",
+      "wrrs....wrrs",
+      "wrrs....wrrs",
+      "wrrs....wrrs",
+      "wrrs....wrrs",
+      "wrrrs..wrrrs",
+      ".rrrrssrrrs",
+      "..rrrrrrrs",
+      "...ssssss"
+    ]
+  },
+  {
+    "name": "Sinais",
+    "tile": 6,
+    "codes": ["FGA0092", "FGA0102", "FGA0219"],
+    "pixels": [
+      "...ww",
+      "..wEEe",
+      "..wEEe",
+      ".wEeeE",
+      ".wE..E.....w",
+      "wEe..EE...wE",
+      "Ee....E..wEe",
+      "......E..wE",
+      "......EewEe",
+      ".......EEe",
+      ".......ee"
+    ]
+  },
+  {
+    "name": "Controle",
+    "tile": 5,
+    "codes": ["FGA0093", "FGA0188"],
+    "pixels": [
+      "....wwwww",
+      "..wwEEEEEEe",
+      ".wEEkkkrrEEe",
+      ".wEkEEEkrEEe",
+      "wEkEEEEEkrEEe",
+      "wEkEEEErEkEEe",
+      "wEEEEErsEEEEe",
+      "wEEEekkeEEEEe",
+      ".wEEekkeEEEe",
+      "..weeeeeeee",
+      "...hhhhhhh"
+    ]
+  },
+  {
+    "name": "Desenho técnico",
+    "tile": 7,
+    "codes": ["FGA0168"],
+    "pixels": [
+      ".w",
+      ".ww",
+      ".woy",
+      ".wyoy",
+      ".wyyoy",
+      ".wy.yoy",
+      ".wy..yoy",
+      ".wy...yoy",
+      ".wy....yoy",
+      ".wyyyyyyyoy",
+      ".wyoyoyoyoyo",
+      ".oooooooooooo"
+    ]
+  },
+  {
+    "name": "Materiais",
+    "tile": 6,
+    "codes": ["FGA0075", "FGA0077", "FGA0078", "FGA0191", "FGA0283", "FGA0285"],
+    "pixels": [
+      ".....www",
+      "...wwEEEee",
+      ".wwEEEEeeeee",
+      "wEEEEeeeeeeeo",
+      "eeEEeeeeeoooo",
+      "tteeeeeoooyyo",
+      "tttteoooyyyyo",
+      "ttttddyyyyyyo",
+      "ttttddyyyyyyo",
+      "dtttddyyyyyoo",
+      "..ddddyyooo",
+      "....ddooo"
+    ]
+  },
+  {
+    "name": "Mecânica",
+    "tile": 6,
+    "codes": [
+      "FGA0023",
+      "FGA0091",
+      "FGA0163",
+      "FGA0284",
+      "FCTE0017",
+      "FCTE0018"
+    ],
+    "pixels": [
+      ".....wwy",
+      ".wy..wyy..wy",
+      ".wyyyyyyyooy",
+      "..wyyyyyyyo",
+      "..yyykkkyyo",
+      "wwyykEEekyyyo",
+      "wyyykEtekyyyo",
+      "oyyykeedkyyoo",
+      "..oyykkkyyo",
+      "..oyyyyyyoo",
+      ".yyooyyyooyo",
+      ".oo..yyo..oo",
+      ".....ooo"
+    ]
+  },
+  {
+    "name": "Estruturas",
+    "tile": 6,
+    "codes": ["FGA0154", "FGA0179", "FGA0229"],
+    "pixels": [
+      "wwwwwwwwwwww",
+      "wEEEEEEEEEEe",
+      ".eeeeeeeeee",
+      "....wEEe",
+      "....wEEe",
+      "....wEEe",
+      "....wEEe",
+      "....wEEe",
+      ".wwwwwwwwww",
+      "wEEEEEEEEEEe",
+      "eeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Fluidos",
+    "tile": 0,
+    "codes": ["FCTE0014", "FGA0204", "FGA0252", "ENM0080"],
+    "pixels": [
+      "......w",
+      ".....wwt",
+      "....wwttd",
+      "....wtttd",
+      "...wtttttd",
+      "..wwtttttdd",
+      "..wttttttdd",
+      ".wtwttttttdd",
+      ".wtwttttttdd",
+      ".ttwwtttttdd",
+      "..tttttttdd",
+      "...ddddddd"
+    ]
+  },
+  {
+    "name": "Energia",
+    "tile": 5,
+    "codes": [
+      "FGA0024",
+      "FGA0088",
+      "FGA0089",
+      "FGA0169",
+      "FGA0262",
+      "ENM0068",
+      "ENM0071"
+    ],
+    "pixels": [
+      "......wwwy",
+      ".....wwwy",
+      "....wwyy",
+      "...wwyy",
+      "..wwyyy",
+      ".wwyyyyyyyyo",
+      ".wyyyyyyyyo",
+      ".oooooyyyo",
+      ".....yyyo",
+      "....yyyo",
+      "...yyo",
+      "...yo",
+      "...o"
+    ]
+  },
+  {
+    "name": "Solar e eólica",
+    "tile": 5,
+    "codes": ["FGA0025"],
+    "pixels": [
+      "......w",
+      "..w...y...w",
+      "...y.....y",
+      ".....www",
+      "....wyyyo",
+      "...wyyyyyo",
+      "wy.wyyyyyo.yw",
+      "...wyyyyyo",
+      "....oyyyo",
+      ".....ooo",
+      "...y.....y",
+      "..w...y...w",
+      "......w"
+    ]
+  },
+  {
+    "name": "Combustíveis",
+    "tile": 5,
+    "codes": ["FGA0156", "FGA0175"],
+    "pixels": [
+      ".wwwwww..w",
+      ".wyyyyyo..e",
+      ".wEEEEeo..ee",
+      ".wEttteo..ke",
+      ".wEEEEeo...e",
+      ".wyyyyyoee.e",
+      ".wyyyyyo.e.e",
+      ".wyrrryo.e.e",
+      ".wyssryo.eee",
+      ".wyyyyyo",
+      ".ooooooo",
+      "wwEEEEeee"
+    ]
+  },
+  {
+    "name": "Ambiente",
+    "tile": 9,
+    "codes": ["FGA0141", "FGA0302"],
+    "pixels": [
+      ".........www",
+      "......wwwLLl",
+      "....wwLLLLLl",
+      "...wLLLLLLgl",
+      "..wLLLLLLggl",
+      "..wLLLLLgggl",
+      ".wLLLLLggggl",
+      ".wLLLgggggl",
+      ".wLLgggggl",
+      "..ggggggl",
+      "..gglll",
+      ".og",
+      "o"
+    ]
+  },
+  {
+    "name": "Automotiva",
+    "tile": 2,
+    "codes": [
+      "FGA0076",
+      "FGA0155",
+      "FGA0190",
+      "FGA0214",
+      "FGA0226",
+      "FGA0228",
+      "FGA0230",
+      "FGA0266",
+      "FGA0267"
+    ],
+    "pixels": [
+      "...wwwwwww",
+      "..wrkEEEEks",
+      "..rkEttttks",
+      ".rkEtttttdks",
+      "wrrrrrrrrrrrs",
+      "wrrrrrrrrrrrs",
+      "wyyrrkkkrryys",
+      "roorrrrrrroos",
+      "sEEEEEEEEEEEs",
+      ".kkk.....kkk",
+      ".eek.....eek"
+    ]
+  },
+  {
+    "name": "Motores",
+    "tile": 2,
+    "codes": ["FGA0194"],
+    "pixels": [
+      "..wwwwwww",
+      ".wEEEEEEEe",
+      ".wkkkkkkke",
+      ".wEEEEEEEe",
+      ".wEEkkEEEe",
+      "..eeEEeee",
+      "....Ee",
+      "....Ee",
+      ".....Ee",
+      ".....EEe",
+      "....wEEEe",
+      "....EekeE",
+      ".....eee"
+    ]
+  },
+  {
+    "name": "Voo espacial",
+    "tile": 8,
+    "codes": [
+      "FGA0008",
+      "FGA0037",
+      "FGA0048",
+      "FGA0105",
+      "FGA0106",
+      "FGA0121",
+      "FGA0254",
+      "FGA0281"
+    ],
+    "pixels": [
+      ".....wr",
+      "....wrrs",
+      "...wrrrrs",
+      "...wEEEEe",
+      "...wEkkEe",
+      "...wkttke",
+      "...wEddEe",
+      "..rEEEEEEr",
+      "..rEEyyEEs",
+      ".rrEEooEEss",
+      ".rs.eeee.ss",
+      "....oyyo",
+      ".....yo",
+      ".....o"
+    ]
+  },
+  {
+    "name": "Aeronaves",
+    "tile": 8,
+    "codes": [
+      "FCTE0009",
+      "FGA0038",
+      "FGA0039",
+      "FGA0043",
+      "FGA0045",
+      "FGA0050"
+    ],
+    "pixels": [
+      ".....ww",
+      ".....wE",
+      ".....wE",
+      "....wEEe",
+      "...wEEEEe",
+      "..wEEEtEEe",
+      ".wEEEEtEEEe",
+      "wEEEeEteEEEe",
+      "ree..Ete..es",
+      ".....Ete",
+      "....wEEe",
+      "...wrrrrs"
+    ]
+  },
+  {
+    "name": "Satélites",
+    "tile": 8,
+    "codes": ["FGA0062", "FGA0300"],
+    "pixels": [
+      ".........wwy",
+      "........wtdo",
+      ".......wtdo",
+      "....ww.wdo",
+      "...wyyw.o",
+      "...wyEEE",
+      "..e.EEee",
+      ".wy..ee..e",
+      "wtdo....eEe",
+      "tdo......ee",
+      "do.........e"
+    ]
+  },
+  {
+    "name": "Geografia",
+    "tile": 9,
+    "codes": ["FGA0118"],
+    "pixels": [
+      "...wwwwww",
+      "..wtttLLgl",
+      ".wtttLLLLgl",
+      "wLLttLLgtttd",
+      "wLLLttggtttd",
+      "wLLLtttttgtd",
+      "wtLLLtttLLgd",
+      ".ttLggttLLd",
+      ".tttggtttdd",
+      "..dtgttddd",
+      "....dddd"
+    ]
+  },
+  {
+    "name": "Humanidades",
+    "tile": 7,
+    "codes": ["FGA0164"],
+    "pixels": [
+      ".wwww...wwww",
+      "wEEEEw.wEEEEe",
+      "wEEEEEEEtttEe",
+      "wEhhhEeEEEEee",
+      "wEEEEEeEhhhEe",
+      "wEhhhEeEEEEee",
+      "wEEEEEeEhhhEe",
+      "wEhhhEeEEEEee",
+      "wEEEEEeEEeeee",
+      "reeeeEeEeeeos",
+      ".rrrreeessss"
+    ]
+  },
+  {
+    "name": "Economia",
+    "tile": 2,
+    "codes": ["FGA0133", "FGA0265"],
+    "pixels": [
+      ".....wwwww",
+      "....wyyyyyo",
+      "....oyyyyyo",
+      "....hoooooh",
+      "....wyyyyyo",
+      ".wwwwwooooh",
+      "wyyyyyooyyo",
+      "oyyyyyooooh",
+      "hooooohyyyo",
+      "wyyyyyooooh",
+      "oyyyyyoyyyo",
+      ".hhhhhoooo"
+    ]
+  },
+  {
+    "name": "Segurança",
+    "tile": 5,
+    "codes": ["FGA0148"],
+    "pixels": [
+      "....wwwww",
+      "...wyoyyyo",
+      "..wyyooyyyo",
+      ".wyyoooyyyyo",
+      ".wyyooyyyyyo",
+      ".wyyooyyyyyo",
+      ".wyyyyyyyyyo",
+      "wwwwyyyyyyyyy",
+      "ooooooooooooo"
+    ]
+  },
+  {
+    "name": "Projetos",
+    "tile": 3,
+    "codes": ["FGA0303", "FGA0304", "FGA0307"],
+    "pixels": [
+      "....wwww",
+      "...wo..yo",
+      ".wwwwwwwwww",
+      "wrrrrrrrrrrs",
+      "wrrrrrrrrrrs",
+      "weeeeyyeeees",
+      "wkkkkookkkks",
+      "wrrrrrrrrrrs",
+      "wrrrrrrrrrrs",
+      ".ssssssssss"
+    ]
+  },
+  {
+    "name": "Saúde",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "..ww...rr",
+      ".wrrr.rrrr",
+      "wrrrrrrrrrs",
+      "rrrrwwrrrrs",
+      "rrrrwwrrrrs",
+      "rrwwwwwwrrs",
+      "rrwwwwwwrss",
+      ".rrrwwrrrs",
+      "..rrwwrrs",
+      "...rrrrs",
+      "....rrs",
+      ".....s"
+    ]
+  },
+  {
+    "name": "Enfermagem",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".........ww",
+      "..........ww",
+      "........wwE",
+      ".......yw.w",
+      "......wEEw",
+      ".....wtEe",
+      "....wttEe",
+      "...wttde",
+      "..wEtde",
+      "...Eee",
+      "..e",
+      ".e",
+      "e"
+    ]
+  },
+  {
+    "name": "Farmácia",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "......rrrr",
+      ".....rwrrrr",
+      "....rwrrrrs",
+      "...rwrrrrrs",
+      "..wErrrrrs",
+      ".wEEErrrs",
+      "wEwEEErs",
+      "wwEEEEe",
+      "wEEEEe",
+      "EEEEe",
+      ".eee"
+    ]
+  },
+  {
+    "name": "Odontologia",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".www...www",
+      "wwwEEwEEEEe",
+      "wwEEEEEEEEe",
+      "wwEEEEEEEEe",
+      "wEEEEEEEEEe",
+      ".EEEEEEEEe",
+      ".EEEEEEEEe",
+      ".EEEeeEEEe",
+      ".EEe..eEEe",
+      ".EEe..eEEe",
+      "..Ee...Ee",
+      "..e....e"
+    ]
+  },
+  {
+    "name": "Nutrição",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "......LL",
+      ".....lLl",
+      ".....l",
+      ".rrr.lrrr",
+      "rwrrrrrrrs",
+      "rwrrrrrrrrs",
+      "rrrrrrrrrrs",
+      "rrrrrrrrrrs",
+      "rrrrrrrrrss",
+      ".rrrrrrrrs",
+      ".rrrrrrrss",
+      "..rss.sss"
+    ]
+  },
+  {
+    "name": "Movimento",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      ".......ww",
+      ".......wEww",
+      ".......wEEEe",
+      "......wEEEe",
+      ".....wEEee",
+      "....wEEe",
+      "...wEEe",
+      ".wwEEe",
+      "wEEEe",
+      "wEEEEe",
+      ".eeEEe",
+      "...ee"
+    ]
+  },
+  {
+    "name": "Fala",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwww",
+      "wEEEEEEEEEe",
+      "wEEEErEEEEe",
+      "wErEErErEEe",
+      "wErErrErErk",
+      "wErErrErEre",
+      "wErEErErEEe",
+      "wEEEErEEEEe",
+      ".EEEEEEEEe",
+      "..eEEeeee",
+      "..EEe",
+      "..Ee",
+      "..e"
+    ]
+  },
+  {
+    "name": "Esporte",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "....www",
+      "..wwEkEEe",
+      ".wEEkkkEEe",
+      ".wEEEkEEEe",
+      "wEEEEEEEEEe",
+      "wkEEEEEEEke",
+      "wkkEEkEEkke",
+      "wEEEkkkEEee",
+      ".EEEkkkEEe",
+      ".eEEEEEEee",
+      "..eekkeee",
+      "....eee"
+    ]
+  },
+  {
+    "name": "Psicologia",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "...rrr.rrr",
+      "..rwrrkrrrs",
+      ".rwrrskrrrrs",
+      ".rrsrrkrsrrs",
+      "rwrrrskrrrsrs",
+      "rrrsrrkrrrrrs",
+      "rrsrrrkrsrrrs",
+      "rrrrrskrrsrrs",
+      ".rrsrrkrrrrs",
+      ".rrrrskrsrs",
+      "..ssrrkrrs",
+      "....sskss"
+    ]
+  },
+  {
+    "name": "Genética",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      ".tt......rr",
+      ".ttd....rrs",
+      "..ttEEEErs",
+      "...ttdrrs",
+      "....trrs",
+      "....rrtd",
+      "...rrsttd",
+      "..rrEEEttd",
+      "..rrs..ttd",
+      "..rrEEEttd",
+      "...rrsttd",
+      "....rrtd"
+    ]
+  },
+  {
+    "name": "Biologia",
+    "tile": 9,
+    "codes": [],
+    "pixels": [
+      "....wwd",
+      "...wttd",
+      "...wtte",
+      "....wttd",
+      ".....wtte",
+      ".....EwtEe",
+      "......ee.Ee",
+      "..........Ee",
+      ".ttttt....Ee",
+      "..eee....Ee",
+      "...E...EEe",
+      ".wEEEEEEEe",
+      "wEEEEEEEEEe"
+    ]
+  },
+  {
+    "name": "Zoologia",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      ".k.......k",
+      "..k.....k",
+      "oo.k...k.oo",
+      "oyyo.k.oyyo",
+      "oywyokoywyo",
+      "oyyyokoyyyo",
+      ".oyyokoyyo",
+      "..oookooo",
+      ".rrsokorrs",
+      "rwrsk.krwrs",
+      "rrss...rrss",
+      ".ss.....ss"
+    ]
+  },
+  {
+    "name": "Floresta",
+    "tile": 9,
+    "codes": [],
+    "pixels": [
+      "....LLL",
+      "..LLLLgg",
+      ".LLwLLLgg",
+      ".LwLLLLggg",
+      "LLLLLgLLggl",
+      "LLLLLLLgggl",
+      "LgLLLLggggl",
+      ".gggLggggl",
+      "..lllogll",
+      "....hoo",
+      "....hoo",
+      "...hhooo"
+    ]
+  },
+  {
+    "name": "Campo",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      ".....yy",
+      ".....yo",
+      "..yy.yo.yy",
+      "..yyoyoyyo",
+      "...yoyoyo",
+      ".yy.oyo.yy",
+      ".yyooyooyyo",
+      "..yyoyoyyo",
+      "....oyo",
+      ".L...o..LL",
+      ".LLg.o.LLg",
+      "..Lgg.Lgg",
+      "....glg"
+    ]
+  },
+  {
+    "name": "Geologia",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      "...wwwwww",
+      "..wttwtttd",
+      ".wttwttwttd",
+      "wtttttttwttd",
+      "ttttttttttdd",
+      ".ddtttttddd",
+      "..tdttttdd",
+      "...tdttdd",
+      "....tdtd",
+      ".....tdd",
+      "......d"
+    ]
+  },
+  {
+    "name": "Direito",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      ".....yy",
+      ".....yo",
+      ".yyyyyyyyyo",
+      ".y...yo...y",
+      "y.y..yo..y.y",
+      "y.y..yo..y.y",
+      "wEEe.yo.wEEe",
+      ".ee..yo..ee",
+      ".....yo",
+      ".....yo",
+      "...yyyyoo",
+      "..oooooooo"
+    ]
+  },
+  {
+    "name": "Administração",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "....hhhh",
+      "...ho..ho",
+      ".oooooooooo",
+      "oyyyyyyyyyyo",
+      "oyyyyyyyyyyo",
+      "ooyyywwyyyoo",
+      "hoooowEooooh",
+      "oyyyyeeyyyyo",
+      "oyyyyyyyyyyo",
+      "oyyyyyyyyyyo",
+      ".hhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Contabilidade",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwww",
+      "wEEEEEEEEEe",
+      "wEtttttttEe",
+      "wEttttkktEe",
+      "wEEEEEEEEEe",
+      "wEkEkEkErEe",
+      "wEEEEEEEEEe",
+      "wEkEkEkErEe",
+      "wEEEEEEEEEe",
+      "wEkEkkkErEe",
+      "wEEEEEEEEEe",
+      ".eeeeeeeee"
+    ]
+  },
+  {
+    "name": "Arquitetura",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".....rr",
+      "....rrrs.hh",
+      "...rrrrrshh",
+      "..rrrrrrrsh",
+      ".rrrrrrrrrs",
+      "rrrrrrrrrrrs",
+      ".wEEEEEEEEe",
+      ".wEtdEhhEEe",
+      ".wEtdEhoEEe",
+      ".wEEEEhhEEe",
+      ".wEEEEhhEEe"
+    ]
+  },
+  {
+    "name": "Línguas",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      ".wwwwwww",
+      "wEEErEEEe",
+      "wEErErEEe",
+      "wEErrrEEe",
+      "wEErErEEe.t",
+      ".eEEeeeettt",
+      ".EE.ttttttttd",
+      ".e..tttwttttd",
+      "....twwwwwttd",
+      "....ttwtwtttd",
+      "....tttwttttd",
+      ".....ddddttd",
+      ".........td"
+    ]
+  },
+  {
+    "name": "Linguística",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".........ww",
+      ".......wwEe",
+      "......wEEe",
+      ".....wEkEe",
+      "....wEkEe",
+      "...wEkEe",
+      "...EkEe",
+      "..wkee",
+      "..k",
+      ".y",
+      ".kkkk.kkk.k"
+    ]
+  },
+  {
+    "name": "Arquivo",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      ".oooooooooo",
+      "oyyyyyyyyyyo",
+      "oyyywwwwyyyo",
+      "oyyyykkyyyyo",
+      "oyyyyyyyyyyo",
+      ".hhhhhhhhhh",
+      "oyyyyyyyyyyo",
+      "oyyywwwwyyyo",
+      "oyyyykkyyyyo",
+      "oyyyyyyyyyyo",
+      ".hhhhhhhhhh",
+      ".hh......hh"
+    ]
+  },
+  {
+    "name": "Artes",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "...wwwwww",
+      "..wEEEEEEEe",
+      ".wErrEEttEEe",
+      "wEErrEEttEEe",
+      "wEEEEEEEEEEe",
+      "wEyyEEEEEEe",
+      "wEyyEEEeee",
+      "wEEEEEEe",
+      ".wEEggEe",
+      ".wEEggEEe",
+      "..eEEEEEe",
+      "....eeee"
+    ]
+  },
+  {
+    "name": "Teatro",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwwwww",
+      "wEEEEEEEEEe",
+      "wEkkEEEkkEe",
+      "wkEEkEkEEke",
+      "wEEEEEEEEEe",
+      "wrrEEEEErre",
+      "wEkEEEEEkEe",
+      ".EEkkkkkEe",
+      ".EEErrrEEe",
+      "..EEEEEEe",
+      "...eEEee",
+      ".....e"
+    ]
+  },
+  {
+    "name": "Cinema",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      ".kk.ww.kk.ww",
+      "wkk.wwkkwwk",
+      "wwwwwwwwwwww",
+      "wkkwwkkwwkke",
+      "wwwwwwwwwwwe",
+      "EEEEEEEEEEEe",
+      "EEEEErEEEEEe",
+      "EEEEErrEEEEe",
+      "EEEEErrrEEEe",
+      "EEEEErrEEEEe",
+      "EEEEErEEEEEe",
+      "eeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Jornalismo",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwwww",
+      "wkkkkkkkkEe",
+      "wkkkkkkkkEee",
+      "wEEEEEEEEEee",
+      "wttttEhhhEee",
+      "wttttEEEEEee",
+      "wttddEhhhEee",
+      "wEEEEEEEEEee",
+      "wEhhhhhhhEee",
+      "wEEEEEEEEEee",
+      "wEhhhhhEEEee",
+      ".eeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Comunicação",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      ".........ww",
+      ".......wwrr",
+      ".....wwrrrs.y",
+      "wwwwwrrrrrs",
+      "wErrrrrrrrs.y",
+      "wErrrrrrrrs.y",
+      "eErrrrrrrrs",
+      "eeesssrrrrs.y",
+      ".EEe..ssrrs",
+      ".EEe....sss",
+      "..EEe",
+      "..eee"
+    ]
+  },
+  {
+    "name": "Música",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "....wwwwwww",
+      "....yyyyyyyo",
+      "....yyyyyyyo",
+      "....yo...yo",
+      "....yo...yo",
+      "....yo...yo",
+      "....yo...yo",
+      "..wyyo.wyyo",
+      ".wyyyowyyyo",
+      ".yyyyoyyyyo",
+      ".oyyo.oyyo",
+      "..oo...oo"
+    ]
+  },
+  {
+    "name": "História",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "oyyyyyyyyyo",
+      ".hhhhhhhhh",
+      ".wEEEEEEEe",
+      ".wEyyyyyEe",
+      "..wEyyyEe",
+      "...wEyEe",
+      "...wEyEe",
+      "..wEEyEEe",
+      ".wEEEyEEEe",
+      ".wEyyyyyEe",
+      ".hhhhhhhhh",
+      "oyyyyyyyyyo"
+    ]
+  },
+  {
+    "name": "Filosofia",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "...yyyyy",
+      "..ywwyyyo",
+      ".ywyyyyyyo",
+      ".ywyyyyyyo",
+      ".yyyyyyyyo",
+      ".yyoyyyoyo",
+      "..yyoyoyo",
+      "...yyoyo",
+      "....oyo",
+      "...wEEEe",
+      "...eeeee",
+      "...wEEEe",
+      "....eee"
+    ]
+  },
+  {
+    "name": "Sociedade",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".....ww",
+      "....wEEe",
+      ".ww.EEEe.ww",
+      "wEEe.ee.wEEe",
+      "EEEe....EEEe",
+      ".ee.rrrr.ee",
+      "...rrrrrs",
+      ".ttrrrrrsyy",
+      "tttdrrrrsyyyo",
+      "tttdrrrrsyyyo",
+      "tttdrrrrsyyyo",
+      ".ddd.sss.ooo"
+    ]
+  },
+  {
+    "name": "Antropologia",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "...ooooo",
+      "...hhhhh",
+      "....ooo",
+      "...ooooh",
+      "..oyyoooh",
+      ".owwwwwwwh",
+      ".orkrkrkrh",
+      "ooookoooohh",
+      "owwwwwwwwwh",
+      ".ookookooh",
+      "..oooooh",
+      "...hhhhh"
+    ]
+  },
+  {
+    "name": "Relações internacionais",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      ".E",
+      ".errr....rr",
+      ".erwrrrrrrs",
+      ".errrrwwrrs",
+      ".erryywwyrs",
+      ".errrrwwrrs",
+      ".erwrrrrrrs",
+      ".esss.rrsss",
+      ".e.....ss",
+      ".e",
+      ".e",
+      ".e",
+      "EEe"
+    ]
+  },
+  {
+    "name": "Política",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "...wwwwww",
+      "...wEEEEe",
+      "...wEtEEe",
+      "...wEEtEe",
+      "...wtEEte",
+      "...wEttEe",
+      ".wwwEEEEwww",
+      "wEEkkkkkkEEe",
+      "wEEEEEEEEEEe",
+      "wEEEttttEEEe",
+      "wEEEttttEEEe",
+      "wEEEEEEEEEEe",
+      ".eeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Educação",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      ".........rr",
+      "........rrrs",
+      ".......Errrs",
+      "......yyErs",
+      ".....ywyyE",
+      "....ywyyo",
+      "...ywyyo",
+      "..ywyyo",
+      ".Eyyyo",
+      ".EEyo",
+      "kEEo",
+      "kke"
+    ]
+  }
+]

@@ -120,7 +120,7 @@ const MIXED: Readonly<Record<string, readonly Rule[]>> = {
       "Física",
     ],
     [/quimic/, "Química"],
-    [/genetic|molecular|\be evolucao$/, "Genética"],
+    [/genetic|molecular|(?:\be evolucao$)/, "Genética"],
     [/zoolog/, "Zoologia"],
     [/biolog|microbiolog|fisiolog/, "Biologia"],
     [/geolog|\bsolos?\b/, "Geologia"],
