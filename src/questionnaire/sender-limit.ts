@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 
 const windowMs = 10 * 60 * 1000;
-const maxPerWindow = 10;
+const maxPerWindow = 30;
 
 // The address is never kept (ADR 0046): only a code made from it, with a key drawn when this copy of
 // the server starts, in memory, until the window ends. Never log, return or store any of it.

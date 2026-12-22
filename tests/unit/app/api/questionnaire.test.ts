@@ -182,20 +182,20 @@ it("refuses when GitHub cuts the listing, since the count is unknown", async () 
   expect(github).toHaveBeenCalledTimes(1);
 });
 
-it("stops one connection at ten without contacting GitHub or showing its address", async () => {
+it("stops one connection at thirty without contacting GitHub or showing its address", async () => {
   github.mockImplementation(async (_url, init) =>
     init?.method === "PUT" ? new Response(null, { status: 201 }) : listing(0),
   );
   const sender = { "x-forwarded-for": "198.51.100.7" };
-  for (let i = 0; i < 10; i += 1)
+  for (let i = 0; i < 30; i += 1)
     expect((await submit(valid, sender)).status).toBe(201);
-  expect(github).toHaveBeenCalledTimes(20);
+  expect(github).toHaveBeenCalledTimes(60);
   const refused = await submit(valid, sender);
   expect(refused.status).toBe(429);
   expect(await refused.text()).toContain(
-    "Muitas respostas desta conexão. Tente de novo em 10 minutos.",
+    "Muitas respostas desta conexão. Tente de novo em até 10 minutos.",
   );
-  expect(github).toHaveBeenCalledTimes(20);
+  expect(github).toHaveBeenCalledTimes(60);
   expect(JSON.stringify(github.mock.calls)).not.toContain("198.51.100.7");
   expect(
     (await submit(valid, { "x-forwarded-for": "198.51.100.8" })).status,

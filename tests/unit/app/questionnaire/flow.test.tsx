@@ -305,23 +305,44 @@ it("offers another class after one was told", async () => {
   ).toBeNull();
   expect(loadAsked().answered).toEqual([key]);
 });
-it("keeps answers available after a failed submission", async () => {
-  request.mockResolvedValue(new Response(null, { status: 502 }));
-  await show({ ...course, status: "failed" });
-  click("Claro, vamos lá!");
-  answer();
-  fireEvent.change(screen.getByRole("textbox", { name: "Comentário" }), {
-    target: { value: "Gostei das aulas." },
-  });
-  click("Enviar");
-  await wait(0);
-  expect(screen.getByRole("alert")).toBeTruthy();
-  expect(screen.getByRole("textbox", { name: "Comentário" })).toHaveProperty(
-    "value",
-    "Gostei das aulas.",
-  );
-  expect(loadAsked().answered).toEqual([]);
-});
+const failed = "Não foi possível enviar. Tente novamente mais tarde.";
+const reason =
+  "Muitas respostas desta conexão. Tente de novo em até 10 minutos.";
+const kept =
+  " As suas respostas continuam aqui enquanto esta janela estiver aberta.";
+it.each([
+  ["the server fails", 502, JSON.stringify({ error: "x" }), failed],
+  ["the limit is reached", 429, JSON.stringify({ error: reason }), reason],
+  ["a refusal has no reason", 429, JSON.stringify({}), failed],
+  ["a refusal is not JSON", 429, "Too Many Requests", failed],
+])(
+  "keeps the answers and says why when %s",
+  async (_when, status, body, says) => {
+    request.mockResolvedValueOnce(new Response(body, { status }));
+    await show({ ...course, status: "failed" });
+    click("Claro, vamos lá!");
+    answer();
+    fireEvent.change(screen.getByRole("textbox", { name: "Comentário" }), {
+      target: { value: "Gostei das aulas." },
+    });
+    click("Enviar");
+    await wait(0);
+    expect(screen.getByRole("alert").textContent).toBe(says + kept);
+    expect(screen.getByRole("textbox", { name: "Comentário" })).toHaveProperty(
+      "value",
+      "Gostei das aulas.",
+    );
+    expect(loadAsked().answered).toEqual([]);
+    request.mockResolvedValueOnce(
+      Response.json({ code: "CODIGOINVENTADO123" }, { status: 201 }),
+    );
+    click("Enviar");
+    await wait(0);
+    expect(screen.getByText("CODIGOINVENTADO123")).toBeTruthy();
+    const [first, second] = request.mock.calls.map(([, init]) => init.body);
+    expect(second).toBe(first);
+  },
+);
 it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
   vi.useRealTimers();
   request.mockResolvedValue(new Response(null, { status }));

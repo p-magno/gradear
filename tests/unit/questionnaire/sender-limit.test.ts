@@ -20,19 +20,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("allows ten submissions and refuses the eleventh", () => {
-  for (let i = 0; i < 10; i += 1)
+it("allows thirty submissions and refuses the next one", () => {
+  for (let i = 0; i < 30; i += 1)
     expect(allowSender(from("192.0.2.1"))).toBe(true);
   expect(allowSender(from("192.0.2.1"))).toBe(false);
 });
 
 it("counts each connection apart", () => {
-  for (let i = 0; i < 11; i += 1) allowSender(from("192.0.2.1"));
+  for (let i = 0; i < 31; i += 1) allowSender(from("192.0.2.1"));
   expect(allowSender(from("192.0.2.2"))).toBe(true);
 });
 
 it("counts from the first submission, and refusals do not extend the wait", () => {
-  for (let i = 0; i < 10; i += 1) allowSender(from("192.0.2.1"));
+  for (let i = 0; i < 30; i += 1) allowSender(from("192.0.2.1"));
   vi.advanceTimersByTime(10 * minute - 1);
   expect(allowSender(from("192.0.2.1"))).toBe(false);
   vi.advanceTimersByTime(1);
@@ -52,13 +52,13 @@ it("forgets the sender when the window ends, without another request", () => {
 });
 
 it("starts over when the server was paused and the timer ran late", () => {
-  for (let i = 0; i < 11; i += 1) allowSender(from("192.0.2.1"));
+  for (let i = 0; i < 31; i += 1) allowSender(from("192.0.2.1"));
   vi.setSystemTime(Date.now() + 10 * minute);
   expect(vi.getTimerCount()).toBe(1);
   expect(allowSender(from("192.0.2.1"))).toBe(true);
   // The late timer of the old window must not erase the new one.
   vi.advanceTimersByTime(10 * minute - 1);
-  for (let i = 0; i < 9; i += 1) allowSender(from("192.0.2.1"));
+  for (let i = 0; i < 29; i += 1) allowSender(from("192.0.2.1"));
   expect(allowSender(from("192.0.2.1"))).toBe(false);
 });
 
@@ -98,6 +98,6 @@ it("never keeps the address, only a code that changes with each start", async ()
 });
 
 it("leaves a request without an address to the cap of the site", () => {
-  for (let i = 0; i < 30; i += 1) expect(allowSender(from())).toBe(true);
+  for (let i = 0; i < 40; i += 1) expect(allowSender(from())).toBe(true);
   expect(vi.getTimerCount()).toBe(0);
 });
