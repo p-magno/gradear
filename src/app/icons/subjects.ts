@@ -2,6 +2,7 @@
 const UNITS: Readonly<Record<string, string>> = {
   ADM: "Administração",
   BOT: "Ambiente",
+  CDS: "Ambiente",
   CCA: "Contabilidade",
   CEL: "Biologia",
   CEN: "Teatro",
@@ -22,7 +23,9 @@ const UNITS: Readonly<Record<string, string>> = {
   ENM: "Mecânica",
   EPR: "Projetos",
   EST: "Estatística",
+  FAC: "Comunicação",
   FAR: "Farmácia",
+  FAU: "Arquitetura",
   FAV: "Campo",
   FCE: "Saúde",
   FCI: "Arquivo",
@@ -56,6 +59,7 @@ const UNITS: Readonly<Record<string, string>> = {
   LIP: "Linguística",
   MAT: "Cálculo",
   MTC: "Educação",
+  MUS: "Música",
   NUT: "Nutrição",
   ODT: "Odontologia",
   PAD: "Educação",
@@ -80,6 +84,7 @@ type Rule = readonly [words: RegExp, drawing: string];
 /** What the name says better than the unit, in any unit. */
 const ANYWHERE: readonly Rule[] = [
   [/^calculo (\d|numerico|diferencial)/, "Cálculo"],
+  [/fisica estatistica/, "Física"],
   [/estatistic|probabilidade/, "Estatística"],
   [/inteligencia artificial|aprendizado de maquina/, "Inteligência"],
   [/bancos? de dados/, "Banco de dados"],

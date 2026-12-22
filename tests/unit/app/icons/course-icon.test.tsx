@@ -69,6 +69,8 @@ describe("CourseIcon", () => {
     ["FUP0003", "ARITMÉTICA 1", "Cálculo"],
     ["FUP0004", "TEORIA E HISTÓRIA DO TEATRO", "Teatro"],
     ["FUP0005", "EVOLUÇÃO DA AGRICULTURA FAMILIAR", "Campo"],
+    ["IFD0031", "TERMODINÂMICA E FÍSICA ESTATÍSTICA", "Física"],
+    ["MUS0102", "HARMONIA SUPERIOR 1", "Música"],
     ["IDA0001", "PRÁTICAS MUSICAIS DA CULTURA 4", "Música"],
     ["FGA0146", "QUALQUER NOME", "Estruturas 1"],
   ])("draws %s %s as %s", (code, name, drawing) => {

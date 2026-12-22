@@ -249,7 +249,7 @@ export function SideBody({
                 key={course}
                 className="flex min-h-9 items-start gap-2 px-2 py-1.5 text-[13px] font-semibold"
               >
-                {drawingOf(course) ? (
+                {drawingOf(course, name) ? (
                   <CourseIcon code={course} color={`var(--cat-${color})`} />
                 ) : (
                   <span
