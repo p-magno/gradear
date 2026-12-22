@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Conheça o site em 6 passos": an optional tour over the real screens, with example courses that leave at the end. It is offered on the first screen and stays in the menu (ADR 0042).
 - The list of schedules shows the rating of the professors of each one.
 - Optional sounds, made in code, on from the first click and turned off with one button: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
 - The record turns with a finger, the mouse or the keyboard, each groove with its own note, and "Tocar a grade" goes through the week day by day (ADR 0040).

@@ -38,6 +38,7 @@ export function Intro({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-tour="guide"
             onClick={onStart}
             disabled={total === null || total === 0}
             className={`${primary} md:min-h-[3.25rem] md:text-base`}

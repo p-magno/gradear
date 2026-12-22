@@ -11,6 +11,7 @@ import {
 import { ScoreBreakdown } from "../planner/score";
 import { scheduleKey } from "../planner/schedule-list";
 import { useWorkspace } from "../planner/workspace";
+import { useTour } from "../tour/use-tour";
 import { exampleWeek } from "./example-week";
 
 const DAY_LETTERS = ["S", "T", "Q", "Q", "S", "S"];
@@ -122,6 +123,7 @@ export function Start() {
     open,
   } = useWorkspace();
   const { reading, load } = useTranscriptFile(saveRecord);
+  const tour = useTour();
   const [showScore, setShowScore] = useState(false);
   const offered = new Set(offering.courses.map(({ code }) => code));
   const pending = record.pending.filter(
@@ -226,6 +228,15 @@ export function Start() {
           >
             Marcar o que já cursei
           </button>
+          {!tour.on && (
+            <button
+              type="button"
+              onClick={tour.start}
+              className="min-h-11 rounded-control bg-accent-soft px-4 text-sm font-semibold text-accent"
+            >
+              Primeira vez aqui? Conheça o site em 6 passos
+            </button>
+          )}
         </div>
         {pending.length > 0 && (
           <fieldset className="space-y-2 rounded-card border border-line bg-surface p-4">

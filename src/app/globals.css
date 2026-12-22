@@ -182,6 +182,18 @@ body {
     scroll-margin-block: 5rem 1rem;
   }
 
+  /* The card of the tour takes the foot of the screen: the bar of the path scrolls with it. */
+  .content:has([aria-labelledby="tour-title"]) .action-bar {
+    position: static;
+  }
+
+  /* What the step of the tour is about. */
+  [data-tour-on] {
+    border-radius: var(--radius-control);
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+
   .window button:enabled {
     cursor: pointer;
   }

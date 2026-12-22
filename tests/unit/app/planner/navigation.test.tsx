@@ -23,6 +23,7 @@ const side = {
   campuses: true,
   equivalents: true,
   hasChosen: true,
+  onTour: vi.fn(),
   open: null,
 };
 
@@ -83,6 +84,7 @@ describe("SideBody", () => {
       "Campus",
       "Equivalências",
       "Grade escolhida",
+      "Conhecer o site",
     ]);
   });
 
@@ -93,7 +95,12 @@ describe("SideBody", () => {
         equivalents: false,
         hasChosen: false,
       }),
-    ).toEqual(["Caminho guiado", "Importar ou buscar", "Histórico"]);
+    ).toEqual([
+      "Caminho guiado",
+      "Importar ou buscar",
+      "Histórico",
+      "Conhecer o site",
+    ]);
   });
 
   it("says when the data came, and lists the open schedule with its colours", () => {
