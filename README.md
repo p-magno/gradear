@@ -7,11 +7,11 @@
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
 Gradear builds every conflict-free schedule a student can take next term, gives each one a score from 0 to 100 with
-the reason behind every point, and helps them compare and choose. It starts at the University of Brasília (FCTE).
+the reason behind every point, and helps them compare and choose. It covers the University of Brasília (UnB).
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of six units of UnB (FCTE, Computer Science, Statistics, Mathematics, Physics and Chemistry: 426 courses, 871 sections, read from SIGAA on 2026-12-19 and 20).
+**Open it:** <https://gradear.vercel.app>, with the 2027.1 undergraduate offering of 59 units of UnB, on its four campuses: 3,098 courses and 5,663 sections, read from SIGAA between 2026-12-19 and 21. Music and Tourism are still missing.
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: a guided path of three questions, a new
 > look, the codes ready for SIGAA and a plan B for each section. Next: five classmates test it (v1).
@@ -54,7 +54,7 @@ Every milestone ships as fast as possible:
 
 - **v0.1** — the schedule engine, criteria and scores, with the three review sources, for me.
 - **v1** — FCTE classmates, before the 2027.1 enrollment.
-- **v2** — graduation planning, criteria voted by students, the semester retrospective and the whole university.
+- **v2** — graduation planning, criteria voted by students and the semester retrospective.
 
 ## Development
 

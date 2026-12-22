@@ -7,13 +7,13 @@
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
 O Gradear monta todas as grades sem choque de horário que um estudante pode cursar no próximo período, dá a cada uma uma
-nota de 0 a 100 com o motivo de cada ponto e ajuda a comparar e escolher. Começa pela Universidade de Brasília (FCTE).
+nota de 0 a 100 com o motivo de cada ponto e ajuda a comparar e escolher. Atende a Universidade de Brasília (UnB).
 
 **Documentação:** <https://p-magno.github.io/gradear/pt-BR/> (as especificações, o glossário, as decisões e o histórico
 de mudanças).
 
-**Abra:** <https://gradear.vercel.app>, com a oferta de 2027.1 de seis unidades da UnB (FCTE, Ciência da Computação,
-Estatística, Matemática, Física e Química: 426 disciplinas, 871 turmas, lidas do SIGAA em 19 e 20/12/2026).
+**Abra:** <https://gradear.vercel.app>, com a oferta de graduação de 2027.1 de 59 unidades da UnB, nos quatro campi:
+3.098 disciplinas e 5.663 turmas, lidas do SIGAA entre 19 e 21/12/2026. Ainda faltam Música e Turismo.
 
 > **v0.1.0** (19/12/2026): a primeira versão inteira funciona para um estudante. Desde então: um caminho guiado de três
 > perguntas, um visual novo, os códigos prontos para o SIGAA e um plano B para cada turma. A seguir: cinco colegas vão
@@ -61,8 +61,7 @@ Cada marco sai o mais rápido possível:
 
 - **v0.1** — o motor de grades, os critérios e as notas, com as três fontes de avaliações, para mim.
 - **v1** — colegas da FCTE, antes da matrícula de 2027.1.
-- **v2** — planejamento da graduação, critérios votados por estudantes, a retrospectiva do semestre e a universidade
-  inteira.
+- **v2** — planejamento da graduação, critérios votados por estudantes e a retrospectiva do semestre.
 
 ## Desenvolvimento
 
