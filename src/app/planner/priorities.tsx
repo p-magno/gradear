@@ -12,7 +12,7 @@ import {
 } from "../../scoring/weights";
 
 const ROWS = Object.keys(TIERS) as Tier[];
-const ROW_NAMES: Record<Tier, string> = {
+export const TIER_NAMES: Record<Tier, string> = {
   S: "Essencial",
   A: "Importante",
   B: "Bom ter",
@@ -51,12 +51,12 @@ export function Priorities({
         {ROWS.map((tier, row) => (
           <div key={tier} className="p-3">
             <h3 className="mb-2 flex items-center justify-between text-sm font-semibold">
-              {ROW_NAMES[tier]}{" "}
+              {TIER_NAMES[tier]}{" "}
               <span className="rounded-full bg-surface-2 px-2 py-1 text-xs text-ink-muted">
                 Peso {TIERS[tier]}
               </span>
             </h3>
-            <ul aria-label={ROW_NAMES[tier]} className="mt-1 space-y-1">
+            <ul aria-label={TIER_NAMES[tier]} className="mt-1 space-y-1">
               {CRITERION_IDS.filter((id) => tiers[id] === tier).map((id) => {
                 const { label } = CRITERIA[id];
                 const ready = hasData(id, context);

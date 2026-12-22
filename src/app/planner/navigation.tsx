@@ -6,6 +6,7 @@ import { SITE_NAME } from "../site";
 import { brazilianDay } from "../../pwa/offline";
 import type { Panel } from "./choices";
 import { BrandMark } from "./brand-mark";
+import { CourseIcon, hasIcon } from "../icons/course-icon";
 
 const PATHS = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -248,11 +249,15 @@ export function SideBody({
                 key={course}
                 className="flex min-h-9 items-start gap-2 px-2 py-1.5 text-[13px] font-semibold"
               >
-                <span
-                  aria-hidden
-                  className="mt-1 size-2.5 shrink-0 rounded-[3px]"
-                  style={{ background: `var(--cat-${color})` }}
-                />
+                {hasIcon(course) ? (
+                  <CourseIcon code={course} color={`var(--cat-${color})`} />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="mx-[7px] mt-1 size-2.5 shrink-0 rounded-[3px]"
+                    style={{ background: `var(--cat-${color})` }}
+                  />
+                )}
                 <span className="min-w-0 flex-1 leading-snug wrap-anywhere">
                   {name}
                 </span>

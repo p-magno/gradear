@@ -104,6 +104,8 @@ export function Guide() {
 
   /** An answer, not an undo nor a return, may end the path by itself. */
   const [justAnswered, setJustAnswered] = useState(false);
+  /** The student moved a weight in the deck: the old cards stay until the new order comes. */
+  const [reweighed, setReweighed] = useState(false);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
@@ -150,7 +152,9 @@ export function Guide() {
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
   /** What the search found for the answers so far; nothing while it runs again. */
-  const pool = active.searching ? [] : (active.plan?.schedules ?? []);
+  const dealing = mode === "deck" && reweighed && active.searching;
+  const pool =
+    active.searching && !dealing ? [] : (active.plan?.schedules ?? []);
   const left =
     mode === "deck"
       ? Math.max(0, pool.length - deck.index)
@@ -189,7 +193,13 @@ export function Guide() {
     });
   }
   const switcher = (
-    <Switcher mode={mode} onMode={(next) => update({ mode: next })} />
+    <Switcher
+      mode={mode}
+      onMode={(next) => {
+        setReweighed(false);
+        update({ mode: next });
+      }}
+    />
   );
   const guideCounts = active.plan?.guide;
   const question =
@@ -216,16 +226,17 @@ export function Guide() {
           A oferta mudou, recomeçamos daqui.
         </p>
       )}
-      {moved.length > 0 && (screen === "avoid" || third) && (
-        <p
-          role="status"
-          className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
-        >
-          {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"} mais
-          importância a{" "}
-          {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
-        </p>
-      )}
+      {moved.length > 0 &&
+        (screen === "avoid" || (third && mode === "time")) && (
+          <p
+            role="status"
+            className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
+          >
+            {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"}{" "}
+            mais importância a{" "}
+            {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
+          </p>
+        )}
       {base.failed && (
         <p
           role="alert"
@@ -318,8 +329,16 @@ export function Guide() {
         <DeckView
           pool={pool}
           found={active.plan?.guide?.left ?? pool.length}
-          busy={active.searching || base.searching}
+          busy={(active.searching || base.searching) && !dealing}
+          dealing={dealing}
           complete={active.plan?.complete ?? true}
+          tiers={choices.tiers}
+          context={request.context}
+          onTiers={(tiers) => {
+            setReweighed(true);
+            choose({ tiers });
+            update({ deck: { ...NO_DECK, saved: deck.saved } });
+          }}
           state={deck}
           short={short}
           colorOf={colorOf}
@@ -327,11 +346,14 @@ export function Guide() {
           onKeep={() => {
             const card = pool[deck.index];
             if (!card) return;
+            const id = key(card.picks);
+            // Dealt again after a new weight, a week may already be among the kept ones.
+            const again = deck.saved.includes(id);
             update({
               deck: {
                 index: deck.index + 1,
-                saved: [...deck.saved, key(card.picks)],
-                history: [...deck.history, "keep"],
+                saved: again ? deck.saved : [...deck.saved, id],
+                history: [...deck.history, again ? "pass" : "keep"],
               },
             });
           }}
@@ -358,10 +380,12 @@ export function Guide() {
           }}
           onRestart={() => update({ deck: NO_DECK })}
           onBack={() => {
+            setReweighed(false);
             weigh("want");
             update({ screen: "avoid" });
           }}
-          onFinish={finish}
+          // The weights are already in place, and may have been changed here by hand.
+          onFinish={(id) => go("ready", id)}
           onList={() => go("schedules")}
         />
       )}

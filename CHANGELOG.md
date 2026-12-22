@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The deck shows the priorities beside the cards, with the weight and the points each one gave to the week. A new weight deals the deck again and the kept weeks stay (#148, ADR 0039).
+- Pixel-art icons for 145 courses, all the ones offered at Gama, in the search, the list, the week, the deck and the side panel (#149).
 - "Meu curso" says when a curriculum is not confirmed, and has the last eight matrices whose hours do not add up in SIGAA itself.
 - "Saiu o resultado?" on the chosen schedule: mark the granted sections and Gradear builds the rest around them, for the second round and the extraordinary enrollment. Seats are hidden until the first result; after it they show the day they were read, and full sections leave the search (ADR 0038).
 - 76 more matrices read from SIGAA in "Meu curso": 350 in all, 218 of them official. They replace 17 unconfirmed copies of the same degree and term.

@@ -240,4 +240,74 @@ describe("Guide", () => {
     click("Baralho");
     await screen.findByText(new RegExp(`^1 de ${left}$`));
   });
+
+  it("explains the score beside the deck, and a new weight deals it again", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    const panel = within(
+      screen.getByRole("region", { name: "Suas prioridades" }),
+    );
+    const top = Number(/\d+/.exec(panel.getByText(/Nota desta/).textContent!));
+    const points = panel
+      .getAllByText(/de \d+ pontos/)
+      .map((line) => Number(/\d+/.exec(line.textContent!)));
+    const sum = points.reduce((a, b) => a + b, 0);
+    expect(Math.abs(sum - top)).toBeLessThanOrEqual(points.length / 2);
+
+    click("Guardar");
+    await screen.findByText(/1 guardada/);
+    expect(screen.getByText(/^2 de \d+$/)).toBeTruthy();
+    click("Diminuir o peso de Sem sábado");
+    // Back to the first card, with the kept week still kept.
+    await screen.findByText(/^1 de \d+$/);
+    expect(screen.getByText(/1 guardada/)).toBeTruthy();
+    expect(screen.queryByText(/Contando/)).toBeNull();
+    expect(window.location.hash).toMatch(/noWeekend\.\w/);
+  });
+
+  it("keeps a week only once when it is dealt again", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Guardar");
+    await screen.findByText(/1 guardada/);
+    click("Desfazer");
+    await screen.findByText(/0 guardadas/);
+    click("Guardar");
+    click("Aumentar o peso de Poucos buracos");
+    await screen.findByText("Guardada");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Guardar" })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click("Guardar");
+    await screen.findByText(/^2 de \d+$/);
+    expect(screen.getByText(/1 guardada/)).toBeTruthy();
+    click("Desfazer");
+    await screen.findByText(/^1 de \d+$/);
+    expect(screen.getByText(/1 guardada/)).toBeTruthy();
+  });
 });

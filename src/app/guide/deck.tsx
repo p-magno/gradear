@@ -18,6 +18,9 @@ import {
   spansOfSection,
 } from "./week-grid";
 import { waitOf } from "./third";
+import { DeckPriorities } from "./deck-priorities";
+import type { Context, CriterionId } from "../../criteria/criteria";
+import type { Tier } from "../../scoring/weights";
 import {
   Icon,
   Kicker,
@@ -46,8 +49,9 @@ function stats(schedule: PlannedSchedule) {
 }
 
 /**
- * Question 3, "deck": a card is a whole week, the best first. Right keeps it, left passes it;
+ * Question 3, "deck": a card is a whole week, the best first. Right keeps it, left discards it;
  * the buttons and the arrow keys do the same. From the second card on, what changed lights up.
+ * The priorities stay beside the deck: a new weight deals it again, and the kept weeks stay.
  */
 export function DeckView({
   pool,
@@ -57,7 +61,11 @@ export function DeckView({
   colorOf,
   switcher,
   busy,
+  dealing,
   complete,
+  tiers,
+  context,
+  onTiers,
   onKeep,
   onPass,
   onUndo,
@@ -73,7 +81,12 @@ export function DeckView({
   colorOf: (course: string) => string;
   switcher: ReactNode;
   busy: boolean;
+  /** A new weight is being applied: the old cards stay, and cannot be judged. */
+  dealing: boolean;
   complete: boolean;
+  tiers: Readonly<Record<CriterionId, Tier>>;
+  context: Context;
+  onTiers: (tiers: Readonly<Record<CriterionId, Tier>>) => void;
   onKeep: () => void;
   onPass: () => void;
   onUndo: () => void;
@@ -146,7 +159,7 @@ export function DeckView({
         <StepTitle>
           {kept.length
             ? "Qual você quer levar?"
-            : "Você passou todas as cartas."}
+            : "Você descartou todas as cartas."}
         </StepTitle>
         <p className="text-sm text-ink-muted">
           {kept.length
@@ -205,6 +218,7 @@ export function DeckView({
         to,
         label: name,
         sub: same || !previous ? `T. ${section.id}` : `T. ${section.id} · nova`,
+        course: section.course,
         color: same ? SETTLED : colorOf(section.course),
         outline: !!previous && !same,
         description: `${name}, ${["segunda", "terça", "quarta", "quinta", "sexta", "sábado"][day]}, ${clock(from)} a ${clock(to)}, turma ${section.id}`,
@@ -220,11 +234,14 @@ export function DeckView({
   const used = new Set(card.picks.flatMap((s) => s.meetings.map((m) => m.day)));
   const free = [0, 1, 2, 3, 4, 5].filter((d) => !used.has(d));
 
+  const isKept = saved.includes(scheduleKey(card));
+  /** The next two weeks show their edges behind the one on top. */
+  const behind = pool.slice(index + 1, index + 3);
   function release(event: PointerEvent) {
     const from = start.current;
     start.current = null;
     setDrag(null);
-    if (!from) return;
+    if (!from || dealing) return;
     const dx = event.clientX - from.x;
     const dy = event.clientY - from.y;
     if (Math.abs(dx) > FAR && Math.abs(dx) > Math.abs(dy)) {
@@ -233,6 +250,7 @@ export function DeckView({
     }
   }
   function key(event: KeyboardEvent) {
+    if (dealing) return;
     if (event.key === "ArrowRight") {
       event.preventDefault();
       onKeep();
@@ -252,11 +270,13 @@ export function DeckView({
         </b>
       </div>
       <p className="text-sm text-ink-muted" role="status">
-        {previous ? (
-          `Mudou · ${changes.join(", ") || "só a ordem"}`
+        {dealing ? (
+          "Reordenando o baralho com as suas prioridades…"
+        ) : previous ? (
+          `Mudou · ${changes.join(", ") || "só a ordem"}.`
         ) : (
           <>
-            Deslize para guardar (→) ou passar (←)
+            Deslize para guardar (→) ou descartar (←)
             <span className="hidden pointer-fine:inline">
               , ou use as setas do teclado
             </span>
@@ -268,78 +288,123 @@ export function DeckView({
         {found > pool.length &&
           ` Mostrando as ${pool.length} melhores de ${found.toLocaleString("pt-BR")}.`}
       </p>
-      <div
-        role="group"
-        tabIndex={0}
-        aria-label="Baralho de semanas"
-        onKeyDown={key}
-        onPointerDown={(e) => {
-          start.current = { x: e.clientX, y: e.clientY };
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          const from = start.current;
-          if (from) setDrag({ x: e.clientX - from.x, y: e.clientY - from.y });
-        }}
-        onPointerUp={release}
-        onPointerCancel={() => {
-          start.current = null;
-          setDrag(null);
-        }}
-        className="relative touch-pan-y select-none rounded-card before:absolute before:inset-x-3.5 before:-top-1.5 before:bottom-4 before:-z-10 before:rounded-card before:border before:border-line before:bg-tint after:absolute after:inset-x-7 after:-top-3 after:bottom-4 after:-z-20 after:rounded-card after:border after:border-line after:bg-surface-2 isolate"
-      >
-        <div
-          className="rounded-card border border-line bg-surface p-2 shadow-(--shadow-lift) [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
-          style={{
-            translate: drag ? `${drag.x}px 0` : undefined,
-            ["--tilt" as string]: drag
-              ? `${Math.max(-8, Math.min(8, drag.x / 20))}deg`
-              : "0deg",
-          }}
-        >
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2">
-              <Ring score={card.score} size={38} />
-              <strong>Grade #{index + 1}</strong>
-            </span>
-            <small className="text-ink-muted">{stats(card)}</small>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="min-w-0 space-y-3">
+          <div
+            role="group"
+            tabIndex={0}
+            aria-label="Baralho de semanas"
+            onKeyDown={key}
+            onPointerDown={(e) => {
+              start.current = { x: e.clientX, y: e.clientY };
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              const from = start.current;
+              if (from)
+                setDrag({ x: e.clientX - from.x, y: e.clientY - from.y });
+            }}
+            onPointerUp={release}
+            onPointerCancel={() => {
+              start.current = null;
+              setDrag(null);
+            }}
+            className="relative isolate touch-pan-y select-none rounded-card md:mx-8"
+          >
+            {behind.map((next, i) => (
+              <div
+                key={scheduleKey(next)}
+                aria-hidden
+                inert
+                data-testid="behind"
+                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 ${
+                  i === 0
+                    ? "-z-10 rotate-2 md:rotate-4"
+                    : "-z-20 -rotate-2 md:-rotate-4"
+                }`}
+              >
+                <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
+              </div>
+            ))}
+            <div
+              className="rounded-card border border-line bg-surface p-2 shadow-(--shadow-lift) [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
+              style={{
+                translate: drag ? `${drag.x}px 0` : undefined,
+                ["--tilt" as string]: drag
+                  ? `${Math.max(-8, Math.min(8, drag.x / 20))}deg`
+                  : "0deg",
+              }}
+            >
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Ring score={card.score} size={38} />
+                  <strong>Grade #{index + 1}</strong>
+                  {isKept && (
+                    <span className="text-xs font-semibold text-accent">
+                      Guardada
+                    </span>
+                  )}
+                </span>
+                <small className="text-ink-muted">{stats(card)}</small>
+              </div>
+              <WeekGrid
+                label={`Semana da grade ${index + 1}`}
+                events={events}
+                end={end}
+                free={free}
+              />
+            </div>
           </div>
-          <WeekGrid
-            label={`Semana da grade ${index + 1}`}
-            events={events}
-            end={end}
-            free={free}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-ink-muted">
+              {plural(saved.length, "guardada", "guardadas")}
+            </span>
+            <button
+              type="button"
+              disabled={dealing}
+              onClick={() => onFinish(scheduleKey(card))}
+              className={link}
+            >
+              Ficar com esta
+              <Icon name="arrow" />
+            </button>
+          </div>
+          <button type="button" onClick={onList} className={link}>
+            <Icon name="list" />
+            Ver a lista completa de grades
+          </button>
+          <div className="action-bar flex items-center gap-2">
+            {undo}
+            <span className="ml-auto" />
+            <button
+              type="button"
+              onClick={onPass}
+              disabled={dealing}
+              className={quiet}
+            >
+              <span className="max-sm:hidden">
+                <Icon name="close" />
+              </span>
+              Descartar
+            </button>
+            <button
+              type="button"
+              onClick={onKeep}
+              disabled={dealing}
+              className={primary}
+            >
+              <Icon name="heart" />
+              Guardar
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-ink-muted">
-          {plural(saved.length, "guardada", "guardadas")}
-        </span>
-        <button
-          type="button"
-          onClick={() => onFinish(scheduleKey(card))}
-          className={link}
-        >
-          Ficar com esta
-          <Icon name="arrow" />
-        </button>
-      </div>
-      <button type="button" onClick={onList} className={link}>
-        <Icon name="list" />
-        Ver a lista completa de grades
-      </button>
-      <div className="action-bar flex items-center gap-2">
-        {undo}
-        <span className="ml-auto" />
-        <button type="button" onClick={onPass} className={quiet}>
-          <Icon name="close" />
-          Passar
-        </button>
-        <button type="button" onClick={onKeep} className={primary}>
-          <Icon name="heart" />
-          Guardar
-        </button>
+        <DeckPriorities
+          tiers={tiers}
+          context={context}
+          parts={card.parts}
+          score={card.score}
+          onTiers={onTiers}
+        />
       </div>
     </section>
   );

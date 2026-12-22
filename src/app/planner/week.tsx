@@ -10,6 +10,7 @@ import {
   spansOf,
   type TimeSpan,
 } from "../../text/format";
+import { CourseIcon } from "../icons/course-icon";
 
 /** Where the evening starts; it is drawn only when there is something in it. */
 const EVENING = DAY_BLOCKS.findIndex(({ starts }) => starts >= "18:00");
@@ -215,6 +216,13 @@ function Calendar({
               }
               className={`meeting flex flex-col items-center justify-center overflow-hidden px-0.5 text-center leading-tight ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
             >
+              {last > first && (
+                <CourseIcon
+                  code={section.course}
+                  color={`var(--cat-${color})`}
+                  className="mb-0.5 size-5 @min-[34rem]:size-7"
+                />
+              )}
               <span className="text-[9.5px] font-bold tracking-[-0.06em] [overflow-wrap:break-word] @min-[34rem]:line-clamp-2 @min-[34rem]:text-sm @min-[34rem]:tracking-normal">
                 {short}
               </span>
