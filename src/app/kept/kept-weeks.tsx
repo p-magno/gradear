@@ -74,7 +74,11 @@ export function KeptWeeks({
                   key={key}
                   className="grid grid-cols-[5rem_1fr] gap-3 rounded-card border border-line p-3"
                 >
-                  <MiniWeek picks={week.picks} colors={colors} />
+                  <MiniWeek
+                    picks={week.picks}
+                    colors={colors}
+                    className="w-full self-start"
+                  />
                   <div className="min-w-0 space-y-1 text-sm">
                     <p className="flex items-center gap-2">
                       <ScoreRing score={week.score} size={38} />
