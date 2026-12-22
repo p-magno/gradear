@@ -44,7 +44,8 @@ export function Ready() {
   const [showKept, setShowKept] = useState(false);
   const [view, setView] = useState<View>("week");
   const kept = keys.flatMap((key) => scheduleFor(key) ?? []);
-  const keptWeeks = keys.length > 0 && (
+  // Taking out the last one leaves the dialog open, to say that there is none.
+  const keptWeeks = (keys.length > 0 || showKept) && (
     <>
       <button
         type="button"
