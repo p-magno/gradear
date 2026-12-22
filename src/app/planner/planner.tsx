@@ -9,12 +9,13 @@ import { CampusPanel } from "../entry/campus-panel";
 import { DegreePanel } from "../entry/degree-panel";
 import { EquivalentsPanel } from "../entry/equivalents-panel";
 import { Start } from "../entry/start";
+import { StillToTake } from "../entry/still-to-take";
+import { Stepper } from "../path/stepper";
 import { RatingPreference } from "../ratings/rating-preference";
 import { Guide } from "../guide/guide";
 import { OfflineNotice } from "../offline-notice";
 import { Ready } from "../result/ready";
 import { Record as ScoreRecord } from "../result/record";
-import { SITE_DESCRIPTION } from "../site";
 import type { Choices, Panel } from "./choices";
 import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
@@ -71,6 +72,9 @@ const OWN_PANELS: Partial<Record<Panel, ComponentType>> = {
   equivalents: EquivalentsPanel,
   degree: DegreePanel,
 };
+
+/** The guided path has a funnel of its own, so the stops are not said twice there. */
+const STEPPED: readonly Panel[] = ["start", "degree", "courses", "ready"];
 
 /** What keeps schedules from appearing, and the way out; the guided path shows it too. */
 function Notices() {
@@ -240,7 +244,7 @@ function Panels() {
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
   const Own = OWN_PANELS[panel];
   const titles: Partial<Record<Panel, string>> = {
-    courses: "Escolha as disciplinas",
+    courses: `O que você quer pegar em ${offering.term}?`,
     schedules: "Melhores grades",
     week: "Sua semana",
     compare:
@@ -258,6 +262,7 @@ function Panels() {
     <Window equivalents={suggestions.items.length > 0}>
       <div className="mx-auto max-w-[1000px] space-y-4">
         <OfflineNotice collectedAt={offering.collectedAt} />
+        {STEPPED.includes(panel) && <Stepper />}
         {Own && panel === "guide" && <Notices />}
         {Own && <Own />}
         <div hidden={!!Own}>
@@ -293,16 +298,15 @@ function Panels() {
             {!request &&
               (stranded.length > 0
                 ? "Nenhuma grade possível: falta turma no campus aceito."
-                : "Escolha ao menos uma disciplina para ver as grades.")}
+                : panel === "courses"
+                  ? "Busque por nome ou toque em “Quero pegar” no que falta no seu curso."
+                  : "Escolha ao menos uma disciplina para ver as grades.")}
             {request && searching && "Procurando as melhores grades…"}
             {request && !searching && plan && summary(plan, schedules.length)}
             {request?.preferred?.length
               ? " As com docentes da sua pré-seleção vêm primeiro; a nota não muda."
               : ""}
           </p>
-          {panel === "courses" && !request && (
-            <p className="mt-1 text-sm text-ink-muted">{SITE_DESCRIPTION}</p>
-          )}
           {!Own && <Notices />}
           {needsCourses && (
             <button
@@ -327,7 +331,6 @@ function Panels() {
             }}
             onCampuses={chooseCampuses}
             onCampus={() => go("campus")}
-            onBuild={() => go("guide")}
             offers={suggestions.byCourse}
             catalog={catalog}
             completed={completed}
@@ -335,14 +338,24 @@ function Panels() {
             onOffers={() => go("equivalents")}
           />
 
-          {open && (
-            <button
-              type="button"
-              className="primary mt-4 w-full"
-              onClick={() => go("schedules")}
-            >
-              Ver as melhores grades →
-            </button>
+          {panel === "courses" && (
+            <div className="mt-6">
+              <StillToTake />
+            </div>
+          )}
+          {panel === "courses" && wanted.length > 0 && (
+            <div className="action-bar sticky bottom-0 z-5 md:-bottom-9 mt-4 flex items-center gap-3 border-t border-line bg-surface py-3">
+              <b className="mr-auto text-sm">
+                {plural(wanted.length, "disciplina", "disciplinas")}
+              </b>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => go("guide")}
+              >
+                Achar minha grade →
+              </button>
+            </div>
           )}
         </div>
         <div
@@ -434,6 +447,7 @@ function Panels() {
               ranked={schedules}
               names={names}
               looks={looks}
+              reviews={reviewsPublished ? reviews : undefined}
               onClose={() => {
                 setComparing([]);
                 go("schedules");

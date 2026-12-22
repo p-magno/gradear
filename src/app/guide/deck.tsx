@@ -32,6 +32,10 @@ import {
   quiet,
 } from "./ui";
 
+const TABS = [
+  ["said", "Docentes"],
+  ["weights", "Pesos e nota"],
+] as const;
 const FAR = 64;
 const DAYS = ["seg", "ter", "qua", "qui", "sex"];
 
@@ -62,6 +66,8 @@ export function DeckView({
   colorOf,
   switcher,
   opinions,
+  told,
+  preference,
   busy,
   dealing,
   complete,
@@ -86,7 +92,14 @@ export function DeckView({
   colorOf: (course: string) => string;
   switcher: ReactNode;
   /** What the students say of the Professors of a week. */
-  opinions: (picks: PlannedSchedule["picks"]) => ReactNode;
+  opinions: (
+    picks: PlannedSchedule["picks"],
+    changed: readonly string[],
+  ) => ReactNode;
+  /** How many Professors of a week somebody has told something about. */
+  told: (picks: PlannedSchedule["picks"]) => number;
+  /** The choice to see the best rated Professors first. */
+  preference: ReactNode;
   busy: boolean;
   /** A new weight is being applied: the old cards stay, and cannot be judged. */
   dealing: boolean;
@@ -106,7 +119,9 @@ export function DeckView({
   const { index } = state;
   const card = pool[index];
   const previous = pool[index - 1];
+  const [tab, setTab] = useState<"said" | "weights">("said");
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const about = useRef<HTMLElement>(null);
   const start = useRef<{ x: number; y: number; card: string } | null>(null);
 
   const nameOf = (schedule: PlannedSchedule) => {
@@ -232,19 +247,19 @@ export function DeckView({
         from,
         to,
         label: name,
-        sub: same || !previous ? `T. ${section.id}` : `T. ${section.id} · nova`,
+        // "nova" is said above the cards and beside them: here it would not fit.
+        sub: `T. ${section.id}`,
         course: section.course,
         color: same ? SETTLED : colorOf(section.course),
         outline: !!previous && !same,
-        description: `${name}, ${["segunda", "terça", "quarta", "quinta", "sexta", "sábado"][day]}, ${clock(from)} a ${clock(to)}, turma ${section.id}`,
+        description: `${name}, ${["segunda", "terça", "quarta", "quinta", "sexta", "sábado"][day]}, ${clock(from)} a ${clock(to)}, turma ${section.id}${same || !previous ? "" : ", turma nova"}`,
       };
     }),
   );
-  const changes = previous
-    ? card.picks
-        .filter((s) => !unchanged(s))
-        .map((s) => short.get(s.course) ?? s.course)
+  const changed = previous
+    ? card.picks.filter((s) => !unchanged(s)).map((s) => s.course)
     : [];
+  const changes = changed.map((course) => short.get(course) ?? course);
   const end = weekEnd(pool.flatMap(({ picks }) => picks));
   const used = new Set(card.picks.flatMap((s) => s.meetings.map((m) => m.day)));
   const free = [0, 1, 2, 3, 4, 5].filter((d) => !used.has(d));
@@ -307,143 +322,185 @@ export function DeckView({
         {found > pool.length &&
           ` Mostrando as ${pool.length} melhores de ${found.toLocaleString("pt-BR")}.`}
       </p>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="min-w-0 space-y-3">
-          <div
-            role="group"
-            tabIndex={0}
-            aria-label="Baralho de semanas"
-            onKeyDown={key}
-            onPointerDown={(e) => {
-              // A button on the card is pressed, not dragged.
-              if (dealing || (e.target as Element).closest("button, dialog"))
-                return;
-              start.current = {
-                x: e.clientX,
-                y: e.clientY,
-                card: scheduleKey(card),
-              };
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-            }}
-            onPointerMove={(e) => {
-              const from = start.current;
-              if (from)
-                setDrag({ x: e.clientX - from.x, y: e.clientY - from.y });
-            }}
-            onPointerUp={release}
-            onPointerCancel={() => {
-              start.current = null;
-              setDrag(null);
-            }}
-            className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3"
-          >
-            {behind.map((next, i) => (
-              <div
-                key={scheduleKey(next)}
-                aria-hidden
-                inert
-                data-testid="behind"
-                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
-                  i === 0
-                    ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6"
-                    : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6"
-                }`}
-              >
-                <p
-                  className={`mb-2 hidden flex-col text-xs font-bold lg:flex ${i === 0 ? "items-end" : "items-start"}`}
-                >
-                  <span>#{index + 2 + i}</span>
-                  <span className="text-ink-muted">
-                    nota {Math.round(next.score)}
-                  </span>
-                </p>
-                <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
-              </div>
-            ))}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div
+          role="group"
+          tabIndex={0}
+          aria-label="Baralho de semanas"
+          data-tour="deck"
+          onKeyDown={key}
+          onPointerDown={(e) => {
+            // A button on the card is pressed, not dragged.
+            if (dealing || (e.target as Element).closest("button, dialog"))
+              return;
+            start.current = {
+              x: e.clientX,
+              y: e.clientY,
+              card: scheduleKey(card),
+            };
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const from = start.current;
+            if (from) setDrag({ x: e.clientX - from.x, y: e.clientY - from.y });
+          }}
+          onPointerUp={release}
+          onPointerCancel={() => {
+            start.current = null;
+            setDrag(null);
+          }}
+          className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3"
+        >
+          {behind.map((next, i) => (
             <div
-              className="rounded-card border border-line bg-surface p-2 shadow-(--shadow-lift) [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
-              style={{
-                translate: drag ? `${drag.x}px 0` : undefined,
-                ["--tilt" as string]: drag
-                  ? `${Math.max(-8, Math.min(8, drag.x / 20))}deg`
-                  : "0deg",
-              }}
+              key={scheduleKey(next)}
+              aria-hidden
+              inert
+              data-testid="behind"
+              className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
+                i === 0
+                  ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6 xl:translate-x-14 xl:rotate-4"
+                  : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6 xl:-translate-x-14 xl:-rotate-4"
+              }`}
             >
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2">
-                  <Ring score={card.score} size={38} />
-                  <strong>Grade #{index + 1}</strong>
-                  {isKept && (
-                    <span className="text-xs font-semibold text-accent">
-                      Guardada
-                    </span>
-                  )}
+              <p
+                className={`mb-2 hidden flex-col text-xs font-bold lg:flex ${i === 0 ? "items-end" : "items-start"}`}
+              >
+                <span>#{index + 2 + i}</span>
+                <span className="text-ink-muted">
+                  nota {Math.round(next.score)}
                 </span>
-                <small className="text-ink-muted">{stats(card)}</small>
-              </div>
-              <WeekGrid
-                label={`Semana da grade ${index + 1}`}
-                events={events}
-                end={end}
-                free={free}
-              />
-              <div className="mt-3 border-t border-line pt-2">
-                {opinions(card.picks)}
-              </div>
+              </p>
+              <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={onShowKept} className={quiet}>
-              <Icon name="heart" />
-              {plural(kept.length, "guardada", "guardadas")}
-            </button>
-            <button
-              type="button"
-              disabled={dealing}
-              onClick={() => onFinish(scheduleKey(card))}
-              className={link}
-            >
-              Ficar com esta
-              <Icon name="arrow" />
-            </button>
-          </div>
-          <button type="button" onClick={onList} className={link}>
-            <Icon name="list" />
-            Ver a lista completa de grades
-          </button>
-          <div className="action-bar flex items-center gap-2">
-            {undo}
-            <span className="ml-auto" />
-            <button
-              type="button"
-              onClick={onPass}
-              disabled={dealing}
-              className={quiet}
-            >
-              <span className="max-sm:hidden">
-                <Icon name="close" />
+          ))}
+          <div
+            className="rounded-card border border-line bg-surface p-2 shadow-(--shadow-lift) [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
+            style={{
+              translate: drag ? `${drag.x}px 0` : undefined,
+              ["--tilt" as string]: drag
+                ? `${Math.max(-8, Math.min(8, drag.x / 20))}deg`
+                : "0deg",
+            }}
+          >
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <Ring score={card.score} size={38} />
+                <strong>Grade #{index + 1}</strong>
+                {isKept && (
+                  <span className="text-xs font-semibold text-accent">
+                    Guardada
+                  </span>
+                )}
               </span>
-              Descartar
-            </button>
-            <button
-              type="button"
-              onClick={onKeep}
-              disabled={dealing}
-              className={primary}
-            >
-              <Icon name="heart" />
-              Guardar
-            </button>
+              <small className="text-ink-muted">{stats(card)}</small>
+            </div>
+            {told(card.picks) > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("said");
+                  about.current?.scrollIntoView?.({ block: "start" });
+                }}
+                className="mb-2 min-h-11 w-full rounded-control bg-accent-soft px-3 text-left text-[13px] font-semibold text-accent xl:hidden"
+              >
+                {plural(
+                  told(card.picks),
+                  "docente com opinião",
+                  "docentes com opinião",
+                )}
+                : ver o que dizem ↓
+              </button>
+            )}
+            <WeekGrid
+              label={`Semana da grade ${index + 1}`}
+              events={events}
+              end={end}
+              free={free}
+              short
+            />
           </div>
         </div>
-        <DeckPriorities
-          tiers={tiers}
-          context={context}
-          dealing={dealing}
-          parts={card.parts}
-          score={card.score}
-          onTiers={onTiers}
-        />
+        <aside
+          ref={about}
+          aria-label="Sobre esta semana"
+          className="relative z-1 min-w-0 scroll-mt-4 space-y-3"
+        >
+          <div className="flex rounded-card bg-tint p-[3px]">
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tab === id}
+                onClick={() => setTab(id)}
+                className={`min-h-11 flex-1 rounded-[9px] px-3 text-[13px] font-semibold md:min-h-9 ${
+                  tab === id
+                    ? "bg-surface text-accent shadow-sm"
+                    : "text-ink-muted"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div hidden={tab !== "said"} className="space-y-3">
+            {opinions(card.picks, changed)}
+            {preference}
+          </div>
+          <div hidden={tab !== "weights"}>
+            <DeckPriorities
+              tiers={tiers}
+              context={context}
+              dealing={dealing}
+              parts={card.parts}
+              score={card.score}
+              onTiers={onTiers}
+            />
+          </div>
+        </aside>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onShowKept} className={quiet}>
+          <Icon name="heart" />
+          {plural(kept.length, "guardada", "guardadas")}
+        </button>
+        <button
+          type="button"
+          disabled={dealing}
+          onClick={() => onFinish(scheduleKey(card))}
+          className={link}
+        >
+          Ficar com esta
+          <Icon name="arrow" />
+        </button>
+      </div>
+      <button type="button" onClick={onList} className={link}>
+        <Icon name="list" />
+        Ver a lista completa de grades
+      </button>
+      <div className="action-bar sticky bottom-0 z-5 flex items-center gap-2 border-t border-line bg-surface py-3 md:-bottom-9">
+        {undo}
+        <span className="ml-auto" />
+        <button
+          type="button"
+          onClick={onPass}
+          disabled={dealing}
+          className={quiet}
+        >
+          <span className="max-sm:hidden">
+            <Icon name="close" />
+          </span>
+          Descartar
+        </button>
+        <button
+          type="button"
+          onClick={onKeep}
+          disabled={dealing}
+          className={primary}
+        >
+          <Icon name="heart" />
+          Guardar
+        </button>
       </div>
     </section>
   );

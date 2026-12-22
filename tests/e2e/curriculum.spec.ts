@@ -1,30 +1,33 @@
 import { expect, test } from "@playwright/test";
 
-test("chooses the degree, marks the first level and reaches the schedules", async ({
+test("marks the first semester as passed, and chooses what to take on another screen", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Escolher meu curso/ }).click();
+  await page.getByRole("button", { name: "Marcar à mão" }).click();
   await page
     .getByLabel("Curso", { exact: true })
     .selectOption("Engenharia de Software");
   await expect(page).toHaveURL(/m=6360-2/);
-  await page.getByRole("button", { name: "Marcar o 1º nível inteiro" }).click();
-
-  const left = page.getByRole("region", { name: "Obrigatórias que faltam" });
-  await expect(left.getByText("2º nível")).toBeVisible();
-  await expect(left.getByText("1º nível")).toHaveCount(0);
-  await expect(left.getByText(/Sem turma em 2027\.1/).first()).toBeVisible();
-  await left.getByRole("button", { name: "Escolher Cálculo 2" }).click();
-  await left
-    .getByRole("button", { name: "Escolher Estruturas de Dados 1" })
+  await page
+    .getByRole("button", { name: "Marcar o 1º semestre inteiro" })
     .click();
-  await page.getByRole("button", { name: /Ver as grades/ }).click();
+  await page.getByRole("button", { name: /^Continuar/ }).click();
 
-  await expect(page).toHaveURL(/s=grades/);
-  await expect(
-    page.getByRole("list", { name: "Melhores grades" }),
-  ).toBeVisible();
+  const left = page.getByRole("region", { name: "Falta no seu curso" });
+  await expect(left.getByText("2º semestre")).toBeVisible();
+  await expect(left.getByText("1º semestre")).toHaveCount(0);
+  // The final project opens no section: it is told apart, never as one that is missing.
+  await expect(left.getByText(/Sem turma em/)).toHaveCount(0);
+  await left.getByText(/Fora da grade de horários/).click();
+  await expect(left.getByText(/Trabalho de Conclusão/i)).toBeVisible();
+  await left.getByRole("button", { name: "Quero pegar Cálculo 2" }).click();
+  await left
+    .getByRole("button", { name: "Quero pegar Estruturas de Dados 1" })
+    .click();
+  await page.getByRole("button", { name: "Achar minha grade" }).click();
+  await expect(page).toHaveURL(/s=caminho/);
+  await expect(page.getByText(/grades? sem choque/)).toBeVisible();
 });
 
 test("publishes the curricula in a file of their own and keeps term.json without them", async ({

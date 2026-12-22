@@ -14,6 +14,14 @@ describe("readSession", () => {
     expect(session).toEqual({ ...FRESH, offer: "b" });
     expect(changed).toBe(true);
   });
+  it("opens question 3 on the deck, unless the student chose the other view", () => {
+    expect(readSession(null, "a").session.mode).toBe("deck");
+    const chosen = (mode?: string) =>
+      readSession(JSON.stringify({ offer: "a", mode }), "a").session.mode;
+    expect(chosen()).toBe("deck");
+    expect(chosen("nonsense")).toBe("deck");
+    expect(chosen("time")).toBe("time");
+  });
   it("starts fresh, without a warning, when nothing was saved", () => {
     expect(readSession(null, "b").changed).toBe(false);
   });

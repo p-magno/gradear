@@ -5,6 +5,9 @@ import { useWorkspace } from "../planner/workspace";
 import { STEPS } from "./steps";
 import { useTour } from "./use-tour";
 
+/** Three seconds, 50 ms at a time. */
+const TRIES = 60;
+
 const quiet =
   "min-h-11 rounded-control border border-line bg-surface px-3 text-sm font-semibold hover:bg-tint";
 
@@ -16,7 +19,7 @@ export function Tour() {
   const { on, step, borrowed, move, end } = useTour();
   const { panel, open } = useWorkspace();
   const title = useRef<HTMLHeadingElement>(null);
-  const { title: name, text, mark, panel: home } = STEPS[step];
+  const { title: name, text, lent, mark, panel: home } = STEPS[step];
   const ready = !!open;
 
   // After the panel took the focus and went to the top, as every change of panel does.
@@ -30,15 +33,20 @@ export function Tour() {
   useEffect(() => {
     if (!on || panel !== home) return;
     let target: Element | null = null;
-    const wait = setTimeout(() => {
+    let tries = 0;
+    // The deck only comes after a search, so the target may take a moment to exist.
+    const wait = setInterval(() => {
       target = document.querySelector(`[data-tour="${mark}"]`);
+      tries += 1;
+      if (!target && tries < TRIES) return;
+      clearInterval(wait);
       target?.setAttribute("data-tour-on", "");
       // A long list is shown from its beginning; anything else, away from the card.
       const tall = (target?.getBoundingClientRect().height ?? 0) > 300;
       target?.scrollIntoView?.({ block: tall ? "start" : "center" });
-    });
+    }, 50);
     return () => {
-      clearTimeout(wait);
+      clearInterval(wait);
       target?.removeAttribute("data-tour-on");
     };
   }, [on, mark, panel, home, ready]);
@@ -75,6 +83,7 @@ export function Tour() {
       </div>
       <p id="tour-text" className="mt-1 text-sm text-ink-muted">
         {text}
+        {borrowed && lent && ` ${lent}`}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {step > 0 && (

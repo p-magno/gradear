@@ -115,9 +115,8 @@ export function CoursePicker({
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <p className="text-xs font-bold tracking-wider text-accent uppercase">
-          {plural(wanted.length, "marcada", "marcadas")}
-          {" · "}
-          {plural(credits, "crédito", "créditos")}
+          {wanted.length > 0 &&
+            `${plural(wanted.length, "na lista", "na lista")} · ${plural(credits, "crédito", "créditos")}`}
         </p>
         <div className="flex flex-wrap gap-2">
           {showCampus && onCampus && (

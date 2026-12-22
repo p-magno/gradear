@@ -71,13 +71,13 @@ for (const width of [360, 390]) {
         page.getByRole("button", { name: /Ver finalistas/ }),
       );
       await page.getByRole("button", { name: /Ver finalistas/ }).click();
+      await aboveTabs(page, page.getByRole("button", { name: "Guardar" }));
+      await aboveTabs(page, page.getByRole("button", { name: "Descartar" }));
+      await page.getByRole("button", { name: "Por horário" }).click();
       await aboveTabs(
         page,
         page.getByRole("button", { name: /Ficar com a melhor/ }),
       );
-      await page.getByRole("button", { name: "Baralho" }).click();
-      await aboveTabs(page, page.getByRole("button", { name: "Guardar" }));
-      await aboveTabs(page, page.getByRole("button", { name: "Descartar" }));
     });
 
     test("the action bar is solid and does not hide the last option", async ({
@@ -126,16 +126,22 @@ test("on a computer the action row stays in the flow", async ({ page }) => {
   await expect(page.getByText(/setas do teclado/)).toBeVisible();
 });
 
-for (const width of [360, 390, 430]) {
-  test(`no block of the week is cut on a phone ${width} px wide`, async ({
+for (const [width, height] of [
+  [360, 664],
+  [390, 664],
+  [430, 664],
+  [1280, 800],
+  [1440, 900],
+]) {
+  test(`no block of the week is cut on a screen ${width} px wide`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 664 });
+    await page.setViewportSize({ width, height });
     await withLongNames(page);
     await toQuestion(page);
     await page.getByRole("button", { name: /Continuar/ }).click();
     await page.getByRole("button", { name: /Ver finalistas/ }).click();
-    await expect(page.getByText("Pergunta 3 de 3")).toBeVisible();
+    await page.getByRole("button", { name: "Por horário" }).click();
     const week = page.getByRole("group", { name: /^Semana com/ });
     await expect(week).toBeVisible();
     expect(await clipped(page)).toEqual([]);

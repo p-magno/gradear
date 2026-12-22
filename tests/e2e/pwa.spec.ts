@@ -65,7 +65,7 @@ test("after the very first visit the app opens offline and plans schedules", asy
   await expect(
     page.getByText(/^Sem internet: usando as turmas de \d{2}\/\d{2}\/\d{4}$/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Buscar disciplinas" }).click();
+  await page.getByRole("button", { name: /^Pular/ }).click();
   for (const code of ["FGA0157", "FGA0313"]) {
     await page.getByRole("searchbox").fill(code);
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();

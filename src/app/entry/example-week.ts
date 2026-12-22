@@ -1,5 +1,6 @@
 import { inCampuses, travelMinutes } from "../../adapters/unb/campus";
 import type { OfferedCourse, Offering } from "../../adapters/unb/offering";
+import type { Reviews } from "../../adapters/unb/reviews";
 import { NO_CONTEXT } from "../../criteria/criteria";
 import {
   type PlannedSchedule,
@@ -29,9 +30,47 @@ const rotated = <T>(items: readonly T[], by: number): T[] => [
   ...items.slice(0, by),
 ];
 
+/** More than this, and the example would be chosen by the comments and not by the week. */
+const TOLD = 2;
+
+/**
+ * The courses of the main department with most told about who teaches them, at a campus that is
+ * known: the tour shows a deck, and there an example is worth more with what students say.
+ */
+export function mostTold(
+  offering: Offering,
+  accepted: readonly string[],
+  { opinions }: Pick<Reviews, "opinions">,
+): string[] {
+  const here = offering.courses
+    .map((course) => ({
+      ...course,
+      sections: course.sections.filter(({ campus }) =>
+        accepted.includes(campus),
+      ),
+    }))
+    .filter(({ sections }) => sections.length > 0);
+  const prefix = commonestPrefix(here);
+  return here
+    .filter(({ code }) => code.startsWith(prefix))
+    .map(({ code, sections }) => ({
+      code,
+      told: Math.max(
+        ...sections.flatMap(({ professors }) =>
+          professors.map((name) => opinions(code, name).length),
+        ),
+        0,
+      ),
+    }))
+    .filter(({ told }) => told > 0)
+    .sort((a, b) => b.told - a.told || a.code.localeCompare(b.code))
+    .slice(0, TOLD)
+    .map(({ code }) => code);
+}
+
 /**
  * A Schedule that really exists in the offering, to show before the student asks for anything:
- * the courses still to take first, then others of the main department, as many as fit. The
+ * the courses of `first` before, then others of the main department, as many as fit. The
  * others are tried starting from each of them in turn and the week with the best score is the one shown.
  */
 export function exampleWeek(
@@ -46,7 +85,9 @@ export function exampleWeek(
     }))
     .filter(({ sections }) => sections.length > 0);
   const prefix = commonestPrefix(available);
-  const pending = available.filter(({ code }) => first.includes(code));
+  const pending = first.flatMap(
+    (wanted) => available.find(({ code }) => code === wanted) ?? [],
+  );
   const others = available
     .filter(({ code }) => !first.includes(code) && code.startsWith(prefix))
     .slice(0, MAX_TRIES);

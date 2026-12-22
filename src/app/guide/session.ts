@@ -1,5 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Offering } from "../../adapters/unb/offering";
 import type { CriterionId } from "../../criteria/criteria";
+import type { Candidate } from "../../engine/generate";
 import { type ConditionId, CONDITION_IDS } from "../../guide/conditions";
 import type { Step } from "../../guide/path";
 import type { Tier } from "../../scoring/weights";
@@ -27,11 +29,13 @@ export interface Session {
 }
 
 const KEY = "gradear.guide";
+/** Told to a path that is already on screen, which has read the storage before. */
+const OPENED = "gradear-guide";
 export const NO_DECK: Deck = { index: 0, history: [] };
 export const FRESH: Session = {
   offer: "",
   screen: "start",
-  mode: "time",
+  mode: "deck",
   want: [],
   avoid: [],
   base: null,
@@ -70,7 +74,7 @@ export function readSession(
         screen: ["start", "want", "avoid", "third"].includes(data.screen)
           ? data.screen
           : "start",
-        mode: data.mode === "deck" ? "deck" : "time",
+        mode: data.mode === "time" ? "time" : "deck",
         want: ids(data.want, 2),
         avoid: ids(data.avoid, 2),
         base: data.base && typeof data.base === "object" ? data.base : null,
@@ -95,6 +99,26 @@ export function readSession(
   }
 }
 
+/** Names the data the path is walked on: the Term, the day of the data and the courses. */
+export function offerOf(
+  { term, collectedAt }: Pick<Offering, "term" | "collectedAt">,
+  candidates: readonly Pick<Candidate, "code" | "sections">[] = [],
+): string {
+  const courses = candidates.map((c) => `${c.code}:${c.sections.length}`);
+  return `${term}|${collectedAt}|${courses.join(",")}`;
+}
+
+/** The next time the path opens, it opens on the deck (the tour shows it). */
+export function openOnDeck(offer: string) {
+  try {
+    const session = { ...FRESH, offer, screen: "third" };
+    sessionStorage.setItem(KEY, JSON.stringify(session));
+    window.dispatchEvent(new Event(OPENED));
+  } catch {
+    // Blocked storage: the path opens on its first screen.
+  }
+}
+
 /** `offer` names the data the path is walked on; `changed` says the saved path was dropped. */
 export function useSession(
   offer: string,
@@ -114,6 +138,11 @@ export function useSession(
     set({ session, changed: true });
     setChanged(true);
   }
+  useEffect(() => {
+    const again = () => set(readSession(sessionStorage.getItem(KEY), offer));
+    window.addEventListener(OPENED, again);
+    return () => window.removeEventListener(OPENED, again);
+  }, [offer]);
   const update = useCallback((change: Partial<Session>) => {
     set((current) => {
       const next = {

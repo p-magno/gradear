@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Four stops from the first screen to SIGAA, with what was already passed apart from what to take now, and what is left of the degree by semester with "Quero pegar" (ADR 0043).
+- What students say of the professors beside the card of the deck, with the section that changed first; the comparison also has the professors of each week (ADR 0043).
+- The calendar of the site asks how the classes were in a dialogue box, one question at a time (ADR 0044).
+- A page that tells where the opinions come from (`/opinioes`).
 - "Conheça o site em 6 passos": an optional tour over the real screens, with example courses that leave at the end. It is offered on the first screen and stays in the menu (ADR 0042).
 - The list of schedules shows the rating of the professors of each one.
 - Optional sounds, made in code, on from the first click and turned off with one button: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
@@ -54,6 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The opinions show the comments first, with one rating and the total. The name of each source left the screens (ADR 0043).
+- Question 3 of the guided path opens on the deck; "Por horário" is one touch away (ADR 0043).
+- "Meu curso" only marks what was passed, and says "semestre" where SIGAA says "nível" (ADR 0043).
+- Final projects, internships and extension without a section are out of the weekly schedule, and not "without a section" (ADR 0043).
+- Discarding and keeping a week stay within reach on a computer while the comments scroll.
 - The privacy page says that the short sentences are approved before publication by the maintainer or, at the maintainer's request, by an external AI model that may also correct them and reads only excerpts with the names replaced by markers (ADR 0010).
 - The site opens in the light theme on every device; the dark theme is one button away and the choice is remembered.
 - A pixel art calendar with a sprout is the mark, in place of the owl; the side panel shows full course names (#125).
@@ -64,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- No missing course is called "not loaded yet" because the offering does not name its unit: the units come from the curricula.
 - On wide screens the deck shows three whole cards again: the one in front covered the other two.
 - "Meu curso" no longer uses the same taken course twice when the transcript already says what it fulfilled, names the equivalent it really counted, and undoes it with one touch.
 - A course marked by hand as passed now counts for its equivalents, and taking it off stops counting.

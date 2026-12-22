@@ -170,6 +170,11 @@ export function readReviews(
   const courses = new WeightedMeans();
   const totals = new Map<string, number>();
   const shown = new Map<string, Review[]>();
+  const told = new Map<string, Opinion[]>();
+  for (const line of lines) {
+    const key = `${line.course}|${line.professor}`;
+    told.set(key, [...(told.get(key) ?? []), line]);
+  }
   for (const file of files) {
     if (!isReviews(file)) {
       throw new Error("This is not a reviews file of version 1");
@@ -215,10 +220,7 @@ export function readReviews(
     ),
     count: (course, professor) =>
       totals.get(`${course}|${normalizeName(professor)}`) ?? 0,
-    opinions: (course, professor) =>
-      lines.filter(
-        (line) => line.course === course && line.professor === professor,
-      ),
+    opinions: (course, professor) => told.get(`${course}|${professor}`) ?? [],
     of: (course, professor) => shown.get(`${course}|${professor}`) ?? [],
   };
 }

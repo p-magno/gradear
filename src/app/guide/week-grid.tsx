@@ -27,15 +27,17 @@ export interface GridEvent {
 }
 
 /** The name has to fit its column without breaking a word: the font follows the longest word, down to 10 px. */
-function fitFont(label: string): string {
+function fitFont(label: string, short: boolean): string {
   const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
-  return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
+  return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, ${short ? 11 : 13}px)`;
 }
 
 /** Below this many minutes the block only fits the name and the section. */
 const ROOM_FOR_ICON = 100;
 /** A longer name takes the whole block. */
 const LONG_NAME = 20;
+/** With lower hours, only a name of one or two short lines leaves room for the icon. */
+const SHORT_NAME = 11;
 
 export const SETTLED = "var(--same)";
 
@@ -57,11 +59,14 @@ export function WeekGrid({
   end,
   free = [],
   label,
+  short = false,
 }: {
   events: readonly GridEvent[];
   end: number;
   free?: readonly number[];
   label: string;
+  /** Lower hours, so that the whole week fits beside what is said of it. */
+  short?: boolean;
 }) {
   const hours = (end - FIRST) / 60;
   const ticks = Array.from(
@@ -72,7 +77,7 @@ export function WeekGrid({
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:52px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:50px]"
+      className={`grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] ${short ? "[--ph:46px] md:[--ph:40px]" : "[--ph:52px] md:[--ph:50px]"}`}
     >
       <span />
       {DAYS.map((day) => (
@@ -122,21 +127,23 @@ export function WeekGrid({
                 <>
                   {e.course &&
                     e.to - e.from >= ROOM_FOR_ICON &&
-                    e.label.length <= LONG_NAME && (
+                    e.label.length <= (short ? SHORT_NAME : LONG_NAME) && (
                       <CourseIcon
                         code={e.course}
                         color={e.color}
-                        className="mx-auto mb-0.5 size-5"
+                        className={`mx-auto mb-0.5 ${short ? "size-4" : "size-5"}`}
                       />
                     )}
                   <span
                     className="block leading-[1.1] font-semibold tracking-tight"
-                    style={{ fontSize: fitFont(e.label) }}
+                    style={{ fontSize: fitFont(e.label, short) }}
                   >
                     {e.label}
                   </span>
                   {e.sub && (
-                    <span className="block text-[10px] font-semibold md:text-xs">
+                    <span
+                      className={`block text-[10px] font-semibold ${short ? "" : "md:text-xs"}`}
+                    >
                       {e.sub}
                     </span>
                   )}

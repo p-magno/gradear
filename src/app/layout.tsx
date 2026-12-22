@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { IBM_Plex_Sans } from "next/font/google";
+import { IBM_Plex_Sans, Jersey_10 } from "next/font/google";
 import { SITE_DESCRIPTION, pageTitle } from "./site";
 import { SCENE_SCRIPT } from "./theme";
 import "./globals.css";
@@ -8,6 +8,14 @@ import "./globals.css";
 const ibmPlexSans = IBM_Plex_Sans({
   variable: "--font-ibm-plex-sans",
   subsets: ["latin"],
+});
+
+/** The voice of the calendar: only its dialogue box uses it, so it is not loaded in advance. */
+const pixel = Jersey_10({
+  variable: "--font-pixel",
+  weight: "400",
+  subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -22,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
-      className={`${ibmPlexSans.variable} h-full antialiased`}
+      className={`${ibmPlexSans.variable} ${pixel.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

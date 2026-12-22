@@ -85,7 +85,43 @@ Isso não muda resultado nenhum, só o tempo: o teste de propriedade por força 
 | Universidade inteira (#39) | 40 vezes mais dados | Um arquivo por unidade acadêmica e um índice pequeno; a tela carrega só as unidades em uso |
 | Outras universidades (#41) | — | Um conjunto de adaptadores por universidade (ADR 0011) |
 
-## 6. Decisões
+## 6. O fluxo dentro do site
+
+Cada parada responde a uma pergunta só, e o passado nunca aparece na mesma tela que o plano (ADR 0043).
+
+```mermaid
+flowchart LR
+  A["1. Já cursei<br/>PDF, à mão ou pular"] --> B["2. Quero pegar<br/>o que falta, por semestre, ou a busca"]
+  B --> C["3. Achar a grade<br/>duas perguntas e o baralho"]
+  C --> D["4. Levar ao SIGAA<br/>códigos, calendário, disco"]
+  D -. "saiu o resultado" .-> C
+  D -. "convite opcional" .-> E["Conversa com o calendário"]
+  C <-. "a qualquer momento" .-> F["Pesos, campus, equivalências, comparar"]
+```
+
+**De quem é cada dado.** Uma informação tem um dono só; as telas leem dele e nunca guardam cópia.
+
+| Dado | Onde vive | Sai do aparelho? | Quem muda |
+| --- | --- | --- | --- |
+| Já cursadas, matriz e docentes que teve | `localStorage`, `gradear.transcript` | Nunca | Parada 1 |
+| Lista, pesos, campus, turmas fixadas, tela | Endereço, depois do `#` | Só se a pessoa compartilhar o link | Paradas 2 a 4 |
+| Respostas e posição no baralho | `sessionStorage`, por oferta | Nunca | Parada 3 |
+| Semanas guardadas | `localStorage`, por período | Nunca | Paradas 3 e 4 |
+| O que já foi perguntado | `localStorage`, `gradear.questionnaire` | Nunca | A conversa |
+| Resposta sobre um docente | Caixa de entrada privada | Só no último botão, "Enviar" | A conversa |
+
+**Regras que evitam estado impossível**
+
+- As grades são sempre calculadas a partir do que está acima; nenhuma tela guarda uma grade pronta. Mudou a lista ou o campus, a busca refaz.
+- O caminho sabe em qual oferta foi andado: se as turmas mudam, ele recomeça e avisa.
+- Uma disciplina sem turma tem um motivo só: atividade com orientador, outro campus, sem turma neste período, ou não sabemos. A tela diz qual.
+- O convite espera três coisas: uma semana na tela, alguém para avaliar e nenhuma apresentação aberta. Ele nunca bloqueia a tela.
+- A apresentação empresta disciplinas de exemplo e devolve no fim; o que a pessoa escolheu no caminho fica.
+
+**De onde vem um comentário.** As fontes somam num resumo por docente e disciplina (`src/app/ratings/summary.ts`), que o baralho, a semana, a
+comparação e o resultado leem igual. Entrar uma fonte nova não muda nenhuma tela: muda o arquivo de dados e a página "De onde vêm as opiniões".
+
+## 7. Decisões
 
 **Delegadas (baratas de desfazer), a fazer quando for preciso:** o deploy hook do `gradear-dados` para a Vercel; branch and bound no
 gerador; um arquivo de dados por unidade acadêmica quando a universidade inteira chegar.

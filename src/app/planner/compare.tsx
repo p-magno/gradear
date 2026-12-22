@@ -3,7 +3,9 @@ import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
 import { ScoreRing } from "./score";
 import { type Look, colorsOf } from "./schedule-list";
-import { describeTimes } from "../../text/format";
+import { describeTimes, personName } from "../../text/format";
+import type { Reviews } from "../../adapters/unb/reviews";
+import { shortTold } from "../ratings/summary";
 
 /** The whole row says it in words, so that colour is never the only cue. */
 function Row({ title, cells }: { title: string; cells: readonly string[] }) {
@@ -72,6 +74,7 @@ export function Compare({
   names,
   looks = new Map(),
   title = "Grade",
+  reviews,
   onClose,
 }: {
   schedules: readonly PlannedSchedule[];
@@ -80,6 +83,8 @@ export function Compare({
   looks?: ReadonlyMap<string, Look>;
   /** What each column is called, before its number. */
   title?: string;
+  /** Only when the ratings may be shown (ADR 0028). */
+  reviews?: Reviews;
   onClose: () => void;
 }) {
   const courses = [
@@ -154,6 +159,28 @@ export function Compare({
           />
         ))}
       </Table>
+      {reviews && (
+        <Table label="Docentes" first="Docentes" ranks={ranks} title={title}>
+          {courses.map((course) => (
+            <Row
+              key={course}
+              title={looks.get(course)?.short ?? names.get(course) ?? course}
+              cells={schedules.map((s) => {
+                const pick = s.picks.find((p) => p.course === course);
+                if (!pick) return "fora";
+                return (
+                  pick.professors
+                    .map(
+                      (name) =>
+                        `${personName(name)}: ${shortTold(reviews, course, name)}`,
+                    )
+                    .join("; ") || "a definir"
+                );
+              })}
+            />
+          ))}
+        </Table>
+      )}
     </div>
   );
 }

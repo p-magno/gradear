@@ -284,3 +284,21 @@ describe("equivalents count one step, from what was taken (ADR 0031)", () => {
     expect(fulfilledIn(curriculum, done, done).has("AAA0001")).toBe(true);
   });
 });
+
+describe("offerOf an activity", () => {
+  const none = new Map();
+  const offered = new Map([
+    ["TCC1", { code: "TCC1", name: "TCC", sections: [{ campus: "gama" }] }],
+  ]) as unknown as Parameters<typeof offerOf>[1];
+  it("is not waited for when it has no section, whatever the coverage", () => {
+    for (const coverage of ["loaded", "not-loaded", "unknown"] as const) {
+      expect(offerOf("TCC1", none, ["gama"], coverage, true)).toBe("activity");
+    }
+  });
+  it("is chosen like any course when it has a section", () => {
+    expect(offerOf("TCC1", offered, ["gama"], "loaded", true)).toBe("open");
+    expect(offerOf("TCC1", offered, ["darcy-ribeiro"], "loaded", true)).toBe(
+      "other-campus",
+    );
+  });
+});

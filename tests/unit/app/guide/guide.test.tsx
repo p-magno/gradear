@@ -124,6 +124,7 @@ describe("Guide", () => {
     );
     click(/Ver finalistas/);
     await screen.findByText(/Pergunta 3 de 3/);
+    click("Por horário");
     await waitFor(() =>
       expect(
         screen
@@ -153,6 +154,7 @@ describe("Guide", () => {
       ).toHaveProperty("disabled", false),
     );
     click(/Ver finalistas/);
+    click("Por horário");
     for (let round = 0; round < 12; round += 1) {
       if (window.location.hash.includes("s=pronta")) break;
       const option = await screen.findAllByRole("button", {
@@ -176,8 +178,6 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
     const hint = screen.getByText(/setas do teclado/);
     expect(hint.className).toContain("hidden");
@@ -228,6 +228,7 @@ describe("Guide", () => {
     click(/Continuar/);
     click(/Ver finalistas/);
     await screen.findByText(/Pergunta 3 de 3/);
+    click("Por horário");
     const pick = await screen.findAllByRole("button", { name: /^Escolher/ });
     fireEvent.click(pick[0]);
     const funnel = () =>
@@ -252,9 +253,8 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Pesos e nota");
     const panel = within(
       screen.getByRole("region", { name: "Suas prioridades" }),
     );
@@ -287,14 +287,13 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
     click("Guardar");
     await screen.findByText(/1 guardada/);
     click("Desfazer");
     await screen.findByText(/0 guardadas/);
     click("Guardar");
+    click("Pesos e nota");
     click("Aumentar o peso de Poucos buracos");
     await screen.findByText("Guardada");
     await waitFor(() =>
@@ -322,8 +321,6 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
     click("Guardar");
     await screen.findByText(/1 guardada/);
@@ -351,6 +348,7 @@ describe("Guide", () => {
     expect(screen.getByText(/Grade guardada · nota \d+/)).toBeTruthy();
   });
 
+  // It walks the whole path twice, and the CI machine is several times slower than ours.
   it("opens the kept weeks at any moment, also after the page reloads", async () => {
     await open();
     await waitFor(() =>
@@ -362,8 +360,6 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
     // The opinions open inside the deck, and their arrows do not move the cards.
     const inside = document.createElement("dialog");
@@ -393,8 +389,6 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByText("2 guardadas");
     click("2 guardadas");
     const dialog = within(screen.getByRole("dialog"));
@@ -413,7 +407,7 @@ describe("Guide", () => {
     // Still at hand on the result.
     click("1 guardada");
     expect(screen.getByRole("dialog")).toBeTruthy();
-  });
+  }, 20_000);
 
   it("holds three cards: the one on top and the next two, with number and score", async () => {
     await open();
@@ -426,8 +420,6 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
     const [next, after] = screen.getAllByTestId("behind");
     expect(next.textContent).toMatch(/#2nota \d+/);

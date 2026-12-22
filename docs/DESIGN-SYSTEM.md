@@ -64,7 +64,18 @@ Calculado como no protótipo: `c / 12,92` até 0,04045 e `((c + 0,055) / 1,055) 
 
 Breakpoints: 1160 px (painel mais estreito), 1000 px (o painel vira menu), 760 px (trilho embaixo). Atalhos: 1 a 5 abrem Matérias, Grades, Semana, Comparar e Pesos; ↑ e ↓ percorrem as grades na Semana. Ficam quietos em campos, seletores e diálogos. Toque de 44 px, foco de 3 px, `prefers-reduced-motion` desliga animações.
 
-### 0.4 Nomes curtos
+### 0.4 A caixa de conversa e as opiniões (ADRs 0043 e 0044)
+
+| Peça | Regra |
+|---|---|
+| **Caixa do calendário (`.talk`)** | No pé da tela, até 760 px, nunca modal. Moldura de 4 px em `--rail` no claro e ipê claro no escuro, cantos cortados em degraus de 4 px. Retrato do calendário sobre a paisagem, nome na placa. |
+| **Letra de pixel (`--font-pixel`)** | Só na fala e nas respostas do calendário, 25 a 27 px na fala e 22 px nas respostas. Nunca em dado, código, horário ou texto longo: ali é IBM Plex Sans. |
+| **Fala** | Uma frase por vez, escrita letra a letra (22 ms), inteira de uma vez no leitor de tela e com movimento reduzido. |
+| **Passos (`Stepper`)** | Quatro paradas com número; a feita mostra ✓. No celular só a atual mostra o nome. |
+| **O que dizem do docente** | Nome, "didática X de 5", até duas frases entre aspas, e uma linha pequena com hábitos e total. Faixa de 4 px na cor da disciplina. Sem nome de fonte. |
+| **Sem avaliação** | Uma linha só para todos, em `--ink-muted`. Nunca vermelho, nunca selo de alerta: é neutro na nota. |
+
+### 0.5 Nomes curtos
 
 `shortName` e `shortNames` (`src/text/short-name.ts`) dão nomes de até uns 16 caracteres ("Estruturas de Dados 1" → "Estruturas 1"; "Teoria de Eletrônica Digital 1" → "Eletr. Digital 1 (T)") e nunca repetem entre as escolhidas. Espera e dias livres da lista vêm de `src/text/week-summary.ts`.
 

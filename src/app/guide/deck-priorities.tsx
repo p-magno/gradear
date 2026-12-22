@@ -1,4 +1,3 @@
-import { useId, useState } from "react";
 import {
   type Context,
   type CriterionId,
@@ -12,7 +11,6 @@ import {
   hasData,
 } from "../../scoring/weights";
 import { TIER_NAMES } from "../planner/priorities";
-import { quiet } from "./ui";
 
 /** From the lightest to the heaviest. */
 const STEPS = (Object.keys(TIERS) as Tier[]).toReversed();
@@ -37,21 +35,10 @@ export function DeckPriorities({
   score: number;
   onTiers: (tiers: Readonly<Record<CriterionId, Tier>>) => void;
 }) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
   const won = new Map(parts.map((part) => [part.id, part]));
   return (
     <section aria-label="Suas prioridades" className="space-y-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-        className={`${quiet} w-full xl:hidden`}
-      >
-        {open ? "Fechar prioridades" : "De onde vem a nota e prioridades"}
-      </button>
-      <div id={id} className={`space-y-2 ${open ? "" : "max-xl:hidden"}`}>
+      <div className="space-y-2">
         <h3 className="flex items-baseline justify-between text-sm font-bold">
           Suas prioridades
           <span className="text-xs font-semibold text-ink-muted">

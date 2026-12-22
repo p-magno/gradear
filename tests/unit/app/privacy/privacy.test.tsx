@@ -21,7 +21,7 @@ describe("privacy page", () => {
     ]);
     expect(
       screen.getByText(
-        "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com quantas pessoas a sustentam e o mês mais recente.",
+        "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com o mês mais recente e, quando mais de uma pessoa disse o mesmo, com quantas foram.",
       ),
     ).toBeTruthy();
     expect(
@@ -81,6 +81,7 @@ describe("footer", () => {
         .map((a) => [a.textContent, a.getAttribute("href")]),
     ).toEqual([
       ["Privacidade", "/privacidade"],
+      ["De onde vêm as opiniões", "/opinioes"],
       ["Pedir correção", CORRECTION_URL],
       ["Código aberto (AGPL-3.0)", "https://github.com/p-magno/gradear"],
     ]);

@@ -7,7 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readOffering } from "../../../../src/adapters/unb/offering";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { CampusPanel } from "../../../../src/app/entry/campus-panel";
@@ -55,25 +55,76 @@ beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
 describe("Start", () => {
-  it("offers the PDF and the search, with a week that is only an example", () => {
+  it("asks only what was already passed, with a week that is only an example", () => {
     open("start");
     expect(
+      screen.getByRole("heading", { name: "Sua grade sem choque de horário." }),
+    ).toBeTruthy();
+    expect(
       screen.getByRole("heading", {
-        name: "Quais disciplinas você quer cursar?",
+        name: "Primeiro: o que você já cursou?",
       }),
     ).toBeTruthy();
     expect(screen.getByLabelText("Abrir PDF do histórico")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Marcar à mão" })).toBeTruthy();
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
+    expect(screen.queryByText(/podemos perguntar/)).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(
       screen.getByRole("heading", { name: /Uma semana possível/ }),
     ).toBeTruthy();
     expect(screen.getByText("exemplo")).toBeTruthy();
   });
 
-  it("goes to the search", () => {
+  it("says beforehand that it may ask about the classes, when it may", () => {
+    vi.stubEnv("NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE", "1");
     open("start");
-    fireEvent.click(screen.getByRole("button", { name: /Buscar disciplinas/ }));
+    expect(
+      screen.getByText(/podemos perguntar como foram as aulas.*opcional/),
+    ).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
+
+  it("lets the student skip to the search", () => {
+    open("start");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Pular: sou calouro ou só quero buscar",
+      }),
+    );
     expect(window.location.hash).toContain("s=disciplinas");
+  });
+
+  it("goes to mark by hand", () => {
+    open("start");
+    fireEvent.click(screen.getByRole("button", { name: "Marcar à mão" }));
+    expect(window.location.hash).toContain("s=curso");
+  });
+
+  it("sums up what was told, and leads on or back to correct it", () => {
+    window.localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({ passed: ["FGA0157"], pending: [gamaCode], names: {} }),
+    );
+    window.history.replaceState(null, "", "/");
+    render(
+      <WorkspaceProvider term={term} spawn={spawn}>
+        <Start />
+      </WorkspaceProvider>,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Isto você já cursou" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/^1 disciplina cursada e 1 obrigatória que falta\./),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Corrigir a lista" }));
+    expect(window.location.hash).toContain("s=historico");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continuar: o que quero pegar →" }),
+    );
+    expect(window.location.hash).toContain("s=disciplinas");
+    expect(window.location.hash).not.toContain("d=");
   });
 
   it("opens the example week and keeps its courses as the student's choice", async () => {
@@ -142,7 +193,7 @@ describe("Start never takes the student's choices", () => {
     expect(window.location.hash).toContain("s=disciplinas");
   });
 
-  it("leaves the pending courses of the transcript out until the student marks them", async () => {
+  it("does not put the pending courses of the transcript in the example", async () => {
     const weekWith = async (record: object) => {
       window.localStorage.clear();
       window.localStorage.setItem("gradear.transcript", JSON.stringify(record));
@@ -153,11 +204,7 @@ describe("Start never takes the student's choices", () => {
         </WorkspaceProvider>,
       );
       await act(async () => undefined);
-      if (record !== NONE) {
-        expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(
-          false,
-        );
-      }
+      expect(screen.queryByRole("checkbox")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /Ver esta semana/ }));
       const hash = window.location.hash;
       cleanup();
@@ -170,26 +217,6 @@ describe("Start never takes the student's choices", () => {
     expect(await weekWith({ passed: [], pending: [last], names: {} })).toBe(
       await weekWith(NONE),
     );
-  });
-
-  it("takes the pending courses to the address only after the student marks them", async () => {
-    window.localStorage.setItem(
-      "gradear.transcript",
-      JSON.stringify({ passed: [], pending: [gamaCode], names: {} }),
-    );
-    window.history.replaceState(null, "", "/");
-    render(
-      <WorkspaceProvider term={term} spawn={spawn}>
-        <Start />
-      </WorkspaceProvider>,
-    );
-    await act(async () => undefined);
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(
-      screen.getByRole("button", { name: /Seguir para o caminho guiado/ }),
-    );
-    expect(window.location.hash).toContain(gamaCode);
-    expect(window.location.hash).toContain("s=caminho");
   });
 });
 
