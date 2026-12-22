@@ -20,6 +20,11 @@ describe("privacy page", () => {
     ]);
     expect(
       screen.getByText(
+        "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas pelo mantenedor antes de publicar, uma a uma ou em grupo por professor e disciplina, com quantas pessoas sustentam cada uma e o mês mais recente. Para ajudar na revisão, um modelo de IA de um serviço externo lê trechos com os nomes trocados por marcadores.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
       ),
     ).toBeTruthy();
