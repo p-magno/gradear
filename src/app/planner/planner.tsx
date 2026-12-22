@@ -411,6 +411,7 @@ function Panels() {
               selected={scheduleKey(open)}
               liked={liked}
               comparing={compared.map(scheduleKey)}
+              reviews={reviewsPublished ? reviews : undefined}
               onSelect={(key) => go("week", key)}
               onCompare={(key) => setComparing(toggled(comparing, key))}
             />
