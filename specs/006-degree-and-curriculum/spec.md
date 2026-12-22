@@ -13,7 +13,7 @@
 
 ## Requirements
 
-- **FR-601**: the curricula are published in `public/data/curricula.json`, a file of their own, read only when "Meu curso" opens; `term.json` does not grow.
+- **FR-601**: the curricula are published in `public/data/curricula.json`, a file of their own, read when "Meu curso" opens or when the student's course is already known (ADR 0045); `term.json` does not grow.
 - **FR-602**: without `data/curriculum` in the data repository the build goes on, no file is published and the screen says the curricula were not loaded yet.
 - **FR-603**: after the first opening the curricula work offline (service worker, network first, kept copy); the install does not depend on them.
 - **FR-604**: a course counts as done when passed, when the transcript's equivalences say so, or when every code of one of the curriculum's own equivalent lists was passed.
@@ -22,7 +22,6 @@
 
 ## Out of scope
 
-- Prerequisites between courses of the curriculum (shown nowhere yet; the engine still reads the catalogue's).
 - Min/max hours per term from the curriculum (the search keeps its own range).
 - Equivalents of the curriculum counting as a section this term (only the course itself).
 - The "Meu curso" shortcut in the rail.
