@@ -27,3 +27,20 @@ test("the ready screen shows the record, the SIGAA codes and plan B", async ({
   await expect(page).toHaveURL(/[#&]f=FGA/);
   await expect(page).toHaveURL(/s=grades/);
 });
+
+test("the keyboard focus stands out on the accent buttons", async ({
+  page,
+}) => {
+  await page.goto("/#d=FGA0146,FGA0157&s=pronta");
+  const button = page.getByRole("button", { name: /^Copiar os/ });
+  await button.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  const [style, ring, fill] = await button.evaluate((element) => {
+    const css = getComputedStyle(element);
+    return [css.outlineStyle, css.outlineColor, css.backgroundColor];
+  });
+  expect(style).toBe("solid");
+  expect(ring).not.toBe(fill);
+});
