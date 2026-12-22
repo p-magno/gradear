@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The kept weeks open at any moment from the deck and from the result, to compare, take out or choose, and stay on the device after a reload (ADR 0040).
 - What students say of each professor of a week, on the card of the deck and on the result (ADR 0040).
 - "Priorizar docentes pela nota": an optional choice for each course that puts the sections of well rated professors first. No schedule leaves the search and no score changes (ADR 0040).
+- Each chosen course says which prerequisites are missing, or what it asks for before the student marks what was passed. It only warns: no schedule is cut (ADR 0041).
 - 39 more sentences about professors, from the general student groups, the FCTE group and prints of a professor's name, each read against the comment it came from.
 - The deck shows the priorities beside the cards, with the weight and the points each one gave to the week. A new weight deals the deck again and the kept weeks stay (#148, ADR 0039).
 - Pixel-art icons for the courses of every campus, 80 drawings by subject and area, in the search, the list, the week, the deck and the side panel (#149).

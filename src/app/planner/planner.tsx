@@ -206,6 +206,8 @@ function Notices() {
 function Panels() {
   const {
     offering,
+    catalog,
+    completed,
     reviews,
     passRates,
     reviewsPublished,
@@ -327,6 +329,9 @@ function Panels() {
             onCampus={() => go("campus")}
             onBuild={() => go("guide")}
             offers={suggestions.byCourse}
+            catalog={catalog}
+            completed={completed}
+            onHistory={() => go("history")}
             onOffers={() => go("equivalents")}
           />
 

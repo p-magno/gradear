@@ -496,6 +496,7 @@ function useWorkspaceState(
     choices,
     choose,
     record,
+    completed,
     saveRecord,
     /** The panel on screen, and the way to another one. */
     panel,
