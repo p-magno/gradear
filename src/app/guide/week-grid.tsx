@@ -1,5 +1,6 @@
 import type { Section } from "../../engine/section";
 import { spansOf } from "../../text/format";
+import { narrowNames, widthOf } from "../../text/short-name";
 import { CourseIcon } from "../icons/course-icon";
 
 const FIRST = 8 * 60;
@@ -27,9 +28,15 @@ export interface GridEvent {
 }
 
 /** The name has to fit its column without breaking a word: the font follows the longest word, down to 10 px. */
-function fitFont(label: string, short: boolean): string {
+function fitFont(label: string): string {
   const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
-  return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, ${short ? 11 : 13}px)`;
+  return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
+}
+
+/** The same on a card, down to 9 px, by the real width of the words and without the padding. */
+function fitCard(label: string): string {
+  const widest = Math.max(...label.split(/[\s-]+/).map(widthOf));
+  return `clamp(9px, calc((100cqw - 9px) / ${(widest * 1.03).toFixed(2)}), 11px)`;
 }
 
 /** Below this many minutes the block only fits the name and the section. */
@@ -69,6 +76,8 @@ export function WeekGrid({
   short?: boolean;
 }) {
   const hours = (end - FIRST) / 60;
+  const narrow = short ? narrowNames(events.map((e) => e.label)) : null;
+  const nameOf = (label: string) => narrow?.get(label) ?? label;
   const ticks = Array.from(
     { length: Math.ceil(hours / 2) },
     (_, i) => 8 + i * 2,
@@ -135,10 +144,15 @@ export function WeekGrid({
                       />
                     )}
                   <span
-                    className="block leading-[1.1] font-semibold tracking-tight"
-                    style={{ fontSize: fitFont(e.label, short) }}
+                    // Linux rounds small letters to whole pixels, and a word gets wider than it was measured.
+                    className="block leading-[1.1] font-semibold tracking-tight [text-rendering:geometricPrecision]"
+                    style={{
+                      fontSize: short
+                        ? fitCard(nameOf(e.label))
+                        : fitFont(e.label),
+                    }}
                   >
-                    {e.label}
+                    {nameOf(e.label)}
                   </span>
                   {e.sub && (
                     <span
