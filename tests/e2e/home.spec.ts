@@ -11,7 +11,7 @@ test("a student picks courses and gets ranked schedules from the real worker", a
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Buscar disciplinas" }).click();
+  await page.getByRole("button", { name: /^Pular/ }).click();
   for (const code of ["FGA0146", "FGA0157", "FGA0313"]) {
     await page.getByRole("searchbox").fill(code);
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
@@ -153,6 +153,10 @@ test("mobile keyboard order follows the header, content and tabs", async ({
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
+    page.getByRole("main").getByRole("button", { name: "1 Já cursei" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
     page.getByRole("main").getByRole("button", { name: /Campus/ }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
@@ -204,14 +208,14 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Quais disciplinas você quer cursar?" }),
+    page.getByRole("heading", { name: "Primeiro: o que você já cursou?" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Buscar disciplinas" }).click();
+  await page.getByRole("button", { name: /^Pular/ }).click();
   for (const code of ["FGA0146", "FGA0157", "FGA0313"]) {
     await page.getByRole("searchbox").fill(code);
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
   }
-  await page.getByRole("button", { name: "Montar grade" }).click();
+  await page.getByRole("button", { name: "Achar minha grade" }).click();
   await page.getByRole("button", { name: /Começar/ }).click();
   await expect(
     page.getByRole("heading", { name: /não pode faltar/ }),

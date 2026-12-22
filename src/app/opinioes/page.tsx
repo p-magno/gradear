@@ -1,0 +1,92 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CORRECTION_URL } from "../footer";
+import { pageTitle } from "../site";
+
+export const metadata: Metadata = {
+  title: pageTitle("De onde vêm as opiniões"),
+};
+
+const SOURCES = [
+  {
+    name: "UnDb",
+    text: "Site de avaliação de disciplinas e docentes da UnB. Usamos as notas com autorização de quem o mantém.",
+  },
+  {
+    name: "Planilha de avaliações do @UnBGeral",
+    text: "Respostas de estudantes sobre as aulas, também com autorização de quem a organiza.",
+  },
+  {
+    name: "Grupos de WhatsApp de estudantes",
+    text: "Mensagens sobre aulas, reescritas sem o nome de quem escreveu. Como isso é feito está em Privacidade.",
+  },
+  {
+    name: "Perguntas do próprio Gradear",
+    text: "Respostas de quem abriu o histórico aqui e quis contar como foram as aulas.",
+  },
+];
+
+const RULES = [
+  "A nota de didática junta as quatro fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
+  "Uma fonte só entra na nota de um docente numa disciplina a partir de três respostas. Com menos, o site diz que ainda é pouco.",
+  "Docente sem avaliação conta como neutro na nota da grade: nunca perde pontos por isso.",
+  "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados. Um comentário sem número é de uma pessoa só.",
+  "Quando estudantes discordam, o baralho mostra um comentário de cada lado.",
+];
+
+export default function Opinions() {
+  return (
+    <main className="mx-auto my-4 w-full max-w-2xl rounded-[25px] bg-surface px-5 py-8 shadow-[var(--shadow-window)] md:my-8 md:px-8">
+      <Link href="/" className="text-sm text-accent underline">
+        ← Voltar para as grades
+      </Link>
+      <h1 className="mt-4 text-2xl font-bold">De onde vêm as opiniões</h1>
+      <p className="mt-2 text-ink-muted">
+        O que você lê sobre um docente foi contado por estudantes. Aqui está
+        onde, e como vira uma nota.
+      </p>
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">As fontes</h2>
+        <dl className="mt-2 space-y-3">
+          {SOURCES.map(({ name, text }) => (
+            <div key={name}>
+              <dt className="font-semibold">{name}</dt>
+              <dd className="text-ink-muted">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">Como lemos</h2>
+        <ul className="mt-2 list-disc space-y-2 pl-5">
+          {RULES.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+      </section>
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">Ajudar ou corrigir</h2>
+        <p className="mt-2">
+          Já fez a disciplina?{" "}
+          <a
+            href="https://undb.app.br"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-accent underline"
+          >
+            Avalie no UnDb
+          </a>
+          : a nota também chega aqui. Se algo estiver errado sobre você ou sobre
+          um docente,{" "}
+          <a
+            href={CORRECTION_URL}
+            className="font-semibold text-accent underline"
+          >
+            peça a correção
+          </a>
+          .
+        </p>
+      </section>
+    </main>
+  );
+}

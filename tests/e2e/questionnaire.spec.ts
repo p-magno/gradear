@@ -19,15 +19,20 @@ async function upload(page: Page) {
     buffer: Buffer.from(transcript),
   });
 }
+const HELLO = /quase ninguém avaliou/;
+async function openWeek(page: Page) {
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("button", { name: "Semana", exact: true })
+    .click();
+}
 test.beforeEach(async ({ page }) => {
-  await page.goto("/#s=historico");
+  await page.goto("/#d=FGA0146&s=historico");
   await upload(page);
-  const dialog = page.getByRole("dialog", { name: "Como foram as aulas?" });
-  await expect(dialog).toContainText("INTRODUÇÃO A TESTES");
-  await expect(dialog).toContainText("FULANO INVENTADO");
+  await expect(page.getByText(/1 disciplina cursada e/)).toBeVisible();
 });
 for (const consent of [false, true]) {
-  test(`submits a questionnaire ${consent ? "with" : "without"} the course result`, async ({
+  test(`talks its way to an answer ${consent ? "with" : "without"} the course result`, async ({
     page,
   }) => {
     let body: unknown;
@@ -38,17 +43,26 @@ for (const consent of [false, true]) {
         json: { code: "CODIGOINVENTADO123" },
       });
     });
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Responder" }).click();
-    for (const { label, options } of QUESTIONS) {
-      await dialog
-        .getByRole("group", { name: label })
-        .getByRole("radio", { name: options[0].label })
-        .check();
+    await openWeek(page);
+    const talk = page.getByRole("dialog");
+    await expect(talk).toHaveAccessibleName(HELLO);
+    // It is not a wall: the week behind it still answers.
+    await page.getByRole("button", { name: "Tabela", exact: true }).click();
+    await talk.getByRole("button", { name: "Claro, vamos lá!" }).click();
+    await expect(talk).toContainText("Fulano Inventado");
+    // The digits are not shortcuts now, and no answer is lost on another screen.
+    await page.keyboard.press("1");
+    await expect(page).toHaveURL(/s=semana/);
+    for (const { options } of QUESTIONS) {
+      await talk
+        .getByRole("button", { name: options[0].label, exact: true })
+        .click();
     }
-    if (consent) await dialog.getByRole("checkbox").check();
-    await dialog.getByRole("button", { name: "Enviar" }).click();
-    await expect(dialog.getByText("CODIGOINVENTADO123")).toBeVisible();
+    const box = talk.getByRole("checkbox");
+    await expect(box).not.toBeChecked();
+    if (consent) await box.check();
+    await talk.getByRole("button", { name: "Enviar" }).click();
+    await expect(talk.getByText("CODIGOINVENTADO123")).toBeVisible();
     expect(body).toMatchObject({
       course: "TST0001",
       professor: "FULANO INVENTADO",
@@ -59,13 +73,38 @@ for (const consent of [false, true]) {
         mention: "MS",
       });
     else expect(body).not.toHaveProperty("result");
+    await talk.getByRole("button", { name: "Terminar" }).click();
+    await expect(talk).toHaveCount(0);
   });
 }
+test("a look at another screen keeps the answers, and the end is the end", async ({
+  page,
+}) => {
+  await openWeek(page);
+  const talk = page.getByRole("dialog");
+  await talk.getByRole("button", { name: "Claro, vamos lá!" }).click();
+  await talk.getByRole("button", { name: "4", exact: true }).click();
+  await expect(talk).toContainText("2 de 10");
+  await page
+    .getByRole("navigation", { name: "Principal" })
+    .getByRole("button", { name: "Pesos" })
+    .click();
+  await expect(talk).toContainText("2 de 10");
+  await page.keyboard.press("Escape");
+  await expect(talk).toHaveCount(0);
+  await openWeek(page);
+  await page.waitForTimeout(2000);
+  await expect(talk).toHaveCount(0);
+});
 test("remembers a permanent dismissal across uploads", async ({ page }) => {
+  await openWeek(page);
   await page.getByRole("button", { name: "Não perguntar de novo" }).click();
+  await page.goto("/#d=FGA0146&s=historico");
   await page.reload();
   await page.getByRole("button", { name: /Apagar o histórico/ }).click();
   await upload(page);
   await expect(page.getByText(/1 disciplina cursada e/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Responder" })).toHaveCount(0);
+  await openWeek(page);
+  await page.waitForTimeout(2000);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

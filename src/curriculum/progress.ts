@@ -65,6 +65,8 @@ export type Offer =
   /** Sections only at campuses the student turned away. */
   | "other-campus"
   | "none"
+  /** No Section, and none to wait for: a final project or an internship has a supervisor instead. */
+  | "activity"
   /** No Section, and the unit that gives the course is not in the data yet. */
   | "not-loaded"
   /** No Section, and nobody told the unit: we do not know. */
@@ -75,9 +77,11 @@ export function offerOf(
   offered: ReadonlyMap<string, Offered>,
   campuses: readonly string[],
   coverage: Coverage = "loaded",
+  activity = false,
 ): Offer {
   const sections = offered.get(code)?.sections ?? [];
   if (sections.length === 0) {
+    if (activity) return "activity";
     return coverage === "loaded" ? "none" : coverage;
   }
   return inCampuses(sections, campuses).length > 0 ? "open" : "other-campus";

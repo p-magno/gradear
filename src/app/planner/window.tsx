@@ -22,10 +22,10 @@ import { useTour } from "../tour/use-tour";
 import { useTheme } from "./use-theme";
 import { useWorkspace } from "./workspace";
 
-/** Typing in a field or having a dialog open keeps the shortcuts quiet. */
+/** Typing in a field, a dialog or the talk of the calendar keeps the shortcuts quiet. */
 function typing(target: EventTarget | null): boolean {
   return (
-    document.querySelector("dialog[open]") !== null ||
+    document.querySelector("dialog[open], .talk") !== null ||
     (target instanceof HTMLElement &&
       (target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)))

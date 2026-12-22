@@ -78,9 +78,9 @@ describe("SideBody", () => {
 
   it("offers every screen", () => {
     expect(labels({})).toEqual([
-      "Caminho guiado",
-      "Importar ou buscar",
-      "Histórico",
+      "Já cursei",
+      "Quero pegar",
+      "Achar a grade",
       "Campus",
       "Equivalências",
       "Grade escolhida",
@@ -95,12 +95,19 @@ describe("SideBody", () => {
         equivalents: false,
         hasChosen: false,
       }),
-    ).toEqual([
-      "Caminho guiado",
-      "Importar ou buscar",
-      "Histórico",
-      "Conhecer o site",
-    ]);
+    ).toEqual(["Já cursei", "Quero pegar", "Achar a grade", "Conhecer o site"]);
+  });
+
+  it("marks the first stop also on the screens that belong to it", () => {
+    for (const active of ["start", "history", "degree"] as const) {
+      render(<SideBody {...side} active={active as typeof side.active} />);
+      expect(
+        screen
+          .getByRole("button", { name: "Já cursei" })
+          .getAttribute("aria-current"),
+      ).toBe("page");
+      cleanup();
+    }
   });
 
   it("says when the data came, and lists the open schedule with its colours", () => {
@@ -136,8 +143,8 @@ describe("SideBody", () => {
     const go = vi.fn();
     const onClose = vi.fn();
     render(<SideBody {...side} go={go} onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
-    expect(go).toHaveBeenCalledWith("history");
+    fireEvent.click(screen.getByRole("button", { name: "Já cursei" }));
+    expect(go).toHaveBeenCalledWith("start");
     expect(onClose).toHaveBeenCalled();
   });
 });

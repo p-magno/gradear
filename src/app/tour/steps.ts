@@ -6,44 +6,50 @@ export interface TourStep {
   readonly text: string;
   /** The `data-tour` of what the step is about: it gets a frame and comes into view. */
   readonly mark: string;
+  /** The path opens on the deck, and not on its first question. */
+  readonly deck?: true;
+  /** Added to the text when the example courses are on the list. */
+  readonly lent?: string;
 }
 
-/** What a student who has never seen the site needs, in the order of a real enrollment. */
+/** What a student who has never seen the site needs, in the order of a real enrollment (ADR 0043). */
 export const STEPS: readonly TourStep[] = [
+  {
+    panel: "start",
+    mark: "past",
+    title: "Conte o que você já cursou",
+    text: "Abra o PDF do histórico do SIGAA ou marque à mão. Ele é lido no seu aparelho. É calouro? Pule este passo.",
+  },
   {
     panel: "courses",
     mark: "search",
-    title: "Comece pelas disciplinas",
-    text: "Busque pelo nome ou pelo código. Embaixo de cada escolhida aparece o pré-requisito que falta. Já deixamos algumas de exemplo.",
+    title: "Escolha o que quer pegar agora",
+    text: "Aqui entram só as disciplinas deste semestre: busque por nome ou toque em “Quero pegar” no que falta no seu curso.",
+    lent: "Deixamos algumas de exemplo.",
   },
   {
     panel: "priorities",
     mark: "priorities",
     title: "Diga o que importa para você",
-    text: "Suba o que faz diferença, como almoço livre ou dia sem aula. A nota de cada grade muda na hora.",
+    text: "Suba o que faz diferença, como dia livre ou docentes bem avaliados. Docente sem avaliação conta como neutro, nunca contra.",
   },
   {
     panel: "guide",
-    mark: "guide",
-    title: "Descarte até achar a sua",
-    text: "São três perguntas curtas. No Baralho, você guarda ou passa cada semana, e as guardadas ficam em um botão para comparar depois.",
-  },
-  {
-    panel: "schedules",
-    mark: "schedules",
-    title: "Compare as melhores grades",
-    text: "Elas vêm da maior nota para a menor, com o que estudantes disseram dos docentes. Marque duas ou três para ver lado a lado.",
+    mark: "deck",
+    deck: true,
+    title: "Passe as semanas como cartas",
+    text: "Cada carta é uma semana inteira, com o que estudantes dizem dos docentes. Guarde as que gostar e compare depois.",
   },
   {
     panel: "week",
     mark: "disc",
     title: "Ouça a sua semana",
-    text: "Toque em Disco. Cada sulco é um critério da nota. Gire o disco e use Tocar a grade: a semana vira música.",
+    text: "Toque em Disco e depois em Tocar a grade: cada aula entra no seu horário, e a semana vira música.",
   },
   {
-    panel: "week",
-    mark: "details",
-    title: "Leve para a matrícula",
-    text: "Aqui ficam as turmas, as salas e a avaliação dos docentes. Logo acima, ponha a grade no calendário ou baixe a imagem.",
+    panel: "ready",
+    mark: "codes",
+    title: "Leve para o SIGAA",
+    text: "Copie os códigos das turmas, ponha a grade no calendário ou baixe a imagem. A matrícula é feita no SIGAA.",
   },
 ];

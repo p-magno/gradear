@@ -18,7 +18,7 @@ import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
 import { RatingPreference } from "../ratings/rating-preference";
 import { play } from "../sound/play";
-import { TeacherOpinions } from "../ratings/teacher-opinions";
+import { WeekNotes, countTold } from "../ratings/week-notes";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
 import { useWorkspace } from "../planner/workspace";
@@ -26,7 +26,7 @@ import { DeckView } from "./deck";
 import { Funnel } from "./funnel";
 import { Intro } from "./intro";
 import { Question } from "./question";
-import { type Mode, NO_DECK, useSession } from "./session";
+import { type Mode, NO_DECK, offerOf, useSession } from "./session";
 import { ByTime } from "./third";
 import { StepTitle, primary } from "./ui";
 
@@ -85,11 +85,7 @@ export function Guide() {
   } = useWorkspace();
   const { keys: keptKeys, keep, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
-  const offer = `${offering.term}|${offering.collectedAt}|${
-    request?.candidates
-      .map((c) => `${c.code}:${c.sections.length}`)
-      .join(",") ?? ""
-  }`;
+  const offer = offerOf(offering, request?.candidates);
   const [session, update, changed] = useSession(offer);
   const { screen, mode, want, avoid, trail, deck } = session;
   const third = screen === "third";
@@ -229,6 +225,15 @@ export function Guide() {
       }}
     />
   );
+  const preference = (
+    <RatingPreference
+      onChange={() => {
+        // Another order: the deck is dealt again from the first card.
+        setReweighed(true);
+        update({ deck: NO_DECK });
+      }}
+    />
+  );
   const guideCounts = active.plan?.guide;
   const question =
     third && guideCounts && !active.searching
@@ -271,15 +276,7 @@ export function Guide() {
           A busca falhou. Tire uma disciplina e tente de novo.
         </p>
       )}
-      {third && (
-        <RatingPreference
-          onChange={() => {
-            // Another order: the deck is dealt again from the first card.
-            setReweighed(true);
-            update({ deck: NO_DECK });
-          }}
-        />
-      )}
+      {third && mode === "time" && preference}
       {screen === "start" && (
         <Intro
           term={offering.term}
@@ -300,7 +297,7 @@ export function Guide() {
             });
           }}
           onList={() => go("schedules")}
-          onImport={() => go("start")}
+          onCourses={() => go("courses")}
         />
       )}
       {(screen === "want" || screen === "avoid") && (
@@ -379,15 +376,19 @@ export function Guide() {
           short={short}
           colorOf={colorOf}
           switcher={switcher}
-          opinions={(picks) => (
-            <TeacherOpinions
+          opinions={(picks, changed) => (
+            <WeekNotes
               picks={picks}
-              names={names}
+              names={short}
+              colorOf={colorOf}
+              changed={changed}
               reviews={reviews}
               passRates={passRates}
               published={reviewsPublished}
             />
           )}
+          told={(picks) => (reviewsPublished ? countTold(picks, reviews) : 0)}
+          preference={preference}
           onKeep={() => {
             const card = pool[deck.index];
             if (!card) return;
@@ -442,6 +443,7 @@ export function Guide() {
           hidden={keptKeys.length - kept.length}
           names={names}
           looks={looks}
+          reviews={reviewsPublished ? reviews : undefined}
           onDrop={drop}
           onPick={(id) => {
             setShowKept(false);

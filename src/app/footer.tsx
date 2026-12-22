@@ -15,6 +15,12 @@ export function Footer() {
       >
         Privacidade
       </Link>
+      <Link
+        href="/opinioes"
+        className="inline-flex min-h-11 items-center underline md:min-h-6"
+      >
+        De onde vêm as opiniões
+      </Link>
       <a
         href={CORRECTION_URL}
         className="inline-flex min-h-11 items-center underline md:min-h-6"

@@ -126,11 +126,17 @@ test("on a computer the action row stays in the flow", async ({ page }) => {
   await expect(page.getByText(/setas do teclado/)).toBeVisible();
 });
 
-for (const width of [360, 390, 430]) {
-  test(`no block of the week is cut on a phone ${width} px wide`, async ({
+for (const [width, height] of [
+  [360, 664],
+  [390, 664],
+  [430, 664],
+  [1280, 800],
+  [1440, 900],
+]) {
+  test(`no block of the week is cut on a screen ${width} px wide`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 664 });
+    await page.setViewportSize({ width, height });
     await withLongNames(page);
     await toQuestion(page);
     await page.getByRole("button", { name: /Continuar/ }).click();

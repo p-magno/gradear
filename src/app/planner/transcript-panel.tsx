@@ -90,7 +90,7 @@ export function useTranscriptFile(
 export function ReadingStatus({ reading }: { reading: Reading }) {
   return (
     <>
-      <p role="status" className="text-sm">
+      <p role="status" className="text-sm empty:sr-only">
         {reading === "reading" && "Lendo o histórico…"}
       </p>
       {(reading === "not-a-transcript" || reading === "failed") && (

@@ -255,6 +255,7 @@ describe("Guide", () => {
     await screen.findByRole("button", { name: "Baralho" });
     click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Pesos e nota");
     const panel = within(
       screen.getByRole("region", { name: "Suas prioridades" }),
     );
@@ -295,6 +296,7 @@ describe("Guide", () => {
     click("Desfazer");
     await screen.findByText(/0 guardadas/);
     click("Guardar");
+    click("Pesos e nota");
     click("Aumentar o peso de Poucos buracos");
     await screen.findByText("Guardada");
     await waitFor(() =>

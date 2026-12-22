@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/font/google", () => ({
   IBM_Plex_Sans: () => ({ variable: "ibm-plex-sans" }),
+  Jersey_10: () => ({ variable: "jersey-10" }),
 }));
 
 const { default: RootLayout, metadata } =
@@ -18,6 +19,7 @@ describe("RootLayout", () => {
     );
     expect(html).toContain('<html lang="pt-BR"');
     expect(html).toContain("ibm-plex-sans");
+    expect(html).toContain("jersey-10");
     expect(html).toContain("<p>conteúdo</p>");
     expect(html).toContain("dataset.scene");
   });

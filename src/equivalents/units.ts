@@ -9,6 +9,28 @@ export function loadedUnits(offering: {
 }
 
 /**
+ * The units with a course in the offering, told by the Curricula: the public offering itself does
+ * not say which unit gives a course.
+ */
+export function unitsInCurricula(
+  curricula: readonly {
+    readonly courses: readonly {
+      readonly code: string;
+      readonly unit?: string | null;
+    }[];
+  }[],
+  offered: { has(code: string): boolean },
+): Set<string> {
+  const units = new Set<string>();
+  for (const { courses } of curricula) {
+    for (const { code, unit } of courses) {
+      if (unit && !units.has(unit) && offered.has(code)) units.add(unit);
+    }
+  }
+  return units;
+}
+
+/**
  * A course with no Section is "without a section" only when its unit is loaded; of an unloaded
  * unit it is "not loaded yet", and with no unit known we do not know.
  */
@@ -16,7 +38,8 @@ export function coverageOf(
   unit: string | null | undefined,
   loaded: ReadonlySet<string>,
 ): Coverage {
-  if (!unit) return "unknown";
+  // With no unit told for the whole offering, nothing says what is missing from it.
+  if (!unit || loaded.size === 0) return "unknown";
   return loaded.has(unit) ? "loaded" : "not-loaded";
 }
 

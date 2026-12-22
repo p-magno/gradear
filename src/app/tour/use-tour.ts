@@ -1,55 +1,45 @@
-import { useSyncExternalStore } from "react";
-import { exampleWeek } from "../entry/example-week";
+import { exampleWeek, mostTold } from "../entry/example-week";
+import { offerOf, openOnDeck } from "../guide/session";
 import type { Choices } from "../planner/choices";
 import { useWorkspace } from "../planner/workspace";
+import { setTour, useTourState } from "./state";
 import { STEPS } from "./steps";
-
-interface Tour {
-  readonly step: number;
-  /** What the student had before the example courses came in; null when they were not needed. */
-  readonly before: Choices | null;
-  /** The example courses, to know if the student changed them on the way. */
-  readonly lent: string;
-}
-
-/** Only in memory: a reload ends the tour, and it never starts by itself. */
-let tour: Tour | null = null;
-const listeners = new Set<() => void>();
-function set(next: Tour | null) {
-  tour = next;
-  listeners.forEach((listener) => listener());
-}
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
 
 const codesOf = ({ wanted }: Pick<Choices, "wanted">) =>
   wanted.map(({ code }) => code).join();
 
 /** The tour of the site, over the real screens. */
 export function useTour() {
-  const { offering, choices, choose, go, title } = useWorkspace();
-  const now = useSyncExternalStore(
-    subscribe,
-    () => tour,
-    () => null,
-  );
+  const {
+    offering,
+    reviews,
+    reviewsPublished,
+    request,
+    choices,
+    choose,
+    go,
+    title,
+  } = useWorkspace();
+  const now = useTourState();
 
   function start() {
     // Asked for again on the way: the example is already in.
     if (now) return move(0);
     const example =
       choices.wanted.length === 0
-        ? exampleWeek(offering, choices.campuses, [])
+        ? exampleWeek(
+            offering,
+            choices.campuses,
+            reviewsPublished
+              ? mostTold(offering, choices.campuses, reviews)
+              : [],
+          )
         : null;
     const wanted =
       example?.picks.map(({ course }) => ({ code: course, required: true })) ??
       [];
     if (example) choose({ wanted });
-    set({
+    setTour({
       step: 0,
       before: example ? choices : null,
       lent: codesOf({ wanted }),
@@ -58,7 +48,8 @@ export function useTour() {
   }
   function move(step: number) {
     if (!now || !STEPS[step]) return;
-    set({ ...now, step });
+    setTour({ ...now, step });
+    if (STEPS[step].deck) openOnDeck(offerOf(offering, request?.candidates));
     go(STEPS[step].panel);
   }
   /** Whether the courses on the list are still the ones of the example. */
@@ -69,7 +60,7 @@ export function useTour() {
    */
   function end(how: "leave" | "keep" | "done") {
     const before = now?.before;
-    set(null);
+    setTour(null);
     if (borrowed && before && how !== "keep") {
       // Only what is about the example goes back; weights, campus and the rest stay as they are.
       const { wanted, pinned, favourites, prefer, alternatives } = before;

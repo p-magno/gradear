@@ -10,5 +10,7 @@ and follows the numbering of the files in `docs/adr/`.
 - [0040. Kept weeks at hand, opinions where the choice is made, and sound](0040-kept-weeks-opinions-and-sound.md)
 - [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)
+- [0044. The calendar asks in a dialogue box](0044-the-calendar-asks-in-a-dialogue-box.md)
+- [0043. Four stops, the past apart from the plan, and comments first](0043-four-stops-and-comments-first.md)
 - [0042. A tour over the real screens](0042-a-tour-over-the-real-screens.md)
 - [0041. Warn about prerequisites, and cut nothing](0041-warn-about-prerequisites.md)

@@ -4,6 +4,7 @@ import { CourseNames } from "../icons/course-icon";
 import {
   type ReactNode,
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -41,9 +42,11 @@ import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
 import { toTop } from "./to-top";
 import { useChoices } from "./use-choices";
+import { type CurriculaState, loadCurricula } from "./use-curricula";
 import { usePlan } from "./use-plan";
 import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
+import { useTourOn } from "../tour/state";
 import { useRecord, takenOf } from "./use-transcript";
 
 /** How many Schedules the search keeps, the best ones. */
@@ -124,6 +127,19 @@ function useWorkspaceState(
   const [choices, choose] = useChoices();
   const [record, saveRecord] = useRecord();
   const [comparing, setComparing] = useState<readonly string[]>([]);
+  const [curricula, setCurricula] = useState<CurriculaState>({
+    status: "loading",
+  });
+  const asked = useRef(false);
+  /** A failed reading is tried again by the next screen that asks. */
+  const askCurricula = useCallback(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void loadCurricula().then((state) => {
+      if (state.status !== "ready") asked.current = false;
+      setCurricula(state);
+    });
+  }, []);
   const title = useRef<HTMLHeadingElement>(null);
   const {
     wanted,
@@ -498,6 +514,8 @@ function useWorkspaceState(
     record,
     completed,
     saveRecord,
+    curricula,
+    askCurricula,
     /** The panel on screen, and the way to another one. */
     panel,
     go,
@@ -538,6 +556,9 @@ export type Workspace = ReturnType<typeof useWorkspaceState>;
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
+/** Where a week is already on screen: the calendar does not interrupt who is still choosing. */
+const CALM: readonly Panel[] = ["week", "ready", "schedules", "compare"];
+
 function termEnd(term: string) {
   const dates = termDates(term);
   return dates ? new Date(dates.last + "T23:59:59-03:00") : null;
@@ -554,6 +575,7 @@ export function WorkspaceProvider({
 }) {
   const workspace = useWorkspaceState(term, spawn);
   const { taken } = workspace.record;
+  const tour = useTourOn();
   return (
     <WorkspaceContext value={workspace}>
       {process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE === "1" && taken && (
@@ -561,6 +583,7 @@ export function WorkspaceProvider({
           taken={taken}
           reviewCount={workspace.reviews.count}
           termEnd={termEnd}
+          calm={CALM.includes(workspace.panel) && !!workspace.open && !tour}
         />
       )}
       <CourseNames value={workspace.names}>{children}</CourseNames>

@@ -56,10 +56,10 @@ export function Icon({
 }
 
 export const PANEL_LABELS: Record<Panel, string> = {
-  start: "Início",
-  guide: "Caminho guiado",
+  start: "Já cursei",
+  guide: "Achar a grade",
   ready: "Grade escolhida",
-  courses: "Disciplinas",
+  courses: "Quero pegar",
   schedules: "Grades",
   week: "Semana",
   compare: "Comparar",
@@ -211,9 +211,9 @@ export function SideBody({
     onClose?.();
   };
   const entries: { icon: IconName; label: string; panel: Panel }[] = [
-    { icon: "home", label: "Caminho guiado", panel: "guide" },
-    { icon: "upload", label: "Importar ou buscar", panel: "start" },
-    { icon: "history", label: "Histórico", panel: "history" },
+    { icon: "history", label: "Já cursei", panel: "start" },
+    { icon: "courses", label: "Quero pegar", panel: "courses" },
+    { icon: "home", label: "Achar a grade", panel: "guide" },
     ...(campuses ? [{ icon: "campus", label: "Campus", panel: "campus" }] : []),
     ...(equivalents
       ? [{ icon: "equivalents", label: "Equivalências", panel: "equivalents" }]
@@ -233,7 +233,11 @@ export function SideBody({
             key={panel}
             icon={icon}
             label={label}
-            on={active === panel}
+            on={
+              active === panel ||
+              (panel === "start" &&
+                (active === "history" || active === "degree"))
+            }
             onClick={visit(panel)}
           />
         ))}

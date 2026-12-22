@@ -6,6 +6,7 @@ import {
   describeWait,
   waitMinutes,
 } from "../../text/week-summary";
+import type { Reviews } from "../../adapters/unb/reviews";
 import { Dialog } from "../dialog";
 import { Compare } from "../planner/compare";
 import { MiniWeek } from "../planner/mini-week";
@@ -26,6 +27,7 @@ export function KeptWeeks({
   hidden,
   names,
   looks,
+  reviews,
   onDrop,
   onPick,
   onClose,
@@ -35,6 +37,8 @@ export function KeptWeeks({
   hidden: number;
   names: ReadonlyMap<string, string>;
   looks: ReadonlyMap<string, Look>;
+  /** Only when the ratings may be shown (ADR 0028). */
+  reviews?: Reviews;
   onDrop: (key: string) => void;
   onPick: (key: string) => void;
   onClose: () => void;
@@ -50,6 +54,7 @@ export function KeptWeeks({
           schedules={chosen}
           ranked={weeks}
           title="Guardada"
+          reviews={reviews}
           names={names}
           looks={looks}
           onClose={() => setComparing(false)}

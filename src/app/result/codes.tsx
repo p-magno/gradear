@@ -54,7 +54,11 @@ export function Codes({
     ),
   ];
   return (
-    <section aria-labelledby="codes-title" className="space-y-3">
+    <section
+      aria-labelledby="codes-title"
+      data-tour="codes"
+      className="space-y-3"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="codes-title" className="text-xl font-bold">
           Códigos do SIGAA

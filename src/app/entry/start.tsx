@@ -125,30 +125,13 @@ export function Start() {
   const { reading, load } = useTranscriptFile(saveRecord);
   const tour = useTour();
   const [showScore, setShowScore] = useState(false);
-  const offered = new Set(offering.courses.map(({ code }) => code));
-  const pending = record.pending.filter(
-    (code) => !record.passed.includes(code) && offered.has(code),
-  );
   const wantedCodes = choices.wanted.map(({ code }) => code);
-  /** What the student ticked in the list: nothing comes from the transcript on its own. */
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const marked = pending.filter(
-    (code) => !wantedCodes.includes(code) && picked.has(code),
-  );
-  const names = new Map([
-    ...Object.entries(record.names),
-    ...offering.courses.map(({ code, name }) => [code, name] as const),
-  ]);
+  const left = record.pending.filter((code) => !record.passed.includes(code));
+  const told = record.passed.length > 0 || left.length > 0;
 
   const example = useMemo(
-    () =>
-      open ??
-      exampleWeek(
-        offering,
-        choices.campuses,
-        [...picked].filter((code) => !record.passed.includes(code)),
-      ),
-    [offering, choices.campuses, open, record, picked],
+    () => open ?? exampleWeek(offering, choices.campuses, []),
+    [offering, choices.campuses, open],
   );
   const own = !!open;
 
@@ -165,16 +148,6 @@ export function Start() {
     });
     go("week", scheduleKey(example));
   }
-  function guide() {
-    choose({
-      wanted: [
-        ...choices.wanted,
-        ...marked.map((code) => ({ code, required: false })),
-      ],
-    });
-    go("guide");
-  }
-
   return (
     <section className="grid items-center gap-6 lg:grid-cols-2 lg:gap-10 lg:pt-6">
       <div className="space-y-4">
@@ -185,109 +158,91 @@ export function Start() {
           id="panel-title"
           ref={title}
           tabIndex={-1}
-          className="text-[39px] leading-[1.03] font-bold tracking-[-0.065em] lg:text-[clamp(42px,4vw,62px)]"
+          className="text-[37px] leading-[1.03] font-bold tracking-[-0.065em] lg:text-[clamp(38px,3.4vw,52px)]"
         >
-          Quais disciplinas você quer cursar?
+          Sua grade sem choque de horário.
         </h2>
-        <p className="text-[15px] leading-relaxed text-ink-muted lg:text-[17px]">
-          Abra seu histórico da UnB ou escolha as disciplinas por nome.
-        </p>
-        <div className="grid gap-3">
-          <PdfButton label="Abrir PDF do histórico" primary onFile={load} />
-          <p className="flex items-center gap-2 text-sm text-ink-muted">
+        <section
+          aria-labelledby="past-title"
+          data-tour="past"
+          className="space-y-3 rounded-[18px] border border-line bg-surface p-4 shadow-(--shadow-lift) sm:p-5"
+        >
+          <h3 id="past-title" className="text-xl leading-tight font-bold">
+            {told ? "Isto você já cursou" : "Primeiro: o que você já cursou?"}
+          </h3>
+          <p className="text-[15px] text-ink-muted">
+            {told
+              ? `${plural(record.passed.length, "disciplina cursada", "disciplinas cursadas")}${left.length > 0 ? ` e ${plural(left.length, "obrigatória que falta", "obrigatórias que faltam")}` : ""}. No próximo passo você escolhe entre as que faltam.`
+              : "Assim mostramos só o que falta e avisamos quando houver pré-requisito."}
+          </p>
+          {told ? (
+            <>
+              <button
+                type="button"
+                className="primary w-full"
+                onClick={() => go("courses")}
+              >
+                Continuar: o que quero pegar →
+              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <PdfButton label="Trocar o PDF" primary={false} onFile={load} />
+                <button
+                  type="button"
+                  onClick={() => go("history")}
+                  className="min-h-11 px-2 text-sm font-semibold text-accent"
+                >
+                  Corrigir a lista
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="grid gap-2">
+                <PdfButton
+                  label="Abrir PDF do histórico"
+                  primary
+                  onFile={load}
+                />
+                <button
+                  type="button"
+                  onClick={() => go("degree")}
+                  className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
+                >
+                  Marcar à mão
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => go("courses")}
+                className="min-h-11 w-full text-sm font-semibold text-accent hover:underline"
+              >
+                Pular: sou calouro ou só quero buscar
+              </button>
+            </>
+          )}
+          <ReadingStatus reading={reading} />
+          <div className="flex gap-2 border-t border-line pt-3 text-sm text-ink-muted">
             <svg
               aria-hidden
               viewBox="0 0 24 24"
-              className="size-4 shrink-0 fill-none stroke-current stroke-2"
+              className="mt-0.5 size-4 shrink-0 fill-none stroke-current stroke-2"
             >
               <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
-            O PDF é lido no aparelho e nunca é enviado.
-          </p>
-          <ReadingStatus reading={reading} />
+            <p>
+              O PDF é lido neste aparelho e nunca é enviado.
+              {process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE === "1" &&
+                " Mais tarde, podemos perguntar como foram as aulas de docentes que quase ninguém avaliou. Responder é opcional."}
+            </p>
+          </div>
+        </section>
+        {!tour.on && (
           <button
             type="button"
-            onClick={() => go("courses")}
-            className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
+            onClick={tour.start}
+            className="min-h-11 w-full rounded-control bg-accent-soft px-4 text-sm font-semibold text-accent"
           >
-            Buscar disciplinas
-          </button>
-          <button
-            type="button"
-            onClick={() => go("degree")}
-            className="min-h-11 rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint"
-          >
-            Escolher meu curso
-            {(choices.curriculum ?? record.curriculum) &&
-              ` (${choices.curriculum ?? record.curriculum})`}
-          </button>
-          <button
-            type="button"
-            onClick={() => go("history")}
-            className="min-h-11 text-sm font-semibold text-accent"
-          >
-            Marcar o que já cursei
-          </button>
-          {!tour.on && (
-            <button
-              type="button"
-              onClick={tour.start}
-              className="min-h-11 rounded-control bg-accent-soft px-4 text-sm font-semibold text-accent"
-            >
-              Primeira vez aqui? Conheça o site em 6 passos
-            </button>
-          )}
-        </div>
-        {pending.length > 0 && (
-          <fieldset className="space-y-2 rounded-card border border-line bg-surface p-4">
-            <legend className="px-1 text-sm font-bold">
-              Faltam {plural(pending.length, "disciplina", "disciplinas")} com
-              turma em {offering.term}
-            </legend>
-            <ul>
-              {pending.map((code) => (
-                <li key={code}>
-                  <label className="flex min-h-11 items-center gap-3 border-b border-line text-sm">
-                    <input
-                      type="checkbox"
-                      checked={wantedCodes.includes(code) || picked.has(code)}
-                      disabled={wantedCodes.includes(code)}
-                      onChange={() =>
-                        setPicked((now) => {
-                          const next = new Set(now);
-                          if (!next.delete(code)) next.add(code);
-                          return next;
-                        })
-                      }
-                    />
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                      {names.get(code) ?? code}
-                    </span>
-                    <span className="text-xs text-ink-muted">{code}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className="min-h-11 text-sm font-semibold text-accent"
-              onClick={() => setPicked(new Set(pending))}
-            >
-              Marcar todas
-            </button>
-            <button
-              type="button"
-              className="primary w-full"
-              disabled={marked.length === 0 && wantedCodes.length === 0}
-              onClick={guide}
-            >
-              Seguir para o caminho guiado →
-            </button>
-          </fieldset>
-        )}
-        {pending.length === 0 && wantedCodes.length > 0 && (
-          <button type="button" className="primary w-full" onClick={guide}>
-            Seguir para o caminho guiado →
+            Primeira vez aqui? Veja como funciona
           </button>
         )}
       </div>
