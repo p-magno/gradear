@@ -29,7 +29,7 @@ const SECTIONS = [
     items: [
       "Turmas, horários, salas, vagas e professores: a consulta pública de turmas do SIGAA da UnB.",
       "Avaliações de professores: o UnDb e a planilha de avaliações do @UnBGeral, com autorização de quem os mantém, e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
-      "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas pelo mantenedor antes de publicar, uma a uma ou em grupo por professor e disciplina, com quantas pessoas sustentam cada uma e o mês mais recente. Para ajudar na revisão, um modelo de IA de um serviço externo lê trechos com os nomes trocados por marcadores.",
+      "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e conferidas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que lê só trechos com os nomes trocados por marcadores. Cada uma sai com quantas pessoas a sustentam e o mês mais recente.",
     ],
   },
   {

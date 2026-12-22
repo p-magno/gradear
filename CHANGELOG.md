@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The privacy page says that the short sentences are approved by the maintainer one by one or in groups per professor and course, and that an external AI model reads excerpts with the names replaced by markers to help the review (ADR 0010).
+- The privacy page says that the short sentences are checked before publication by the maintainer or, at the maintainer's request, by an external AI model that reads only excerpts with the names replaced by markers (ADR 0010).
 - The site opens in the light theme on every device; the dark theme is one button away and the choice is remembered.
 - A pixel art calendar with a sprout is the mark, in place of the owl; the side panel shows full course names (#125).
 - The colour of the identity is the pink of the ipê tree, in place of the green, in both themes, the record, the icons and the exported picture (#131).
