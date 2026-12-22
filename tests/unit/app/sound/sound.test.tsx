@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import { groovesCrossed } from "../../../../src/app/result/geometry";
+import { Record } from "../../../../src/app/result/record";
+import {
+  DAY_LENGTH,
+  dayNotes,
+  grooveNote,
+  pitchAt,
+} from "../../../../src/app/sound/notes";
+import {
+  play,
+  playNotes,
+  setSound,
+  soundOn,
+} from "../../../../src/app/sound/play";
+import { SoundButton } from "../../../../src/app/sound/sound-button";
+import { useClickSounds, useSound } from "../../../../src/app/sound/use-sound";
+import type { Section } from "../../../../src/engine/section";
+import type { ScorePart } from "../../../../src/scoring/score";
+
+const started = vi.fn();
+const stopped = vi.fn();
+const opened = vi.fn();
+const param = () => ({
+  value: 0,
+  setValueAtTime: vi.fn(),
+  linearRampToValueAtTime: vi.fn(),
+  exponentialRampToValueAtTime: vi.fn(),
+});
+const node = (extra = {}) => ({
+  connect: (next: unknown) => next,
+  disconnect: vi.fn(),
+  ...extra,
+});
+class FakeAudio {
+  state = "suspended";
+  currentTime = 0;
+  destination = {};
+  constructor() {
+    opened();
+  }
+  resume = () => Promise.resolve();
+  createGain = () => node({ gain: param() });
+  createOscillator = () => {
+    const frequency = param();
+    return node({
+      frequency,
+      start: () => started(frequency.value),
+      stop: stopped,
+    });
+  };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal("AudioContext", FakeAudio);
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+const section = (times: string): Section => ({
+  course: "TST0001",
+  id: "01",
+  campus: "gama",
+  room: null,
+  seats: null,
+  professors: [],
+  ...parseMeetingTimes(times),
+});
+const part = (label: string, points: number, max: number) =>
+  ({
+    id: label,
+    label,
+    value: points / max,
+    points,
+    max,
+    explanation: `Explica ${label}.`,
+  }) as unknown as ScorePart;
+const parts = [part("Sem sábado", 30, 40), part("Dias livres", 5, 20)];
+
+function Site() {
+  useClickSounds(useSound().on);
+  return (
+    <>
+      <SoundButton className="" />
+      <button type="button">Outro</button>
+      <p>Texto</p>
+    </>
+  );
+}
+
+describe("the sound of the site", () => {
+  it("is off until the student turns it on, and opens no audio before that", () => {
+    render(<Site />);
+    fireEvent.click(screen.getByRole("button", { name: "Outro" }));
+    play("found");
+    expect(opened).not.toHaveBeenCalled();
+    const button = screen.getByRole("button", { name: "Som do site" });
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(started).toHaveBeenCalled();
+    expect(localStorage.getItem("gradear.sound")).toBe("on");
+    fireEvent.click(button);
+    started.mockClear();
+    play("keep");
+    expect(started).not.toHaveBeenCalled();
+  });
+
+  it("clicks once for a button, never for text nor over another sound", () => {
+    setSound(true);
+    render(<Site />);
+    const now = vi.spyOn(performance, "now").mockReturnValue(1_000_000);
+    fireEvent.click(screen.getByText("Texto"));
+    expect(started).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Outro" }));
+    expect(started).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(1_000_010);
+    fireEvent.click(screen.getByRole("button", { name: "Outro" }));
+    expect(started).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
+  it("goes on in silence without audio, and keeps the choice without storage", () => {
+    setSound(true);
+    vi.stubGlobal("AudioContext", undefined);
+    expect(() => playNotes([{ pitch: 440, at: 0, length: 1 }])()).not.toThrow();
+    const full = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("full");
+      });
+    setSound(false);
+    expect(soundOn()).toBe(false);
+    full.mockRestore();
+    setSound(false);
+  });
+});
+
+describe("the notes", () => {
+  it("are higher with more points and longer with more weight", () => {
+    expect(grooveNote({ points: 9, max: 10 }).pitch).toBeGreaterThan(
+      grooveNote({ points: 1, max: 10 }).pitch,
+    );
+    expect(grooveNote({ points: 1, max: 40 }).length).toBeGreaterThan(
+      grooveNote({ points: 1, max: 5 }).length,
+    );
+    expect(grooveNote({ points: 0, max: 0 }).pitch).toBe(pitchAt(0));
+  });
+  it("follow the classes of the day and fit in it", () => {
+    const picks = [section("2M12"), section("2N12")];
+    const [morning, night] = dayNotes(picks, 0);
+    expect(night.pitch).toBeGreaterThan(morning.pitch);
+    expect(night.at + night.length).toBeLessThanOrEqual(DAY_LENGTH);
+    expect(dayNotes(picks, 1)).toEqual([]);
+  });
+});
+
+describe("the record", () => {
+  it("passes every groove once in a full turn, either way", () => {
+    const rings = [0, 1, 2, 3].map((i) => ({ angle: -90 + i * 48 }));
+    expect(groovesCrossed(rings, 0, 360)).toEqual([0, 1, 2, 3]);
+    expect(groovesCrossed(rings, 10, -350)).toEqual([0, 1, 2, 3]);
+    expect(groovesCrossed(rings, 1, 20)).toEqual([]);
+    expect(groovesCrossed(rings, 0, -50)).toEqual([0, 1]);
+  });
+
+  it("turns with the slider and shows the criterion under the needle", () => {
+    setSound(true);
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    const slider = screen.getByRole("slider", { name: "Girar o disco" });
+    fireEvent.change(slider, { target: { value: "306" } });
+    expect(slider.getAttribute("aria-valuetext")).toContain("306 graus");
+    expect(slider.getAttribute("aria-valuetext")).toContain("Dias livres");
+    expect(started).toHaveBeenCalledWith(grooveNote(parts[1]).pitch);
+  });
+
+  it("turns with a drag, and a short touch turns nothing", () => {
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    const disc = screen.getByTestId("disc");
+    disc.setPointerCapture = vi.fn();
+    disc.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
+    const slider = screen.getByRole<HTMLInputElement>("slider");
+    fireEvent.pointerDown(disc, { clientX: 200, clientY: 100 });
+    fireEvent.pointerMove(disc, { clientX: 200, clientY: 103 });
+    expect(slider.value).toBe("0");
+    fireEvent.pointerMove(disc, { clientX: 100, clientY: 200 });
+    expect(slider.getAttribute("aria-valuetext")).toContain("90 graus");
+    fireEvent.pointerUp(disc);
+    fireEvent.pointerMove(disc, { clientX: 0, clientY: 100 });
+    expect(slider.getAttribute("aria-valuetext")).toContain("90 graus");
+  });
+
+  it("plays the week day by day, pauses and ends by itself", () => {
+    vi.useFakeTimers();
+    setSound(true);
+    render(<Record picks={[section("2M12 4T23")]} parts={parts} score={50} />);
+    const current = () =>
+      screen
+        .getAllByRole("listitem")
+        .find((li) => li.getAttribute("aria-current"))?.textContent;
+    const day = () => act(() => vi.advanceTimersByTime(DAY_LENGTH * 1000));
+    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    expect(current()).toContain("Segunda");
+    expect(started).toHaveBeenCalledTimes(1);
+    day();
+    expect(current()).toContain("Terça");
+    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(stopped).toHaveBeenCalled();
+    day();
+    expect(current()).toContain("Terça");
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    for (let i = 0; i < 5; i++) day();
+    expect(current()).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Tocar a grade" })).toBeTruthy();
+    expect(started).toHaveBeenCalledTimes(2);
+  });
+});

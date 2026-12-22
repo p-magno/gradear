@@ -17,6 +17,7 @@ import { shortNames } from "../../text/short-name";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
 import { RatingPreference } from "../ratings/rating-preference";
+import { play } from "../sound/play";
 import { TeacherOpinions } from "../ratings/teacher-opinions";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
@@ -394,6 +395,7 @@ export function Guide() {
             // Dealt again after a new weight, a week may already be among the kept ones.
             const again = keptKeys.includes(id);
             keep(id);
+            play("keep");
             update({
               deck: {
                 index: deck.index + 1,
@@ -403,6 +405,7 @@ export function Guide() {
           }}
           onPass={() => {
             if (!pool[deck.index]) return;
+            play("pass");
             update({
               deck: {
                 index: deck.index + 1,

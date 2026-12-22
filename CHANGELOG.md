@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional sounds, made in code and off until the student turns them on: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
+- The record turns with a finger, the mouse or the keyboard, each groove with its own note, and "Tocar a grade" goes through the week day by day (ADR 0040).
+- The kept weeks open at any moment from the deck and from the result, to compare, take out or choose, and stay on the device after a reload (ADR 0040).
+- What students say of each professor of a week, on the card of the deck and on the result (ADR 0040).
+- "Priorizar docentes pela nota": an optional choice for each course that puts the sections of well rated professors first. No schedule leaves the search and no score changes (ADR 0040).
 - 39 more sentences about professors, from the general student groups, the FCTE group and prints of a professor's name, each read against the comment it came from.
 - The deck shows the priorities beside the cards, with the weight and the points each one gave to the week. A new weight deals the deck again and the kept weeks stay (#148, ADR 0039).
 - Pixel-art icons for the courses of every campus, 80 drawings by subject and area, in the search, the list, the week, the deck and the side panel (#149).
@@ -56,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On wide screens the deck shows three whole cards again: the one in front covered the other two.
 - The keyboard focus is visible on the accent buttons, and a pinned section no longer offers a plan B that never exists (#165).
 - The side panel shows the right day for the data in Brazil's time zone (#115).
 - A schedule with no waiting says "sem espera", and no longer "sem espera de espera" (#116).

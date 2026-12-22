@@ -31,6 +31,7 @@ import {
 import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
+import { play } from "../sound/play";
 import { preferredSections } from "../../planner/prefer";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
@@ -445,6 +446,7 @@ function useWorkspaceState(
 
   function go(next: Panel, key = selected) {
     moved.current = next !== panel;
+    if (next === "ready" && panel !== "ready") play("found");
     // The schedule on the last screen gets a name in the address: it is still the same one after
     // the result, when the best one may be another.
     const named = next === "ready" && open ? scheduleKey(open) : null;

@@ -15,6 +15,8 @@ import {
 import { BrandMark } from "./brand-mark";
 import { scheduleKey } from "./schedule-list";
 import { ScoreButton } from "./score";
+import { SoundButton } from "../sound/sound-button";
+import { useClickSounds, useSound } from "../sound/use-sound";
 import { useTheme } from "./use-theme";
 import { useWorkspace } from "./workspace";
 
@@ -51,6 +53,7 @@ export function Window({
     searching,
   } = useWorkspace();
   const { dark, toggle } = useTheme();
+  useClickSounds(useSound().on);
   const [menu, setMenu] = useState(false);
   const campuses = KNOWN_CAMPUSES.filter((campus) =>
     offering.courses.some((c) => c.sections.some((s) => s.campus === campus)),
@@ -148,6 +151,7 @@ export function Window({
               onPriorities={() => go("priorities")}
             />
           )}
+          <SoundButton className="flex size-11" />
           {themeButton}
         </div>
       </header>
