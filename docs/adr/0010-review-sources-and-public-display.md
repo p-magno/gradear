@@ -15,3 +15,7 @@ Professor and course evaluations come from three sources, each shown separately 
 ## Update on 2026-12-20
 
 UnDb and the sheet are on the public site, each with its own line and count. Neither source says who answered, so the same student may be in both, and the summary used by the score counts both answers. The build refuses a mean of fewer than three answers.
+
+## Update on 2026-12-21
+
+The group messages are still read and rewritten by the local model. To help the owner review the pending sentences, a hosted model (Claude) now also reads short excerpts in which a local program replaced the names with markers and checked the result; the raw messages and the names are not sent to it. The model only recommends: the owner approves, one by one or in groups per professor and course. An excerpt can still point to someone by its context, so the privacy page tells the reader about this step.
