@@ -575,6 +575,24 @@ describe("DegreePanel marking by hand", () => {
     ).toEqual([]);
   });
 
+  it("undoes with one touch a course the transcript itself says was fulfilled", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023", "FGA0157"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
+    });
+    fireEvent.click(await screen.findByText("Marcar o que já cursei"));
+    const box = () =>
+      screen.getByRole<HTMLInputElement>("checkbox", {
+        name: /Probabilidade e Estatística/,
+      });
+    expect(box().checked).toBe(true);
+    fireEvent.click(box());
+    expect(box().checked).toBe(false);
+    expect(kept().passed).toEqual([]);
+  });
+
   it("warns that a curriculum was refused instead of showing it empty", async () => {
     const broken = {
       ...curricula,

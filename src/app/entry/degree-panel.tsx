@@ -10,8 +10,7 @@ import {
 import {
   type Offer,
   byLevel,
-  equivalentUsed,
-  fulfilledIn,
+  fulfilmentsIn,
   hoursOf,
   offerOf,
   pendingByLevel,
@@ -184,7 +183,7 @@ export function DegreePanel() {
     // that an equivalent fulfils undoes that equivalent.
     const codes = courses.flatMap((course) => {
       if (on) return fulfilled.has(course.code) ? [] : [course.code];
-      return [course.code, ...(equivalentUsed(course, done, taken) ?? [])];
+      return [course.code, ...(fulfilled.get(course.code) ?? [])];
     });
     const next = on ? marked(record, codes) : unmarked(record, new Set(codes));
     saveRecord({
@@ -197,10 +196,8 @@ export function DegreePanel() {
   }
   /** " cumprida por Nome (CÓDIGO)" when the course was not passed itself. */
   function fulfilledBy(course: CurriculumCourse): string | null {
-    const codes = fulfilled.has(course.code)
-      ? equivalentUsed(course, done, taken)
-      : null;
-    return codes
+    const codes = fulfilled.get(course.code);
+    return codes?.length
       ? `cumprida por ${codes.map((code) => `${names.get(code) ?? code} (${code})`).join(" e ")}`
       : null;
   }
@@ -223,8 +220,8 @@ export function DegreePanel() {
     offerOf(code, offered, choices.campuses, coverageOf(unit, loaded));
 
   const fulfilled = active
-    ? fulfilledIn(active, done, taken)
-    : new Set<string>();
+    ? fulfilmentsIn(active, done, taken)
+    : new Map<string, readonly string[]>();
   const pending = active ? pendingByLevel(active, done, taken) : [];
   const pendingCount = pending.reduce(
     (sum, { courses }) => sum + courses.length,

@@ -92,35 +92,38 @@ export interface Hours {
   readonly optionalLeft: number | null;
 }
 
-/** The codes of the alternative that fulfils the course when it was not passed itself; else null. */
-export function equivalentUsed(
-  course: CurriculumCourse,
-  done: ReadonlySet<string>,
-  direct: ReadonlySet<string> = done,
-): readonly string[] | null {
-  if (done.has(course.code)) return null;
-  return (
-    course.equivalents.find((codes) =>
-      codes.every((code) => direct.has(code)),
-    ) ?? null
-  );
-}
-
 /**
- * A passed course fulfils at most one course of the matrix: its own when it is there, else one
- * it is equivalent to, the mandatory ones first. So the hours are never counted twice.
+ * Every course of the matrix that counts, with the codes that fulfilled it: none when it was
+ * taken itself, or when the record does not say how it was passed. A taken course fulfils at most
+ * one course of the matrix: its own when it is there, then the one the transcript says it
+ * fulfilled, then one it is equivalent to, the mandatory ones first. So the hours are never
+ * counted twice, and the screen names the same course the count used.
  */
-export function fulfilledIn(
+export function fulfilmentsIn(
   curriculum: Curriculum,
   done: ReadonlySet<string>,
   direct: ReadonlySet<string> = done,
-): Set<string> {
-  const counted = new Set<string>();
+): Map<string, readonly string[]> {
+  const counted = new Map<string, readonly string[]>();
   const used = new Set<string>();
+  const alternativeOf = ({ equivalents }: CurriculumCourse) =>
+    equivalents.find((codes) =>
+      codes.every((code) => direct.has(code) && !used.has(code)),
+    );
+  const count = (course: CurriculumCourse, codes: readonly string[]) => {
+    counted.set(course.code, codes);
+    for (const code of codes) used.add(code);
+  };
   for (const { code } of curriculum.courses) {
-    if (done.has(code)) {
-      counted.add(code);
+    if (done.has(code) && direct.has(code)) {
+      counted.set(code, []);
       used.add(code);
+    }
+  }
+  // The transcript already counted these: what fulfilled them is not free for another course.
+  for (const course of curriculum.courses) {
+    if (done.has(course.code) && !counted.has(course.code)) {
+      count(course, alternativeOf(course) ?? []);
     }
   }
   for (const wantMandatory of [true, false]) {
@@ -128,16 +131,20 @@ export function fulfilledIn(
       if (course.mandatory !== wantMandatory || counted.has(course.code)) {
         continue;
       }
-      const codes = course.equivalents.find((list) =>
-        list.every((code) => direct.has(code) && !used.has(code)),
-      );
-      if (codes) {
-        counted.add(course.code);
-        for (const code of codes) used.add(code);
-      }
+      const codes = alternativeOf(course);
+      if (codes) count(course, codes);
     }
   }
   return counted;
+}
+
+/** The courses of the matrix that count, by the same rule. */
+export function fulfilledIn(
+  curriculum: Curriculum,
+  done: ReadonlySet<string>,
+  direct: ReadonlySet<string> = done,
+): Set<string> {
+  return new Set(fulfilmentsIn(curriculum, done, direct).keys());
 }
 
 export function hoursOf(
