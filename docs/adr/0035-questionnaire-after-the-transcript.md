@@ -3,6 +3,7 @@
 - **Date:** 2026-12-21
 - **Status:** Accepted
 - **Relates to:** ADR 0009, ADR 0010, ADR 0012, ADR 0016, ADR 0028, ADR 0034
+- **Changed by:** ADR 0046 (item 4 on the IP address, and Decision 3 A on the cap)
 
 ## The owner's decisions
 

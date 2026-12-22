@@ -34,7 +34,8 @@ const SECTIONS = [
     title: "Questionário depois do histórico",
     items: [
       "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
-      "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula, IP nem o histórico.",
+      "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
+      "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 10 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado quando ele volta ou é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
       "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",
       "As respostas ficam num repositório privado até a rodada semanal, que as passa para um banco no computador do mantenedor e apaga o arquivo.",
       "O comentário é reescrito sem nomes e só aparece depois de aprovado.",

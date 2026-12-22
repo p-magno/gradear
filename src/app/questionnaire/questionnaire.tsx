@@ -221,8 +221,9 @@ export function Questionnaire({
         )}
         <p className="text-ink-muted">
           Vai para o Gradear: professor, disciplina, período, as suas respostas
-          e o comentário. Não vai: nome, matrícula, IP nem o histórico. O
-          comentário é reescrito e revisado antes de aparecer.
+          e o comentário. Não vai: nome, matrícula nem o histórico. O IP não é
+          guardado: só limita envios repetidos (veja Privacidade). O comentário
+          é reescrito e revisado antes de aparecer.
         </p>
         {error && (
           <p role="alert" className="text-bad">
