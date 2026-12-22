@@ -4,6 +4,8 @@ import type { Section } from "../../engine/section";
 import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
 import type { Alternative } from "../../equivalents/alternatives";
 import { campusName, inCampusPhrase, listOf, plural } from "../../text/format";
+import type { Catalog } from "../../adapters/unb/catalog";
+import { PrerequisiteNotice } from "./prerequisite-notice";
 import { CourseIcon } from "../icons/course-icon";
 
 /** A course the student wants; `required` means no schedule without it. */
@@ -64,6 +66,9 @@ export function CoursePicker({
   onCampus,
   onBuild,
   offers = new Map(),
+  catalog,
+  completed = null,
+  onHistory,
   onOffers,
 }: {
   courses: readonly OfferedCourse[];
@@ -79,6 +84,10 @@ export function CoursePicker({
   onBuild?: () => void;
   /** By course, the alternatives the catalogue gives it (ADR 0031). */
   offers?: ReadonlyMap<string, readonly Alternative[]>;
+  /** With the prerequisites; without it nothing is said about them. */
+  catalog?: Catalog;
+  completed?: ReadonlySet<string> | null;
+  onHistory?: () => void;
   /** Opens the panel of equivalents. */
   onOffers?: () => void;
 }) {
@@ -220,6 +229,15 @@ export function CoursePicker({
                       <span className="block text-xs text-bad">
                         Já cursada: fica fora das grades
                       </span>
+                    )}
+                    {catalog && (
+                      <PrerequisiteNotice
+                        code={code}
+                        catalog={catalog}
+                        courses={byCode}
+                        completed={completed}
+                        onHistory={onHistory}
+                      />
                     )}
                     {stranded && (
                       <span className="block text-xs text-bad">

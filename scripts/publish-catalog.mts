@@ -23,6 +23,8 @@ interface VerifiedComponent {
   name: string;
   unit: string;
   equivalents: string[][];
+  /** Absent when nobody read them: unknown is never "none". */
+  prerequisites?: string[][];
   checkedAt: string;
 }
 interface VerifiedFile {
@@ -84,6 +86,8 @@ function isVerifiedComponent(value: unknown): value is VerifiedComponent {
     isText(item.name) &&
     typeof item.unit === "string" &&
     isAlternativesList(item.equivalents) &&
+    (item.prerequisites === undefined ||
+      isAlternativesList(item.prerequisites)) &&
     typeof item.checkedAt === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(item.checkedAt)
   );
@@ -122,13 +126,17 @@ function applyVerified(
     known.set(
       item.code,
       existing
-        ? { ...existing, equivalents: item.equivalents }
+        ? {
+            ...existing,
+            equivalents: item.equivalents,
+            prerequisites: item.prerequisites ?? existing.prerequisites,
+          }
         : {
             code: item.code,
             name: item.name,
             unit: item.unit,
             equivalents: item.equivalents,
-            prerequisites: null,
+            prerequisites: item.prerequisites ?? null,
           },
     );
   }
@@ -146,7 +154,7 @@ function applyVerified(
  * unit, equivalents and prerequisites exactly as published: `X.equivalents = [[Y]]` means that
  * taking Y fulfils X, never the other way round, and nothing is chained. A course the catalogue
  * does not have is unknown (null), not "without equivalents". An optional SIGAA verified overlay
- * replaces `equivalents` for the courses checked by hand, without inventing prerequisites.
+ * replaces `equivalents` for the courses checked by hand, and `prerequisites` where they were read.
  */
 export function publishCatalog<
   Course extends Offered,

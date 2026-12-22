@@ -131,7 +131,7 @@ function describe(
 }
 
 /** The codes of the alternative that is closest to being met; none when unknown or met. */
-function missingOf(
+export function missingOf(
   prerequisites: Alternatives,
   have: ReadonlySet<string>,
 ): string[] {

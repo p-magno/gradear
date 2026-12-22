@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Catalog } from "../../../../src/adapters/unb/catalog";
 import type { OfferedCourse } from "../../../../src/adapters/unb/offering";
 import { CoursePicker } from "../../../../src/app/planner/course-picker";
 import type { Section } from "../../../../src/engine/section";
@@ -163,5 +164,111 @@ describe("CoursePicker campus", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Campus" }),
     );
+  });
+});
+
+describe("the notice of prerequisites", () => {
+  const known = (
+    code: string,
+    prerequisites: readonly (readonly string[])[] | null,
+  ) => ({
+    code,
+    name: `Nome ${code}`,
+    unit: null,
+    equivalents: [],
+    prerequisites,
+  });
+  const catalog = {
+    source: null,
+    courses: new Map(
+      [
+        known("FGA0146", [["CIC0004", "MAT0025"], ["CIC0007"]]),
+        known("MAT0025", []),
+        known("CIC0001", null),
+        known("CIC0004", []),
+        known("CIC0007", []),
+      ].map((c) => [c.code, c]),
+    ),
+  } as unknown as Catalog;
+  const wanted = (code: string) => [{ code, required: true }];
+
+  it("names what is missing, by the alternative closest to being met", () => {
+    show(several, {
+      catalog,
+      wanted: wanted("FGA0146"),
+      completed: new Set(["MAT0025"]),
+    });
+    expect(
+      screen.getByText("Falta pré-requisito:").parentElement?.textContent,
+    ).toContain("Nome CIC0004 (CIC0004)");
+  });
+
+  it("says nothing when one alternative is met or the course asks for none", () => {
+    show(several, {
+      catalog,
+      wanted: [...wanted("FGA0146"), ...wanted("MAT0025")],
+      completed: new Set(["CIC0007"]),
+    });
+    expect(screen.queryByText(/pré-requisito/i)).toBeNull();
+    expect(screen.queryByText(/Pede antes/)).toBeNull();
+  });
+
+  it("shows every alternative before the student tells what was passed", () => {
+    const onHistory = vi.fn();
+    show(several, { catalog, wanted: wanted("FGA0146"), onHistory });
+    expect(screen.getByText(/Pede antes/).textContent).toContain(
+      ", ou Nome CIC0007",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Marcar o que já cursei" }),
+    );
+    expect(onHistory).toHaveBeenCalled();
+  });
+
+  it("accepts a prerequisite passed under its new code or an equivalent", () => {
+    const old = known("FGA0172", null);
+    const catalog = {
+      source: null,
+      courses: new Map([
+        ["FGA0146", known("FGA0146", [["FGA0172"]])],
+        ["FGA0172", old],
+        ["FGA0313", { ...known("FGA0313", []), name: old.name }],
+        ["FGA0400", { ...known("FGA0400", []), equivalents: [["FGA0172"]] }],
+        ["FGA0500", known("FGA0500", [])],
+      ]),
+    } as unknown as Catalog;
+    const warned = (passed: string) => {
+      show(several, {
+        catalog,
+        wanted: wanted("FGA0146"),
+        completed: new Set([passed]),
+      });
+      const found = screen.queryByText("Falta pré-requisito:") !== null;
+      cleanup();
+      return found;
+    };
+    expect(["FGA0313", "FGA0400", "FGA0500"].map(warned)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("keeps a long list of alternatives short", () => {
+    const long = {
+      source: null,
+      courses: new Map([
+        ["FGA0146", known("FGA0146", [["A"], ["B"], ["C"], ["D"], ["E"]])],
+      ]),
+    } as unknown as Catalog;
+    show(several, { catalog: long, wanted: wanted("FGA0146") });
+    expect(screen.getByText(/Pede antes/).textContent).toContain(
+      "A, ou B, ou C, ou mais 2 opções.",
+    );
+  });
+
+  it("does not take an unknown list for an empty one", () => {
+    show(several, { catalog, wanted: wanted("CIC0001"), completed: new Set() });
+    expect(screen.getByText(/Pré-requisitos não publicados/)).toBeTruthy();
   });
 });

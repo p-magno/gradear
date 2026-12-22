@@ -9,3 +9,4 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0037. Documentation in English and Brazilian Portuguese](0037-documentation-in-english-and-brazilian-portuguese.md)
 - [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)
+- [0041. Warn about prerequisites, and cut nothing](0041-warn-about-prerequisites.md)
