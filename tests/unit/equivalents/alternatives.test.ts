@@ -213,7 +213,8 @@ describe("passedWithEquivalents", () => {
       completed: viaHistory,
       direct: directly,
     }).alternatives;
-    expect(alternative.passed).toBe(true);
+    expect(alternative.passed).toBe(false);
+    expect(alternative.state).toBe("counted-not-taken");
   });
 
   it("neither reverses nor chains", () => {
@@ -227,5 +228,27 @@ describe("passedWithEquivalents", () => {
     expect(
       [...passedWithEquivalents(new Set(["C"]), chain.catalog)].sort(),
     ).toEqual(["B", "C"]);
+  });
+});
+
+describe("a course counted as fulfilled but not taken (one step, ADR 0031)", () => {
+  const found = (completed: string[], direct: string[]) =>
+    alternativesFor("FGA0073", {
+      ...world,
+      wanted: ["FGA0073"],
+      completed: new Set(completed),
+      direct: new Set(direct),
+    }).alternatives[0];
+
+  it("is not called passed and cannot be accepted", () => {
+    const alternative = found(["CIC0094"], []);
+    expect(alternative.state).toBe("counted-not-taken");
+    expect(alternative.passed).toBe(false);
+    expect(alternative.canAccept).toBe(false);
+    expect(alternative.needsConfirmation).toBe(false);
+  });
+
+  it("is passed when it was taken", () => {
+    expect(found(["CIC0094"], ["CIC0094"]).passed).toBe(true);
   });
 });

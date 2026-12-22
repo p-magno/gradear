@@ -207,3 +207,21 @@ describe("candidatesWith", () => {
     expect(required).toEqual(["X1", "X3"]);
   });
 });
+
+describe("an accepted alternative counted as fulfilled but not taken", () => {
+  it("never goes back into the schedules", () => {
+    const world = worldOf(
+      { code: "AAA0001", equivalents: [["BBB0001"]], sections: ["gama"] },
+      { code: "BBB0001", sections: ["gama"] },
+    );
+    const built = candidatesWith([], ["BBB0001"], {
+      ...world,
+      wanted: ["AAA0001"],
+      required: [],
+      pinned: {},
+      completed: new Set(["BBB0001"]),
+      direct: new Set(),
+    });
+    expect(built.candidates).toEqual([]);
+  });
+});

@@ -214,8 +214,65 @@ describe("DegreePanel", () => {
     expect(kept.passed).toEqual(["MAT0025", "FGA0108", "FGA0157"]);
   });
 
+  const kept = () =>
+    JSON.parse(window.localStorage.getItem("gradear.transcript") ?? "{}");
+  const statistics = "Probabilidade e Estatística Aplicado a Engenharia";
+  const leftRegion = () =>
+    screen.findByRole("region", { name: "Obrigatórias que faltam" });
+
+  it("counts a mark by hand as taken, and unmarking takes it off both lists", async () => {
+    await open("/#m=6360-2");
+    await leftRegion();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Marcar o 1º nível inteiro" }),
+    );
+    expect(kept().direct).toEqual(kept().passed);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Desmarcar o 1º nível" }),
+    );
+    expect(kept().passed).toEqual([]);
+    expect(kept().direct).toEqual([]);
+  });
+
+  it("does not call taken what an equivalent already fulfils, when marking the level", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
+    });
+    await leftRegion();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Marcar o 1º nível inteiro" }),
+    );
+    expect(kept().direct).toContain("MAT0025");
+    expect(kept().direct).not.toContain("FGA0157");
+    expect(kept().passed).not.toContain("FGA0157");
+  });
+
+  it("does not take a second step from a course only counted as fulfilled", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      direct: [],
+      pending: [],
+      names: {},
+    });
+    expect(within(await leftRegion()).getByText(statistics)).toBeTruthy();
+  });
+
+  it("keeps what an old record says was passed, without guessing how", async () => {
+    await open("/#m=6360-2", { passed: ["MAT0025"], pending: [], names: {} });
+    expect(within(await leftRegion()).queryByText("Cálculo 1")).toBeNull();
+    expect(kept()).toEqual({ passed: ["MAT0025"], pending: [], names: {} });
+  });
+
   it("counts an equivalent of the curriculum as done", async () => {
-    await open("/#m=6360-2", { passed: ["EST0023"], pending: [], names: {} });
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
+    });
     const left = await screen.findByRole("region", {
       name: "Obrigatórias que faltam",
     });
@@ -499,6 +556,7 @@ describe("DegreePanel marking by hand", () => {
   it("says who fulfils a course by equivalence and lets the student undo that one", async () => {
     await open("/#m=6360-2", {
       passed: ["EST0023"],
+      direct: ["EST0023"],
       pending: [],
       names: { EST0023: "Estatística Aplicada" },
     });
@@ -515,6 +573,25 @@ describe("DegreePanel marking by hand", () => {
       JSON.parse(window.localStorage.getItem("gradear.transcript") ?? "{}")
         .passed,
     ).toEqual([]);
+  });
+
+  it("undoes with one touch a course the transcript itself says was fulfilled", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023", "FGA0157"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
+    });
+    fireEvent.click(await screen.findByText("Marcar o que já cursei"));
+    const box = () =>
+      screen.getByRole<HTMLInputElement>("checkbox", {
+        name: /Probabilidade e Estatística/,
+      });
+    expect(box().checked).toBe(true);
+    fireEvent.click(box());
+    expect(box().checked).toBe(false);
+    const record = window.localStorage.getItem("gradear.transcript") ?? "{}";
+    expect(JSON.parse(record).passed).toEqual([]);
   });
 
   it("warns that a curriculum was refused instead of showing it empty", async () => {

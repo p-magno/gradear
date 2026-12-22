@@ -179,3 +179,27 @@ describe("accepted alternatives in the schedules", () => {
     );
   });
 });
+
+describe("one step only", () => {
+  it("never adds a course that is counted as fulfilled but was not taken", () => {
+    fc.assert(
+      fc.property(scenario, fc.subarray(OTHERS), (s, taken) => {
+        const { world } = build(s);
+        const completed = new Set(s.completed ?? []);
+        const direct = new Set(taken.filter((code) => completed.has(code)));
+        const built = candidatesWith([], s.accepted, {
+          ...world,
+          wanted: s.wanted,
+          required: [],
+          pinned: {},
+          completed,
+          direct,
+        });
+        for (const { code } of built.candidates) {
+          expect(completed.has(code)).toBe(false);
+        }
+      }),
+      { numRuns: 400 },
+    );
+  });
+});

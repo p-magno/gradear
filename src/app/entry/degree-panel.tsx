@@ -10,8 +10,7 @@ import {
 import {
   type Offer,
   byLevel,
-  equivalentUsed,
-  fulfilledIn,
+  fulfilmentsIn,
   hoursOf,
   offerOf,
   pendingByLevel,
@@ -19,6 +18,7 @@ import {
 import { coverageOf, loadedUnits, unitLabel } from "../../equivalents/units";
 import { campusName, listOf, plural } from "../../text/format";
 import { useCurricula } from "../planner/use-curricula";
+import { marked, takenOf, unmarked } from "../planner/use-transcript";
 import { useWorkspace } from "../planner/workspace";
 
 const levelName = (level: number | null) =>
@@ -172,24 +172,22 @@ export function DegreePanel() {
   const nameOf = (course: CurriculumCourse) =>
     names.get(course.code) ?? course.name;
   const done = new Set(record.passed);
+  const taken = takenOf(record);
   const offered = new Map(
     offering.courses.map((course) => [course.code, course]),
   );
   const wantedCodes = choices.wanted.map(({ code }) => code);
 
   function setPassed(courses: readonly CurriculumCourse[], on: boolean) {
-    // Undoing a course that an equivalent fulfils undoes that equivalent.
-    const codes = new Set(
-      courses.flatMap((course) => [
-        course.code,
-        ...(on ? [] : (equivalentUsed(course, done) ?? [])),
-      ]),
-    );
+    // Marking leaves alone what already counts: an equivalent was not taken. Undoing a course
+    // that an equivalent fulfils undoes that equivalent.
+    const codes = courses.flatMap((course) => {
+      if (on) return fulfilled.has(course.code) ? [] : [course.code];
+      return [course.code, ...(fulfilled.get(course.code) ?? [])];
+    });
+    const next = on ? marked(record, codes) : unmarked(record, new Set(codes));
     saveRecord({
-      ...record,
-      passed: on
-        ? [...new Set([...record.passed, ...codes])]
-        : record.passed.filter((code) => !codes.has(code)),
+      ...next,
       names: {
         ...Object.fromEntries(courses.map((c) => [c.code, nameOf(c)])),
         ...record.names,
@@ -198,10 +196,8 @@ export function DegreePanel() {
   }
   /** " cumprida por Nome (CÓDIGO)" when the course was not passed itself. */
   function fulfilledBy(course: CurriculumCourse): string | null {
-    const codes = fulfilled.has(course.code)
-      ? equivalentUsed(course, done)
-      : null;
-    return codes
+    const codes = fulfilled.get(course.code);
+    return codes?.length
       ? `cumprida por ${codes.map((code) => `${names.get(code) ?? code} (${code})`).join(" e ")}`
       : null;
   }
@@ -223,13 +219,15 @@ export function DegreePanel() {
   const offerAt = ({ code, unit }: CurriculumCourse) =>
     offerOf(code, offered, choices.campuses, coverageOf(unit, loaded));
 
-  const fulfilled = active ? fulfilledIn(active, done) : new Set<string>();
-  const pending = active ? pendingByLevel(active, done) : [];
+  const fulfilled = active
+    ? fulfilmentsIn(active, done, taken)
+    : new Map<string, readonly string[]>();
+  const pending = active ? pendingByLevel(active, done, taken) : [];
   const pendingCount = pending.reduce(
     (sum, { courses }) => sum + courses.length,
     0,
   );
-  const hours = active ? hoursOf(active, done) : null;
+  const hours = active ? hoursOf(active, done, taken) : null;
   const optional = active?.courses.filter(({ mandatory }) => !mandatory) ?? [];
   const mandatory = active?.courses.filter(({ mandatory }) => mandatory) ?? [];
   /** The units of the pending courses whose Sections the data do not have yet. */

@@ -88,6 +88,13 @@ function Item({
             Você já cursou: conta como cumprida.
           </p>
         )}
+        {state === "counted-not-taken" && (
+          <p className="text-sm font-semibold">
+            {courses.map((c) => c.code).join(" + ")} aparece como cumprida, mas
+            não como cursada, por isso não vale por outra. Se você cursou,
+            desfaça em “Histórico” e adicione de novo. Confira no SIGAA.
+          </p>
+        )}
         {state === "no-sections" && (
           <p className="text-sm text-ink-muted">Sem turma neste período.</p>
         )}

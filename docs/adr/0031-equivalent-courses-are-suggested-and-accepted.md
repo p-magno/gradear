@@ -7,6 +7,8 @@ Under a wanted or pending course, Gradear shows the courses that count as it and
 
 The relation comes from UnB's open data portal (CC BY), from the last file that has the expressions, published on 2022-03-28. It is used exactly as published: never reversed, because only 22% of the pairs are valid in both directions, and never chained. The screen shows the date and asks the student to confirm on SIGAA. The courses of the Software Engineering degree are checked by hand first.
 
+"Never chained" starts from what was taken: a course marked by hand counts as taken, and a course only counted as fulfilled gives nothing to another one. A record that does not say how a course was passed is not guessed (the AI's cautious reading of 2026-12-22, review pending).
+
 **Owner's reason:** the student should never see a day at another campus without asking for it.
 
 ## Considered Options

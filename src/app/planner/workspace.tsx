@@ -42,7 +42,7 @@ import { useChoices } from "./use-choices";
 import { usePlan } from "./use-plan";
 import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
-import { useRecord } from "./use-transcript";
+import { useRecord, takenOf } from "./use-transcript";
 
 /** How many Schedules the search keeps, the best ones. */
 export const KEPT = 20;
@@ -149,7 +149,7 @@ function useWorkspaceState(
     [record],
   );
   const direct = useMemo(
-    () => (completed ? new Set(record.direct ?? []) : null),
+    () => (completed ? takenOf(record) : null),
     [completed, record],
   );
 

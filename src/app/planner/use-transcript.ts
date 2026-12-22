@@ -14,6 +14,32 @@ export interface Record {
   /** "6360/2": the Curriculum the transcript names. It stays in this browser, like the rest. */
   readonly curriculum?: string;
 }
+/**
+ * What was actually taken: the only codes an equivalent counts from (ADR 0031). Only what is
+ * still passed counts, and nothing is guessed for a record that does not say.
+ */
+export function takenOf({ passed, direct = [] }: Record): Set<string> {
+  return new Set(direct.filter((code) => passed.includes(code)));
+}
+
+/** Marked by hand as passed: it was taken. */
+export function marked(record: Record, codes: readonly string[]): Record {
+  return {
+    ...record,
+    passed: [...new Set([...record.passed, ...codes])],
+    direct: [...new Set([...(record.direct ?? []), ...codes])],
+  };
+}
+
+/** Taken off the passed ones: it stops counting as taken too. */
+export function unmarked(record: Record, codes: ReadonlySet<string>): Record {
+  const left = (code: string) => !codes.has(code);
+  return {
+    ...record,
+    passed: record.passed.filter(left),
+    direct: (record.direct ?? []).filter(left),
+  };
+}
 export type Names = { readonly [code: string]: string };
 
 export const NO_RECORD: Record = {
