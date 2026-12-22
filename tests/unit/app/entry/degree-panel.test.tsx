@@ -379,6 +379,7 @@ describe("DegreePanel", () => {
     const guide = (await screen.findByRole("button", {
       name: /Seguir para o caminho guiado/,
     })) as HTMLButtonElement;
+    expect(screen.getByText(/Currículo não confirmado/)).toBeTruthy();
     expect(guide.disabled).toBe(true);
     const hint = screen.getByText(
       /turmas deste curso ainda não foram carregadas.*SIGAA.*Disciplinas/i,
@@ -422,6 +423,7 @@ describe("DegreePanel", () => {
     const guide = (await screen.findByRole("button", {
       name: /Seguir para o caminho guiado/,
     })) as HTMLButtonElement;
+    expect(screen.queryByText(/Currículo não confirmado/)).toBeNull();
     expect(guide.disabled).toBe(true);
     const hint = screen.getByText(
       /outro campus.*Aceite outro campus.*Disciplinas/i,

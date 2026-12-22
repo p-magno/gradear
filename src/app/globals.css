@@ -198,6 +198,11 @@ body {
     outline-offset: -3px;
   }
 
+  .window :is(.primary, .bg-accent):focus-visible {
+    outline-color: var(--on-accent);
+    outline-offset: -5px;
+  }
+
   .rail {
     grid-area: 1 / 1 / 3 / 2;
     display: flex;

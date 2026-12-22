@@ -2,7 +2,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Footer } from "../../../../src/app/footer";
-import Privacy, { CORRECTION_URL } from "../../../../src/app/privacidade/page";
+import { CORRECTION_URL } from "../../../../src/app/footer";
+import Privacy from "../../../../src/app/privacidade/page";
 
 afterEach(cleanup);
 

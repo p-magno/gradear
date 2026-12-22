@@ -332,6 +332,12 @@ export function DegreePanel() {
       )}
       {active && hours && (
         <>
+          {active.confidence === "unconfirmed" && (
+            <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
+              Currículo não confirmado: a lista de obrigatórias ou as horas
+              podem não bater com o SIGAA. Confira lá antes de decidir.
+            </p>
+          )}
           <p className="rounded-card bg-accent-soft p-3 text-sm font-semibold text-accent">
             Faltam {hours.mandatoryLeft} h de obrigatórias
             {hours.optionalLeft === null
