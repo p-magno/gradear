@@ -263,7 +263,7 @@ describe("the notice of prerequisites", () => {
     } as unknown as Catalog;
     show(several, { catalog: long, wanted: wanted("FGA0146") });
     expect(screen.getByText(/Pede antes/).textContent).toContain(
-      "A, ou B, ou C, ou outras 2 opções.",
+      "A, ou B, ou C, ou 2 outras opções.",
     );
   });
 

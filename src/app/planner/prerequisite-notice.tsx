@@ -1,7 +1,7 @@
 import type { OfferedCourse } from "../../adapters/unb/offering";
 import type { Catalog } from "../../adapters/unb/catalog";
 import { missingOf } from "../../equivalents/alternatives";
-import { listOf } from "../../text/format";
+import { listOf, plural } from "../../text/format";
 
 /** Some courses take sixteen ways in; the line stays short. */
 const SHOWN = 3;
@@ -75,7 +75,9 @@ export function PrerequisiteNotice({
           .slice(0, SHOWN)
           .map((all) => listOf(all.map(nameOf)))
           .join(", ou ")}
-        {asked.length > SHOWN && `, ou outras ${asked.length - SHOWN} opções`}.
+        {asked.length > SHOWN &&
+          `, ou ${plural(asked.length - SHOWN, "outra opção", "outras opções")}`}
+        .
         {onHistory && (
           <button
             type="button"
@@ -92,8 +94,9 @@ export function PrerequisiteNotice({
   if (missing.length === 0) return null;
   return (
     <span className="block text-xs text-mid">
-      <b>Falta pré-requisito:</b> {listOf(missing.map(nameOf))}. Se você está
-      cursando agora, só vale depois de passar; confira no SIGAA.
+      <b>Falta pré-requisito:</b> {listOf(missing.map(nameOf))}
+      {asked.length > 1 && ", ou outra opção que a matéria aceita"}. Se você
+      está cursando agora, só vale depois de passar; confira no SIGAA.
     </span>
   );
 }

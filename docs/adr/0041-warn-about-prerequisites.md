@@ -16,7 +16,7 @@ Delegated by the owner, reversible. The owner asked for a way to solve it.
 - When the list was not published, it says so. Unknown is never shown as "none".
 - No schedule is cut and no course is blocked.
 
-**Why only a warning:** the open data are from 2022 and miss 453 of the 3,098 courses offered in 2027.1 (16 of the 128 of Gama), and a course being taken now still counts as missing. A cut would hide schedules that the student may enroll in.
+**Why only a warning:** the open data are from 2022 and miss 453 of the 3,098 courses offered in 2027.1 (the 16 of Gama were then read on SIGAA, `gradear-dados` ADR 0029), and a course being taken now still counts as missing. A cut would hide schedules that the student may enroll in.
 
 ## Considered Options
 
