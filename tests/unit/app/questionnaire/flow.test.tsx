@@ -245,7 +245,7 @@ it.each([false, true])(
     expect(screen.getByText(COMMENT_HINT)).toBeTruthy();
     expect(
       screen.getByText(
-        "Vai para o Gradear: professor, disciplina, período, as suas respostas e o comentário. Não vai: nome, matrícula, IP nem o histórico. O comentário é reescrito e revisado antes de aparecer.",
+        "Vai para o Gradear: professor, disciplina, período, as suas respostas e o comentário. Não vai: nome, matrícula nem o histórico. O IP não é guardado: só limita envios repetidos (veja Privacidade). O comentário é reescrito e revisado antes de aparecer.",
       ),
     ).toBeTruthy();
     const trap = document.querySelector('input[name="website"]');
