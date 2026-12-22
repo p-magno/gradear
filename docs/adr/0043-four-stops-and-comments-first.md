@@ -1,7 +1,7 @@
 # 0043. Four stops, the past apart from the plan, and comments first
 
 - **Date:** 2026-12-22
-- **Status:** Proposed. The owner tries a local version before it goes to the site.
+- **Status:** Accepted. The owner tried a local version and approved it on 2026-12-22, asking for the deck as the first view of question 3.
 - **Relates to:** ADR 0010, ADR 0032, ADR 0034, ADR 0039, ADR 0040 and ADR 0042. It replaces the way ADR 0010 and ADR 0034 show the sources.
 
 The owner tried the site as a newcomer. He could not tell whether to mark the courses he had passed or the ones he wanted, the import of the transcript was not in the first step, the name of each source beside each number crowded the screen, and the comments did not help where the week is chosen.
