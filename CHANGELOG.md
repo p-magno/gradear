@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 39 more sentences about professors, from the general student groups, the FCTE group and prints of a professor's name, each read against the comment it came from.
 - The deck shows the priorities beside the cards, with the weight and the points each one gave to the week. A new weight deals the deck again and the kept weeks stay (#148, ADR 0039).
 - Pixel-art icons for the courses of every campus, 80 drawings by subject and area, in the search, the list, the week, the deck and the side panel (#149).
 - "Meu curso" says when a curriculum is not confirmed, and has the last eight matrices whose hours do not add up in SIGAA itself.
