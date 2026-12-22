@@ -77,7 +77,7 @@ for (const width of [360, 390]) {
       );
       await page.getByRole("button", { name: "Baralho" }).click();
       await aboveTabs(page, page.getByRole("button", { name: "Guardar" }));
-      await aboveTabs(page, page.getByRole("button", { name: "Passar" }));
+      await aboveTabs(page, page.getByRole("button", { name: "Descartar" }));
     });
 
     test("the action bar is solid and does not hide the last option", async ({
@@ -143,7 +143,7 @@ for (const width of [360, 390, 430]) {
     await expect(page.getByText(/^1 de \d+$/)).toBeVisible();
     for (let card = 0; card < 4; card++) {
       expect(await clipped(page)).toEqual([]);
-      await page.getByRole("button", { name: "Passar" }).click();
+      await page.getByRole("button", { name: "Descartar" }).click();
     }
   });
 }

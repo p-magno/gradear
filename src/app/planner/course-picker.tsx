@@ -4,6 +4,7 @@ import type { Section } from "../../engine/section";
 import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
 import type { Alternative } from "../../equivalents/alternatives";
 import { campusName, inCampusPhrase, listOf, plural } from "../../text/format";
+import { CourseIcon } from "../icons/course-icon";
 
 /** A course the student wants; `required` means no schedule without it. */
 export interface Wanted {
@@ -152,8 +153,9 @@ export function CoursePicker({
                     onChange([...wanted, { code, required: true }]);
                     setQuery("");
                   }}
-                  className="flex min-h-11 w-full items-baseline gap-2 px-3 py-2 text-left hover:bg-accent-soft"
+                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left hover:bg-accent-soft"
                 >
+                  <CourseIcon code={code} className="size-7" />
                   <span className="font-mono text-xs text-ink-muted">
                     {code}
                   </span>
@@ -209,6 +211,7 @@ export function CoursePicker({
                   key={code}
                   className="flex items-center gap-2 rounded-card bg-accent-soft py-2 pr-1 pl-3"
                 >
+                  <CourseIcon code={code} className="size-8" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium [overflow-wrap:anywhere]">
                       {name}

@@ -8,6 +8,7 @@ import { listOf } from "../../text/format";
 import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
 import { ScoreRing } from "./score";
+import { CourseIcon } from "../icons/course-icon";
 
 export function scheduleKey({ picks }: PlannedSchedule): string {
   return picks.map(({ course, id }) => `${course}-${id}`).join("+");
@@ -115,11 +116,16 @@ export function ScheduleList({
                     <span
                       key={section.course}
                       title={names.get(section.course) ?? section.course}
-                      className="rounded-[7px] px-2 py-0.5 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 rounded-[7px] px-2 py-0.5 text-xs font-semibold"
                       style={{
                         background: `color-mix(in srgb, var(--cat-${look?.color ?? 7}) 14%, var(--surface))`,
                       }}
                     >
+                      <CourseIcon
+                        code={section.course}
+                        color={`var(--cat-${look?.color ?? 7})`}
+                        className="size-4"
+                      />
                       {look?.short ?? section.course} {section.id}
                     </span>
                   );

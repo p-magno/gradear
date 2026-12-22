@@ -7,4 +7,5 @@ and follows the numbering of the files in `docs/adr/`.
 - [0035. Questionnaire after the transcript](0035-questionnaire-after-the-transcript.md)
 - [0036. SIGAA-verified equivalents as an overlay over the open catalogue](0036-sigaa-verified-equivalents-overlay.md)
 - [0037. Documentation in English and Brazilian Portuguese](0037-documentation-in-english-and-brazilian-portuguese.md)
+- [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)

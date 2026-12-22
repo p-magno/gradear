@@ -1,5 +1,6 @@
 "use client";
 
+import { CourseNames } from "../icons/course-icon";
 import {
   type ReactNode,
   createContext,
@@ -550,7 +551,7 @@ export function WorkspaceProvider({
           termEnd={termEnd}
         />
       )}
-      {children}
+      <CourseNames value={workspace.names}>{children}</CourseNames>
     </WorkspaceContext>
   );
 }

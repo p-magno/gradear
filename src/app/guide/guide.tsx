@@ -24,6 +24,7 @@ import { Question } from "./question";
 import { type Mode, NO_DECK, useSession } from "./session";
 import { ByTime } from "./third";
 import { StepTitle, primary } from "./ui";
+import { scheduleOf } from "../../planner/plan";
 
 /** How many of the best Schedules the path keeps to show and to compare. */
 const KEPT = 300;
@@ -104,6 +105,8 @@ export function Guide() {
 
   /** An answer, not an undo nor a return, may end the path by itself. */
   const [justAnswered, setJustAnswered] = useState(false);
+  /** The student moved a weight in the deck: the old cards stay until the new order comes. */
+  const [reweighed, setReweighed] = useState(false);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
@@ -150,7 +153,22 @@ export function Guide() {
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
   /** What the search found for the answers so far; nothing while it runs again. */
-  const pool = active.searching ? [] : (active.plan?.schedules ?? []);
+  const dealing =
+    mode === "deck" && reweighed && (active.searching || base.searching);
+  const pool =
+    active.searching && !dealing ? [] : (active.plan?.schedules ?? []);
+  const key = (picks: readonly { course: string; id: string }[]) =>
+    picks.map(({ course, id }) => `${course}-${id}`).join("+");
+  /** A new weight may take a kept week out of the best ones: it is put together again. */
+  const kept = deck.saved.flatMap((id) => {
+    const found = pool.find(({ picks }) => key(picks) === id);
+    if (found) return found;
+    const ids = new Set(id.split("+"));
+    const picks = request.candidates.flatMap((c) =>
+      c.sections.filter((s) => ids.has(`${s.course}-${s.id}`)).slice(0, 1),
+    );
+    return picks.length === ids.size ? scheduleOf(picks, request) : [];
+  });
   const left =
     mode === "deck"
       ? Math.max(0, pool.length - deck.index)
@@ -171,8 +189,8 @@ export function Guide() {
       [kind]: toggleAnswer(list, id),
     });
   }
+  /** The weights are in place since question 3 began, and may have been changed by hand. */
   function finish(key: string) {
-    weigh("all");
     go("ready", key);
   }
   const candidates = trail.length
@@ -189,15 +207,19 @@ export function Guide() {
     });
   }
   const switcher = (
-    <Switcher mode={mode} onMode={(next) => update({ mode: next })} />
+    <Switcher
+      mode={mode}
+      onMode={(next) => {
+        setReweighed(false);
+        update({ mode: next });
+      }}
+    />
   );
   const guideCounts = active.plan?.guide;
   const question =
     third && guideCounts && !active.searching
       ? nextQuestion(candidates, guideCounts)
       : null;
-  const key = (picks: readonly { course: string; id: string }[]) =>
-    picks.map(({ course, id }) => `${course}-${id}`).join("+");
 
   return (
     <div className="space-y-4">
@@ -216,16 +238,17 @@ export function Guide() {
           A oferta mudou, recomeçamos daqui.
         </p>
       )}
-      {moved.length > 0 && (screen === "avoid" || third) && (
-        <p
-          role="status"
-          className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
-        >
-          {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"} mais
-          importância a{" "}
-          {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
-        </p>
-      )}
+      {moved.length > 0 &&
+        (screen === "avoid" || (third && mode === "time")) && (
+          <p
+            role="status"
+            className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
+          >
+            {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"}{" "}
+            mais importância a{" "}
+            {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
+          </p>
+        )}
       {base.failed && (
         <p
           role="alert"
@@ -318,20 +341,32 @@ export function Guide() {
         <DeckView
           pool={pool}
           found={active.plan?.guide?.left ?? pool.length}
-          busy={active.searching || base.searching}
+          busy={(active.searching || base.searching) && !dealing}
+          dealing={dealing}
           complete={active.plan?.complete ?? true}
+          tiers={choices.tiers}
+          context={request.context}
+          onTiers={(tiers) => {
+            setReweighed(true);
+            choose({ tiers });
+            update({ deck: { ...NO_DECK, saved: deck.saved } });
+          }}
           state={deck}
+          kept={kept}
           short={short}
           colorOf={colorOf}
           switcher={switcher}
           onKeep={() => {
             const card = pool[deck.index];
             if (!card) return;
+            const id = key(card.picks);
+            // Dealt again after a new weight, a week may already be among the kept ones.
+            const again = deck.saved.includes(id);
             update({
               deck: {
                 index: deck.index + 1,
-                saved: [...deck.saved, key(card.picks)],
-                history: [...deck.history, "keep"],
+                saved: again ? deck.saved : [...deck.saved, id],
+                history: [...deck.history, again ? "pass" : "keep"],
               },
             });
           }}
@@ -358,6 +393,7 @@ export function Guide() {
           }}
           onRestart={() => update({ deck: NO_DECK })}
           onBack={() => {
+            setReweighed(false);
             weigh("want");
             update({ screen: "avoid" });
           }}

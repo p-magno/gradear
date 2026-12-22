@@ -1,5 +1,6 @@
 import type { Section } from "../../engine/section";
 import { spansOf } from "../../text/format";
+import { CourseIcon } from "../icons/course-icon";
 
 const FIRST = 8 * 60;
 const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -15,6 +16,8 @@ export interface GridEvent {
   readonly from: number;
   readonly to: number;
   readonly label: string;
+  /** The course whose icon goes on the block. */
+  readonly course?: string;
   readonly sub?: string;
   /** A CSS color; grey for what is already settled. */
   readonly color: string;
@@ -28,6 +31,11 @@ function fitFont(label: string): string {
   const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
   return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
 }
+
+/** Below this many minutes the block only fits the name and the section. */
+const ROOM_FOR_ICON = 100;
+/** A longer name takes the whole block. */
+const LONG_NAME = 20;
 
 export const SETTLED = "var(--same)";
 
@@ -64,7 +72,7 @@ export function WeekGrid({
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:46px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:40px]"
+      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:52px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:50px]"
     >
       <span />
       {DAYS.map((day) => (
@@ -112,6 +120,15 @@ export function WeekGrid({
               } as const;
               const body = (
                 <>
+                  {e.course &&
+                    e.to - e.from >= ROOM_FOR_ICON &&
+                    e.label.length <= LONG_NAME && (
+                      <CourseIcon
+                        code={e.course}
+                        color={e.color}
+                        className="mx-auto mb-0.5 size-5"
+                      />
+                    )}
                   <span
                     className="block leading-[1.1] font-semibold tracking-tight"
                     style={{ fontSize: fitFont(e.label) }}
