@@ -330,6 +330,21 @@ describe("the record", () => {
     expect(screen.getByRole("button", { name: "Tocar a grade" })).toBeTruthy();
   });
 
+  it("comes in at the day on screen when the sound is turned on on the way", () => {
+    vi.useFakeTimers();
+    setSound(false);
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    act(() => vi.advanceTimersByTime(DAY_LENGTH * 1000));
+    expect(started).not.toHaveBeenCalled();
+    act(() => setSound(true));
+    // Tuesday to Saturday, and not Monday again.
+    const tones = [1, 2, 3, 4, 5]
+      .flatMap((day) => dayNotes([section("2M12")], day))
+      .filter(({ voice }) => voice !== "clap" && voice !== "hat");
+    expect(started).toHaveBeenCalledTimes(tones.length);
+  });
+
   it("is brushed when it turns between two grooves", () => {
     const now = vi.spyOn(performance, "now").mockReturnValue(2_000_000);
     setSound(true);
