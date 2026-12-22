@@ -46,8 +46,8 @@ function Switcher({
     <div className="inline-flex rounded-card bg-tint p-[3px]">
       {(
         [
-          ["time", "Por horário"],
           ["deck", "Baralho"],
+          ["time", "Por horário"],
         ] as const
       ).map(([id, label]) => (
         <button

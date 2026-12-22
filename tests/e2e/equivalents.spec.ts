@@ -36,7 +36,7 @@ test("the guided path ends on a schedule that has the alternative", async ({
   await page.getByRole("button", { name: /Começar/ }).click();
   await page.getByRole("button", { name: /Continuar/ }).click();
   await page.getByRole("button", { name: /Ver finalistas/ }).click();
-  await page.getByRole("button", { name: /Ficar com a melhor/ }).click();
+  await page.getByRole("button", { name: /Ficar com esta/ }).click();
   await expect(page).toHaveURL(/s=pronta&a=/);
   await expect(page.getByText("Circuitos Digitais").first()).toBeVisible();
 });

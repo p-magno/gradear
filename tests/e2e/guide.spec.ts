@@ -12,7 +12,8 @@ test("the guided path narrows the schedules in three questions and ends at the c
   await page.getByRole("button", { name: /Sábado livre/ }).click();
   await page.getByRole("button", { name: /Continuar/ }).click();
   await page.getByRole("button", { name: /Ver finalistas/ }).click();
-  await expect(page.getByText("Pergunta 3 de 3")).toBeVisible();
+  await expect(page.getByLabel("Baralho de semanas")).toBeVisible();
+  await page.getByRole("button", { name: "Por horário" }).click();
   await page
     .getByRole("button", { name: /^Escolher [A-D],/ })
     .first()

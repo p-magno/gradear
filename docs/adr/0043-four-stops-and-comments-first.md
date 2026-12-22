@@ -13,7 +13,8 @@ The owner tried the site as a newcomer. He could not tell whether to mark the co
 3. **The rating of the professors stays a weight.** No filter; a professor without reviews stays neutral.
 4. **Comments also in the deck,** where the week is judged.
 5. **A final project is not a class that opens sections,** so it is never announced as one that is missing.
-6. **Everything goes to the site together,** after he validates it.
+6. **Question 3 opens on the deck.** "Por horário" is one touch away, and the choice is kept while the tab is open.
+7. **Everything goes to the site together,** after he validates it.
 
 **His reason:** the comments matter more than where they came from, and the instructions could be put to better use.
 

@@ -35,7 +35,7 @@ export const NO_DECK: Deck = { index: 0, history: [] };
 export const FRESH: Session = {
   offer: "",
   screen: "start",
-  mode: "time",
+  mode: "deck",
   want: [],
   avoid: [],
   base: null,
@@ -74,7 +74,7 @@ export function readSession(
         screen: ["start", "want", "avoid", "third"].includes(data.screen)
           ? data.screen
           : "start",
-        mode: data.mode === "deck" ? "deck" : "time",
+        mode: data.mode === "time" ? "time" : "deck",
         want: ids(data.want, 2),
         avoid: ids(data.avoid, 2),
         base: data.base && typeof data.base === "object" ? data.base : null,
@@ -111,7 +111,7 @@ export function offerOf(
 /** The next time the path opens, it opens on the deck (the tour shows it). */
 export function openOnDeck(offer: string) {
   try {
-    const session = { ...FRESH, offer, screen: "third", mode: "deck" };
+    const session = { ...FRESH, offer, screen: "third" };
     sessionStorage.setItem(KEY, JSON.stringify(session));
     window.dispatchEvent(new Event(OPENED));
   } catch {

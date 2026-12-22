@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The opinions show the comments first, with one rating and the total. The name of each source left the screens (ADR 0043).
+- Question 3 of the guided path opens on the deck; "Por horário" is one touch away (ADR 0043).
 - "Meu curso" only marks what was passed, and says "semestre" where SIGAA says "nível" (ADR 0043).
 - Final projects, internships and extension without a section are out of the weekly schedule, and not "without a section" (ADR 0043).
 - Discarding and keeping a week stay within reach on a computer while the comments scroll.

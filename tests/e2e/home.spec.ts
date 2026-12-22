@@ -222,6 +222,7 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: /Continuar/ }).click();
   await page.getByRole("button", { name: /Ver finalistas/ }).click();
+  await page.getByRole("button", { name: "Por horário" }).click();
   const answers = page.getByRole("button", { name: /grades? · nota até/ });
   for (let round = 0; round < 12; round += 1) {
     if (page.url().includes("s=pronta")) break;
