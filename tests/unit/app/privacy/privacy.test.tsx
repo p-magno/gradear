@@ -20,7 +20,7 @@ describe("privacy page", () => {
     ]);
     expect(
       screen.getByText(
-        "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas pelo mantenedor antes de publicar, uma a uma ou em grupo por professor e disciplina, com quantas pessoas sustentam cada uma e o mês mais recente. Para ajudar na revisão, um modelo de IA de um serviço externo lê trechos com os nomes trocados por marcadores.",
+        "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com quantas pessoas a sustentam e o mês mais recente.",
       ),
     ).toBeTruthy();
     expect(
