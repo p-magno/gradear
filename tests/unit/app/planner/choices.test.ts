@@ -19,6 +19,7 @@ const choices: Choices = {
   shift: "morning",
   pinned: { FGA0146: "02" },
   favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
+  prefer: { FGA0146: 80 },
   campuses: ["gama", "darcy-ribeiro"],
   alternatives: ["CIC0094"],
   curriculum: "6360/2",

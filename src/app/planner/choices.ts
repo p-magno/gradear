@@ -33,6 +33,8 @@ export interface Choices {
   readonly pinned: Readonly<Record<string, string>>;
   /** Keys of Schedules, as `scheduleKey` writes them. */
   readonly favourites: readonly string[];
+  /** By Course, the rating in percent from which a Professor's Section comes first. */
+  readonly prefer: Readonly<Record<string, number>>;
   /** Campuses whose Sections may enter the Schedules, in the order of `KNOWN_CAMPUSES`. */
   readonly campuses: readonly string[];
   /** Keys of the equivalent alternatives accepted (ADR 0031), as `alternativesFor` writes them. */
@@ -63,6 +65,7 @@ export const NO_CHOICES: Choices = {
   shift: null,
   pinned: {},
   favourites: [],
+  prefer: {},
   campuses: DEFAULT_CAMPUSES,
   alternatives: [],
   curriculum: null,
@@ -72,13 +75,14 @@ const SHIFTS: readonly Shift[] = ["morning", "afternoon", "evening"];
 const COURSE = /^([A-Z]{2,6}\d{3,4})(~?)$/;
 const ALTERNATIVE = /^[A-Z]{2,6}\d{3,4}$/;
 const SECTION = /^[A-Z]{2,6}\d{3,4}-\w{1,6}$/;
+const PREFERENCE = /^([A-Z]{2,6}\d{3,4})-(\d{1,2}|100)$/;
 const CURRICULUM = /^(\d{3,6})-(\d+)$/;
 const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
 
 /**
  * Written after the "#", which the browser never sends to a server. Short names because the
  * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
- * g(rades favoritas), c(ampi aceitos), q(ual equivalente aceito), m(atriz do curso), s(eção) and a(berta).
+ * g(rades favoritas), n(ota para priorizar), c(ampi aceitos), q(ual equivalente aceito), m(atriz do curso), s(eção) and a(berta).
  */
 export function toHash(choices: Choices): string {
   const {
@@ -88,6 +92,7 @@ export function toHash(choices: Choices): string {
     shift,
     pinned,
     favourites,
+    prefer,
     campuses,
     alternatives,
     curriculum,
@@ -116,6 +121,12 @@ export function toHash(choices: Choices): string {
         .join(","),
     ],
     ["g", favourites.map((key) => key.replaceAll("+", ".")).join(",")],
+    [
+      "n",
+      Object.entries(prefer)
+        .map((choice) => choice.join("-"))
+        .join(","),
+    ],
     [
       "c",
       campuses.join(".") === DEFAULT_CAMPUSES.join(".")
@@ -184,6 +195,12 @@ export function fromHash(hash: string): Choices {
     favourites: list("g")
       .map(readSchedule)
       .filter((key) => key !== null),
+    prefer: Object.fromEntries(
+      list("n").flatMap((item) => {
+        const [, course, min] = PREFERENCE.exec(item) ?? [];
+        return course ? [[course, Number(min)]] : [];
+      }),
+    ),
     campuses: accepted.length > 0 ? accepted : DEFAULT_CAMPUSES,
     alternatives: [
       ...new Set(

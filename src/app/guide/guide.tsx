@@ -16,6 +16,7 @@ import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
+import { RatingPreference } from "../ratings/rating-preference";
 import { TeacherOpinions } from "../ratings/teacher-opinions";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
@@ -268,6 +269,15 @@ export function Guide() {
         >
           A busca falhou. Tire uma disciplina e tente de novo.
         </p>
+      )}
+      {third && (
+        <RatingPreference
+          onChange={() => {
+            // Another order: the deck is dealt again from the first card.
+            setReweighed(true);
+            update({ deck: NO_DECK });
+          }}
+        />
       )}
       {screen === "start" && (
         <Intro

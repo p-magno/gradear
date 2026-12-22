@@ -17,6 +17,8 @@ export interface PlanRequest {
   readonly keep: number;
   readonly weights: Weights;
   readonly context: Context;
+  /** Sections, as `sectionKey` writes them, whose Schedules come first; the score stays. */
+  readonly preferred?: readonly string[];
   /** The answers of the guided path, as the mask of `maskFor`; absent outside it. */
   readonly guide?: { readonly must: number };
 }
@@ -67,8 +69,16 @@ export function plan(
   travelMinutes: TravelMinutes,
   outOfTime?: () => boolean,
 ): Plan {
-  const { candidates: all, weights, context, guide, ...rules } = request;
-  const candidates = groupSameTimes(all, { context, weights });
+  const {
+    candidates: all,
+    weights,
+    context,
+    guide,
+    preferred,
+    ...rules
+  } = request;
+  const first = new Set(preferred);
+  const candidates = groupSameTimes(all, { context, weights }, first);
   // Only masks actually seen need entries, even as more optional filters are added.
   const tally: number[] = [];
   const sections: Record<string, number> = {};
@@ -86,7 +96,10 @@ export function plan(
         sections[key] = (sections[key] ?? 0) + ways / (pick.ways ?? 1);
       }
     }
-    return scoreOf(facts, context, weights);
+    let ahead = 0;
+    for (const pick of picks) if (first.has(sectionKey(pick))) ahead += 1;
+    // The score goes up to 100: one preferred Section weighs more than any difference in it.
+    return scoreOf(facts, context, weights) + 1000 * ahead;
   };
   const { schedules, found, complete } = generateSchedules(
     candidates,

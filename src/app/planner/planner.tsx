@@ -9,6 +9,7 @@ import { CampusPanel } from "../entry/campus-panel";
 import { DegreePanel } from "../entry/degree-panel";
 import { EquivalentsPanel } from "../entry/equivalents-panel";
 import { Start } from "../entry/start";
+import { RatingPreference } from "../ratings/rating-preference";
 import { Guide } from "../guide/guide";
 import { OfflineNotice } from "../offline-notice";
 import { Ready } from "../result/ready";
@@ -293,6 +294,9 @@ function Panels() {
                 : "Escolha ao menos uma disciplina para ver as grades.")}
             {request && searching && "Procurando as melhores grades…"}
             {request && !searching && plan && summary(plan, schedules.length)}
+            {request?.preferred?.length
+              ? " As com docentes da sua pré-seleção vêm primeiro; a nota não muda."
+              : ""}
           </p>
           {panel === "courses" && !request && (
             <p className="mt-1 text-sm text-ink-muted">{SITE_DESCRIPTION}</p>
@@ -374,6 +378,7 @@ function Panels() {
             onTiers={(next) => choose({ tiers: next })}
             onShift={(next) => choose({ shift: next })}
           />
+          <RatingPreference />
         </div>
         {open && (
           <div hidden={panel !== "schedules"}>
