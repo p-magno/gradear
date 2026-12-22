@@ -144,7 +144,8 @@ export function WeekGrid({
                       />
                     )}
                   <span
-                    className="block leading-[1.1] font-semibold tracking-tight"
+                    // Linux rounds small letters to whole pixels, and a word gets wider than it was measured.
+                    className="block leading-[1.1] font-semibold tracking-tight [text-rendering:geometricPrecision]"
                     style={{
                       fontSize: short
                         ? fitCard(nameOf(e.label))
