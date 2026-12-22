@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Quero pegar" shows how many mandatory courses wait for each one, the whole chain included, and a touch names what opens now and what comes later (ADR 0045).
+- "Libera disciplinas" counts in the score once the student's course is known; until then the priorities say how to turn it on (ADR 0045).
 - Four stops from the first screen to SIGAA, with what was already passed apart from what to take now, and what is left of the degree by semester with "Quero pegar" (ADR 0043).
 - What students say of the professors beside the card of the deck, with the section that changed first; the comparison also has the professors of each week (ADR 0043).
 - The calendar of the site asks how the classes were in a dialogue box, one question at a time (ADR 0044).

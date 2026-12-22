@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { inCampuses } from "../../adapters/unb/campus";
 import { isActivity } from "../../curriculum/activity";
 import { type Offer, offerOf } from "../../curriculum/progress";
 import type { Curriculum, CurriculumCourse } from "../../curriculum/read";
+import { opensOf } from "../../curriculum/unlocks";
 import { campusName, listOf, plural } from "../../text/format";
 import { PrerequisiteNotice } from "../planner/prerequisite-notice";
 import { useCurricula } from "../planner/use-curricula";
@@ -36,6 +37,43 @@ function Want({
   );
 }
 
+/** How many mandatory courses wait for this one; a touch names them (ADR 0045). */
+function OpensOthers({ code, name }: { code: string; name: string }) {
+  const { locked, names, degree } = useWorkspace();
+  const [shown, setShown] = useState(false);
+  const id = useId();
+  const { now, later } = opensOf(code, locked);
+  const total = now.length + later.length;
+  if (total === 0) return null;
+  const nameOf = (c: string) =>
+    names.get(c) ?? degree?.courses.find((d) => d.code === c)?.name ?? c;
+  const line = (told: string, codes: readonly string[]) =>
+    codes.length > 0 && (
+      <span className="block pb-1">
+        <b>{told}</b> {listOf(codes.map(nameOf))}
+      </span>
+    );
+  const count = `Abre ${plural(total, "disciplina", "disciplinas")}`;
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={shown}
+        aria-controls={id}
+        aria-label={`${count}: ${name}`}
+        onClick={() => setShown(!shown)}
+        className="min-h-11 text-left text-xs font-semibold text-accent md:min-h-6"
+      >
+        {count} <span aria-hidden="true">{shown ? "▴" : "▾"}</span>
+      </button>
+      <span id={id} hidden={!shown} className="block text-xs text-ink-muted">
+        {shown && line("Abre já:", now)}
+        {shown && line("Vem depois, com outras no caminho:", later)}
+      </span>
+    </>
+  );
+}
+
 type Row = Pick<CurriculumCourse, "code" | "name"> & { hours?: number };
 
 /** The courses with a Section to choose; the ones without take a single line under them. */
@@ -46,10 +84,16 @@ function Courses({
   courses: readonly Row[];
   offerAt: (course: Row) => Offer;
 }) {
-  const { offering, names, choices, chooseWanted, catalog, completed } =
+  const { offering, names, choices, chooseWanted, catalog, completed, locked } =
     useWorkspace();
   const { wanted } = choices;
   const nameOf = ({ code, name }: Row) => names.get(code) ?? name;
+  /** Without a Section there is no row to touch: the number goes beside the name. */
+  const nameAndOpens = (row: Row) => {
+    const { now, later } = opensOf(row.code, locked);
+    const total = now.length + later.length;
+    return total > 0 ? `${nameOf(row)} (abre ${total})` : nameOf(row);
+  };
   const byCode = useMemo(
     () => new Map(offering.courses.map((c) => [c.code, c])),
     [offering],
@@ -65,7 +109,7 @@ function Courses({
   const quiet = (list: readonly Row[], told: string) =>
     list.length > 0 && (
       <p className="py-2 text-sm text-ink-muted">
-        {told}: {listOf(list.map(nameOf))}.
+        {told}: {listOf(list.map(nameAndOpens))}.
       </p>
     );
   return (
@@ -94,6 +138,7 @@ function Courses({
                     completed={completed}
                   />
                 )}
+                <OpensOthers code={course.code} name={nameOf(course)} />
               </span>
               <Want
                 name={nameOf(course)}
@@ -106,7 +151,7 @@ function Courses({
       </ul>
       {at("other-campus").map((course) => (
         <p key={course.code} className="py-1 text-sm text-ink-muted">
-          {nameOf(course)}: turma só em{" "}
+          {nameAndOpens(course)}: turma só em{" "}
           {listOf(
             [
               ...new Set(

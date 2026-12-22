@@ -23,7 +23,7 @@ export const TIER_NAMES: Record<Tier, string> = {
 const WAITING: Partial<Record<CriterionId, string>> = {
   preferredShift: "escolha o turno abaixo",
   avoidedSlots: "marque horários na semana",
-  unlocks: "falta o currículo",
+  unlocks: "escolha o seu curso em “Meu curso”",
   seatsLeft: "as vagas entram na rematrícula",
 };
 
@@ -32,15 +32,21 @@ export function Priorities({
   tiers,
   shift,
   context,
+  degreeRead = false,
   onTiers,
   onShift,
 }: {
   tiers: Readonly<Record<CriterionId, Tier>>;
   shift: Shift | null;
   context: Context;
+  /** The course was chosen: when nothing is locked, it is not for the lack of it. */
+  degreeRead?: boolean;
   onTiers: (tiers: Readonly<Record<CriterionId, Tier>>) => void;
   onShift: (shift: Shift | null) => void;
 }) {
+  const waiting = degreeRead
+    ? { ...WAITING, unlocks: "nenhuma obrigatória espera pré-requisito" }
+    : WAITING;
   return (
     <div>
       <p className="mt-1 text-sm text-ink-muted">
@@ -80,7 +86,7 @@ export function Priorities({
                       {label}
                       {!ready && (
                         <span className="block text-xs">
-                          ainda não conta: {WAITING[id] ?? "sem dados"}
+                          ainda não conta: {waiting[id] ?? "sem dados"}
                         </span>
                       )}
                     </span>

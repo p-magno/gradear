@@ -64,7 +64,7 @@ Calculado como no protótipo: `c / 12,92` até 0,04045 e `((c + 0,055) / 1,055) 
 
 Breakpoints: 1160 px (painel mais estreito), 1000 px (o painel vira menu), 760 px (trilho embaixo). Atalhos: 1 a 5 abrem Matérias, Grades, Semana, Comparar e Pesos; ↑ e ↓ percorrem as grades na Semana. Ficam quietos em campos, seletores e diálogos. Toque de 44 px, foco de 3 px, `prefers-reduced-motion` desliga animações.
 
-### 0.4 A caixa de conversa e as opiniões (ADRs 0043 e 0044)
+### 0.4 A caixa de conversa e as opiniões (ADRs 0043, 0044 e 0045)
 
 | Peça | Regra |
 |---|---|
@@ -73,6 +73,7 @@ Breakpoints: 1160 px (painel mais estreito), 1000 px (o painel vira menu), 760 p
 | **Fala** | Uma frase por vez, escrita letra a letra (22 ms), inteira de uma vez no leitor de tela e com movimento reduzido. |
 | **Passos (`Stepper`)** | Quatro paradas com número; a feita mostra ✓. No celular só a atual mostra o nome. |
 | **O que dizem do docente** | Nome, "didática X de 5", até duas frases entre aspas, e uma linha pequena com hábitos e total. Faixa de 4 px na cor da disciplina. Sem nome de fonte. |
+| **O que a disciplina abre** | "Abre N disciplinas" sob o código, em `--accent`, 12 px, com seta; o toque mostra "Abre já" e "Vem depois" em `--ink-muted`. Quem não abre nada não mostra nada. Sem turma, o número vai ao lado do nome: "(abre 7)". |
 | **Sem avaliação** | Uma linha só para todos, em `--ink-muted`. Nunca vermelho, nunca selo de alerta: é neutro na nota. |
 
 ### 0.5 Nomes curtos
