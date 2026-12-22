@@ -1,5 +1,6 @@
 import type { Section } from "../../engine/section";
 import { spansOf } from "../../text/format";
+import { narrowName } from "../../text/short-name";
 import { CourseIcon } from "../icons/course-icon";
 
 const FIRST = 8 * 60;
@@ -26,10 +27,10 @@ export interface GridEvent {
   readonly onPick?: () => void;
 }
 
-/** The name has to fit its column without breaking a word: the font follows the longest word, down to 10 px. */
+/** The name has to fit its column without breaking a word: the font follows the longest word, down to 10 px, or 9 px on a card. */
 function fitFont(label: string, short: boolean): string {
   const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
-  return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, ${short ? 11 : 13}px)`;
+  return `clamp(${short ? 9 : 10}px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, ${short ? 11 : 13}px)`;
 }
 
 /** Below this many minutes the block only fits the name and the section. */
@@ -136,9 +137,14 @@ export function WeekGrid({
                     )}
                   <span
                     className="block leading-[1.1] font-semibold tracking-tight"
-                    style={{ fontSize: fitFont(e.label, short) }}
+                    style={{
+                      fontSize: fitFont(
+                        short ? narrowName(e.label) : e.label,
+                        short,
+                      ),
+                    }}
                   >
-                    {e.label}
+                    {short ? narrowName(e.label) : e.label}
                   </span>
                   {e.sub && (
                     <span

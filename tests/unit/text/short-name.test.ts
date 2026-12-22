@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { shortName, shortNames } from "../../../src/text/short-name";
+import {
+  narrowName,
+  shortName,
+  shortNames,
+} from "../../../src/text/short-name";
 
 describe("shortName", () => {
   it.each([
@@ -25,6 +29,16 @@ describe("shortName", () => {
       expect(shortName(name).length).toBeLessThanOrEqual(16);
       expect(shortName(name).length).toBeGreaterThan(3);
     }
+  });
+
+  it.each([
+    ["Estruturas", "Estrut."],
+    ["Requisitos", "Requis."],
+    ["Cálculo 2", "Cálculo 2"],
+    ["Algor. e Progr.", "Algor. e Progr."],
+    ["Eletrônica (P)", "Eletr. (P)"],
+  ])("cuts long words for a narrow column: %s -> %s", (name, expected) => {
+    expect(narrowName(name)).toBe(expected);
   });
 
   it("collapses whitespace", () => {

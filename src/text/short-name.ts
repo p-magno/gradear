@@ -60,6 +60,17 @@ export function shortName(name: string): string {
   return fit(base, true) + marker;
 }
 
+/** The longest word that still fits a column of the week on a card. */
+const NARROW = 7;
+
+/** A short name for a narrow column: a long word is cut where it can be read, never in the middle. */
+export function narrowName(name: string): string {
+  return name
+    .split(" ")
+    .map((word) => (word.length > NARROW ? stem(word) : word))
+    .join(" ");
+}
+
 /** Short names for a set of subjects; no two of them are the same. */
 export function shortNames(names: readonly string[]): string[] {
   const used = new Set<string>();

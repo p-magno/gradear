@@ -349,7 +349,7 @@ export function DeckView({
             start.current = null;
             setDrag(null);
           }}
-          className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3"
+          className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3 xl:max-[85rem]:px-12"
         >
           {behind.map((next, i) => (
             <div
@@ -357,10 +357,10 @@ export function DeckView({
               aria-hidden
               inert
               data-testid="behind"
-              className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
+              className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 xl:max-[85rem]:inset-x-12 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
                 i === 0
-                  ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6 xl:translate-x-14 xl:rotate-4"
-                  : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6 xl:-translate-x-14 xl:-rotate-4"
+                  ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6 xl:translate-x-14 xl:rotate-4 xl:max-[85rem]:translate-x-8"
+                  : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6 xl:-translate-x-14 xl:-rotate-4 xl:max-[85rem]:-translate-x-8"
               }`}
             >
               <p

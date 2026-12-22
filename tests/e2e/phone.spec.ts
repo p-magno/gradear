@@ -168,3 +168,36 @@ test("the name of a block keeps what tells the courses apart", async ({
   expect(text).toMatch(/\(P\)/);
   expect(text).toMatch(/T\. \d\d/);
 });
+
+for (const width of [360, 1280, 1366, 1440]) {
+  test(`no word of a block is broken in the deck ${width} px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await toQuestion(page);
+    await page.getByRole("button", { name: /Continuar/ }).click();
+    await page.getByRole("button", { name: /Ver finalistas/ }).click();
+    const week = page.getByRole("group", { name: /^Semana da grade/ });
+    await expect(week).toBeVisible();
+    // A word whose letters stand on more than one line.
+    const broken = await week.evaluate((grid) =>
+      [...grid.querySelectorAll('[role="img"] > span:first-of-type')].flatMap(
+        (label) => {
+          const text = label.firstChild as Text;
+          return [...text.data.matchAll(/\S+/g)].flatMap(
+            ({ 0: word, index }) => {
+              const range = document.createRange();
+              range.setStart(text, index);
+              range.setEnd(text, index + word.length);
+              const lines = new Set(
+                [...range.getClientRects()].map(({ top }) => Math.round(top)),
+              );
+              return lines.size > 1 ? [word] : [];
+            },
+          );
+        },
+      ),
+    );
+    expect(broken).toEqual([]);
+  });
+}

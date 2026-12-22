@@ -73,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The names of the courses no longer break in the middle of a word on the card of the deck: a long word is cut where it can be read, and the card is wider on a laptop 1280 px wide.
 - No missing course is called "not loaded yet" because the offering does not name its unit: the units come from the curricula.
 - On wide screens the deck shows three whole cards again: the one in front covered the other two.
 - "Meu curso" no longer uses the same taken course twice when the transcript already says what it fulfilled, names the equivalent it really counted, and undoes it with one touch.
