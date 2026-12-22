@@ -21,6 +21,8 @@ import { type PassRates, readPassRates } from "../../adapters/unb/pass-rates";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
+import { findCurriculum } from "../../curriculum/read";
+import { lockedIn } from "../../curriculum/unlocks";
 import type { Candidate } from "../../engine/generate";
 import { type Section, isFull } from "../../engine/section";
 import {
@@ -36,7 +38,7 @@ import { play } from "../sound/play";
 import { preferredSections } from "../../planner/prefer";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
-import type { Choices, Panel } from "./choices";
+import type { Panel } from "./choices";
 import type { Wanted } from "./course-picker";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
@@ -91,7 +93,7 @@ function withSeat(sections: readonly Section[]): readonly Section[] {
 function contextFor(
   candidates: readonly Candidate[],
   { ratings, difficulty }: Reviews,
-  { avoid, shift }: Pick<Choices, "avoid" | "shift">,
+  about: Pick<Context, "avoid" | "shift" | "locked">,
 ): Context {
   const professors = new Set(
     candidates.flatMap((c) => c.sections.flatMap((s) => s.professors)),
@@ -99,8 +101,7 @@ function contextFor(
   const codes = new Set(candidates.map(({ code }) => code));
   return {
     ...NO_CONTEXT,
-    avoid,
-    shift,
+    ...about,
     seatsKnown: candidates.some((c) =>
       c.sections.some(({ seats }) => seats !== null),
     ),
@@ -172,6 +173,30 @@ function useWorkspaceState(
     [completed, record],
   );
 
+  /** The one picked by hand, else the one the transcript names; it is only read when there is one. */
+  const chosenDegree = choices.curriculum ?? record.curriculum;
+  useEffect(() => {
+    if (chosenDegree) askCurricula();
+  }, [chosenDegree, askCurricula]);
+  const degree = useMemo(() => {
+    if (curricula.status !== "ready") return undefined;
+    const find = (code?: string | null) =>
+      findCurriculum(curricula.curricula, code);
+    return find(choices.curriculum) ?? find(record.curriculum);
+  }, [curricula, choices.curriculum, record.curriculum]);
+  /** What the degree still has locked, for the criterion and for "Quero pegar" (ADR 0045). */
+  const locked = useMemo(
+    () =>
+      degree
+        ? lockedIn(degree, catalog, new Set(record.passed), takenOf(record), [
+            ...wanted.map(({ code }) => code),
+            ...alternatives.flatMap((key) => key.split("+")),
+          ])
+        : [],
+    [degree, catalog, record, wanted, alternatives],
+  );
+  const waysToOpen = useMemo(() => locked.map(({ ways }) => ways), [locked]);
+
   /**
    * The same search with the full Sections in: it only reads the Schedule the student opened.
    * After the result a granted Section may be full, and it still has to be seen to be marked.
@@ -209,7 +234,11 @@ function useWorkspaceState(
     });
     if (candidates.length === 0) return null;
     const counted = new Set(candidates.flatMap((c) => c.fulfils ?? [c.code]));
-    const context = contextFor(candidates, reviews, { avoid, shift });
+    const context = contextFor(candidates, reviews, {
+      avoid,
+      shift,
+      locked: waysToOpen,
+    });
     return {
       candidates,
       credits: { min: 1, max: MAX_CREDITS },
@@ -238,6 +267,7 @@ function useWorkspaceState(
     completed,
     direct,
     campuses,
+    waysToOpen,
   ]);
   const request = useMemo<PlanRequest | null>(
     () =>
@@ -516,6 +546,9 @@ function useWorkspaceState(
     saveRecord,
     curricula,
     askCurricula,
+    /** The Curriculum the student is in, once it was read, and what it still has locked. */
+    degree,
+    locked,
     /** The panel on screen, and the way to another one. */
     panel,
     go,

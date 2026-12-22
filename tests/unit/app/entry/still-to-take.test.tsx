@@ -281,6 +281,71 @@ describe("StillToTake", () => {
     expect(window.location.hash).toContain("s=curso");
   });
 
+  it("tells how many courses each one opens, and names them on a touch", async () => {
+    only(
+      ["FGA0108", "MATEMÁTICA DISCRETA 2"],
+      ["MAT0026", "CÁLCULO 2", { prerequisites: [["FGA0108"]] }],
+      ["FGA9001", "CÁLCULO 3", { prerequisites: [["MAT0026"]] }],
+      ["FGA0146", "ESTRUTURAS DE DADOS 1"],
+    );
+    await open("/#m=4120-1");
+    const region = await list();
+    const button = screen.getByRole("button", {
+      name: "Abre 2 disciplinas: Matemática Discreta 2",
+    });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText(/Abre já/)).toBeNull();
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Abre já:").parentElement?.textContent).toBe(
+      "Abre já: Cálculo 2",
+    );
+    expect(screen.getByText(/^Vem depois/).parentElement?.textContent).toBe(
+      "Vem depois, com outras no caminho: Cálculo 3",
+    );
+    fireEvent.click(button);
+    expect(screen.queryByText(/Abre já/)).toBeNull();
+    // One course is one; the one that opens nothing says nothing.
+    expect(
+      screen.getByRole("button", { name: "Abre 1 disciplina: Cálculo 2" }),
+    ).toBeTruthy();
+    expect(within(region).getAllByText(/^Abre \d/)).toHaveLength(2);
+  });
+
+  it("tells it too of a course without a section, in its line", async () => {
+    only(
+      ["FGA9998", "DISCIPLINA SEM OFERTA"],
+      ["FGA0146", "ESTRUTURAS DE DADOS 1", { prerequisites: [["FGA9998"]] }],
+    );
+    await open("/#m=4120-1");
+    await list();
+    expect(screen.getByText(/^Sem turma em 2027\.1:/).textContent).toBe(
+      "Sem turma em 2027.1: Disciplina Sem Oferta (abre 1).",
+    );
+  });
+
+  it("counts only what is still left", async () => {
+    only(
+      ["MAT0025", "CÁLCULO 1"],
+      ["MAT0026", "CÁLCULO 2", { prerequisites: [["MAT0025", "FGA0146"]] }],
+      ["FGA0146", "ESTRUTURAS DE DADOS 1"],
+    );
+    await open("/#m=4120-1", {
+      passed: ["MAT0025"],
+      direct: ["MAT0025"],
+      pending: [],
+      names: {},
+    });
+    await list();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Abre 1 disciplina: Estruturas de Dados 1",
+      }),
+    );
+    expect(screen.getByText("Abre já:")).toBeTruthy();
+    expect(screen.queryByText(/^Vem depois/)).toBeNull();
+  });
+
   it("says it is loading before the curricula arrive", () => {
     vi.stubGlobal(
       "fetch",

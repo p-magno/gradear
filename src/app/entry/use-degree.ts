@@ -23,11 +23,16 @@ import { useWorkspace } from "../planner/workspace";
 
 /** The Curriculum the student is in and what is left of it, for the screens that show it. */
 export function useDegree(curricula: readonly Curriculum[]) {
-  const { offering, catalog, choices, record, names } = useWorkspace();
+  const {
+    offering,
+    catalog,
+    choices,
+    record,
+    names,
+    degree: active,
+  } = useWorkspace();
   const degrees = useMemo(() => degreesOf(curricula), [curricula]);
   const fromTranscript = findCurriculum(curricula, record.curriculum);
-  const active =
-    findCurriculum(curricula, choices.curriculum) ?? fromTranscript;
   const offered = useMemo(
     () => new Map(offering.courses.map((course) => [course.code, course])),
     [offering],

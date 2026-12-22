@@ -240,6 +240,8 @@ function Panels() {
     replaces,
     suggestions,
     chooseWanted,
+    degree,
+    locked,
   } = useWorkspace();
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
   const Own = OWN_PANELS[panel];
@@ -393,7 +395,15 @@ function Panels() {
             <Priorities
               tiers={tiers}
               shift={shift}
-              context={request?.context ?? { ...NO_CONTEXT, avoid, shift }}
+              context={
+                request?.context ?? {
+                  ...NO_CONTEXT,
+                  avoid,
+                  shift,
+                  locked: locked.map(({ ways }) => ways),
+                }
+              }
+              degreeRead={degree !== undefined}
               onTiers={(next) => choose({ tiers: next })}
               onShift={(next) => choose({ shift: next })}
             />
