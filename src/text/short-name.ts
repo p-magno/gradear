@@ -60,15 +60,94 @@ export function shortName(name: string): string {
   return fit(base, true) + marker;
 }
 
-/** The longest word that still fits a column of the week on a card. */
-const NARROW = 7;
+/** The same letters, whatever the accents: "TRANSFERENCIA" and "Transferência" read alike. */
+const plain = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** A short name for a narrow column: a long word is cut where it can be read, never in the middle. */
-export function narrowName(name: string): string {
-  return name
-    .split(" ")
-    .map((word) => (word.length > NARROW ? stem(word) : word))
-    .join(" ");
+/** How wide each letter of the site's font is in semibold, in em; every other one takes 0.6. */
+const WIDTHS = new Map(
+  (
+    [
+      ["ijl.,", 0.27],
+      ["()fIrt-", 0.38],
+      ["cgjsvxyzLJ", 0.51],
+      ["aehknouFT", 0.56],
+      ["DGHNOQU", 0.68],
+      ["wM", 0.79],
+      ["mW…", 0.88],
+    ] as const
+  ).flatMap(([letters, width]) =>
+    [...letters].map((letter) => [letter, width] as const),
+  ),
+);
+
+/** The width of a word, in em. */
+export function widthOf(word: string): number {
+  return [...word.normalize("NFD").replace(/\p{M}/gu, "")].reduce(
+    (sum, letter) => sum + (WIDTHS.get(letter) ?? 0.6),
+    0,
+  );
+}
+
+/** What fits the narrowest column of the week, on a phone 360 px wide, in letters of 9 px. */
+const NARROW = 3.75;
+
+/**
+ * Cuts a word that is wider than `max`: at the stem a student recognises or, `late`, as far as it
+ * fits. A cut word ends after a consonant and with a dot.
+ */
+function cut(word: string, max: number, late: boolean): string {
+  // "Arquit.…" and "Operacio…" were already cut once: one mark is enough.
+  const letters = word.replace(/\.?…$|\.$/, "");
+  const whole = letters === word;
+  if (letters.startsWith("(") || NUMBER.test(letters)) return word;
+  const as = whole ? word : `${letters}.`;
+  if (widthOf(as) <= max) return as;
+  const short = stem(letters);
+  if (!late && short !== letters && widthOf(short) <= max) return short;
+  let end = letters.length - 1;
+  while (
+    end > 3 &&
+    (widthOf(`${letters.slice(0, end)}.`) > max || VOWEL.test(letters[end - 1]))
+  )
+    end -= 1;
+  return `${letters.slice(0, end)}.`;
+}
+
+/** Each word by itself; a hyphen is a place to go to the next line, so both sides count apart. */
+const cutAll = (name: string, max: number, late = false) =>
+  name
+    // Nothing of the last word was left: the mark alone says nothing.
+    .replace(/ …$/, "")
+    .split(/([ -])/)
+    .map((word) => cut(word, max, late))
+    .join("");
+
+/**
+ * The names of a week for its narrow columns, by the short name of each: a long word is cut where
+ * it can be read, never wherever the line ends. Two courses never end with the same name: then
+ * their words are cut later, up to where they differ.
+ */
+export function narrowNames(names: Iterable<string>): Map<string, string> {
+  const all = [...new Set(names)];
+  const out = new Map(all.map((name) => [name, cutAll(name, NARROW)]));
+  const alike = (name: string) => {
+    const read = plain(out.get(name) ?? name);
+    return all.filter((other) => plain(out.get(other) ?? other) === read);
+  };
+  for (const name of all) {
+    const same = alike(name);
+    if (same.length < 2) continue;
+    const widest = Math.max(...same.map(widthOf));
+    let max = NARROW;
+    do {
+      max += 0.3;
+      for (const other of same) {
+        out.set(other, max > widest ? other : cutAll(other, max, true));
+      }
+    } while (max <= widest && same.some((other) => alike(other).length > 1));
+  }
+  return out;
 }
 
 /** Short names for a set of subjects; no two of them are the same. */
@@ -79,10 +158,11 @@ export function shortNames(names: readonly string[]): string[] {
     const candidates = [fit(base, true), fit(base, false), base].map(
       (text) => text + marker,
     );
-    const free = candidates.find((text) => !used.has(text));
+    const free = candidates.find((text) => !used.has(plain(text)));
     let chosen = free ?? candidates[0];
-    for (let n = 2; used.has(chosen); n += 1) chosen = `${candidates[0]} ${n}`;
-    used.add(chosen);
+    for (let n = 2; used.has(plain(chosen)); n += 1)
+      chosen = `${candidates[0]} ${n}`;
+    used.add(plain(chosen));
     return chosen;
   });
 }
