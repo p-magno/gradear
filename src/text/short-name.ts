@@ -89,8 +89,11 @@ export function widthOf(word: string): number {
   );
 }
 
-/** What fits the narrowest column of the week, on a phone 360 px wide, in letters of 9 px. */
-const NARROW = 3.75;
+/**
+ * What fits the narrowest column of the week in letters of 9 px: a screen 360 px wide that also
+ * loses 15 px to a scroll bar.
+ */
+const NARROW = 3.4;
 
 /**
  * Cuts a word that is wider than `max`: at the stem a student recognises or, `late`, as far as it

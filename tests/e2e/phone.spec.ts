@@ -169,7 +169,8 @@ test("the name of a block keeps what tells the courses apart", async ({
   expect(text).toMatch(/T\. \d\d/);
 });
 
-for (const width of [360, 1280, 1366, 1440]) {
+// 345 is a screen of 360 that loses 15 to a scroll bar, as on Linux and Windows.
+for (const width of [345, 360, 1280, 1366, 1440]) {
   test(`no word of a block is broken in the deck ${width} px wide`, async ({
     page,
   }) => {
