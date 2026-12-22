@@ -16,6 +16,7 @@ import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
+import { TeacherOpinions } from "../ratings/teacher-opinions";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
 import { useWorkspace } from "../planner/workspace";
@@ -73,6 +74,9 @@ export function Guide() {
     names,
     looks,
     scheduleFor,
+    reviews,
+    passRates,
+    reviewsPublished,
     offering,
     title,
     spawn,
@@ -364,6 +368,15 @@ export function Guide() {
           short={short}
           colorOf={colorOf}
           switcher={switcher}
+          opinions={(picks) => (
+            <TeacherOpinions
+              picks={picks}
+              names={names}
+              reviews={reviews}
+              passRates={passRates}
+              published={reviewsPublished}
+            />
+          )}
           onKeep={() => {
             const card = pool[deck.index];
             if (!card) return;

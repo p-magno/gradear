@@ -61,6 +61,7 @@ export function DeckView({
   short,
   colorOf,
   switcher,
+  opinions,
   busy,
   dealing,
   complete,
@@ -84,6 +85,8 @@ export function DeckView({
   short: ReadonlyMap<string, string>;
   colorOf: (course: string) => string;
   switcher: ReactNode;
+  /** What the students say of the Professors of a week. */
+  opinions: (picks: PlannedSchedule["picks"]) => ReactNode;
   busy: boolean;
   /** A new weight is being applied: the old cards stay, and cannot be judged. */
   dealing: boolean;
@@ -309,7 +312,9 @@ export function DeckView({
             aria-label="Baralho de semanas"
             onKeyDown={key}
             onPointerDown={(e) => {
-              if (dealing) return;
+              // A button on the card is pressed, not dragged.
+              if (dealing || (e.target as Element).closest("button, dialog"))
+                return;
               start.current = {
                 x: e.clientX,
                 y: e.clientY,
@@ -379,6 +384,9 @@ export function DeckView({
                 end={end}
                 free={free}
               />
+              <div className="mt-3 border-t border-line pt-2">
+                {opinions(card.picks)}
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">

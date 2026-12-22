@@ -4,6 +4,7 @@ import { useState } from "react";
 import { plural } from "../../text/format";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
+import { TeacherOpinions } from "../ratings/teacher-opinions";
 import { DEFAULT_CAMPUSES } from "../../adapters/unb/campus";
 import { ExportButtons } from "../planner/export-buttons";
 import { scheduleKey } from "../planner/schedule-list";
@@ -35,6 +36,9 @@ export function Ready() {
     choices,
     keepGranted,
     scheduleFor,
+    reviews,
+    passRates,
+    reviewsPublished,
   } = useWorkspace();
   const { keys, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
@@ -130,6 +134,13 @@ export function Ready() {
       ) : (
         <Record picks={picks} parts={parts} score={score} />
       )}
+      <TeacherOpinions
+        picks={picks}
+        names={names}
+        reviews={reviews}
+        passRates={passRates}
+        published={!!reviewsPublished}
+      />
       <Codes
         picks={picks}
         names={names}
