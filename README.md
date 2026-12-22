@@ -1,5 +1,7 @@
 # Gradear
 
+**English** | [Português (Brasil)](README.pt-BR.md)
+
 [![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.vercel.app%2Fapi%2Fhealth&label=gradear.vercel.app)](https://gradear.vercel.app) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
@@ -44,13 +46,13 @@ the reason behind every point, and helps them compare and choose. It starts at t
 | Off the screen's thread | `src/planner` | a Web Worker that the next search cancels |
 | The data | the private `gradear-dados` repository | JSON Schema contract, read at build time ([ADR 0016](docs/adr/0016-published-data-in-a-private-repository.md)) |
 
-With the owner's six courses of 2027.1, the search finds 336 schedules in about 30 ms.
+With my six courses of 2027.1, the search finds 336 schedules in about 30 ms.
 
 ## Roadmap
 
 Every milestone ships as fast as possible:
 
-- **v0.1** — the schedule engine, criteria and scores, with the three review sources, for the owner.
+- **v0.1** — the schedule engine, criteria and scores, with the three review sources, for me.
 - **v1** — FCTE classmates, before the 2027.1 enrollment.
 - **v2** — graduation planning, criteria voted by students, the semester retrospective and the whole university.
 

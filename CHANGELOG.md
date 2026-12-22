@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The README and the visitor pages of the documentation site in Brazilian Portuguese (`README.pt-BR.md`, `/pt-BR/`), with a language selector on both (ADR 0037).
 - SIGAA-verified equivalences overlay (`data/catalog/verified.json` applied over the 2022 open-data catalog at build time), with the 46 mandatory Software Engineering (`6360/2`) courses checked on 2026-12-21 and the verification date and SIGAA link shown in the Equivalents footer (#96, #162, ADR 0036).
 - Clear hint above the disabled "Seguir para o caminho guiado →" button explaining why a degree cannot yet proceed (missing unit offering or no classes this term), plus curriculum confidence propagation from `gradear-dados` (#160, #161).
 - Official pass rates (currently per course from the 2024–2025 LAI release, with support for official per-professor rates once available) and provisional per-professor pass rates (shown only with at least 5 students and 20% of the professor's usual seats until a dedicated LAI request), displayed for information only in the section details under `GRADEAR_PUBLISH_REVIEWS` (#40, ADR 0035).
