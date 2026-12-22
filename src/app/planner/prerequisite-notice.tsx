@@ -1,38 +1,12 @@
 import type { OfferedCourse } from "../../adapters/unb/offering";
 import type { Catalog } from "../../adapters/unb/catalog";
+import { withRenamed } from "../../curriculum/prerequisites";
 import { missingOf } from "../../equivalents/alternatives";
+import { normalizeName } from "../../questionnaire/eligible";
 import { listOf, plural } from "../../text/format";
 
 /** Some courses take sixteen ways in; the line stays short. */
 const SHOWN = 3;
-
-/**
- * The codes asked for that the student has under another one: an equivalent in the catalogue, in
- * either direction, or a course of the same name, as when `FGA0172` became `FGA0313`.
- */
-function withRenamed(
-  asked: readonly (readonly string[])[],
-  catalog: Catalog,
-  completed: ReadonlySet<string>,
-): Set<string> {
-  const have = new Set(completed);
-  const met = (all: readonly string[]) => all.every((c) => completed.has(c));
-  for (const code of asked.flat()) {
-    const wanted = catalog.courses.get(code);
-    const other =
-      wanted?.equivalents?.some(met) ||
-      [...completed].some((passed) => {
-        const course = catalog.courses.get(passed);
-        return (
-          course &&
-          (course.name === wanted?.name ||
-            course.equivalents?.some((all) => all.join() === code))
-        );
-      });
-    if (other) have.add(code);
-  }
-  return have;
-}
 
 /**
  * What a course asks for before it. It only warns: the published list is old, and a course the
@@ -90,7 +64,11 @@ export function PrerequisiteNotice({
       </span>
     );
   }
-  const missing = missingOf(asked, withRenamed(asked, catalog, completed));
+  const find = (c: string) => {
+    const course = catalog.courses.get(c);
+    return course && { ...course, name: normalizeName(course.name) };
+  };
+  const missing = missingOf(asked, withRenamed(asked, find, completed));
   if (missing.length === 0) return null;
   return (
     <span className="block text-xs text-mid">
