@@ -326,11 +326,8 @@ describe("Guide", () => {
     // Kept in this tab, and not among the weeks of the deck, as it has one course less.
     const session = JSON.parse(sessionStorage.getItem("gradear.guide")!);
     const picks = offering.courses
-      .filter(({ code }: { code: string }) => COURSES.includes(code))
-      .map(
-        (c: { code: string; sections: { id: string }[] }) =>
-          `${c.code}-${c.sections.at(-1)!.id}`,
-      );
+      .filter(({ code }) => COURSES.includes(code))
+      .map((c) => `${c.code}-${c.sections.at(-1)!.id}`);
     cleanup();
     sessionStorage.setItem(
       "gradear.guide",
