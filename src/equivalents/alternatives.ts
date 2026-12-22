@@ -30,6 +30,8 @@ export interface AlternativeCourse {
 }
 
 export type AlternativeState =
+  /** Counted as fulfilled but not taken: an equivalent never counts from it (ADR 0031). */
+  | "counted-not-taken"
   /** Can be accepted. */
   | "can-accept"
   | "no-sections"
@@ -51,7 +53,7 @@ export interface Alternative {
   readonly canAccept: boolean;
   /** The student may accept it, but only after confirming the prerequisites on SIGAA. */
   readonly needsConfirmation: boolean;
-  /** Every course of it is in the transcript already. */
+  /** Every course of it was taken already. */
   readonly passed: boolean;
 }
 
@@ -174,7 +176,12 @@ export function alternativesFor(
     const courses = [...codes]
       .sort(byCode)
       .map((each) => describe(each, context, have));
-    const state = stateOf(courses);
+    const passed =
+      completed !== null &&
+      codes.every((c) => (context.direct ?? completed).has(c));
+    const counted =
+      !passed && completed !== null && codes.every((c) => completed.has(c));
+    const state = counted ? "counted-not-taken" : stateOf(courses);
     return {
       key,
       courses,
@@ -192,7 +199,7 @@ export function alternativesFor(
       state,
       canAccept: state === "can-accept" || state === "unknown-campus",
       needsConfirmation: state === "unknown-prerequisites",
-      passed: completed !== null && codes.every((c) => completed.has(c)),
+      passed,
     };
   });
   return { known: true, alternatives };

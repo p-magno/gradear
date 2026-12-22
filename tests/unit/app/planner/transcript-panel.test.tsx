@@ -202,7 +202,7 @@ describe("TranscriptPanel", () => {
       screen.getByRole("button", { name: "Já cursei Álgebra Linear" }),
     );
     expect(onRecord).toHaveBeenLastCalledWith(
-      expect.objectContaining({ passed: ["TST0004"] }),
+      expect.objectContaining({ passed: ["TST0004"], direct: ["TST0004"] }),
     );
   });
   it("keeps every button at the size of a finger", () => {
@@ -323,12 +323,14 @@ describe("TranscriptPanel", () => {
     );
     expect(onRecord).toHaveBeenLastCalledWith({
       passed: ["TST0001", "TST0009"],
+      direct: ["TST0009"],
       pending: [],
       names: {},
     });
     fireEvent.click(screen.getByRole("button", { name: "Desfazer TST0001" }));
     expect(onRecord).toHaveBeenLastCalledWith({
       passed: [],
+      direct: [],
       pending: [],
       names: {},
     });
@@ -371,5 +373,29 @@ describe("recordOf, with equivalences", () => {
         TST0005: "Estatística",
       },
     });
+  });
+});
+
+describe("undoing a course that was taken", () => {
+  it("takes it off the direct ones too", () => {
+    const onRecord = vi.fn();
+    render(
+      <TranscriptPanel
+        record={{
+          passed: ["TST0001"],
+          direct: ["TST0001"],
+          pending: [],
+          names: {},
+        }}
+        courses={courses}
+        wanted={[]}
+        onRecord={onRecord}
+        onAdd={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Desfazer/ }));
+    expect(onRecord).toHaveBeenLastCalledWith(
+      expect.objectContaining({ passed: [], direct: [] }),
+    );
   });
 });
