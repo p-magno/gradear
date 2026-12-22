@@ -9,7 +9,6 @@ export type Mode = "time" | "deck";
 
 export interface Deck {
   readonly index: number;
-  readonly saved: readonly string[];
   readonly history: readonly ("keep" | "pass")[];
 }
 
@@ -28,7 +27,7 @@ export interface Session {
 }
 
 const KEY = "gradear.guide";
-export const NO_DECK: Deck = { index: 0, saved: [], history: [] };
+export const NO_DECK: Deck = { index: 0, history: [] };
 export const FRESH: Session = {
   offer: "",
   screen: "start",
@@ -85,7 +84,6 @@ export function readSession(
         deck: {
           index:
             Number.isInteger(deck.index) && deck.index >= 0 ? deck.index : 0,
-          saved: strings(deck.saved),
           history: Array.isArray(deck.history)
             ? deck.history.filter((h: unknown) => h === "keep" || h === "pass")
             : [],

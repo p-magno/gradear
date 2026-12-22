@@ -340,6 +340,10 @@ function useWorkspaceState(
       schedules.at(0),
     [schedules, selected, everything],
   );
+  /** A week named by its key, when it still fits every rule of the search. */
+  const scheduleFor = (key: string) =>
+    schedules.find((s) => scheduleKey(s) === key) ??
+    (everything && chosenSchedule(key, everything, travelMinutes));
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
   const missing = wanted.filter(
@@ -508,6 +512,7 @@ function useWorkspaceState(
     /** The Schedules kept, the best first, with the Sections the student chose. */
     schedules,
     open,
+    scheduleFor,
     rank,
     liked,
     hiddenFavourites,

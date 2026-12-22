@@ -14,6 +14,8 @@ import { nextQuestion } from "../../guide/next-question";
 import { type Step, requiredAfter, restrict } from "../../guide/path";
 import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
+import { KeptWeeks } from "../kept/kept-weeks";
+import { useKept } from "../kept/use-kept";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
 import { useWorkspace } from "../planner/workspace";
@@ -24,7 +26,6 @@ import { Question } from "./question";
 import { type Mode, NO_DECK, useSession } from "./session";
 import { ByTime } from "./third";
 import { StepTitle, primary } from "./ui";
-import { scheduleOf } from "../../planner/plan";
 
 /** How many of the best Schedules the path keeps to show and to compare. */
 const KEPT = 300;
@@ -64,8 +65,20 @@ function Switcher({
 
 /** The guided path (#104, ADR 0032): three questions, a funnel that shows what is left. */
 export function Guide() {
-  const { request, choices, choose, go, names, offering, title, spawn } =
-    useWorkspace();
+  const {
+    request,
+    choices,
+    choose,
+    go,
+    names,
+    looks,
+    scheduleFor,
+    offering,
+    title,
+    spawn,
+  } = useWorkspace();
+  const { keys: keptKeys, keep, drop } = useKept(offering.term);
+  const [showKept, setShowKept] = useState(false);
   const offer = `${offering.term}|${offering.collectedAt}|${
     request?.candidates
       .map((c) => `${c.code}:${c.sections.length}`)
@@ -160,15 +173,10 @@ export function Guide() {
   const key = (picks: readonly { course: string; id: string }[]) =>
     picks.map(({ course, id }) => `${course}-${id}`).join("+");
   /** A new weight may take a kept week out of the best ones: it is put together again. */
-  const kept = deck.saved.flatMap((id) => {
-    const found = pool.find(({ picks }) => key(picks) === id);
-    if (found) return found;
-    const ids = new Set(id.split("+"));
-    const picks = request.candidates.flatMap((c) =>
-      c.sections.filter((s) => ids.has(`${s.course}-${s.id}`)).slice(0, 1),
-    );
-    return picks.length === ids.size ? scheduleOf(picks, request) : [];
-  });
+  const kept = keptKeys.flatMap(
+    (id) =>
+      pool.find(({ picks }) => key(picks) === id) ?? scheduleFor(id) ?? [],
+  );
   const left =
     mode === "deck"
       ? Math.max(0, pool.length - deck.index)
@@ -349,7 +357,7 @@ export function Guide() {
           onTiers={(tiers) => {
             setReweighed(true);
             choose({ tiers });
-            update({ deck: { ...NO_DECK, saved: deck.saved } });
+            update({ deck: NO_DECK });
           }}
           state={deck}
           kept={kept}
@@ -361,11 +369,11 @@ export function Guide() {
             if (!card) return;
             const id = key(card.picks);
             // Dealt again after a new weight, a week may already be among the kept ones.
-            const again = deck.saved.includes(id);
+            const again = keptKeys.includes(id);
+            keep(id);
             update({
               deck: {
                 index: deck.index + 1,
-                saved: again ? deck.saved : [...deck.saved, id],
                 history: [...deck.history, again ? "pass" : "keep"],
               },
             });
@@ -374,7 +382,6 @@ export function Guide() {
             if (!pool[deck.index]) return;
             update({
               deck: {
-                ...deck,
                 index: deck.index + 1,
                 history: [...deck.history, "pass"],
               },
@@ -383,14 +390,16 @@ export function Guide() {
           onUndo={() => {
             const last = deck.history.at(-1);
             if (!last) return;
+            const card = pool[deck.index - 1];
+            if (last === "keep" && card) drop(key(card.picks));
             update({
               deck: {
                 index: deck.index - 1,
-                saved: last === "keep" ? deck.saved.slice(0, -1) : deck.saved,
                 history: deck.history.slice(0, -1),
               },
             });
           }}
+          onShowKept={() => setShowKept(true)}
           onRestart={() => update({ deck: NO_DECK })}
           onBack={() => {
             setReweighed(false);
@@ -399,6 +408,20 @@ export function Guide() {
           }}
           onFinish={finish}
           onList={() => go("schedules")}
+        />
+      )}
+      {showKept && (
+        <KeptWeeks
+          weeks={kept}
+          hidden={keptKeys.length - kept.length}
+          names={names}
+          looks={looks}
+          onDrop={drop}
+          onPick={(id) => {
+            setShowKept(false);
+            finish(id);
+          }}
+          onClose={() => setShowKept(false)}
         />
       )}
     </div>

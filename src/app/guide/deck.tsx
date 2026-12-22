@@ -71,6 +71,7 @@ export function DeckView({
   onPass,
   onUndo,
   onRestart,
+  onShowKept,
   onBack,
   onFinish,
   onList,
@@ -94,11 +95,12 @@ export function DeckView({
   onPass: () => void;
   onUndo: () => void;
   onRestart: () => void;
+  onShowKept: () => void;
   onBack: () => void;
   onFinish: (key: string) => void;
   onList: () => void;
 }) {
-  const { index, saved } = state;
+  const { index } = state;
   const card = pool[index];
   const previous = pool[index - 1];
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
@@ -176,6 +178,11 @@ export function DeckView({
           <button type="button" onClick={onRestart} className={quiet}>
             Recomeçar
           </button>
+          {kept.length > 0 && (
+            <button type="button" onClick={onShowKept} className={quiet}>
+              Ver, comparar ou tirar
+            </button>
+          )}
         </div>
         <ul className="space-y-2">
           {kept.map((s) => (
@@ -239,7 +246,7 @@ export function DeckView({
   const used = new Set(card.picks.flatMap((s) => s.meetings.map((m) => m.day)));
   const free = [0, 1, 2, 3, 4, 5].filter((d) => !used.has(d));
 
-  const isKept = saved.includes(scheduleKey(card));
+  const isKept = kept.some((s) => scheduleKey(s) === scheduleKey(card));
   /** The next two weeks show their edges behind the one on top. */
   const behind = pool.slice(index + 1, index + 3);
   function release(event: PointerEvent) {
@@ -367,9 +374,10 @@ export function DeckView({
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-ink-muted">
-              {plural(saved.length, "guardada", "guardadas")}
-            </span>
+            <button type="button" onClick={onShowKept} className={quiet}>
+              <Icon name="heart" />
+              {plural(kept.length, "guardada", "guardadas")}
+            </button>
             <button
               type="button"
               disabled={dealing}

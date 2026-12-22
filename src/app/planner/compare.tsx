@@ -35,11 +35,13 @@ function Table({
   label,
   first,
   ranks,
+  title,
   children,
 }: {
   label: string;
   first: string;
   ranks: readonly number[];
+  title: string;
   children: React.ReactNode;
 }) {
   return (
@@ -52,7 +54,7 @@ function Table({
             </th>
             {ranks.map((rank) => (
               <th key={rank} scope="col" className="p-2 font-medium">
-                Grade {rank}
+                {title} {rank}
               </th>
             ))}
           </tr>
@@ -69,12 +71,15 @@ export function Compare({
   ranked = schedules,
   names,
   looks = new Map(),
+  title = "Grade",
   onClose,
 }: {
   schedules: readonly PlannedSchedule[];
   ranked?: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
   looks?: ReadonlyMap<string, Look>;
+  /** What each column is called, before its number. */
+  title?: string;
   onClose: () => void;
 }) {
   const courses = [
@@ -108,7 +113,9 @@ export function Compare({
             className="flex flex-col items-center gap-2 rounded-card border border-line p-3"
           >
             <ScoreRing score={schedule.score} size={48} />
-            <b className="text-sm">Grade {ranks[i]}</b>
+            <b className="text-sm">
+              {title} {ranks[i]}
+            </b>
             <MiniWeek
               picks={schedule.picks}
               colors={colors}
@@ -117,7 +124,7 @@ export function Compare({
           </li>
         ))}
       </ul>
-      <Table label="Nota" first="Critério" ranks={ranks}>
+      <Table label="Nota" first="Critério" ranks={ranks} title={title}>
         <Row
           title="Nota"
           cells={schedules.map((s) => String(Math.round(s.score)))}
@@ -133,7 +140,7 @@ export function Compare({
           />
         ))}
       </Table>
-      <Table label="Turmas" first="Disciplina" ranks={ranks}>
+      <Table label="Turmas" first="Disciplina" ranks={ranks} title={title}>
         {courses.map((course) => (
           <Row
             key={course}
