@@ -1,5 +1,5 @@
 /**
- * One drawing for each subject (prototype V18, issue #149): the codes it stands for, its name, the
+ * One drawing for each subject (prototype V18, issue #149): the codes it always stands for, its name, the
  * tile of its area and the pixels, a letter for each paint. The outline is added when drawn.
  */
 export interface Drawing {
@@ -843,5 +843,639 @@ wkkkkookkkks
 wrrrrrrrrrrs
 wrrrrrrrrrrs
 .ssssssssss`,
+  },
+  // The areas of the other units, chosen by `subjects.ts`.
+  {
+    codes: "",
+    name: "Saúde",
+    tile: 7,
+    pixels: `
+..ww...rr
+.wrrr.rrrr
+wrrrrrrrrrs
+rrrrwwrrrrs
+rrrrwwrrrrs
+rrwwwwwwrrs
+rrwwwwwwrss
+.rrrwwrrrs
+..rrwwrrs
+...rrrrs
+....rrs
+.....s`,
+  },
+  {
+    codes: "",
+    name: "Enfermagem",
+    tile: 3,
+    pixels: `
+.........ww
+..........ww
+........wwE
+.......yw.w
+......wEEw
+.....wtEe
+....wttEe
+...wttde
+..wEtde
+...Eee
+..e
+.e
+e`,
+  },
+  {
+    codes: "",
+    name: "Farmácia",
+    tile: 3,
+    pixels: `
+......rrrr
+.....rwrrrr
+....rwrrrrs
+...rwrrrrrs
+..wErrrrrs
+.wEEErrrs
+wEwEEErs
+wwEEEEe
+wEEEEe
+EEEEe
+.eee`,
+  },
+  {
+    codes: "",
+    name: "Odontologia",
+    tile: 0,
+    pixels: `
+.www...www
+wwwEEwEEEEe
+wwEEEEEEEEe
+wwEEEEEEEEe
+wEEEEEEEEEe
+.EEEEEEEEe
+.EEEEEEEEe
+.EEEeeEEEe
+.EEe..eEEe
+.EEe..eEEe
+..Ee...Ee
+..e....e`,
+  },
+  {
+    codes: "",
+    name: "Nutrição",
+    tile: 4,
+    pixels: `
+......LL
+.....lLl
+.....l
+.rrr.lrrr
+rwrrrrrrrs
+rwrrrrrrrrs
+rrrrrrrrrrs
+rrrrrrrrrrs
+rrrrrrrrrss
+.rrrrrrrrs
+.rrrrrrrss
+..rss.sss`,
+  },
+  {
+    codes: "",
+    name: "Movimento",
+    tile: 5,
+    pixels: `
+.......ww
+.......wEww
+.......wEEEe
+......wEEEe
+.....wEEee
+....wEEe
+...wEEe
+.wwEEe
+wEEEe
+wEEEEe
+.eeEEe
+...ee`,
+  },
+  {
+    codes: "",
+    name: "Fala",
+    tile: 2,
+    pixels: `
+.wwwwwwwww
+wEEEEEEEEEe
+wEEEErEEEEe
+wErEErErEEe
+wErErrErErk
+wErErrErEre
+wErEErErEEe
+wEEEErEEEEe
+.EEEEEEEEe
+..eEEeeee
+..EEe
+..Ee
+..e`,
+  },
+  {
+    codes: "",
+    name: "Esporte",
+    tile: 4,
+    pixels: `
+....www
+..wwEkEEe
+.wEEkkkEEe
+.wEEEkEEEe
+wEEEEEEEEEe
+wkEEEEEEEke
+wkkEEkEEkke
+wEEEkkkEEee
+.EEEkkkEEe
+.eEEEEEEee
+..eekkeee
+....eee`,
+  },
+  {
+    codes: "",
+    name: "Psicologia",
+    tile: 1,
+    pixels: `
+...rrr.rrr
+..rwrrkrrrs
+.rwrrskrrrrs
+.rrsrrkrsrrs
+rwrrrskrrrsrs
+rrrsrrkrrrrrs
+rrsrrrkrsrrrs
+rrrrrskrrsrrs
+.rrsrrkrrrrs
+.rrrrskrsrs
+..ssrrkrrs
+....sskss`,
+  },
+  {
+    codes: "",
+    name: "Genética",
+    tile: 8,
+    pixels: `
+.tt......rr
+.ttd....rrs
+..ttEEEErs
+...ttdrrs
+....trrs
+....rrtd
+...rrsttd
+..rrEEEttd
+..rrs..ttd
+..rrEEEttd
+...rrsttd
+....rrtd`,
+  },
+  {
+    codes: "",
+    name: "Biologia",
+    tile: 9,
+    pixels: `
+....wwd
+...wttd
+...wtte
+....wttd
+.....wtte
+.....EwtEe
+......ee.Ee
+..........Ee
+.ttttt....Ee
+..eee....Ee
+...E...EEe
+.wEEEEEEEe
+wEEEEEEEEEe`,
+  },
+  {
+    codes: "",
+    name: "Zoologia",
+    tile: 1,
+    pixels: `
+.k.......k
+..k.....k
+oo.k...k.oo
+oyyo.k.oyyo
+oywyokoywyo
+oyyyokoyyyo
+.oyyokoyyo
+..oookooo
+.rrsokorrs
+rwrsk.krwrs
+rrss...rrss
+.ss.....ss`,
+  },
+  {
+    codes: "",
+    name: "Floresta",
+    tile: 9,
+    pixels: `
+....LLL
+..LLLLgg
+.LLwLLLgg
+.LwLLLLggg
+LLLLLgLLggl
+LLLLLLLgggl
+LgLLLLggggl
+.gggLggggl
+..lllogll
+....hoo
+....hoo
+...hhooo`,
+  },
+  {
+    codes: "",
+    name: "Campo",
+    tile: 5,
+    pixels: `
+.....yy
+.....yo
+..yy.yo.yy
+..yyoyoyyo
+...yoyoyo
+.yy.oyo.yy
+.yyooyooyyo
+..yyoyoyyo
+....oyo
+.L...o..LL
+.LLg.o.LLg
+..Lgg.Lgg
+....glg`,
+  },
+  {
+    codes: "",
+    name: "Geologia",
+    tile: 8,
+    pixels: `
+...wwwwww
+..wttwtttd
+.wttwttwttd
+wtttttttwttd
+ttttttttttdd
+.ddtttttddd
+..tdttttdd
+...tdttdd
+....tdtd
+.....tdd
+......d`,
+  },
+  {
+    codes: "",
+    name: "Direito",
+    tile: 6,
+    pixels: `
+.....yy
+.....yo
+.yyyyyyyyyo
+.y...yo...y
+y.y..yo..y.y
+y.y..yo..y.y
+wEEe.yo.wEEe
+.ee..yo..ee
+.....yo
+.....yo
+...yyyyoo
+..oooooooo`,
+  },
+  {
+    codes: "",
+    name: "Administração",
+    tile: 2,
+    pixels: `
+....hhhh
+...ho..ho
+.oooooooooo
+oyyyyyyyyyyo
+oyyyyyyyyyyo
+ooyyywwyyyoo
+hoooowEooooh
+oyyyyeeyyyyo
+oyyyyyyyyyyo
+oyyyyyyyyyyo
+.hhhhhhhhhh`,
+  },
+  {
+    codes: "",
+    name: "Contabilidade",
+    tile: 4,
+    pixels: `
+.wwwwwwwww
+wEEEEEEEEEe
+wEtttttttEe
+wEttttkktEe
+wEEEEEEEEEe
+wEkEkEkErEe
+wEEEEEEEEEe
+wEkEkEkErEe
+wEEEEEEEEEe
+wEkEkkkErEe
+wEEEEEEEEEe
+.eeeeeeeee`,
+  },
+  {
+    codes: "",
+    name: "Arquitetura",
+    tile: 0,
+    pixels: `
+.....rr
+....rrrs.hh
+...rrrrrshh
+..rrrrrrrsh
+.rrrrrrrrrs
+rrrrrrrrrrrs
+.wEEEEEEEEe
+.wEtdEhhEEe
+.wEtdEhoEEe
+.wEEEEhhEEe
+.wEEEEhhEEe`,
+  },
+  {
+    codes: "",
+    name: "Línguas",
+    tile: 1,
+    pixels: `
+.wwwwwww
+wEEErEEEe
+wEErErEEe
+wEErrrEEe
+wEErErEEe.t
+.eEEeeeettt
+.EE.ttttttttd
+.e..tttwttttd
+....twwwwwttd
+....ttwtwtttd
+....tttwttttd
+.....ddddttd
+.........td`,
+  },
+  {
+    codes: "",
+    name: "Linguística",
+    tile: 3,
+    pixels: `
+.........ww
+.......wwEe
+......wEEe
+.....wEkEe
+....wEkEe
+...wEkEe
+...EkEe
+..wkee
+..k
+.y
+.kkkk.kkk.k`,
+  },
+  {
+    codes: "",
+    name: "Arquivo",
+    tile: 2,
+    pixels: `
+.oooooooooo
+oyyyyyyyyyyo
+oyyywwwwyyyo
+oyyyykkyyyyo
+oyyyyyyyyyyo
+.hhhhhhhhhh
+oyyyyyyyyyyo
+oyyywwwwyyyo
+oyyyykkyyyyo
+oyyyyyyyyyyo
+.hhhhhhhhhh
+.hh......hh`,
+  },
+  {
+    codes: "",
+    name: "Artes",
+    tile: 7,
+    pixels: `
+...wwwwww
+..wEEEEEEEe
+.wErrEEttEEe
+wEErrEEttEEe
+wEEEEEEEEEEe
+wEyyEEEEEEe
+wEyyEEEeee
+wEEEEEEe
+.wEEggEe
+.wEEggEEe
+..eEEEEEe
+....eeee`,
+  },
+  {
+    codes: "",
+    name: "Teatro",
+    tile: 7,
+    pixels: `
+wwwwwwwwwww
+wEEEEEEEEEe
+wEkkEEEkkEe
+wkEEkEkEEke
+wEEEEEEEEEe
+wrrEEEEErre
+wEkEEEEEkEe
+.EEkkkkkEe
+.EEErrrEEe
+..EEEEEEe
+...eEEee
+.....e`,
+  },
+  {
+    codes: "",
+    name: "Cinema",
+    tile: 7,
+    pixels: `
+.kk.ww.kk.ww
+wkk.wwkkwwk
+wwwwwwwwwwww
+wkkwwkkwwkke
+wwwwwwwwwwwe
+EEEEEEEEEEEe
+EEEEErEEEEEe
+EEEEErrEEEEe
+EEEEErrrEEEe
+EEEEErrEEEEe
+EEEEErEEEEEe
+eeeeeeeeeeee`,
+  },
+  {
+    codes: "",
+    name: "Jornalismo",
+    tile: 6,
+    pixels: `
+wwwwwwwwww
+wkkkkkkkkEe
+wkkkkkkkkEee
+wEEEEEEEEEee
+wttttEhhhEee
+wttttEEEEEee
+wttddEhhhEee
+wEEEEEEEEEee
+wEhhhhhhhEee
+wEEEEEEEEEee
+wEhhhhhEEEee
+.eeeeeeeeee`,
+  },
+  {
+    codes: "",
+    name: "Comunicação",
+    tile: 2,
+    pixels: `
+.........ww
+.......wwrr
+.....wwrrrs.y
+wwwwwrrrrrs
+wErrrrrrrrs.y
+wErrrrrrrrs.y
+eErrrrrrrrs
+eeesssrrrrs.y
+.EEe..ssrrs
+.EEe....sss
+..EEe
+..eee`,
+  },
+  {
+    codes: "",
+    name: "Música",
+    tile: 1,
+    pixels: `
+....wwwwwww
+....yyyyyyyo
+....yyyyyyyo
+....yo...yo
+....yo...yo
+....yo...yo
+....yo...yo
+..wyyo.wyyo
+.wyyyowyyyo
+.yyyyoyyyyo
+.oyyo.oyyo
+..oo...oo`,
+  },
+  {
+    codes: "",
+    name: "História",
+    tile: 2,
+    pixels: `
+oyyyyyyyyyo
+.hhhhhhhhh
+.wEEEEEEEe
+.wEyyyyyEe
+..wEyyyEe
+...wEyEe
+...wEyEe
+..wEEyEEe
+.wEEEyEEEe
+.wEyyyyyEe
+.hhhhhhhhh
+oyyyyyyyyyo`,
+  },
+  {
+    codes: "",
+    name: "Filosofia",
+    tile: 1,
+    pixels: `
+...yyyyy
+..ywwyyyo
+.ywyyyyyyo
+.ywyyyyyyo
+.yyyyyyyyo
+.yyoyyyoyo
+..yyoyoyo
+...yyoyo
+....oyo
+...wEEEe
+...eeeee
+...wEEEe
+....eee`,
+  },
+  {
+    codes: "",
+    name: "Sociedade",
+    tile: 3,
+    pixels: `
+.....ww
+....wEEe
+.ww.EEEe.ww
+wEEe.ee.wEEe
+EEEe....EEEe
+.ee.rrrr.ee
+...rrrrrs
+.ttrrrrrsyy
+tttdrrrrsyyyo
+tttdrrrrsyyyo
+tttdrrrrsyyyo
+.ddd.sss.ooo`,
+  },
+  {
+    codes: "",
+    name: "Antropologia",
+    tile: 2,
+    pixels: `
+...ooooo
+...hhhhh
+....ooo
+...ooooh
+..oyyoooh
+.owwwwwwwh
+.orkrkrkrh
+ooookoooohh
+owwwwwwwwwh
+.ookookooh
+..oooooh
+...hhhhh`,
+  },
+  {
+    codes: "",
+    name: "Relações internacionais",
+    tile: 8,
+    pixels: `
+.E
+.errr....rr
+.erwrrrrrrs
+.errrrwwrrs
+.erryywwyrs
+.errrrwwrrs
+.erwrrrrrrs
+.esss.rrsss
+.e.....ss
+.e
+.e
+.e
+EEe`,
+  },
+  {
+    codes: "",
+    name: "Política",
+    tile: 6,
+    pixels: `
+...wwwwww
+...wEEEEe
+...wEtEEe
+...wEEtEe
+...wtEEte
+...wEttEe
+.wwwEEEEwww
+wEEkkkkkkEEe
+wEEEEEEEEEEe
+wEEEttttEEEe
+wEEEttttEEEe
+wEEEEEEEEEEe
+.eeeeeeeeee`,
+  },
+  {
+    codes: "",
+    name: "Educação",
+    tile: 5,
+    pixels: `
+.........rr
+........rrrs
+.......Errrs
+......yyErs
+.....ywyyE
+....ywyyo
+...ywyyo
+..ywyyo
+.Eyyyo
+.EEyo
+kEEo
+kke`,
   },
 ];

@@ -1,4 +1,6 @@
+import { createContext, useContext } from "react";
 import { ATLAS, type Drawing, PAINTS, TILES } from "./atlas";
+import { subjectOf } from "./subjects";
 
 const SIZE = 16;
 const EMPTY = ".";
@@ -8,11 +10,24 @@ const ROOMY = 12;
 
 const BY_CODE = new Map(
   ATLAS.flatMap((drawing) =>
-    drawing.codes.split(" ").map((code) => [code, drawing] as const),
+    drawing.codes
+      .split(" ")
+      .filter(Boolean)
+      .map((code) => [code, drawing] as const),
   ),
 );
 
-export const hasIcon = (code: string): boolean => BY_CODE.has(code);
+const BY_NAME = new Map(ATLAS.map((drawing) => [drawing.name, drawing]));
+
+/** The names of the courses on offer: in some units only the name tells the area. */
+export const CourseNames = createContext<ReadonlyMap<string, string>>(
+  new Map(),
+);
+
+/** The drawing of the course itself, or the one of its area. */
+export function drawingOf(code: string, name?: string): Drawing | undefined {
+  return BY_CODE.get(code) ?? BY_NAME.get(subjectOf(code, name) ?? "");
+}
 
 interface Art {
   readonly paths: readonly (readonly [paint: string, path: string])[];
@@ -67,7 +82,8 @@ function artFor(drawing: Drawing): Art {
 
 /**
  * The pixel-art icon of a course, on a tile in the colour the course has on the screen or, with
- * none, in the colour of its area. It is decoration beside the name. No drawing, no icon.
+ * none, in the colour of its area. It is decoration beside the name. In the dark theme the
+ * course colours are pale, so they are darkened for the light pixels to stand out.
  */
 export function CourseIcon({
   code,
@@ -78,7 +94,7 @@ export function CourseIcon({
   color?: string;
   className?: string;
 }) {
-  const drawing = BY_CODE.get(code);
+  const drawing = drawingOf(code, useContext(CourseNames).get(code));
   if (!drawing) return null;
   const { paths, wide } = artFor(drawing);
   return (
@@ -87,8 +103,8 @@ export function CourseIcon({
       data-icon={drawing.name}
       viewBox="0 0 16 16"
       shapeRendering="crispEdges"
-      className={`shrink-0 rounded-[22%] ${className}`}
-      style={{ background: color ?? TILES[drawing.tile] }}
+      className={`shrink-0 rounded-[22%] ${color ? "bg-[light-dark(var(--tile),color-mix(in_srgb,var(--tile)_50%,#1d1117))]" : "bg-(--tile)"} ${className}`}
+      style={{ ["--tile" as string]: color ?? TILES[drawing.tile] }}
     >
       <g transform={wide ? "translate(1 1) scale(.875)" : undefined}>
         {paths.map(([paint, d]) => (

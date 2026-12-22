@@ -6,7 +6,7 @@ import { SITE_NAME } from "../site";
 import { brazilianDay } from "../../pwa/offline";
 import type { Panel } from "./choices";
 import { BrandMark } from "./brand-mark";
-import { CourseIcon, hasIcon } from "../icons/course-icon";
+import { CourseIcon, drawingOf } from "../icons/course-icon";
 
 const PATHS = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -249,7 +249,7 @@ export function SideBody({
                 key={course}
                 className="flex min-h-9 items-start gap-2 px-2 py-1.5 text-[13px] font-semibold"
               >
-                {hasIcon(course) ? (
+                {drawingOf(course) ? (
                   <CourseIcon code={course} color={`var(--cat-${color})`} />
                 ) : (
                   <span

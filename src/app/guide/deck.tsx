@@ -57,6 +57,7 @@ export function DeckView({
   pool,
   found,
   state,
+  kept,
   short,
   colorOf,
   switcher,
@@ -77,6 +78,8 @@ export function DeckView({
   pool: readonly PlannedSchedule[];
   found: number;
   state: DeckState;
+  /** The weeks the student kept, also the ones that are no longer among the best. */
+  kept: readonly PlannedSchedule[];
   short: ReadonlyMap<string, string>;
   colorOf: (course: string) => string;
   switcher: ReactNode;
@@ -99,10 +102,12 @@ export function DeckView({
   const card = pool[index];
   const previous = pool[index - 1];
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const kept = saved.flatMap(
-    (key) => pool.find((s) => scheduleKey(s) === key) ?? [],
-  );
+  const start = useRef<{ x: number; y: number; card: string } | null>(null);
+
+  const nameOf = (schedule: PlannedSchedule) => {
+    const at = pool.findIndex((s) => scheduleKey(s) === scheduleKey(schedule));
+    return at < 0 ? "Grade guardada" : `Grade #${at + 1}`;
+  };
 
   const head = (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -183,11 +188,11 @@ export function DeckView({
                 <MiniWeek
                   picks={s.picks}
                   colorOf={colorOf}
-                  label={`Semana da grade ${pool.indexOf(s) + 1}`}
+                  label={`Semana da ${nameOf(s)}`}
                 />
                 <span>
                   <b className="block">
-                    Grade #{pool.indexOf(s) + 1} · nota {Math.round(s.score)}
+                    {nameOf(s)} · nota {Math.round(s.score)}
                   </b>
                   <small className="text-ink-muted">{stats(s)}</small>
                 </span>
@@ -241,7 +246,8 @@ export function DeckView({
     const from = start.current;
     start.current = null;
     setDrag(null);
-    if (!from || dealing) return;
+    // The card may have changed under the finger, with a new weight.
+    if (!from || dealing || from.card !== scheduleKey(card)) return;
     const dx = event.clientX - from.x;
     const dy = event.clientY - from.y;
     if (Math.abs(dx) > FAR && Math.abs(dx) > Math.abs(dy)) {
@@ -261,7 +267,7 @@ export function DeckView({
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3" aria-busy={dealing}>
       {head}
       <div className="flex items-baseline justify-between gap-2">
         <StepTitle>Você guardaria esta semana?</StepTitle>
@@ -296,7 +302,12 @@ export function DeckView({
             aria-label="Baralho de semanas"
             onKeyDown={key}
             onPointerDown={(e) => {
-              start.current = { x: e.clientX, y: e.clientY };
+              if (dealing) return;
+              start.current = {
+                x: e.clientX,
+                y: e.clientY,
+                card: scheduleKey(card),
+              };
               e.currentTarget.setPointerCapture?.(e.pointerId);
             }}
             onPointerMove={(e) => {
@@ -401,6 +412,7 @@ export function DeckView({
         <DeckPriorities
           tiers={tiers}
           context={context}
+          dealing={dealing}
           parts={card.parts}
           score={card.score}
           onTiers={onTiers}

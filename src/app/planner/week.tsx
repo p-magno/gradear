@@ -12,6 +12,9 @@ import {
 } from "../../text/format";
 import { CourseIcon } from "../icons/course-icon";
 
+/** On a phone a longer name takes the whole block, and the icon would cut it. */
+const LONG_NAME = 20;
+
 /** Where the evening starts; it is drawn only when there is something in it. */
 const EVENING = DAY_BLOCKS.findIndex(({ starts }) => starts >= "18:00");
 const COLORS = 7;
@@ -216,7 +219,7 @@ function Calendar({
               }
               className={`meeting flex flex-col items-center justify-center overflow-hidden px-0.5 text-center leading-tight ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
             >
-              {last > first && (
+              {last > first && short.length <= LONG_NAME && (
                 <CourseIcon
                   code={section.course}
                   color={`var(--cat-${color})`}

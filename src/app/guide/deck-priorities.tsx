@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   type Context,
   type CriterionId,
@@ -24,16 +24,20 @@ const STEPS = (Object.keys(TIERS) as Tier[]).toReversed();
 export function DeckPriorities({
   tiers,
   context,
+  dealing,
   parts,
   score,
   onTiers,
 }: {
   tiers: Readonly<Record<CriterionId, Tier>>;
   context: Context;
+  /** The points on screen are still the ones of the old weights. */
+  dealing: boolean;
   parts: readonly ScorePart[];
   score: number;
   onTiers: (tiers: Readonly<Record<CriterionId, Tier>>) => void;
 }) {
+  const id = useId();
   const [open, setOpen] = useState(false);
   const won = new Map(parts.map((part) => [part.id, part]));
   return (
@@ -41,12 +45,13 @@ export function DeckPriorities({
       <button
         type="button"
         aria-expanded={open}
+        aria-controls={id}
         onClick={() => setOpen(!open)}
         className={`${quiet} w-full xl:hidden`}
       >
         {open ? "Fechar prioridades" : "De onde vem a nota e prioridades"}
       </button>
-      <div className={`space-y-2 ${open ? "" : "max-xl:hidden"}`}>
+      <div id={id} className={`space-y-2 ${open ? "" : "max-xl:hidden"}`}>
         <h3 className="flex items-baseline justify-between text-sm font-bold">
           Suas prioridades
           <span className="text-xs font-semibold text-ink-muted">
@@ -68,7 +73,7 @@ export function DeckPriorities({
                 disabled={!STEPS[to]}
                 aria-label={`${verb} o peso de ${label}`}
                 onClick={() => onTiers({ ...tiers, [id]: STEPS[to] })}
-                className="size-11 shrink-0 rounded-control text-lg font-semibold text-accent hover:bg-tint disabled:text-ink-faint xl:size-8"
+                className="size-11 shrink-0 rounded-control text-lg font-semibold text-accent hover:bg-tint disabled:text-ink-faint disabled:opacity-40 xl:size-8"
               >
                 {sign}
               </button>
@@ -81,7 +86,10 @@ export function DeckPriorities({
                 <div className="flex items-center gap-1">
                   <span className="min-w-0 flex-1 text-[13px] leading-tight font-semibold">
                     {label}
-                    <span className="block text-xs font-normal text-ink-muted">
+                    <span
+                      aria-live="polite"
+                      className="block text-xs font-normal text-ink-muted"
+                    >
                       {TIER_NAMES[tier]}
                     </span>
                   </span>
@@ -94,10 +102,12 @@ export function DeckPriorities({
                   {step(at + 1, "+", "Aumentar")}
                 </div>
                 {part && (
-                  <div className="mt-1 flex items-center gap-2 text-xs text-ink-muted tabular-nums">
+                  <div
+                    className={`mt-1 flex items-center gap-2 text-xs text-ink-muted tabular-nums ${dealing ? "opacity-40" : ""}`}
+                  >
                     <span
                       aria-hidden
-                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"
+                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
                     >
                       <span
                         className="block h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none"

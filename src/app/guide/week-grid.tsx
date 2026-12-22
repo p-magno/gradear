@@ -34,6 +34,8 @@ function fitFont(label: string): string {
 
 /** Below this many minutes the block only fits the name and the section. */
 const ROOM_FOR_ICON = 100;
+/** A longer name takes the whole block. */
+const LONG_NAME = 20;
 
 export const SETTLED = "var(--same)";
 
@@ -70,7 +72,7 @@ export function WeekGrid({
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:52px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:46px]"
+      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:52px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:50px]"
     >
       <span />
       {DAYS.map((day) => (
@@ -118,13 +120,15 @@ export function WeekGrid({
               } as const;
               const body = (
                 <>
-                  {e.course && e.to - e.from >= ROOM_FOR_ICON && (
-                    <CourseIcon
-                      code={e.course}
-                      color={e.color}
-                      className="mx-auto mb-0.5 size-5"
-                    />
-                  )}
+                  {e.course &&
+                    e.to - e.from >= ROOM_FOR_ICON &&
+                    e.label.length <= LONG_NAME && (
+                      <CourseIcon
+                        code={e.course}
+                        color={e.color}
+                        className="mx-auto mb-0.5 size-5"
+                      />
+                    )}
                   <span
                     className="block leading-[1.1] font-semibold tracking-tight"
                     style={{ fontSize: fitFont(e.label) }}

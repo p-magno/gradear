@@ -8,7 +8,7 @@ Prototype V17 showed the deck of weeks as a card game: a hand of three weeks, pr
 
 ## The owner's decision
 
-The deck stays, without "Jogar carta". The icons go to every course of the prototype.
+The deck stays, without "Jogar carta". The icons go to every course on offer, on every campus.
 
 **Owner's reason:** he liked both very much, but playing a card made little sense, since the score is already on the card before it is played.
 
@@ -20,9 +20,10 @@ Delegated by the owner, reversible.
 - A new weight deals the deck again from the best week. The weeks already kept stay kept, and one is never kept twice.
 - "Passar" is now "Descartar". Swiping, the arrow keys and "Desfazer" work as before.
 - The icon stands on the colour the course already has on the screen; in the search, on the colour of its area. It is decoration: the name is always beside it.
-- Twelve courses offered at Gama with codes of other units (Cálculo, Física, Química and others) use the drawings of the same subject. Courses with no drawing have no icon.
+- 145 courses offered at Gama have their own drawing or share one with the same subject. The others get the drawing of their unit, 35 of them new (`src/app/icons/subjects.ts`). In units that mix areas, as Ceilândia and Planaltina, words of the name decide.
+- A long name takes the whole block of the week, without an icon.
 
 ## Considered Options
 
 - Hide the score until the card is played (it gives "Jogar" a purpose, and makes every comparison slower).
-- One generic icon for each unit of the university (it would cover everything and identify little).
+- Icons only for the courses of Gama (the first version of this decision; the owner asked for all the campuses on the same day).

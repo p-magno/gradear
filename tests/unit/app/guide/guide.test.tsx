@@ -310,4 +310,44 @@ describe("Guide", () => {
     await screen.findByText(/^1 de \d+$/);
     expect(screen.getByText(/1 guardada/)).toBeTruthy();
   });
+
+  it("still offers a kept week that a new weight took out of the best ones", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    // Kept in this tab, and not among the weeks of the deck, as it has one course less.
+    const session = JSON.parse(sessionStorage.getItem("gradear.guide")!);
+    const picks = offering.courses
+      .filter(({ code }: { code: string }) => COURSES.includes(code))
+      .map(
+        (c: { code: string; sections: { id: string }[] }) =>
+          `${c.code}-${c.sections.at(-1)!.id}`,
+      );
+    cleanup();
+    sessionStorage.setItem(
+      "gradear.guide",
+      JSON.stringify({
+        ...session,
+        mode: "deck",
+        deck: {
+          index: 9999,
+          saved: [picks.slice(1).join("+")],
+          history: ["keep"],
+        },
+      }),
+    );
+    render(<Planner />);
+    expect(
+      await screen.findByRole("heading", { name: /Qual você quer levar/ }),
+    ).toBeTruthy();
+    expect(screen.getByText(/Grade guardada · nota \d+/)).toBeTruthy();
+  });
 });

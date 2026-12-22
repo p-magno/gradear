@@ -24,6 +24,7 @@ import { Question } from "./question";
 import { type Mode, NO_DECK, useSession } from "./session";
 import { ByTime } from "./third";
 import { StepTitle, primary } from "./ui";
+import { scheduleOf } from "../../planner/plan";
 
 /** How many of the best Schedules the path keeps to show and to compare. */
 const KEPT = 300;
@@ -152,9 +153,22 @@ export function Guide() {
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
   /** What the search found for the answers so far; nothing while it runs again. */
-  const dealing = mode === "deck" && reweighed && active.searching;
+  const dealing =
+    mode === "deck" && reweighed && (active.searching || base.searching);
   const pool =
     active.searching && !dealing ? [] : (active.plan?.schedules ?? []);
+  const key = (picks: readonly { course: string; id: string }[]) =>
+    picks.map(({ course, id }) => `${course}-${id}`).join("+");
+  /** A new weight may take a kept week out of the best ones: it is put together again. */
+  const kept = deck.saved.flatMap((id) => {
+    const found = pool.find(({ picks }) => key(picks) === id);
+    if (found) return found;
+    const ids = new Set(id.split("+"));
+    const picks = request.candidates.flatMap((c) =>
+      c.sections.filter((s) => ids.has(`${s.course}-${s.id}`)).slice(0, 1),
+    );
+    return picks.length === ids.size ? scheduleOf(picks, request) : [];
+  });
   const left =
     mode === "deck"
       ? Math.max(0, pool.length - deck.index)
@@ -175,8 +189,8 @@ export function Guide() {
       [kind]: toggleAnswer(list, id),
     });
   }
+  /** The weights are in place since question 3 began, and may have been changed by hand. */
   function finish(key: string) {
-    weigh("all");
     go("ready", key);
   }
   const candidates = trail.length
@@ -206,8 +220,6 @@ export function Guide() {
     third && guideCounts && !active.searching
       ? nextQuestion(candidates, guideCounts)
       : null;
-  const key = (picks: readonly { course: string; id: string }[]) =>
-    picks.map(({ course, id }) => `${course}-${id}`).join("+");
 
   return (
     <div className="space-y-4">
@@ -340,6 +352,7 @@ export function Guide() {
             update({ deck: { ...NO_DECK, saved: deck.saved } });
           }}
           state={deck}
+          kept={kept}
           short={short}
           colorOf={colorOf}
           switcher={switcher}
@@ -384,8 +397,7 @@ export function Guide() {
             weigh("want");
             update({ screen: "avoid" });
           }}
-          // The weights are already in place, and may have been changed here by hand.
-          onFinish={(id) => go("ready", id)}
+          onFinish={finish}
           onList={() => go("schedules")}
         />
       )}
