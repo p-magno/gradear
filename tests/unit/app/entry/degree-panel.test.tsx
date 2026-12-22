@@ -398,9 +398,8 @@ describe("the curricula, read once", () => {
     );
     serve("down");
     const view = render(<Screens shown />);
-    expect((await screen.findByRole("status")).textContent).toMatch(
-      /não foram carregadas/,
-    );
+    // The status says "Carregando" first: what matters is what it says in the end.
+    expect(await screen.findByText(/não foram carregadas/)).toBeTruthy();
     serve("file");
     view.rerender(<Screens shown={false} />);
     view.rerender(<Screens shown />);
