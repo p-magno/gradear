@@ -88,8 +88,8 @@ export function Backups({
             <>
               <p>
                 <b>Sem troca direta.</b> Nenhuma outra turma de{" "}
-                {name(chosen.section)} cabe sem mudar as demais. Compare outras
-                combinações.
+                {name(chosen.section)} tem vaga e cabe sem mudar as demais.
+                Compare outras combinações.
               </p>
               <button type="button" className="primary" onClick={onList}>
                 Ver outras grades

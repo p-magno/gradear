@@ -301,7 +301,7 @@ export function SectionDetails({
               <p className="text-sm text-ink-muted">
                 {describeTimes(section)} · {describePlace(section)}
                 {section.seats &&
-                  ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres${describeSeatsDay(section.seats.at)}`}
+                  ` · ${Math.max(0, section.seats.offered - section.seats.taken)} de ${section.seats.offered} vagas livres${describeSeatsDay(section.seats.at)}`}
                 {section.period && ` · ${describePeriod(section.period)}`}
                 {section.seats &&
                   section.campus !== "gama" &&

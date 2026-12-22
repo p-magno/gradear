@@ -932,6 +932,18 @@ describe("After the enrollment result", () => {
     ).toContain("FGA0157");
   });
 
+  it("does not bring the full section of the open schedule back to the search", async () => {
+    await open(
+      { [`FGA0157-${ids[0]}`]: 10 },
+      `d=FGA0157&s=grades&a=FGA0157-${ids[0]}`,
+    );
+    expect(
+      await screen.findByText(
+        new RegExp(`^${ids.length - 1} grades? poss[ií]ve(l|is)`),
+      ),
+    ).toBeTruthy();
+  });
+
   it("marks a granted section that is now full and pins it, required", async () => {
     await open(
       { [`FGA0157-${ids[0]}`]: 10 },

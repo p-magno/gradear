@@ -7,7 +7,7 @@ import type { PlanRequest } from "./plan";
 /** What to take if one Section of the chosen Schedule fills up. */
 export interface Backup {
   readonly section: Section;
-  /** Null when no other Section of that Course fits with the rest. */
+  /** Null when no other Section of that Course has a seat and fits with the rest. */
   readonly backup: Section | null;
   readonly score: number | null;
 }
@@ -29,6 +29,7 @@ export function backupsFor(
         (other) =>
           other.course === section.course &&
           other.id !== section.id &&
+          !isFull(other) &&
           rest.every((p) => compatible(p, other, travelMinutes)),
       )
       .map((backup) => ({
@@ -36,12 +37,7 @@ export function backupsFor(
         backup,
         score: scoreOf(factsOf([...rest, backup]), context, weights),
       }))
-      // A full section is no plan B while another one has a seat.
-      .sort(
-        (a, b) =>
-          Number(isFull(a.backup)) - Number(isFull(b.backup)) ||
-          b.score - a.score,
-      );
+      .sort((a, b) => b.score - a.score);
     return options[0] ?? { section, backup: null, score: null };
   });
 }
