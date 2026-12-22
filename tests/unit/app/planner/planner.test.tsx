@@ -18,6 +18,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { withFreshSeats } from "../../../../scripts/merge-offerings.mjs";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
 import Home from "../../../../src/app/page";
 import { Planner } from "../../../../src/app/planner/planner";
@@ -25,7 +26,8 @@ import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
-const offering = sampleOf("offering");
+/** As the build publishes it: the seats of December are not shown (ADR 0038). */
+const offering = withFreshSeats(sampleOf("offering"));
 const reviews = [sampleOf("reviews-undb")];
 
 /** Answers like the real worker, on the same thread. */
@@ -582,7 +584,7 @@ describe("Planner", () => {
 
   describe("with two sections at the same times", () => {
     /** Structures of Data 1 gets a twin of section 02, with another professor. */
-    const twice = structuredClone(offering);
+    const twice = JSON.parse(JSON.stringify(offering));
     const course = twice.courses.find(
       ({ code }: { code: string }) => code === "FGA0146",
     );
@@ -878,5 +880,88 @@ describe("Planner with several campuses", () => {
     await vi.waitFor(() => expect(asked.length).toBeGreaterThan(1));
     const open = screen.queryByRole("region", { name: "Grade aberta" });
     expect(open?.textContent ?? "").not.toContain("Darcy Ribeiro");
+  });
+});
+
+describe("After the enrollment result", () => {
+  /** The sample with one course of two sections at different times, and the seats of each. */
+  const withSeats = (taken: Record<string, number>) => ({
+    ...offering,
+    courses: offering.courses.map((course) => ({
+      ...course,
+      sections: course.sections.map((section) => ({
+        ...section,
+        seats: {
+          offered: 10,
+          taken: taken[`${course.code}-${section.id}`] ?? 0,
+          at: "2027-03-05",
+        },
+      })),
+    })),
+  });
+  const ids = offering.courses
+    .find(({ code }) => code === "FGA0157")!
+    .sections.map(({ id }) => id);
+  const open = async (taken: Record<string, number>, hash: string) => {
+    serve({ sample: true, offering: withSeats(taken), reviews });
+    window.history.replaceState(null, "", `/#${hash}`);
+    render(<Planner spawn={spawn} />);
+    await opened();
+  };
+
+  it("leaves a full section out while another one has a seat", async () => {
+    await open({ [`FGA0157-${ids[0]}`]: 10 }, "d=FGA0157&s=grades");
+    expect(
+      await screen.findByText(
+        new RegExp(`^${ids.length - 1} grades? poss[ií]ve(l|is)`),
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Todas as turmas estão lotadas/)).toBeNull();
+  });
+
+  it("keeps a course whose sections are all full, and says it", async () => {
+    await open(
+      Object.fromEntries(ids.map((id) => [`FGA0157-${id}`, 10])),
+      "d=FGA0157&s=grades",
+    );
+    expect(
+      await screen.findByText(new RegExp(`^${ids.length} grades possíveis`)),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Todas as turmas estão lotadas/).textContent,
+    ).toContain("FGA0157");
+  });
+
+  it("does not bring the full section of the open schedule back to the search", async () => {
+    await open(
+      { [`FGA0157-${ids[0]}`]: 10 },
+      `d=FGA0157&s=grades&a=FGA0157-${ids[0]}`,
+    );
+    expect(
+      await screen.findByText(
+        new RegExp(`^${ids.length - 1} grades? poss[ií]ve(l|is)`),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("marks a granted section that is now full and pins it, required", async () => {
+    await open(
+      { [`FGA0157-${ids[0]}`]: 10 },
+      `d=FGA0157~&s=pronta&a=FGA0157-${ids[0]}`,
+    );
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: new RegExp(`Turma ${ids[0]} deferida`),
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Montar o resto da grade" }),
+    );
+    await waitFor(() =>
+      expect(window.location.hash).toBe(
+        `#d=FGA0157&f=FGA0157-${ids[0]}&s=grades`,
+      ),
+    );
+    expect(await screen.findByText(/^1 grade possível/)).toBeTruthy();
   });
 });

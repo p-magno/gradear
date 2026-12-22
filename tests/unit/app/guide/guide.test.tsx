@@ -10,13 +10,15 @@ import {
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withFreshSeats } from "../../../../scripts/merge-offerings.mjs";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
 import { Planner } from "../../../../src/app/planner/planner";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
-const offering = sampleOf("offering");
+/** As the build publishes it: the seats of December are not shown (ADR 0038). */
+const offering = withFreshSeats(sampleOf("offering"));
 const reviews = [sampleOf("reviews-undb")];
 
 /** The real search, on the same thread. */

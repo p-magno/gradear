@@ -198,4 +198,12 @@ describe("candidatesWith", () => {
     build(["Y1"], ["X1"], { base: given });
     expect(given).toEqual(copy);
   });
+
+  it("takes out the wanted course when its accepted alternative is pinned", () => {
+    const { candidates, required } = build(["Y1"], ["X1", "X3"], {
+      pinned: { Y1: "Y1-1" },
+    });
+    expect(candidates.map(({ code }) => code)).toEqual(["X3", "Y1"]);
+    expect(required).toEqual(["X1", "X3"]);
+  });
 });

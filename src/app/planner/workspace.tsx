@@ -20,6 +20,7 @@ import type { Reviews } from "../../adapters/unb/reviews";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
 import type { Candidate } from "../../engine/generate";
+import { type Section, isFull } from "../../engine/section";
 import {
   type Alternative,
   alternativesFor,
@@ -62,6 +63,24 @@ export interface Term {
   readonly sample: boolean;
 }
 
+/** The pinned Section alone, or all of them. */
+function pinnedOr(
+  sections: readonly Section[],
+  pinned: string | undefined,
+): readonly Section[] {
+  const pin = sections.filter(({ id }) => id === pinned);
+  return pin.length > 0 ? pin : sections;
+}
+
+/**
+ * Only the Sections with a seat. When all of them are full they stay: a seat may still open, and
+ * the screen says it. A pinned one came alone, so it stays too.
+ */
+function withSeat(sections: readonly Section[]): readonly Section[] {
+  const free = sections.filter((section) => !isFull(section));
+  return free.length > 0 ? free : sections;
+}
+
 /** The data the Criteria need, only about what the student is choosing from. */
 function contextFor(
   candidates: readonly Candidate[],
@@ -76,6 +95,9 @@ function contextFor(
     ...NO_CONTEXT,
     avoid,
     shift,
+    seatsKnown: candidates.some((c) =>
+      c.sections.some(({ seats }) => seats !== null),
+    ),
     ratings: new Map([...ratings].filter(([name]) => professors.has(name))),
     difficulty: new Map([...difficulty].filter(([code]) => codes.has(code))),
   };
@@ -130,7 +152,11 @@ function useWorkspaceState(
     [completed, record],
   );
 
-  const request = useMemo<PlanRequest | null>(() => {
+  /**
+   * The same search with the full Sections in: it only reads the Schedule the student opened.
+   * After the result a granted Section may be full, and it still has to be seen to be marked.
+   */
+  const everything = useMemo<PlanRequest | null>(() => {
     const byCode = new Map(offering.courses.map((c) => [c.code, c]));
     const passed = new Set(record.passed);
     const offered = wanted.filter(
@@ -141,8 +167,7 @@ function useWorkspaceState(
       const sections = inCampuses(course.sections, campuses);
       // No section at an accepted campus: the course stays out and the picker says why.
       if (sections.length === 0) return [];
-      const pin = sections.filter(({ id }) => id === pinned[code]);
-      return [{ ...course, sections: pin.length > 0 ? pin : sections }];
+      return [{ ...course, sections: pinnedOr(sections, pinned[code]) }];
     });
     const wantedCodes = wanted.map(({ code }) => code);
     const accepted = candidatesWith(base, alternatives, {
@@ -159,8 +184,7 @@ function useWorkspaceState(
     const candidates = accepted.candidates.flatMap((candidate) => {
       if (own.has(candidate.code)) return [candidate];
       const sections = inCampuses(candidate.sections, campuses);
-      const pin = sections.filter(({ id }) => id === pinned[candidate.code]);
-      const kept = pin.length > 0 ? pin : sections;
+      const kept = pinnedOr(sections, pinned[candidate.code]);
       return kept.length > 0 ? [{ ...candidate, sections: kept }] : [];
     });
     if (candidates.length === 0) return null;
@@ -193,6 +217,17 @@ function useWorkspaceState(
     direct,
     campuses,
   ]);
+  const request = useMemo<PlanRequest | null>(
+    () =>
+      everything && {
+        ...everything,
+        candidates: everything.candidates.map((candidate) => ({
+          ...candidate,
+          sections: withSeat(candidate.sections),
+        })),
+      },
+    [everything],
+  );
   const { plan, searching, failed } = usePlan(request, spawn);
   /** The offering names win; the catalogue and the transcript name what nobody offers. */
   const names = useMemo(
@@ -298,11 +333,11 @@ function useWorkspaceState(
   const open = useMemo(
     () =>
       schedules.find((s) => scheduleKey(s) === selected) ??
-      (selected && request
-        ? chosenSchedule(selected, request, travelMinutes)
+      (selected && everything
+        ? chosenSchedule(selected, everything, travelMinutes)
         : null) ??
       schedules.at(0),
-    [schedules, selected, request],
+    [schedules, selected, everything],
   );
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
@@ -317,6 +352,16 @@ function useWorkspaceState(
       !record.passed.includes(code) &&
       !covered.has(code) &&
       inCampuses(course.sections, campuses).length === 0
+    );
+  });
+  /** Every section of the course, and of what may take its place, is full. */
+  const crowded = wanted.filter(({ code }) => {
+    const ways = (request?.candidates ?? []).filter((c) =>
+      (c.fulfils ?? [c.code]).includes(code),
+    );
+    return (
+      ways.length > 0 &&
+      ways.every((c) => !(c.code in pinned) && c.sections.every(isFull))
     );
   });
   const elsewhere = KNOWN_CAMPUSES.filter(
@@ -391,9 +436,41 @@ function useWorkspaceState(
 
   function go(next: Panel, key = selected) {
     moved.current = next !== panel;
-    choose({ panel: next, selected: key });
+    // The schedule on the last screen gets a name in the address: it is still the same one after
+    // the result, when the best one may be another.
+    const named = next === "ready" && open ? scheduleKey(open) : null;
+    choose({ panel: next, selected: key ?? named });
   }
 
+  /**
+   * After the result: the granted Sections of a Schedule stay in every other one, and the rest is
+   * searched again around them (ADR 0038).
+   */
+  function keepGranted(
+    picks: readonly Section[],
+    granted: ReadonlySet<string>,
+  ) {
+    const got = picks.filter(({ course }) => granted.has(course));
+    const inSchedule = new Set(picks.map(({ course }) => course));
+    const others = Object.entries(pinned).filter(
+      ([code]) => !inSchedule.has(code),
+    );
+    const held = new Set(
+      got.flatMap(({ course }) => [course, ...(replaces.get(course) ?? [])]),
+    );
+    moved.current = true;
+    choose({
+      panel: "schedules",
+      selected: null,
+      pinned: Object.fromEntries([
+        ...others,
+        ...got.map(({ course, id }) => [course, id]),
+      ]),
+      wanted: wanted.map((w) =>
+        held.has(w.code) ? { ...w, required: true } : w,
+      ),
+    });
+  }
   /** Zero when it is not among the ones kept. */
   const rank = open ? schedules.indexOf(open) + 1 : 0;
   return {
@@ -422,6 +499,7 @@ function useWorkspaceState(
     accept,
     reject,
     chooseWanted,
+    keepGranted,
     request,
     plan,
     searching,
@@ -437,6 +515,7 @@ function useWorkspaceState(
     compared,
     missing,
     stranded,
+    crowded,
     elsewhere,
     chooseCampuses,
   };

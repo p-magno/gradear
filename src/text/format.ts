@@ -85,6 +85,11 @@ export function campusName(campus: string): string {
   return CAMPUSES[campus] ?? "campus não informado";
 }
 
+/** " em 05/03": the day the seats were read, since they change by the hour. */
+export function describeSeatsDay(at?: string): string {
+  return at ? ` em ${at.slice(8)}/${at.slice(5, 7)}` : "";
+}
+
 /** "15/03 a 11/05": the days a part-term Section runs, from ISO dates. */
 export function describePeriod({ start, end }: Period): string {
   const day = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;

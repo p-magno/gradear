@@ -4,6 +4,7 @@ import {
   MAX_COMPRESSED_BYTES,
   checkSize,
   mergeOfferings,
+  withFreshSeats,
 } from "../../../scripts/merge-offerings.mjs";
 
 const section = (id: string, professor = "ANA") => ({
@@ -120,5 +121,29 @@ describe("checkSize", () => {
   it("accepts a file at the limit and refuses one above it", () => {
     expect(() => checkSize(MAX_COMPRESSED_BYTES)).not.toThrow();
     expect(() => checkSize(MAX_COMPRESSED_BYTES + 1)).toThrow(/300 KB/);
+  });
+});
+
+describe("withFreshSeats", () => {
+  const seats = { offered: 40, taken: 10 };
+  const read = (collectedAt: string, term = "2027.1") => {
+    const [course1] = file(collectedAt, course("A1", section("01"))).courses;
+    const sections = [{ ...course1.sections[0], seats }];
+    const dated = { ...file(collectedAt), term };
+    return withFreshSeats({
+      ...dated,
+      courses: [{ ...course1, sections }],
+    }).courses[0].sections[0].seats;
+  };
+  it("drops the seats read before the first result", () => {
+    expect(read("2027-02-22")).toBeNull();
+    expect(read("2027-03-02")).toBeNull();
+  });
+  it("keeps the ones read from the result on, with their day", () => {
+    expect(read("2027-03-03")).toEqual({ ...seats, at: "2027-03-03" });
+    expect(read("2027-03-10")).toEqual({ ...seats, at: "2027-03-10" });
+  });
+  it("shows no seats in a term whose dates it does not know", () => {
+    expect(read("2027-08-10", "2027.2")).toBeNull();
   });
 });

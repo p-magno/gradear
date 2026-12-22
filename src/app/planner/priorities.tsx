@@ -24,6 +24,7 @@ const WAITING: Partial<Record<CriterionId, string>> = {
   preferredShift: "escolha o turno abaixo",
   avoidedSlots: "marque horários na semana",
   unlocks: "falta o currículo",
+  seatsLeft: "as vagas entram na rematrícula",
 };
 
 /** The priority list (ADR 0003): each row is worth twice the next one. */

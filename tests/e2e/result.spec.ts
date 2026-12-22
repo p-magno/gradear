@@ -21,4 +21,9 @@ test("the ready screen shows the record, the SIGAA codes and plan B", async ({
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Fechar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Montar o resto da grade" }).click();
+  await expect(page).toHaveURL(/[#&]f=FGA/);
+  await expect(page).toHaveURL(/s=grades/);
 });

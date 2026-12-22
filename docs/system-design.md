@@ -69,7 +69,7 @@ the brute-force property test that guards the generator today guards this too.
 1. The week before, the collector runs daily; each run commits, and the deploy hook rebuilds the site.
 2. A student opens the site: HTML and scripts from the CDN, `term.json` once (7 KB for the FCTE), then the service worker keeps a copy.
 3. The student picks courses; the Web Worker searches and scores on the phone. The server sees nothing.
-4. Seats run out: the next collector run updates `seats`, the "seats left" criterion lowers full sections, and the page shows when the data were
+4. Seats run out: in the second round the next collector run updates `seats`, full sections leave the search (ADR 0038), and the page shows when the data were
    collected, so nobody trusts a stale number.
 5. If the site is down, the uptime check fails in GitHub Actions; if SIGAA changes its page, the collector's parse stage fails and its health
    alert fires, and the site keeps the last good data.
