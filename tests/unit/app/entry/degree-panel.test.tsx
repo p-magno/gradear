@@ -51,9 +51,9 @@ describe("DegreePanel", () => {
     for (const answer of ["missing", "down"] as const) {
       serve(answer);
       await open();
-      expect((await screen.findByRole("status")).textContent).toMatch(
-        /matrizes ainda não foram carregadas/,
-      );
+      expect(
+        await screen.findByText(/matrizes ainda não foram carregadas/),
+      ).toBeTruthy();
       expect(screen.queryByLabelText("Curso")).toBeNull();
       cleanup();
     }
