@@ -65,6 +65,8 @@ function Receipt({ code }: { code: string }) {
   );
 }
 
+const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
+
 interface Props {
   item: Invitation;
   /** How many other classes may still be told. */
@@ -92,14 +94,14 @@ export function Questionnaire({
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const who = personName(item.professor);
   const { status, mention } = item;
   const mayTell = status !== "enrolled" && !!mention;
 
   async function submit(form: HTMLFormElement) {
     setBusy(true);
-    setError(false);
+    setError("");
     try {
       const response = await fetch("/api/questionnaire", {
         method: "POST",
@@ -114,13 +116,19 @@ export function Questionnaire({
           result: consent && mayTell ? { status, mention } : undefined,
         }),
       });
-      if (response.status !== 201) throw new Error();
+      if (response.status !== 201) {
+        // Only a refusal by a limit has a reason the student can act on.
+        const refusal =
+          response.status === 429 && (await response.json().catch(() => null));
+        setError(typeof refusal?.error === "string" ? refusal.error : FAILED);
+        return;
+      }
       const receipt = await response.json();
       if (typeof receipt.code !== "string" || !receipt.code) throw new Error();
       setCode(receipt.code);
       onSent();
     } catch {
-      setError(true);
+      setError(FAILED);
     } finally {
       setBusy(false);
     }
@@ -221,12 +229,14 @@ export function Questionnaire({
         )}
         <p className="text-ink-muted">
           Vai para o Gradear: professor, disciplina, período, as suas respostas
-          e o comentário. Não vai: nome, matrícula, IP nem o histórico. O
-          comentário é reescrito e revisado antes de aparecer.
+          e o comentário. Não vai: nome, matrícula nem o histórico. O IP não é
+          guardado: só limita envios repetidos (veja Privacidade). O comentário
+          é reescrito e revisado antes de aparecer.
         </p>
         {error && (
           <p role="alert" className="text-bad">
-            Não foi possível enviar. Tente novamente mais tarde.
+            {error} As suas respostas continuam aqui enquanto esta janela
+            estiver aberta.
           </p>
         )}
         <div className="flex flex-wrap gap-2">

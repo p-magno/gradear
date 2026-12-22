@@ -31,7 +31,12 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula, IP nem o histórico.",
+        "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
       ),
     ).toBeTruthy();
     expect(

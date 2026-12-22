@@ -4,6 +4,8 @@ import { POST, GET } from "../../../../src/app/api/questionnaire/route";
 
 const base =
   "https://api.github.com/repos/p-magno/gradear-dados/contents/inbox/questionnaire";
+const tree =
+  "https://api.github.com/repos/p-magno/gradear-dados/git/trees/inbox?recursive=1";
 const origin = "https://example.org";
 const valid = {
   course: "ABC123",
@@ -79,7 +81,7 @@ it.each([
   });
   expect(github).toHaveBeenCalledTimes(2);
   const [[url, get], [path, put]] = github.mock.calls;
-  expect(url).toBe(base + "?ref=inbox");
+  expect(url).toBe(tree);
   expect(get?.method).toBe("GET");
   for (const init of [get, put])
     expect(new Headers(init?.headers).get("Authorization")).toBe(
@@ -144,17 +146,28 @@ it("counts bytes even without an accurate length header", async () => {
   expect(github).not.toHaveBeenCalled();
 });
 
-function listing(count: number) {
-  return Response.json([
-    ...Array.from({ length: count }, (_, i) => ({
-      name: "2027011014-" + i + ".json",
-    })),
-    { name: "2027011013-old.json" },
-  ]);
+function listing(count: number, truncated = false) {
+  const hour = "inbox/questionnaire/2027011014-";
+  return Response.json({
+    truncated,
+    tree: [
+      { path: "inbox/questionnaire", type: "tree" },
+      { path: hour + "folder", type: "tree" },
+      ...Array.from({ length: count }, (_, i) => ({
+        path: hour + i + ".json",
+        type: "blob",
+      })),
+      { path: "inbox/questionnaire/2027011013-old.json", type: "blob" },
+      ...Array.from({ length: 200 }, (_, i) => ({
+        path: "inbox/deletions/2027011014-" + i + ".json",
+        type: "blob",
+      })),
+    ],
+  });
 }
 
-it("stops at 60 files in this UTC hour", async () => {
-  github.mockResolvedValueOnce(listing(60));
+it("stops at 200 answers in this UTC hour", async () => {
+  github.mockResolvedValueOnce(listing(200));
   const response = await submit();
   expect(response.status).toBe(429);
   expect(await response.text()).toContain(
@@ -163,9 +176,35 @@ it("stops at 60 files in this UTC hour", async () => {
   expect(github).toHaveBeenCalledTimes(1);
 });
 
+it("refuses when GitHub cuts the listing, since the count is unknown", async () => {
+  github.mockResolvedValueOnce(listing(0, true));
+  expect((await submit()).status).toBe(429);
+  expect(github).toHaveBeenCalledTimes(1);
+});
+
+it("stops one connection at thirty without contacting GitHub or showing its address", async () => {
+  github.mockImplementation(async (_url, init) =>
+    init?.method === "PUT" ? new Response(null, { status: 201 }) : listing(0),
+  );
+  const sender = { "x-forwarded-for": "198.51.100.7" };
+  for (let i = 0; i < 30; i += 1)
+    expect((await submit(valid, sender)).status).toBe(201);
+  expect(github).toHaveBeenCalledTimes(60);
+  const refused = await submit(valid, sender);
+  expect(refused.status).toBe(429);
+  expect(await refused.text()).toContain(
+    "Muitas respostas desta conexão. Tente de novo em até 10 minutos.",
+  );
+  expect(github).toHaveBeenCalledTimes(60);
+  expect(JSON.stringify(github.mock.calls)).not.toContain("198.51.100.7");
+  expect(
+    (await submit(valid, { "x-forwarded-for": "198.51.100.8" })).status,
+  ).toBe(201);
+});
+
 it("accepts exactly 4096 bytes below the cap", async () => {
   github
-    .mockResolvedValueOnce(listing(59))
+    .mockResolvedValueOnce(listing(199))
     .mockResolvedValueOnce(new Response(null, { status: 201 }));
   expect((await submit(JSON.stringify(valid).padEnd(4096))).status).toBe(201);
 });
