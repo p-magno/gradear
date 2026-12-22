@@ -31,6 +31,8 @@ import {
 import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
+import { play } from "../sound/play";
+import { preferredSections } from "../../planner/prefer";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Choices, Panel } from "./choices";
@@ -130,6 +132,7 @@ function useWorkspaceState(
     shift,
     pinned,
     favourites,
+    prefer,
     campuses,
     alternatives,
     selected,
@@ -202,8 +205,10 @@ function useWorkspaceState(
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
+      preferred: preferredSections(candidates, reviews.ratings, prefer),
     };
   }, [
+    prefer,
     offering,
     catalog,
     reviews,
@@ -340,6 +345,10 @@ function useWorkspaceState(
       schedules.at(0),
     [schedules, selected, everything],
   );
+  /** A week named by its key, when it still fits every rule of the search. */
+  const scheduleFor = (key: string) =>
+    schedules.find((s) => scheduleKey(s) === key) ??
+    (everything && chosenSchedule(key, everything, travelMinutes));
   const liked = new Set(favourites);
   const offeredCodes = new Set(offering.courses.map(({ code }) => code));
   const missing = wanted.filter(
@@ -437,6 +446,7 @@ function useWorkspaceState(
 
   function go(next: Panel, key = selected) {
     moved.current = next !== panel;
+    if (next === "ready" && panel !== "ready") play("found");
     // The schedule on the last screen gets a name in the address: it is still the same one after
     // the result, when the best one may be another.
     const named = next === "ready" && open ? scheduleKey(open) : null;
@@ -509,6 +519,7 @@ function useWorkspaceState(
     /** The Schedules kept, the best first, with the Sections the student chose. */
     schedules,
     open,
+    scheduleFor,
     rank,
     liked,
     hiddenFavourites,

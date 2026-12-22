@@ -4,6 +4,8 @@ import {
   describeWait,
   waitMinutes,
 } from "../../text/week-summary";
+import type { Reviews } from "../../adapters/unb/reviews";
+import { describeTeachers } from "../ratings/describe";
 import { listOf } from "../../text/format";
 import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
@@ -36,6 +38,7 @@ export function ScheduleList({
   selected,
   liked,
   comparing,
+  reviews,
   onSelect,
   onCompare,
 }: {
@@ -47,6 +50,8 @@ export function ScheduleList({
   selected: string | null;
   liked: ReadonlySet<string>;
   comparing: readonly string[];
+  /** Only when the ratings may be shown (ADR 0028). */
+  reviews?: Reviews;
   onSelect: (key: string) => void;
   onCompare: (key: string) => void;
 }) {
@@ -108,6 +113,11 @@ export function ScheduleList({
                   {describeWait(waitMinutes(schedule.picks))} ·{" "}
                   {describeFreeDays(schedule.picks)}
                 </span>
+                {reviews && (
+                  <span className="block text-sm text-ink-muted tabular-nums">
+                    {describeTeachers(schedule.picks, reviews)}
+                  </span>
+                )}
               </span>
               <span className="order-last col-span-3 flex flex-wrap gap-1.5 md:order-none md:col-span-1 md:col-start-2 md:row-start-2">
                 {schedule.picks.map((section) => {

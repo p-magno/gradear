@@ -19,6 +19,7 @@ const choices: Choices = {
   shift: "morning",
   pinned: { FGA0146: "02" },
   favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
+  prefer: { FGA0146: 80 },
   campuses: ["gama", "darcy-ribeiro"],
   alternatives: ["CIC0094"],
   curriculum: "6360/2",
@@ -128,5 +129,11 @@ describe("the curriculum picked by hand in the address", () => {
   it("has its own panel", () => {
     expect(toHash({ ...NO_CHOICES, panel: "degree" })).toBe("#s=curso");
     expect(fromHash("#s=curso").panel).toBe("degree");
+  });
+
+  it("ignores a priority by rating that the screen does not offer", () => {
+    expect(fromHash("#n=FGA0146-75,FGA0147-80").prefer).toEqual({
+      FGA0147: 80,
+    });
   });
 });

@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { plural } from "../../text/format";
+import { KeptWeeks } from "../kept/kept-weeks";
+import { useKept } from "../kept/use-kept";
+import { TeacherOpinions } from "../ratings/teacher-opinions";
 import { DEFAULT_CAMPUSES } from "../../adapters/unb/campus";
 import { ExportButtons } from "../planner/export-buttons";
 import { scheduleKey } from "../planner/schedule-list";
@@ -31,8 +35,41 @@ export function Ready() {
     offering,
     choices,
     keepGranted,
+    scheduleFor,
+    reviews,
+    passRates,
+    reviewsPublished,
   } = useWorkspace();
+  const { keys, drop } = useKept(offering.term);
+  const [showKept, setShowKept] = useState(false);
   const [view, setView] = useState<View>("week");
+  const kept = keys.flatMap((key) => scheduleFor(key) ?? []);
+  // Taking out the last one leaves the dialog open, to say that there is none.
+  const keptWeeks = (keys.length > 0 || showKept) && (
+    <>
+      <button
+        type="button"
+        onClick={() => setShowKept(true)}
+        className="min-h-11 rounded-control border border-line-strong px-4 text-sm font-semibold hover:bg-tint md:min-h-9"
+      >
+        {plural(kept.length, "guardada", "guardadas")}
+      </button>
+      {showKept && (
+        <KeptWeeks
+          weeks={kept}
+          hidden={keys.length - kept.length}
+          names={names}
+          looks={looks}
+          onDrop={drop}
+          onPick={(selected) => {
+            choose({ selected });
+            setShowKept(false);
+          }}
+          onClose={() => setShowKept(false)}
+        />
+      )}
+    </>
+  );
   const heading = (
     <h2
       id="panel-title"
@@ -50,6 +87,7 @@ export function Ready() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="mx-auto h-32" />
         <p className="text-center">Ainda não há uma grade aberta.</p>
+        <div className="flex justify-center">{keptWeeks}</div>
         <button
           type="button"
           className="primary mx-auto block"
@@ -71,6 +109,7 @@ export function Ready() {
             {Math.round(score)}
           </p>
         </div>
+        {keptWeeks}
         <div className="flex gap-1 rounded-control bg-surface-2 p-1">
           {VIEWS.map(([id, label]) => (
             <button
@@ -96,6 +135,13 @@ export function Ready() {
       ) : (
         <Record picks={picks} parts={parts} score={score} />
       )}
+      <TeacherOpinions
+        picks={picks}
+        names={names}
+        reviews={reviews}
+        passRates={passRates}
+        published={!!reviewsPublished}
+      />
       <Codes
         picks={picks}
         names={names}

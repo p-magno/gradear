@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The list of schedules shows the rating of the professors of each one.
+- Optional sounds, made in code, on from the first click and turned off with one button: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
+- The record turns with a finger, the mouse or the keyboard, each groove with its own note, and "Tocar a grade" goes through the week day by day (ADR 0040).
+- The kept weeks open at any moment from the deck and from the result, to compare, take out or choose, and stay on the device after a reload (ADR 0040).
+- What students say of each professor of a week, on the card of the deck and on the result (ADR 0040).
+- "Priorizar docentes pela nota": an optional choice for each course that puts the sections of well rated professors first. No schedule leaves the search and no score changes (ADR 0040).
 - Each chosen course says which prerequisites are missing, or what it asks for before the student marks what was passed. It only warns: no schedule is cut (ADR 0041).
 - 39 more sentences about professors, from the general student groups, the FCTE group and prints of a professor's name, each read against the comment it came from.
 - The deck shows the priorities beside the cards, with the weight and the points each one gave to the week. A new weight deals the deck again and the kept weeks stay (#148, ADR 0039).
@@ -57,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On wide screens the deck shows three whole cards again: the one in front covered the other two.
 - "Meu curso" no longer uses the same taken course twice when the transcript already says what it fulfilled, names the equivalent it really counted, and undoes it with one touch.
 - A course marked by hand as passed now counts for its equivalents, and taking it off stops counting.
 - An equivalent counts one step only, from a course that was taken: a course only counted as fulfilled is no longer shown as "already taken", cannot be accepted into a schedule and fulfils nothing else in "Meu curso" (ADR 0031). Nothing saved on the device is erased; a record that does not say how a course was passed no longer counts it for equivalents until it is unmarked and marked again.

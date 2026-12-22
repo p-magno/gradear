@@ -61,6 +61,7 @@ export function DeckView({
   short,
   colorOf,
   switcher,
+  opinions,
   busy,
   dealing,
   complete,
@@ -71,6 +72,7 @@ export function DeckView({
   onPass,
   onUndo,
   onRestart,
+  onShowKept,
   onBack,
   onFinish,
   onList,
@@ -83,6 +85,8 @@ export function DeckView({
   short: ReadonlyMap<string, string>;
   colorOf: (course: string) => string;
   switcher: ReactNode;
+  /** What the students say of the Professors of a week. */
+  opinions: (picks: PlannedSchedule["picks"]) => ReactNode;
   busy: boolean;
   /** A new weight is being applied: the old cards stay, and cannot be judged. */
   dealing: boolean;
@@ -94,11 +98,12 @@ export function DeckView({
   onPass: () => void;
   onUndo: () => void;
   onRestart: () => void;
+  onShowKept: () => void;
   onBack: () => void;
   onFinish: (key: string) => void;
   onList: () => void;
 }) {
-  const { index, saved } = state;
+  const { index } = state;
   const card = pool[index];
   const previous = pool[index - 1];
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
@@ -176,6 +181,11 @@ export function DeckView({
           <button type="button" onClick={onRestart} className={quiet}>
             Recomeçar
           </button>
+          {kept.length > 0 && (
+            <button type="button" onClick={onShowKept} className={quiet}>
+              Ver, comparar ou tirar
+            </button>
+          )}
         </div>
         <ul className="space-y-2">
           {kept.map((s) => (
@@ -239,8 +249,8 @@ export function DeckView({
   const used = new Set(card.picks.flatMap((s) => s.meetings.map((m) => m.day)));
   const free = [0, 1, 2, 3, 4, 5].filter((d) => !used.has(d));
 
-  const isKept = saved.includes(scheduleKey(card));
-  /** The next two weeks show their edges behind the one on top. */
+  const isKept = kept.some((s) => scheduleKey(s) === scheduleKey(card));
+  /** The next two weeks: their edges on a phone, two whole cards of a hand on a wide screen. */
   const behind = pool.slice(index + 1, index + 3);
   function release(event: PointerEvent) {
     const from = start.current;
@@ -256,7 +266,10 @@ export function DeckView({
     }
   }
   function key(event: KeyboardEvent) {
-    if (dealing) return;
+    // The opinions open over the card: their keys are not for the deck.
+    const over =
+      event.target instanceof Element && event.target.closest("dialog");
+    if (dealing || over) return;
     if (event.key === "ArrowRight") {
       event.preventDefault();
       onKeep();
@@ -302,7 +315,9 @@ export function DeckView({
             aria-label="Baralho de semanas"
             onKeyDown={key}
             onPointerDown={(e) => {
-              if (dealing) return;
+              // A button on the card is pressed, not dragged.
+              if (dealing || (e.target as Element).closest("button, dialog"))
+                return;
               start.current = {
                 x: e.clientX,
                 y: e.clientY,
@@ -320,7 +335,7 @@ export function DeckView({
               start.current = null;
               setDrag(null);
             }}
-            className="relative isolate touch-pan-y select-none rounded-card md:mx-8"
+            className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3"
           >
             {behind.map((next, i) => (
               <div
@@ -328,12 +343,20 @@ export function DeckView({
                 aria-hidden
                 inert
                 data-testid="behind"
-                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 ${
+                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
                   i === 0
-                    ? "-z-10 rotate-2 md:rotate-4"
-                    : "-z-20 -rotate-2 md:-rotate-4"
+                    ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6"
+                    : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6"
                 }`}
               >
+                <p
+                  className={`mb-2 hidden flex-col text-xs font-bold lg:flex ${i === 0 ? "items-end" : "items-start"}`}
+                >
+                  <span>#{index + 2 + i}</span>
+                  <span className="text-ink-muted">
+                    nota {Math.round(next.score)}
+                  </span>
+                </p>
                 <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
               </div>
             ))}
@@ -364,12 +387,16 @@ export function DeckView({
                 end={end}
                 free={free}
               />
+              <div className="mt-3 border-t border-line pt-2">
+                {opinions(card.picks)}
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm text-ink-muted">
-              {plural(saved.length, "guardada", "guardadas")}
-            </span>
+            <button type="button" onClick={onShowKept} className={quiet}>
+              <Icon name="heart" />
+              {plural(kept.length, "guardada", "guardadas")}
+            </button>
             <button
               type="button"
               disabled={dealing}

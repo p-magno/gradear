@@ -146,6 +146,8 @@ test("mobile keyboard order follows the header, content and tabs", async ({
     page.getByRole("button", { name: "Abrir o menu" }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Som do site" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Usar tema escuro" }).first(),
   ).toBeFocused();

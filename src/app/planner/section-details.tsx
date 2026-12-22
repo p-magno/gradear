@@ -248,6 +248,61 @@ function describeElsewhere(rating?: { value: number; reviews: number }) {
   return `sem avaliações nesta disciplina; em outras, nota ${percent(rating.value)} (${reviews})`;
 }
 
+/** What each source says of a Professor in a Course, under the name (ADRs 0010 and 0034). */
+export function ProfessorReviews({
+  course,
+  professor,
+  reviews,
+  passRates = NO_PASS_RATES,
+  published = true,
+}: {
+  course: string;
+  professor: string;
+  reviews: Reviews;
+  passRates?: PassRates;
+  published?: boolean;
+}) {
+  const opinions = published ? reviews.opinions(course, professor) : [];
+  const known = reviews.of(course, professor);
+  // A row may tell only the routine of the course, with nobody behind a rating.
+  const rated = known.filter(({ count }) => count > 0);
+  const passRate = published ? passRates.of(course, professor) : undefined;
+  return (
+    <div className="mt-1 text-sm">
+      <span className="font-medium">{personName(professor)}</span>
+      {published && rated.length === 0 && opinions.length === 0 && (
+        <span className="text-ink-muted">
+          {" · "}
+          {describeElsewhere(reviews.ratings.get(professor))}
+        </span>
+      )}
+      {passRate && (
+        <p className="text-xs text-ink-muted tabular-nums">
+          {describePassRate(passRate)}
+        </p>
+      )}
+      {rated.map((review) => (
+        <p
+          key={review.source}
+          className={
+            isUncertain(review)
+              ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
+              : "border-l-2 border-accent pl-2"
+          }
+        >
+          {describeReview(review)}
+        </p>
+      ))}
+      <ByAspect opinions={opinions} known={known} />
+      {opinions.length > 0 && (
+        <p className="text-xs text-ink-muted">
+          As opiniões foram reescritas por IA para tornar os relatos impessoais.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Each Section with its Professors and what each source says, side by side (ADR 0010). */
 export function SectionDetails({
   picks,
@@ -315,54 +370,16 @@ export function SectionDetails({
               {section.professors.length === 0 && (
                 <p className="text-sm text-ink-muted">Docente a definir</p>
               )}
-              {section.professors.map((professor) => {
-                const opinions = reviewsPublished
-                  ? reviews.opinions(section.course, professor)
-                  : [];
-                const known = reviews.of(section.course, professor);
-                // A row may tell only the routine of the course, with nobody behind a rating.
-                const rated = known.filter(({ count }) => count > 0);
-                const passRate = reviewsPublished
-                  ? passRates.of(section.course, professor)
-                  : undefined;
-                return (
-                  <div key={professor} className="mt-1 text-sm">
-                    <span className="font-medium">{personName(professor)}</span>
-                    {reviewsPublished &&
-                      rated.length === 0 &&
-                      opinions.length === 0 && (
-                        <span className="text-ink-muted">
-                          {" · "}
-                          {describeElsewhere(reviews.ratings.get(professor))}
-                        </span>
-                      )}
-                    {passRate && (
-                      <p className="text-xs text-ink-muted tabular-nums">
-                        {describePassRate(passRate)}
-                      </p>
-                    )}
-                    {rated.map((review) => (
-                      <p
-                        key={review.source}
-                        className={
-                          isUncertain(review)
-                            ? "border-l-2 border-dashed border-line-strong pl-2 text-ink-muted"
-                            : "border-l-2 border-accent pl-2"
-                        }
-                      >
-                        {describeReview(review)}
-                      </p>
-                    ))}
-                    <ByAspect opinions={opinions} known={known} />
-                    {opinions.length > 0 && (
-                      <p className="text-xs text-ink-muted">
-                        As opiniões foram reescritas por IA para tornar os
-                        relatos impessoais.
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+              {section.professors.map((professor) => (
+                <ProfessorReviews
+                  key={professor}
+                  course={section.course}
+                  professor={professor}
+                  reviews={reviews}
+                  passRates={passRates}
+                  published={reviewsPublished}
+                />
+              ))}
               {twins(section).length > 0 && (
                 <div className="mt-2 text-sm">
                   <p className="text-ink-muted">No mesmo horário:</p>

@@ -323,22 +323,25 @@ describe("Guide", () => {
     click(/Continuar/);
     click(/Ver finalistas/);
     await screen.findByRole("button", { name: "Baralho" });
-    // Kept in this tab, and not among the weeks of the deck, as it has one course less.
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Guardar");
+    await screen.findByText(/1 guardada/);
+    const [kept] = JSON.parse(localStorage.getItem("gradear.kept")!).weeks;
+    // A step of the time question leaves it out of the deck: it is put together again.
+    const [course, section] = (kept.split("+")[0] as string).split("-");
+    const other = offering.courses
+      .find(({ code }) => code === course)!
+      .sections.find(({ id }) => id !== section)!;
     const session = JSON.parse(sessionStorage.getItem("gradear.guide")!);
-    const picks = offering.courses
-      .filter(({ code }) => COURSES.includes(code))
-      .map((c) => `${c.code}-${c.sections.at(-1)!.id}`);
     cleanup();
     sessionStorage.setItem(
       "gradear.guide",
       JSON.stringify({
         ...session,
         mode: "deck",
-        deck: {
-          index: 9999,
-          saved: [picks.slice(1).join("+")],
-          history: ["keep"],
-        },
+        trail: [{ course, ids: [other.id] }],
+        deck: { index: 9999, history: [] },
       }),
     );
     render(<Planner />);
@@ -346,5 +349,88 @@ describe("Guide", () => {
       await screen.findByRole("heading", { name: /Qual você quer levar/ }),
     ).toBeTruthy();
     expect(screen.getByText(/Grade guardada · nota \d+/)).toBeTruthy();
+  });
+
+  it("opens the kept weeks at any moment, also after the page reloads", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    // The opinions open inside the deck, and their arrows do not move the cards.
+    const inside = document.createElement("dialog");
+    const deck = screen.getByRole("group", { name: "Baralho de semanas" });
+    deck.append(inside);
+    fireEvent.keyDown(inside, { key: "ArrowRight" });
+    inside.remove();
+    expect(screen.getByText(/^1 de \d+$/)).toBeTruthy();
+    click("0 guardadas");
+    expect(screen.getByText(/Nenhuma semana guardada ainda/)).toBeTruthy();
+    click("Fechar");
+    click("Guardar");
+    await screen.findByText(/^2 de \d+$/);
+    click("Guardar");
+    await screen.findByText(/^3 de \d+$/);
+
+    cleanup();
+    sessionStorage.clear();
+    render(<Planner />);
+    await screen.findByRole("heading", { name: /Sua grade em cinco minutos/ });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByText("2 guardadas");
+    click("2 guardadas");
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByLabelText("Comparar a guardada 1"));
+    fireEvent.click(dialog.getByLabelText("Comparar a guardada 2"));
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Comparar 2 guardadas" }),
+    );
+    expect(dialog.getByRole("table", { name: "Turmas" })).toBeTruthy();
+    fireEvent.click(dialog.getAllByRole("button", { name: "Fechar" }).at(-1)!);
+    fireEvent.click(dialog.getByRole("button", { name: "Tirar a guardada 2" }));
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Ficar com a guardada 1" }),
+    );
+    await waitFor(() => expect(window.location.hash).toMatch(/s=pronta&a=/));
+    // Still at hand on the result.
+    click("1 guardada");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("holds three cards: the one on top and the next two, with number and score", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    const [next, after] = screen.getAllByTestId("behind");
+    expect(next.textContent).toMatch(/#2nota \d+/);
+    expect(after.textContent).toMatch(/#3nota \d+/);
   });
 });

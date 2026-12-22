@@ -405,9 +405,13 @@ describe("Planner", () => {
       }),
     ).toBeTruthy();
     navigate("Pesos");
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(
-      "morning",
-    );
+    expect(
+      (
+        screen.getByRole("combobox", {
+          name: /Turno preferido/,
+        }) as HTMLSelectElement
+      ).value,
+    ).toBe("morning");
   });
   it("remembers the last choices in this browser", async () => {
     render(<Planner spawn={spawn} />);

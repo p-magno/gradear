@@ -1,10 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import type { Section } from "../../engine/section";
 import type { ScorePart } from "../../scoring/score";
 import { DAY_NAMES, listOf } from "../../text/format";
-import { daySpans, grooveRings, waveBars, waveRange } from "./geometry";
+import { grooveNotes } from "../sound/notes";
+import { brush, playNotes } from "../sound/play";
+import { SoundButton } from "../sound/sound-button";
+import { useWeekWalk } from "../sound/use-week-walk";
+import {
+  daySpans,
+  grooveRings,
+  groovesCrossed,
+  waveBars,
+  waveRange,
+} from "./geometry";
 
 function oneDecimal(points: number): string {
   return points.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -21,6 +31,22 @@ function wantsStillness(): boolean {
   );
 }
 
+/** How far a finger goes, in pixels, before a touch on a groove becomes a turn of the record. */
+const DRAG = 6;
+
+/** Where the pointer is around the centre of the record, in degrees. */
+function angleAt(event: PointerEvent, disc: Element): number {
+  const { left, top, width, height } = disc.getBoundingClientRect();
+  const x = event.clientX - left - width / 2;
+  const y = event.clientY - top - height / 2;
+  return (Math.atan2(y, x) * 180) / Math.PI;
+}
+
+/** The same turn by the shortest way, from -180 to 180. */
+function shortest(degrees: number): number {
+  return ((((degrees + 180) % 360) + 360) % 360) - 180;
+}
+
 const GROOVE = "#ff9dc6";
 const TRACK = "#978490";
 const TEXTURE = [
@@ -30,7 +56,8 @@ const TEXTURE = [
 
 /**
  * The score as a record: one groove for each Criterion, as long as its weight and lit by the
- * points won. The list beside it says the same, and so does the sentence under it.
+ * points won. The list beside it says the same, and so does the sentence under it. It turns with
+ * a finger, the mouse or the slider under it, and each groove has its own note.
  */
 export function Record({
   picks,
@@ -41,8 +68,19 @@ export function Record({
   parts: readonly ScorePart[];
   score: number;
 }) {
-  const [chosen, choose] = useState(0);
+  const [chosen, setChosen] = useState(0);
+  const [turn, setTurn] = useState(0);
+  /** The same angle, for the moves that come before the screen is drawn again. */
+  const turned = useRef(0);
   const disc = useRef<HTMLDivElement>(null);
+  const walk = useWeekWalk(picks, disc);
+  const drag = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    angle: number;
+    moved: boolean;
+  } | null>(null);
   useEffect(() => {
     const el = disc.current;
     if (el && typeof el.animate === "function" && !wantsStillness()) {
@@ -63,75 +101,159 @@ export function Record({
   const rings = grooveRings(parts);
   const summary = (p: ScorePart) =>
     `${p.label} · ${oneDecimal(p.points)} de ${oneDecimal(p.max)}`;
+  function choose(i: number) {
+    setChosen(i);
+    playNotes(grooveNotes(parts[i]));
+  }
+  function turnBy(degrees: number) {
+    const from = turned.current;
+    turned.current = from + degrees;
+    setTurn(turned.current);
+    const crossed = groovesCrossed(rings, from, turned.current);
+    const last = degrees > 0 ? crossed[0] : crossed.at(-1);
+    if (last !== undefined) choose(last);
+    else brush(degrees);
+  }
+  function onMove(event: PointerEvent<HTMLDivElement>) {
+    const from = drag.current;
+    // A second finger does not turn it.
+    if (!from || from.pointer !== event.pointerId) return;
+    if (!from.moved) {
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG)
+        return;
+      from.moved = true;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    const angle = angleAt(event, event.currentTarget);
+    const degrees = shortest(angle - from.angle);
+    from.angle = angle;
+    turnBy(degrees);
+  }
+  const release = (event: PointerEvent) => {
+    if (drag.current?.pointer === event.pointerId) drag.current = null;
+  };
+  const degrees = Math.round(((turn % 360) + 360) % 360) % 360;
   return (
     <div className="space-y-5">
       <div className="grid items-center gap-6 md:grid-cols-2">
-        <div
-          ref={disc}
-          className="relative isolate mx-auto aspect-square w-full max-w-[244px] rounded-full bg-[#181316] shadow-lg md:max-w-[360px]"
-        >
+        <div className="space-y-3">
           <div
-            aria-hidden
-            className="absolute inset-[1%] -z-10 rounded-full"
-            style={{ background: TEXTURE }}
-          />
-          <svg
-            viewBox="0 0 400 400"
-            className="size-full overflow-visible"
-            role="group"
-            aria-label="Sulcos da nota"
+            data-testid="disc"
+            onPointerDown={(event) => {
+              if (event.isPrimary === false) return;
+              drag.current = {
+                pointer: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                angle: angleAt(event, event.currentTarget),
+                moved: false,
+              };
+            }}
+            onPointerMove={onMove}
+            onPointerUp={release}
+            onPointerCancel={release}
+            className="relative isolate mx-auto aspect-square w-full max-w-[244px] cursor-grab touch-none select-none rounded-full bg-[#181316] shadow-lg active:cursor-grabbing md:max-w-[360px]"
           >
-            {parts.map((part, i) => {
-              const { radius, angle, length, lit } = rings[i];
-              const on = part === current;
-              const arc = (len: number, stroke: string, width: number) => (
-                <circle
-                  cx="200"
-                  cy="200"
-                  r={radius}
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth={width}
-                  strokeDasharray={`${len} 1600`}
-                />
-              );
-              return (
-                <g
-                  key={part.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={summary(part)}
-                  aria-pressed={on}
-                  transform={`rotate(${angle} 200 200)`}
-                  className="cursor-pointer outline-none focus-visible:[&_.track]:stroke-white"
-                  onClick={() => choose(i)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      choose(i);
-                    }
-                  }}
-                >
-                  {arc(length, TRACK, 9)}
-                  {arc(lit, on ? "#ffd0e4" : GROOVE, on ? 12 : 8)}
-                  {arc(length, "transparent", 15)}
-                </g>
-              );
-            })}
-          </svg>
-          <div className="absolute inset-[30%] flex flex-col items-center justify-center rounded-full border-4 border-double border-on-lime bg-lime text-xs text-on-lime">
-            <span>NOTA</span>
-            <b className="text-[clamp(38px,5vw,64px)] leading-[0.94] font-extrabold tracking-tighter">
-              {Math.round(score)}
-            </b>
-            <span>de 100</span>
+            <span
+              aria-hidden
+              className="absolute -top-2 left-1/2 z-10 h-5 w-1.5 -translate-x-1/2 rounded-full bg-lime ring-2 ring-surface"
+            />
+            <div
+              ref={disc}
+              className={`absolute inset-0 -z-10 ${walk.day === null ? "" : "motion-safe:animate-spin"}`}
+              style={{
+                rotate: `${turn}deg`,
+                animationDuration: "5.76s",
+                animationPlayState: walk.playing ? "running" : "paused",
+              }}
+            >
+              <div
+                aria-hidden
+                className="absolute inset-[1%] -z-10 rounded-full"
+                style={{ background: TEXTURE }}
+              />
+              <svg
+                viewBox="0 0 400 400"
+                className="size-full overflow-visible"
+                role="group"
+                aria-label="Sulcos da nota"
+              >
+                {parts.map((part, i) => {
+                  const { radius, angle, length, lit } = rings[i];
+                  const on = part === current;
+                  const arc = (
+                    len: number,
+                    stroke: string,
+                    width: number,
+                    className?: string,
+                  ) => (
+                    <circle
+                      className={className}
+                      cx="200"
+                      cy="200"
+                      r={radius}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={width}
+                      strokeDasharray={`${len} 1600`}
+                    />
+                  );
+                  return (
+                    <g
+                      key={part.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={summary(part)}
+                      aria-pressed={on}
+                      transform={`rotate(${angle} 200 200)`}
+                      className="cursor-pointer outline-none focus-visible:[&_.track]:stroke-white"
+                      onClick={() => choose(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          choose(i);
+                        }
+                      }}
+                    >
+                      {arc(length, TRACK, 9, "track")}
+                      {arc(lit, on ? "#ffd0e4" : GROOVE, on ? 12 : 8)}
+                      {arc(length, "transparent", 15)}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <div className="pointer-events-none absolute inset-[30%] flex flex-col items-center justify-center rounded-full border-4 border-double border-on-lime bg-lime text-xs text-on-lime">
+              <span>NOTA</span>
+              <b className="text-[clamp(38px,5vw,64px)] leading-[0.94] font-extrabold tracking-tighter">
+                {Math.round(score)}
+              </b>
+              <span>de 100</span>
+            </div>
           </div>
+          <label className="mx-auto flex max-w-[244px] items-center gap-3 text-xs text-ink-muted md:max-w-[360px]">
+            Girar
+            <input
+              type="range"
+              min={0}
+              max={359}
+              step={6}
+              value={degrees}
+              aria-label="Girar o disco"
+              aria-valuetext={`${degrees} graus, ${current.label}`}
+              onChange={(event) =>
+                turnBy(shortest(Number(event.target.value) - degrees))
+              }
+              className="h-11 w-full accent-(--accent)"
+            />
+          </label>
         </div>
         <div className="space-y-3">
           <h3 className="text-xl font-bold">De onde vem a nota</h3>
           <p className="text-sm text-ink-muted">
             Toque num sulco. O comprimento mostra o peso e a parte clara, os
-            pontos ganhos.
+            pontos ganhos. Gire o disco: cada critério que passa pela agulha tem
+            um toque, mais agudo quanto mais pontos ganhou.
           </p>
           <ul aria-label="Critérios da nota" className="grid">
             {parts.map((part, i) => (
@@ -159,13 +281,41 @@ export function Record({
         <b>{current.label}</b>　{current.explanation}{" "}
         {oneDecimal(current.points)} de {oneDecimal(current.max)} pontos.
       </p>
-      <Wave picks={picks} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={walk.toggle}
+          className="inline-flex min-h-11 items-center rounded-control bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+        >
+          {walk.playing
+            ? "Pausar"
+            : walk.day === null
+              ? "Tocar a grade"
+              : "Continuar"}
+        </button>
+        <SoundButton
+          label
+          className="inline-flex min-h-11 border border-line px-3 text-sm font-semibold"
+        />
+        <p className="text-sm text-ink-muted">
+          A semana vira música: cada aula entra na sua hora, mais tarde é mais
+          agudo, e o dia livre é a festa.
+        </p>
+      </div>
+      <Wave picks={picks} playing={walk.day} />
     </div>
   );
 }
 
 /** One short wave for each day: loud in class, silent on a free day. */
-function Wave({ picks }: { picks: readonly Section[] }) {
+function Wave({
+  picks,
+  playing,
+}: {
+  picks: readonly Section[];
+  /** The day "Tocar a grade" is on. */
+  playing: number | null;
+}) {
   const [from, to] = waveRange(picks);
   return (
     <ul
@@ -176,7 +326,11 @@ function Wave({ picks }: { picks: readonly Section[] }) {
         const spans = daySpans(picks, day);
         const quiet = spans.length === 0;
         return (
-          <li key={name}>
+          <li
+            key={name}
+            aria-current={playing === day || undefined}
+            className="rounded-control py-1 aria-[current=true]:bg-accent-soft"
+          >
             <b>
               <span className="md:hidden" aria-hidden>
                 {name.slice(0, 3)}

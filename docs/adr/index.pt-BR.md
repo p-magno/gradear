@@ -7,6 +7,7 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0035. Questionnaire after the transcript](0035-questionnaire-after-the-transcript.md)
 - [0036. SIGAA-verified equivalents as an overlay over the open catalogue](0036-sigaa-verified-equivalents-overlay.md)
 - [0037. Documentation in English and Brazilian Portuguese](0037-documentation-in-english-and-brazilian-portuguese.md)
+- [0040. Kept weeks at hand, opinions where the choice is made, and sound](0040-kept-weeks-opinions-and-sound.md)
 - [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)
 - [0041. Warn about prerequisites, and cut nothing](0041-warn-about-prerequisites.md)
