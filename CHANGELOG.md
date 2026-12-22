@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Meu curso" says when a curriculum is not confirmed, and has the last eight matrices whose hours do not add up in SIGAA itself.
 - "Saiu o resultado?" on the chosen schedule: mark the granted sections and Gradear builds the rest around them, for the second round and the extraordinary enrollment. Seats are hidden until the first result; after it they show the day they were read, and full sections leave the search (ADR 0038).
 - 76 more matrices read from SIGAA in "Meu curso": 350 in all, 218 of them official. They replace 17 unconfirmed copies of the same degree and term.
 - The README and the visitor pages of the documentation site in Brazilian Portuguese (`README.pt-BR.md`, `/pt-BR/`), with a language selector on both (ADR 0037).
@@ -52,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The keyboard focus is visible on the accent buttons, and a pinned section no longer offers a plan B that never exists (#165).
 - The side panel shows the right day for the data in Brazil's time zone (#115).
 - A schedule with no waiting says "sem espera", and no longer "sem espera de espera" (#116).
 - On a phone, the button to go on is always in view on the guided path, and no course name is cut in the week (#124).

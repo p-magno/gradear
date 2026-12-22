@@ -6,8 +6,6 @@ import { pageTitle } from "../site";
 
 export const metadata: Metadata = { title: pageTitle("Privacidade") };
 
-export { CORRECTION_URL };
-
 const SECTIONS = [
   {
     title: "O que fica no seu aparelho",

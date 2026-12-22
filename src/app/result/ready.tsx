@@ -107,6 +107,7 @@ export function Ready() {
           request={request}
           names={names}
           score={score}
+          pinned={choices.pinned}
           home={choices.campuses[0] ?? DEFAULT_CAMPUSES[0]}
           onList={() => go("schedules")}
           onSwap={(next) =>

@@ -62,6 +62,25 @@ describe("Backups", () => {
     expect(onSwap).not.toHaveBeenCalled();
   });
 
+  it("offers no plan B for a pinned section, and still does for the others", () => {
+    render(
+      <Backups
+        home="gama"
+        {...props}
+        pinned={{ A: "01", B: "02" }}
+        onSwap={() => {}}
+        onList={() => {}}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Plano B para Cálculo" }),
+    ).toBeNull();
+    expect(screen.getByText("Fixada")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Plano B para Física" }),
+    ).toBeTruthy();
+  });
+
   it("swaps only after the student confirms", () => {
     const onSwap = vi.fn();
     render(

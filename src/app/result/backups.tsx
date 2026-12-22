@@ -22,6 +22,7 @@ export function Backups({
   names,
   score,
   home,
+  pinned = {},
   onSwap,
   onList,
 }: {
@@ -31,6 +32,8 @@ export function Backups({
   score: number;
   /** The campus the student studies at; a Section elsewhere may have reserved seats. */
   home: string;
+  /** By Course, the Section that stays, granted or chosen: it has no plan B. */
+  pinned?: Readonly<Record<string, string>>;
   onSwap: (picks: Section[]) => void;
   onList: () => void;
 }) {
@@ -61,14 +64,18 @@ export function Backups({
               <b className="block">{name(section)}</b>
               <span className="text-ink-muted">Turma {section.id}</span>
             </span>
-            <button
-              type="button"
-              className={BUTTON}
-              aria-label={`Plano B para ${name(section)}`}
-              onClick={() => ask(picks.indexOf(section))}
-            >
-              Plano B
-            </button>
+            {pinned[section.course] === section.id ? (
+              <span className="text-ink-muted">Fixada</span>
+            ) : (
+              <button
+                type="button"
+                className={BUTTON}
+                aria-label={`Plano B para ${name(section)}`}
+                onClick={() => ask(picks.indexOf(section))}
+              >
+                Plano B
+              </button>
+            )}
           </li>
         ))}
       </ul>
