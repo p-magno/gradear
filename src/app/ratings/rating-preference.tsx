@@ -14,7 +14,8 @@ export function RatingPreference({ onChange }: { onChange?: () => void }) {
   const id = useId();
   if (!reviewsPublished || !request) return null;
   const { prefer } = choices;
-  const chosen = Object.keys(prefer).length;
+  // A course that left the list may still be in the address.
+  const chosen = request.candidates.filter(({ code }) => prefer[code]).length;
   const set = (next: Record<string, number>) => {
     choose({ prefer: next });
     onChange?.();

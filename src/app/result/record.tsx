@@ -72,9 +72,10 @@ export function Record({
   const [turn, setTurn] = useState(0);
   /** The same angle, for the moves that come before the screen is drawn again. */
   const turned = useRef(0);
-  const walk = useWeekWalk(picks);
   const disc = useRef<HTMLDivElement>(null);
+  const walk = useWeekWalk(picks, disc);
   const drag = useRef<{
+    pointer: number;
     x: number;
     y: number;
     angle: number;
@@ -114,7 +115,8 @@ export function Record({
   }
   function onMove(event: PointerEvent<HTMLDivElement>) {
     const from = drag.current;
-    if (!from) return;
+    // A second finger does not turn it.
+    if (!from || from.pointer !== event.pointerId) return;
     if (!from.moved) {
       if (Math.hypot(event.clientX - from.x, event.clientY - from.y) < DRAG)
         return;
@@ -126,8 +128,8 @@ export function Record({
     from.angle = angle;
     turnBy(degrees);
   }
-  const release = () => {
-    drag.current = null;
+  const release = (event: PointerEvent) => {
+    if (drag.current?.pointer === event.pointerId) drag.current = null;
   };
   const degrees = Math.round(((turn % 360) + 360) % 360) % 360;
   return (
@@ -137,7 +139,9 @@ export function Record({
           <div
             data-testid="disc"
             onPointerDown={(event) => {
+              if (event.isPrimary === false) return;
               drag.current = {
+                pointer: event.pointerId,
                 x: event.clientX,
                 y: event.clientY,
                 angle: angleAt(event, event.currentTarget),
@@ -147,7 +151,7 @@ export function Record({
             onPointerMove={onMove}
             onPointerUp={release}
             onPointerCancel={release}
-            className="relative isolate mx-auto aspect-square w-full max-w-[244px] cursor-grab touch-pan-y select-none rounded-full bg-[#181316] shadow-lg active:cursor-grabbing md:max-w-[360px]"
+            className="relative isolate mx-auto aspect-square w-full max-w-[244px] cursor-grab touch-none select-none rounded-full bg-[#181316] shadow-lg active:cursor-grabbing md:max-w-[360px]"
           >
             <span
               aria-hidden
@@ -176,8 +180,14 @@ export function Record({
                 {parts.map((part, i) => {
                   const { radius, angle, length, lit } = rings[i];
                   const on = part === current;
-                  const arc = (len: number, stroke: string, width: number) => (
+                  const arc = (
+                    len: number,
+                    stroke: string,
+                    width: number,
+                    className?: string,
+                  ) => (
                     <circle
+                      className={className}
                       cx="200"
                       cy="200"
                       r={radius}
@@ -204,7 +214,7 @@ export function Record({
                         }
                       }}
                     >
-                      {arc(length, TRACK, 9)}
+                      {arc(length, TRACK, 9, "track")}
                       {arc(lit, on ? "#ffd0e4" : GROOVE, on ? 12 : 8)}
                       {arc(length, "transparent", 15)}
                     </g>

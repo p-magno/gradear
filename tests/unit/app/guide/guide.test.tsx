@@ -365,6 +365,13 @@ describe("Guide", () => {
     await screen.findByRole("button", { name: "Baralho" });
     click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    // The opinions open inside the deck, and their arrows do not move the cards.
+    const inside = document.createElement("dialog");
+    const deck = screen.getByRole("group", { name: "Baralho de semanas" });
+    deck.append(inside);
+    fireEvent.keyDown(inside, { key: "ArrowRight" });
+    inside.remove();
+    expect(screen.getByText(/^1 de \d+$/)).toBeTruthy();
     click("0 guardadas");
     expect(screen.getByText(/Nenhuma semana guardada ainda/)).toBeTruthy();
     click("Fechar");

@@ -30,6 +30,7 @@ import type { ScorePart } from "../../../../src/scoring/score";
 const started = vi.fn();
 const stopped = vi.fn();
 const opened = vi.fn();
+const suspended = vi.fn();
 const param = () => ({
   value: 0,
   setValueAtTime: vi.fn(),
@@ -49,6 +50,10 @@ class FakeAudio {
     opened();
   }
   resume = () => Promise.resolve();
+  suspend = () => {
+    suspended();
+    return Promise.resolve();
+  };
   createGain = () => node({ gain: param() });
   createOscillator = () => {
     const frequency = param();
@@ -195,7 +200,11 @@ describe("the record", () => {
     disc.setPointerCapture = vi.fn();
     disc.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
     const slider = screen.getByRole<HTMLInputElement>("slider");
-    fireEvent.pointerDown(disc, { clientX: 200, clientY: 100 });
+    fireEvent.pointerDown(disc, {
+      isPrimary: true,
+      clientX: 200,
+      clientY: 100,
+    });
     fireEvent.pointerMove(disc, { clientX: 200, clientY: 103 });
     expect(slider.value).toBe("0");
     fireEvent.pointerMove(disc, { clientX: 100, clientY: 200 });
@@ -203,6 +212,59 @@ describe("the record", () => {
     fireEvent.pointerUp(disc);
     fireEvent.pointerMove(disc, { clientX: 0, clientY: 100 });
     expect(slider.getAttribute("aria-valuetext")).toContain("90 graus");
+  });
+
+  it("turns with one finger only", () => {
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    const disc = screen.getByTestId("disc");
+    disc.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
+    const slider = screen.getByRole<HTMLInputElement>("slider");
+    const send = (type: string, pointerId: number, x: number, y: number) =>
+      fireEvent(
+        disc,
+        Object.assign(
+          new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }),
+          { pointerId, isPrimary: pointerId === 1 },
+        ),
+      );
+    send("pointerdown", 1, 200, 100);
+    send("pointerdown", 2, 100, 0);
+    send("pointermove", 2, 0, 100);
+    send("pointerup", 2, 0, 100);
+    expect(slider.value).toBe("0");
+    send("pointermove", 1, 100, 200);
+    expect(slider.getAttribute("aria-valuetext")).toContain("90 graus");
+  });
+
+  it("pauses when its panel is hidden and starts again with another schedule", async () => {
+    const view = (hidden: boolean, code: string) => (
+      <div role="region" hidden={hidden}>
+        <Record picks={[section(code)]} parts={parts} score={50} />
+      </div>
+    );
+    const { rerender } = render(view(false, "2M12"));
+    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    rerender(view(true, "2M12"));
+    await act(async () => {});
+    rerender(view(false, "2M12"));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    rerender(
+      <div role="region">
+        <Record
+          picks={[{ ...section("4T23"), id: "other" }]}
+          parts={parts}
+          score={50}
+        />
+      </div>,
+    );
+    expect(screen.getByRole("button", { name: "Tocar a grade" })).toBeTruthy();
+  });
+
+  it("falls silent at once when the sound is turned off", () => {
+    setSound(true);
+    play("keep");
+    setSound(false);
+    expect(suspended).toHaveBeenCalled();
   });
 
   it("plays the week day by day, pauses and ends by itself", () => {

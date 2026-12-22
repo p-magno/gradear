@@ -6,6 +6,7 @@ const VOLUME = 0.07;
 
 /** Only set when the storage refuses to save: the choice then lasts until the page reloads. */
 let memory: boolean | null = null;
+const SILENT = () => {};
 let audio: AudioContext | null = null;
 let last = -Infinity;
 const listeners = new Set<() => void>();
@@ -26,6 +27,8 @@ export function setSound(on: boolean) {
   } catch {
     memory = on;
   }
+  // Silence at once, also for the notes already on their way.
+  if (!on) void audio?.suspend().catch(SILENT);
   listeners.forEach((listener) => listener());
 }
 
@@ -37,8 +40,6 @@ export function subscribeSound(listener: () => void) {
     window.removeEventListener("storage", listener);
   };
 }
-
-const SILENT = () => {};
 
 /**
  * Plays the notes if the sound is on, and returns how to stop them. It only follows something the
@@ -68,6 +69,11 @@ export function playNotes(notes: readonly Note[]): () => void {
       voice.stop(now + at + length + 0.06);
       return voice;
     });
+    let sounding = voices.length;
+    for (const voice of voices)
+      voice.onended = () => {
+        if (--sounding === 0) gain.disconnect();
+      };
     last = performance.now();
     return () => {
       voices.forEach((voice) => voice.stop());

@@ -1,3 +1,4 @@
+import { PREFERENCE_STEPS } from "../../planner/prefer";
 import type { CriterionId, Shift } from "../../criteria/criteria";
 import { DEFAULT_CAMPUSES, KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
@@ -198,7 +199,8 @@ export function fromHash(hash: string): Choices {
     prefer: Object.fromEntries(
       list("n").flatMap((item) => {
         const [, course, min] = PREFERENCE.exec(item) ?? [];
-        return course ? [[course, Number(min)]] : [];
+        const step = PREFERENCE_STEPS.find((known) => known === Number(min));
+        return course && step ? [[course, step]] : [];
       }),
     ),
     campuses: accepted.length > 0 ? accepted : DEFAULT_CAMPUSES,

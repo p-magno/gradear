@@ -130,4 +130,10 @@ describe("the curriculum picked by hand in the address", () => {
     expect(toHash({ ...NO_CHOICES, panel: "degree" })).toBe("#s=curso");
     expect(fromHash("#s=curso").panel).toBe("degree");
   });
+
+  it("ignores a priority by rating that the screen does not offer", () => {
+    expect(fromHash("#n=FGA0146-75,FGA0147-80").prefer).toEqual({
+      FGA0147: 80,
+    });
+  });
 });

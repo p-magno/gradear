@@ -266,7 +266,10 @@ export function DeckView({
     }
   }
   function key(event: KeyboardEvent) {
-    if (dealing) return;
+    // The opinions open over the card: their keys are not for the deck.
+    const over =
+      event.target instanceof Element && event.target.closest("dialog");
+    if (dealing || over) return;
     if (event.key === "ArrowRight") {
       event.preventDefault();
       onKeep();
