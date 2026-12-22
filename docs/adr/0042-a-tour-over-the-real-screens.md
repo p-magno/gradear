@@ -12,7 +12,7 @@ Delegated by the owner, reversible.
 
 - Six steps, in the order of an enrollment, in a card at the foot of the screen. The screen behind it is the real one and works.
 - It never starts by itself. The first screen offers it, and the menu keeps it ("Conhecer o site").
-- With an empty list, it brings the courses of the example week. They leave at the end, unless the student changed them or asks to keep them. A list that already has courses is never touched.
+- With an empty list, it brings the courses of the example week. They leave at the end, unless the student changed them or asks to keep them; weights, campuses and every other choice made on the way stay. A list that already has courses is never touched.
 - Nothing is stored: a reload ends the tour. The example courses then stay on the list, as with "Ver esta semana".
 
 ## Considered Options

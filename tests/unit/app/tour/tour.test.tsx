@@ -105,6 +105,21 @@ describe("the tour", () => {
     expect(steps()).toBeNull();
   });
 
+  it("keeps what was chosen on the way, and is not fooled by a second start", async () => {
+    await site();
+    await click(/Primeira vez aqui/);
+    await click("Próximo");
+    await click("Descer Sem sábado");
+    const weights = /p=[^&]+/.exec(location.hash)?.[0];
+    expect(weights).toBeTruthy();
+    await click("Conhecer o site");
+    expect(steps()?.textContent).toBe(`1 de ${STEPS.length}`);
+    await click("Sair");
+    expect(location.hash).not.toContain("d=");
+    expect(location.hash).toContain(weights);
+    expect(document.activeElement?.id).toBe("panel-title");
+  });
+
   it("leaves the student's own courses alone", async () => {
     const code = sample("offering").courses[0].code;
     await site(`/#d=${code}&s=disciplinas`);

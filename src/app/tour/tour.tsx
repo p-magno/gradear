@@ -52,13 +52,14 @@ export function Tour() {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold text-accent">
+          <p id="tour-count" className="text-xs font-bold text-accent">
             {step + 1} de {STEPS.length}
           </p>
           <h3
             id="tour-title"
             ref={title}
             tabIndex={-1}
+            aria-describedby="tour-count tour-text"
             className="text-lg leading-tight font-bold"
           >
             {name}
@@ -72,7 +73,9 @@ export function Tour() {
           Sair
         </button>
       </div>
-      <p className="mt-1 text-sm text-ink-muted">{text}</p>
+      <p id="tour-text" className="mt-1 text-sm text-ink-muted">
+        {text}
+      </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         {step > 0 && (
           <button

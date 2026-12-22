@@ -31,7 +31,7 @@ const codesOf = ({ wanted }: Pick<Choices, "wanted">) =>
 
 /** The tour of the site, over the real screens. */
 export function useTour() {
-  const { offering, choices, choose, go } = useWorkspace();
+  const { offering, choices, choose, go, title } = useWorkspace();
   const now = useSyncExternalStore(
     subscribe,
     () => tour,
@@ -39,6 +39,8 @@ export function useTour() {
   );
 
   function start() {
+    // Asked for again on the way: the example is already in.
+    if (now) return move(0);
     const example =
       choices.wanted.length === 0
         ? exampleWeek(offering, choices.campuses, [])
@@ -66,9 +68,15 @@ export function useTour() {
    * "done" goes on to the guided path; "leave" stays where the student is.
    */
   function end(how: "leave" | "keep" | "done") {
+    const before = now?.before;
     set(null);
-    if (borrowed && how !== "keep") choose({ ...now?.before, panel: "start" });
-    else if (how !== "leave") go("guide");
+    if (borrowed && before && how !== "keep") {
+      // Only what is about the example goes back; weights, campus and the rest stay as they are.
+      const { wanted, pinned, favourites, prefer, alternatives } = before;
+      choose({ wanted, pinned, favourites, prefer, alternatives });
+      go("start", before.selected);
+    } else if (how !== "leave") go("guide");
+    title.current?.focus({ preventScroll: true });
   }
   return { on: now !== null, step: now?.step ?? 0, borrowed, start, move, end };
 }
