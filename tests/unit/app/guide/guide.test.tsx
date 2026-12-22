@@ -407,4 +407,23 @@ describe("Guide", () => {
     click("1 guardada");
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
+
+  it("holds three cards: the one on top and the next two, with number and score", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("button", { name: "Baralho" });
+    click("Baralho");
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    const [next, after] = screen.getAllByTestId("behind");
+    expect(next.textContent).toMatch(/#2nota \d+/);
+    expect(after.textContent).toMatch(/#3nota \d+/);
+  });
 });

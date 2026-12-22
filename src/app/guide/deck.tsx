@@ -247,7 +247,7 @@ export function DeckView({
   const free = [0, 1, 2, 3, 4, 5].filter((d) => !used.has(d));
 
   const isKept = kept.some((s) => scheduleKey(s) === scheduleKey(card));
-  /** The next two weeks show their edges behind the one on top. */
+  /** The next two weeks: their edges on a phone, two whole cards of a hand on a wide screen. */
   const behind = pool.slice(index + 1, index + 3);
   function release(event: PointerEvent) {
     const from = start.current;
@@ -327,7 +327,7 @@ export function DeckView({
               start.current = null;
               setDrag(null);
             }}
-            className="relative isolate touch-pan-y select-none rounded-card md:mx-8"
+            className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3"
           >
             {behind.map((next, i) => (
               <div
@@ -335,12 +335,20 @@ export function DeckView({
                 aria-hidden
                 inert
                 data-testid="behind"
-                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 ${
+                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
                   i === 0
-                    ? "-z-10 rotate-2 md:rotate-4"
-                    : "-z-20 -rotate-2 md:-rotate-4"
+                    ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6"
+                    : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6"
                 }`}
               >
+                <p
+                  className={`mb-2 hidden flex-col text-xs font-bold lg:flex ${i === 0 ? "items-end" : "items-start"}`}
+                >
+                  <span>#{index + 2 + i}</span>
+                  <span className="text-ink-muted">
+                    nota {Math.round(next.score)}
+                  </span>
+                </p>
                 <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
               </div>
             ))}
