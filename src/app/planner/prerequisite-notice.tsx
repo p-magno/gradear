@@ -7,6 +7,34 @@ import { listOf } from "../../text/format";
 const SHOWN = 3;
 
 /**
+ * The codes asked for that the student has under another one: an equivalent in the catalogue, in
+ * either direction, or a course of the same name, as when `FGA0172` became `FGA0313`.
+ */
+function withRenamed(
+  asked: readonly (readonly string[])[],
+  catalog: Catalog,
+  completed: ReadonlySet<string>,
+): Set<string> {
+  const have = new Set(completed);
+  const met = (all: readonly string[]) => all.every((c) => completed.has(c));
+  for (const code of asked.flat()) {
+    const wanted = catalog.courses.get(code);
+    const other =
+      wanted?.equivalents?.some(met) ||
+      [...completed].some((passed) => {
+        const course = catalog.courses.get(passed);
+        return (
+          course &&
+          (course.name === wanted?.name ||
+            course.equivalents?.some((all) => all.join() === code))
+        );
+      });
+    if (other) have.add(code);
+  }
+  return have;
+}
+
+/**
  * What a course asks for before it. It only warns: the published list is old, and a course the
  * student is taking now still counts as missing (ADR 0041).
  */
@@ -52,7 +80,7 @@ export function PrerequisiteNotice({
           <button
             type="button"
             onClick={onHistory}
-            className="ml-1 min-h-11 font-semibold text-accent underline md:min-h-6"
+            className="ml-1 min-h-11 text-left font-semibold text-accent underline md:min-h-6"
           >
             Marcar o que já cursei
           </button>
@@ -60,7 +88,7 @@ export function PrerequisiteNotice({
       </span>
     );
   }
-  const missing = missingOf(asked, completed);
+  const missing = missingOf(asked, withRenamed(asked, catalog, completed));
   if (missing.length === 0) return null;
   return (
     <span className="block text-xs text-mid">

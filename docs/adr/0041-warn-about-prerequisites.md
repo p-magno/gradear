@@ -12,6 +12,7 @@ Delegated by the owner, reversible. The owner asked for a way to solve it.
 
 - Under each chosen course, the screen names the missing prerequisites, by the alternative closest to being met.
 - Before the student tells what was passed, it shows what the course asks for, with a link to mark it.
+- A prerequisite passed under another code counts: an equivalent of the catalogue, or a course of the same name (`FGA0172` became `FGA0313`).
 - When the list was not published, it says so. Unknown is never shown as "none".
 - No schedule is cut and no course is blocked.
 

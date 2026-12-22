@@ -225,6 +225,35 @@ describe("the notice of prerequisites", () => {
     expect(onHistory).toHaveBeenCalled();
   });
 
+  it("accepts a prerequisite passed under its new code or an equivalent", () => {
+    const old = known("FGA0172", null);
+    const catalog = {
+      source: null,
+      courses: new Map([
+        ["FGA0146", known("FGA0146", [["FGA0172"]])],
+        ["FGA0172", old],
+        ["FGA0313", { ...known("FGA0313", []), name: old.name }],
+        ["FGA0400", { ...known("FGA0400", []), equivalents: [["FGA0172"]] }],
+        ["FGA0500", known("FGA0500", [])],
+      ]),
+    } as unknown as Catalog;
+    const warned = (passed: string) => {
+      show(several, {
+        catalog,
+        wanted: wanted("FGA0146"),
+        completed: new Set([passed]),
+      });
+      const found = screen.queryByText("Falta pré-requisito:") !== null;
+      cleanup();
+      return found;
+    };
+    expect(["FGA0313", "FGA0400", "FGA0500"].map(warned)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
   it("keeps a long list of alternatives short", () => {
     const long = {
       source: null,
