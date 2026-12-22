@@ -590,7 +590,8 @@ describe("DegreePanel marking by hand", () => {
     expect(box().checked).toBe(true);
     fireEvent.click(box());
     expect(box().checked).toBe(false);
-    expect(kept().passed).toEqual([]);
+    const record = window.localStorage.getItem("gradear.transcript") ?? "{}";
+    expect(JSON.parse(record).passed).toEqual([]);
   });
 
   it("warns that a curriculum was refused instead of showing it empty", async () => {
