@@ -13,7 +13,7 @@ The owner chose to limit each person inside the code (alternative B, 2026-12-22)
 - **Thirty answers in ten minutes for each connection** (number delegated by the owner, reversible). Each professor and course is an answer of its own, meant to take less than a minute (ADR 0035), so a student with two years of courses could pass ten alone. The window starts at the first answer. A refused attempt does not extend it. An attempt counts even when saving it fails, so that nobody can make the route call GitHub without end.
 - **The IP address is used, and never kept.** ADR 0035 said the IP is never kept. That still holds for the address, but the route now reads it to make a code (HMAC-SHA-256) with a random key drawn when the server starts. Only the code, the count and the end of the window stay in memory. They never go to the response, the inbox, a commit or a log.
 - **The code is erased when the window ends.** A timer does it. If Vercel has paused the server at that moment, the code goes after the server resumes, at the latest with the next answer, or when it is shut down.
-- **The cap of the site goes from 60 to 200 answers an hour** and stays as the second barrier.
+- **The cap of the site goes from 60 to 400 answers an hour** and stays as the second barrier. It was first set at 200, on the same day; the 400 was delegated by the owner, reversible. Each answer writes one file to GitHub, which documents that, in general, no more than 80 content-generating requests per minute and 500 per hour are allowed ([secondary rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#about-secondary-rate-limits), read on 2026-12-22). With the 60 deletions, the site writes at most 460 in an hour of the clock. A cap of 600 was considered and would pass that limit.
 - **The count reads the Git tree of the inbox**, which holds up to 100,000 entries and says when it was cut. If it was cut, the count is unknown and the answer is refused. Deletions come first in the listing, so they are still counted and accepted.
 - **Deletion requests stay as they were:** a count of their own, 60 an hour for the site, and no limit for each connection. Reaching the limit of answers never blocks a deletion.
 - **The screen says why an answer was refused by a limit** and keeps what was answered while it is open (delegated by the owner, reversible). Any other failure keeps the general message.
@@ -22,7 +22,8 @@ The owner chose to limit each person inside the code (alternative B, 2026-12-22)
 ## Limits of this approach
 
 - Each copy of the server counts apart, and the count starts over when a copy restarts. With several copies running, one connection can send more than thirty. The cap of the site is what holds then.
-- Thirty in ten minutes is up to 180 in an hour, so one connection that insists can still use most of the 200 of the site.
+- Thirty in ten minutes is up to 180 in an hour, so one connection that insists can still use almost half of the 400 of the site.
+- The 500 of GitHub are not only for the site: what the same account does on the web, by the API and by its robots may count too, and 460 leaves little room. The caps follow the hour of the clock and nothing holds the 80 per minute, so a burst can still reach the limit of GitHub. An answer refused by it is not saved, and the screen shows the general message.
 - Everyone behind the same Wi-Fi, such as the one at UnB, counts as one person.
 - Someone who changes address gets a new count.
 - The address comes from `x-forwarded-for`, which Vercel overwrites. Without that header only the cap of the site applies. If the site moves away from Vercel, or behind a proxy, this must be reviewed.

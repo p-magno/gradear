@@ -134,7 +134,7 @@ it("accepts deletions whatever the number of answers this hour", async () => {
       ? new Response(null, { status: 201 })
       : Response.json({
           truncated: false,
-          tree: Array.from({ length: 200 }, (_, i) => ({
+          tree: Array.from({ length: 400 }, (_, i) => ({
             path: "inbox/questionnaire/2027011014-" + i + ".json",
             type: "blob",
           })),
