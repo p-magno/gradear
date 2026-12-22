@@ -3,7 +3,7 @@ import { clickSound, play, setSound, soundOn, subscribeSound } from "./play";
 
 /** Whether the sound is on, and the button that turns it on or off. */
 export function useSound() {
-  const on = useSyncExternalStore(subscribeSound, soundOn, () => false);
+  const on = useSyncExternalStore(subscribeSound, soundOn, () => true);
   function toggle() {
     setSound(!on);
     if (!on) play("keep");

@@ -14,7 +14,7 @@ Delegated by the owner on 2026-12-22, reversible.
 - On wide screens the next two weeks are whole cards, one on each side. On a phone only their edges show.
 - The card and the result open what students say of each professor of the week, with the notice that AI rewrote the sentences. A professor with no review is said to have none.
 - A rating never cuts anything: 56 of the 2,454 professors of 2027.1 have one. The student may ask, course by course, for the sections of professors rated 60, 70, 80 or 90% or more to come first. The score of a schedule is the same with and without it. The choice goes in the address (`n=`).
-- Sound is off until the student turns it on, and the choice stays on the device. The notes are made with the Web Audio API, with no file and no library. They only follow something the student did, and whatever they say is also on the screen.
+- Sound is on from the start, and one button turns it off; the choice stays on the device. The owner decided it on 2026-12-22: the sounds are short effects, with no music in the background. The browser itself plays nothing before the first click. The notes are made with the Web Audio API, with no file and no library. They only follow something the student did, and whatever they say is also on the screen.
 - A groove sounds higher the more of its points were won, and longer the bigger its weight. The slider under the record does the same as the drag. "Tocar a grade" takes 5.4 seconds, can be paused, and does not spin the record when the system asks for less motion.
 
 ## Considered Options
@@ -22,4 +22,4 @@ Delegated by the owner on 2026-12-22, reversible.
 - Filter by rating (it would take 98% of the professors out).
 - A rating that changes the score by course (two weights for the same thing; "Professores bem avaliados" already does it for the whole schedule).
 - Recorded sounds (files to download and licences to keep) or a sound library (a dependency for four short sounds).
-- Sound on from the start (a surprise in a classroom).
+- Sound off until the student turns it on (the first version, to avoid a surprise in a classroom).

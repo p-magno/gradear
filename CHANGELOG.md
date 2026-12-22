@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The list of schedules shows the rating of the professors of each one.
-- Optional sounds, made in code and off until the student turns them on: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
+- Optional sounds, made in code, on from the first click and turned off with one button: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
 - The record turns with a finger, the mouse or the keyboard, each groove with its own note, and "Tocar a grade" goes through the week day by day (ADR 0040).
 - The kept weeks open at any moment from the deck and from the result, to compare, take out or choose, and stay on the device after a reload (ADR 0040).
 - What students say of each professor of a week, on the card of the deck and on the result (ADR 0040).

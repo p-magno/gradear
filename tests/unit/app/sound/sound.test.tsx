@@ -30,7 +30,7 @@ import type { ScorePart } from "../../../../src/scoring/score";
 const started = vi.fn();
 const stopped = vi.fn();
 const opened = vi.fn();
-const suspended = vi.fn();
+const closed = vi.fn();
 const param = () => ({
   value: 0,
   setValueAtTime: vi.fn(),
@@ -50,8 +50,8 @@ class FakeAudio {
     opened();
   }
   resume = () => Promise.resolve();
-  suspend = () => {
-    suspended();
+  close = () => {
+    closed();
     return Promise.resolve();
   };
   createGain = () => node({ gain: param() });
@@ -109,21 +109,21 @@ function Site() {
 }
 
 describe("the sound of the site", () => {
-  it("is off until the student turns it on, and opens no audio before that", () => {
+  it("starts on, waits for the first click, and stays off once turned off", () => {
     render(<Site />);
-    fireEvent.click(screen.getByRole("button", { name: "Outro" }));
-    play("found");
     expect(opened).not.toHaveBeenCalled();
     const button = screen.getByRole("button", { name: "Som do site" });
-    expect(button.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(button);
     expect(button.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Outro" }));
     expect(started).toHaveBeenCalled();
-    expect(localStorage.getItem("gradear.sound")).toBe("on");
     fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem("gradear.sound")).toBe("off");
     started.mockClear();
     play("keep");
     expect(started).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(started).toHaveBeenCalled();
   });
 
   it("clicks once for a button, never for text nor over another sound", () => {
@@ -264,7 +264,7 @@ describe("the record", () => {
     setSound(true);
     play("keep");
     setSound(false);
-    expect(suspended).toHaveBeenCalled();
+    expect(closed).toHaveBeenCalled();
   });
 
   it("plays the week day by day, pauses and ends by itself", () => {

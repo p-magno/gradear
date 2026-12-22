@@ -1,6 +1,6 @@
 import { type Note, SOUNDS, type SoundName } from "./notes";
 
-/** The choice stays on the device, like the theme (ADR 0012). Off until the student turns it on. */
+/** The choice stays on the device, like the theme (ADR 0012). On until the student turns it off. */
 const KEY = "gradear.sound";
 const VOLUME = 0.07;
 
@@ -14,9 +14,9 @@ const listeners = new Set<() => void>();
 export function soundOn(): boolean {
   if (memory !== null) return memory;
   try {
-    return localStorage.getItem(KEY) === "on";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -28,7 +28,10 @@ export function setSound(on: boolean) {
     memory = on;
   }
   // Silence at once, also for the notes already on their way.
-  if (!on) void audio?.suspend().catch(SILENT);
+  if (!on) {
+    void audio?.close().catch(SILENT);
+    audio = null;
+  }
   listeners.forEach((listener) => listener());
 }
 
@@ -46,7 +49,8 @@ export function subscribeSound(listener: () => void) {
  * student did (a click, a key, a drag, "Tocar a grade"), never the opening of a page.
  */
 export function playNotes(notes: readonly Note[]): () => void {
-  if (!soundOn() || typeof AudioContext === "undefined") return SILENT;
+  if (notes.length === 0 || !soundOn() || typeof AudioContext === "undefined")
+    return SILENT;
   try {
     audio ??= new AudioContext();
     if (audio.state === "suspended") void audio.resume().catch(SILENT);

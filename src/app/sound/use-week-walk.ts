@@ -19,12 +19,12 @@ export function useWeekWalk(
   shown: RefObject<Element | null>,
 ) {
   const schedule = identityOf(picks);
-  const [walked, setWalked] = useState(schedule);
+  const [walked, setWalked] = useState({ schedule, picks });
   /** The day it is on, also while it is paused; null before it starts and after it ends. */
   const [day, setDay] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  if (walked !== schedule) {
-    setWalked(schedule);
+  if (walked.schedule !== schedule) {
+    setWalked({ schedule, picks });
     setDay(null);
     setPlaying(false);
   }
@@ -39,7 +39,7 @@ export function useWeekWalk(
   }, [playing, shown]);
   useEffect(() => {
     if (!playing || day === null) return;
-    const stop = playNotes(dayNotes(picks, day));
+    const stop = playNotes(dayNotes(walked.picks, day));
     const timer = setTimeout(() => {
       if (day < LAST_DAY) setDay(day + 1);
       else {
@@ -51,7 +51,7 @@ export function useWeekWalk(
       clearTimeout(timer);
       stop();
     };
-  }, [picks, day, playing]);
+  }, [walked, day, playing]);
   function toggle() {
     if (day === null) setDay(0);
     setPlaying(!playing);
