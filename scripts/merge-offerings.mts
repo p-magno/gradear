@@ -10,6 +10,7 @@ export interface OfferingFile {
 interface Section {
   readonly id: string;
   readonly professors: readonly string[];
+  readonly seats?: object | null;
   readonly [field: string]: unknown;
 }
 
@@ -17,6 +18,31 @@ interface OfferedCourse {
   readonly code: string;
   readonly sections: readonly Section[];
   readonly [field: string]: unknown;
+}
+
+/**
+ * From when on the seats of a file help: the result of the first enrollment. Before it they are
+ * the numbers of the planning, and nobody has asked for a place yet (ADR 0038).
+ */
+const SEATS_FROM: Readonly<Record<string, string>> = { "2027.1": "2027-03-03" };
+
+/** The seats with the day they were read, or null in every section when that day is too early. */
+export function withFreshSeats(file: OfferingFile): OfferingFile {
+  const from = SEATS_FROM[file.term];
+  const fresh = from !== undefined && file.collectedAt >= from;
+  return {
+    ...file,
+    courses: file.courses.map((course) => ({
+      ...course,
+      sections: course.sections.map((section) => ({
+        ...section,
+        seats:
+          fresh && section.seats
+            ? { ...section.seats, at: file.collectedAt }
+            : null,
+      })),
+    })),
+  };
 }
 
 /** Above this, the file waits for a split by unit instead of loading all at once. */

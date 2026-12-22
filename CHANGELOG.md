@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- "Saiu o resultado?" on the chosen schedule: mark the granted sections and Gradear builds the rest around them, for the second round and the extraordinary enrollment. Seats are hidden until the first result; after it they show the day they were read, and full sections leave the search (ADR 0038).
 - 76 more matrices read from SIGAA in "Meu curso": 350 in all, 218 of them official. They replace 17 unconfirmed copies of the same degree and term.
 - The README and the visitor pages of the documentation site in Brazilian Portuguese (`README.pt-BR.md`, `/pt-BR/`), with a language selector on both (ADR 0037).
 - SIGAA-verified equivalences overlay (`data/catalog/verified.json` applied over the 2022 open-data catalog at build time), with the 46 mandatory Software Engineering (`6360/2`) courses checked on 2026-12-21 and the verification date and SIGAA link shown in the Equivalents footer (#96, #162, ADR 0036).

@@ -8,6 +8,7 @@ import { useWorkspace } from "../planner/workspace";
 import { Week } from "../planner/week";
 import { Backups } from "./backups";
 import { Codes } from "./codes";
+import { Granted } from "./granted";
 import { Record } from "./record";
 
 type View = "week" | "record";
@@ -29,6 +30,7 @@ export function Ready() {
     request,
     offering,
     choices,
+    keepGranted,
   } = useWorkspace();
   const [view, setView] = useState<View>("week");
   const heading = (
@@ -112,6 +114,13 @@ export function Ready() {
           }
         />
       )}
+      <Granted
+        key={scheduleKey(open)}
+        picks={picks}
+        names={names}
+        pinned={choices.pinned}
+        onKeep={(granted) => keepGranted(picks, granted)}
+      />
       <ExportButtons
         picks={picks}
         names={names}

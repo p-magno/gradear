@@ -32,6 +32,7 @@ const context = fc.record({
   shift: fc.constantFrom(null, "morning", "afternoon", "evening"),
   ratings: fc.constant(new Map([["ANA", { value: 0.9, reviews: 4 }]])),
   difficulty: fc.constant(new Map([["A", 0.9]])),
+  seatsKnown: fc.boolean(),
   locked: fc.constant([[["B"]], [["A", "C"], ["D"]]]),
   avoid: code.map((c) => parseMeetingTimes(c).week),
 });

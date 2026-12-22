@@ -8,7 +8,11 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { checkSize, mergeOfferings } from "./merge-offerings.mts";
+import {
+  checkSize,
+  mergeOfferings,
+  withFreshSeats,
+} from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
 import {
   type PassRateRow,
@@ -285,7 +289,7 @@ const verifiedText = await loadOptional(VERIFIED_CATALOG_PATH);
 const verifiedCatalog =
   verifiedText !== null ? JSON.parse(verifiedText) : undefined;
 const { offering, catalog } = publishCatalog(
-  mergeOfferings(files),
+  mergeOfferings(files.map(withFreshSeats)),
   fullCatalog,
   verifiedCatalog,
 );

@@ -107,4 +107,14 @@ describe("weights", () => {
     };
     expect(relevantWeights(weights, context)).toEqual(weights);
   });
+
+  it("counts the seats left only when some section tells them", () => {
+    const weights = only({ noWeekend: 2, seatsLeft: 1 });
+    expect(relevantWeights(weights, NO_CONTEXT)).toEqual(
+      only({ noWeekend: 2 }),
+    );
+    expect(
+      relevantWeights(weights, { ...NO_CONTEXT, seatsKnown: true }),
+    ).toEqual(weights);
+  });
 });

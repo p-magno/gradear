@@ -18,6 +18,7 @@ import type { Section } from "../../engine/section";
 import {
   describePeriod,
   describePlace,
+  describeSeatsDay,
   describeTimes,
   listOf,
   personName,
@@ -300,7 +301,7 @@ export function SectionDetails({
               <p className="text-sm text-ink-muted">
                 {describeTimes(section)} · {describePlace(section)}
                 {section.seats &&
-                  ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres`}
+                  ` · ${section.seats.offered - section.seats.taken} de ${section.seats.offered} vagas livres${describeSeatsDay(section.seats.at)}`}
                 {section.period && ` · ${describePeriod(section.period)}`}
                 {section.seats &&
                   section.campus !== "gama" &&

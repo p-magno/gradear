@@ -16,6 +16,8 @@ export interface Context {
    * Courses still missing.
    */
   readonly locked: readonly (readonly (readonly string[])[])[];
+  /** Whether any Section says how many seats it has left. */
+  readonly seatsKnown: boolean;
   /** "I'd rather not have class here." */
   readonly avoid: WeekMask;
 }
@@ -25,6 +27,7 @@ export const NO_CONTEXT: Context = {
   ratings: new Map(),
   difficulty: new Map(),
   locked: [],
+  seatsKnown: false,
   avoid: EMPTY_WEEK,
 };
 

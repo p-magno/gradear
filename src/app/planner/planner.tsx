@@ -85,6 +85,7 @@ function Notices() {
     hiddenFavourites,
     missing,
     stranded,
+    crowded,
     elsewhere,
     chooseCampuses,
   } = useWorkspace();
@@ -99,6 +100,13 @@ function Notices() {
           Sem turma em {offering.term}:{" "}
           {missing.map(({ code }) => code).join(", ")}. Essas disciplinas ficam
           fora de todas as grades.
+        </p>
+      )}
+      {crowded.length > 0 && (
+        <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
+          Todas as turmas estão lotadas:{" "}
+          {crowded.map(({ code }) => code).join(", ")}. Continuam na busca, mas
+          pense em outra disciplina para o lugar.
         </p>
       )}
       {stranded.length > 0 && (

@@ -5,7 +5,12 @@ import { travelMinutes } from "../../adapters/unb/campus";
 import type { Section } from "../../engine/section";
 import { backupsFor } from "../../planner/backups";
 import type { PlanRequest } from "../../planner/plan";
-import { describePlace, describeTimes, plural } from "../../text/format";
+import {
+  describePlace,
+  describeSeatsDay,
+  describeTimes,
+  plural,
+} from "../../text/format";
 
 const BUTTON =
   "min-h-11 shrink-0 rounded-control border border-line-strong px-3 text-sm font-medium whitespace-nowrap hover:bg-surface-2 md:min-h-9";
@@ -110,7 +115,7 @@ export function Backups({
                       ),
                       "vaga livre",
                       "vagas livres",
-                    )} · `}
+                    )}${describeSeatsDay(chosen.backup.seats.at)} · `}
                   {describePlace(chosen.backup)}
                   {chosen.backup.campus !== home &&
                     chosen.backup.campus !== "unknown" &&

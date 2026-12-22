@@ -70,7 +70,7 @@ Isso não muda resultado nenhum, só o tempo: o teste de propriedade por força 
 1. Na semana anterior, o coletor roda todo dia; cada rodada faz um commit, e o deploy hook reconstrói o site.
 2. O estudante abre o site: HTML e scripts vêm da CDN, o `term.json` uma vez (7 KB para a FCTE), e o service worker guarda uma cópia.
 3. O estudante escolhe as disciplinas; o Web Worker busca e dá as notas no celular. O servidor não vê nada.
-4. As vagas acabam: a rodada seguinte do coletor atualiza `seats`, o critério "vagas restantes" rebaixa as turmas lotadas, e a página mostra
+4. As vagas acabam: na rematrícula, a rodada seguinte do coletor atualiza `seats`, as turmas lotadas saem da busca (ADR 0038), e a página mostra
    quando os dados foram coletados, para ninguém confiar em um número velho.
 5. Se o site cair, a verificação de disponibilidade falha no GitHub Actions; se o SIGAA mudar a página, a etapa de leitura do coletor falha e
    o alerta de saúde dele dispara, e o site continua com os últimos dados bons.

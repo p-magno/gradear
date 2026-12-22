@@ -1,6 +1,6 @@
 import { factsOf } from "../criteria/facts";
 import { type TravelMinutes, compatible } from "../engine/constraints";
-import type { Section } from "../engine/section";
+import { type Section, isFull } from "../engine/section";
 import { scoreOf } from "../scoring/score";
 import type { PlanRequest } from "./plan";
 
@@ -10,10 +10,6 @@ export interface Backup {
   /** Null when no other Section of that Course fits with the rest. */
   readonly backup: Section | null;
   readonly score: number | null;
-}
-
-function isFull({ seats }: Section): boolean {
-  return seats !== null && seats.taken >= seats.offered;
 }
 
 /**

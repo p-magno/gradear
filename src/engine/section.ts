@@ -55,8 +55,13 @@ export interface Section {
   readonly professors: readonly string[];
   /** Null when the university does not publish it. */
   readonly room: string | null;
-  /** Null when the university does not publish them. */
-  readonly seats: { readonly offered: number; readonly taken: number } | null;
+  /** Null when the university does not publish them, or when they are too old to help. */
+  readonly seats: {
+    readonly offered: number;
+    readonly taken: number;
+    /** ISO date when they were read. */
+    readonly at?: string;
+  } | null;
   /**
    * Days (ISO "YYYY-MM-DD", both ends included) when it runs, when only part of the term.
    * Absent: the whole term, so it meets every other Section.
@@ -64,6 +69,11 @@ export interface Section {
   readonly period?: Period;
   /** How many Sections at the same times it stands for in a search; one when absent. */
   readonly ways?: number;
+}
+
+/** Without known seats nothing is full. */
+export function isFull({ seats }: Pick<Section, "seats">): boolean {
+  return seats !== null && seats.taken >= seats.offered;
 }
 
 /** How many real Schedules these Sections stand for. */
