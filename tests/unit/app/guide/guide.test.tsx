@@ -353,6 +353,7 @@ describe("Guide", () => {
     expect(screen.getByText(/Grade guardada · nota \d+/)).toBeTruthy();
   });
 
+  // It walks the whole path twice, and the CI machine is several times slower than ours.
   it("opens the kept weeks at any moment, also after the page reloads", async () => {
     await open();
     await waitFor(() =>
@@ -415,7 +416,7 @@ describe("Guide", () => {
     // Still at hand on the result.
     click("1 guardada");
     expect(screen.getByRole("dialog")).toBeTruthy();
-  });
+  }, 20_000);
 
   it("holds three cards: the one on top and the next two, with number and score", async () => {
     await open();
