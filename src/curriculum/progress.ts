@@ -8,14 +8,20 @@ export interface Offered {
   readonly sections: readonly { readonly campus: string }[];
 }
 
-/** Passed itself, or through an equivalent of the Curriculum whose codes were all passed. */
+/*
+ * Everywhere below, `done` is what counts as passed and `direct` is what was actually taken. An
+ * equivalent counts one step, from `direct` only (ADR 0031). Without it, everything done was taken.
+ */
+
+/** Passed itself, or through an equivalent of the Curriculum whose codes were all taken. */
 export function isDone(
   course: CurriculumCourse,
   done: ReadonlySet<string>,
+  direct: ReadonlySet<string> = done,
 ): boolean {
   return (
     done.has(course.code) ||
-    course.equivalents.some((codes) => codes.every((code) => done.has(code)))
+    course.equivalents.some((codes) => codes.every((code) => direct.has(code)))
   );
 }
 
@@ -43,8 +49,9 @@ export function byLevel(courses: readonly CurriculumCourse[]): Level[] {
 export function pendingByLevel(
   curriculum: Curriculum,
   done: ReadonlySet<string>,
+  direct: ReadonlySet<string> = done,
 ): Level[] {
-  const fulfilled = fulfilledIn(curriculum, done);
+  const fulfilled = fulfilledIn(curriculum, done, direct);
   return byLevel(
     curriculum.courses.filter(
       (course) => course.mandatory && !fulfilled.has(course.code),
@@ -89,11 +96,13 @@ export interface Hours {
 export function equivalentUsed(
   course: CurriculumCourse,
   done: ReadonlySet<string>,
+  direct: ReadonlySet<string> = done,
 ): readonly string[] | null {
   if (done.has(course.code)) return null;
   return (
-    course.equivalents.find((codes) => codes.every((code) => done.has(code))) ??
-    null
+    course.equivalents.find((codes) =>
+      codes.every((code) => direct.has(code)),
+    ) ?? null
   );
 }
 
@@ -104,6 +113,7 @@ export function equivalentUsed(
 export function fulfilledIn(
   curriculum: Curriculum,
   done: ReadonlySet<string>,
+  direct: ReadonlySet<string> = done,
 ): Set<string> {
   const counted = new Set<string>();
   const used = new Set<string>();
@@ -119,7 +129,7 @@ export function fulfilledIn(
         continue;
       }
       const codes = course.equivalents.find((list) =>
-        list.every((code) => done.has(code) && !used.has(code)),
+        list.every((code) => direct.has(code) && !used.has(code)),
       );
       if (codes) {
         counted.add(course.code);
@@ -133,8 +143,9 @@ export function fulfilledIn(
 export function hoursOf(
   curriculum: Curriculum,
   done: ReadonlySet<string>,
+  direct: ReadonlySet<string> = done,
 ): Hours {
-  const counted = fulfilledIn(curriculum, done);
+  const counted = fulfilledIn(curriculum, done, direct);
   let mandatoryLeft = 0;
   let optionalDone = 0;
   for (const course of curriculum.courses) {

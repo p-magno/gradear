@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   byLevel,
   equivalentUsed,
+  fulfilledIn,
   hoursOf,
   isDone,
   offerOf,
@@ -220,5 +221,42 @@ describe("pendingByLevel follows the same rule as the hours", () => {
         l.courses.map((k) => k.code),
       ),
     ).toEqual(["A"]);
+  });
+});
+
+describe("equivalents count one step, from what was taken (ADR 0031)", () => {
+  const course = {
+    code: "AAA0001",
+    name: "A",
+    hours: 60,
+    suggestedTerm: 1,
+    mandatory: true,
+    unit: null,
+    prerequisites: [],
+    equivalents: [["BBB0001"]],
+  };
+  const curriculum = {
+    degree: "Teste",
+    code: "1/1",
+    confidence: "official" as const,
+    inForceFrom: null,
+    optionalHours: null,
+    minHoursPerTerm: null,
+    maxHoursPerTerm: null,
+    courses: [course],
+  };
+  const done = new Set(["BBB0001"]);
+
+  it("does not count from a course that is only counted as fulfilled", () => {
+    const direct = new Set<string>();
+    expect(isDone(course, done, direct)).toBe(false);
+    expect(equivalentUsed(course, done, direct)).toBeNull();
+    expect(fulfilledIn(curriculum, done, direct).size).toBe(0);
+    expect(pendingByLevel(curriculum, done, direct)).toHaveLength(1);
+    expect(hoursOf(curriculum, done, direct).mandatoryLeft).toBe(60);
+  });
+
+  it("counts from a course that was taken", () => {
+    expect(fulfilledIn(curriculum, done, done).has("AAA0001")).toBe(true);
   });
 });

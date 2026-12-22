@@ -183,6 +183,27 @@ describe("the panel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Tirar Circuitos/ }));
     expect(window.location.hash).not.toContain("q=");
   });
+  const keep = (passed: string[], direct: string[]) =>
+    localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({ passed, direct, pending: ["FGA0073"], names: {} }),
+    );
+  it("does not let a course counted as fulfilled, but not taken, count again", async () => {
+    keep(["CIC0094"], []);
+    await open("#d=FGA0313&s=equivalentes");
+    expect(
+      screen.getByText(/aparece como cumprida, mas não como cursada/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Você já cursou/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Aceitar/ })).toBeNull();
+  });
+  it("ignores a course taken off the passed ones but left among the direct ones", async () => {
+    keep(["MAT0025"], ["CIC0094"]);
+    await open("#d=FGA0313&s=equivalentes");
+    expect(
+      screen.getByRole("button", { name: /^Aceitar Circuitos/ }),
+    ).toBeTruthy();
+  });
   it("accepting for a pending course puts it on the list as 'Se couber'", async () => {
     localStorage.setItem(
       "gradear.transcript",

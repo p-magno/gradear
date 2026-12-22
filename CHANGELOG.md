@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A course marked by hand as passed now counts for its equivalents, and taking it off stops counting.
+- An equivalent counts one step only, from a course that was taken: a course only counted as fulfilled is no longer shown as "already taken", cannot be accepted into a schedule and fulfils nothing else in "Meu curso" (ADR 0031). Nothing saved on the device is erased; a record that does not say how a course was passed no longer counts it for equivalents until it is unmarked and marked again.
 - The keyboard focus is visible on the accent buttons, and a pinned section no longer offers a plan B that never exists (#165).
 - The side panel shows the right day for the data in Brazil's time zone (#115).
 - A schedule with no waiting says "sem espera", and no longer "sem espera de espera" (#116).
