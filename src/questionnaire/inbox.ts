@@ -52,7 +52,11 @@ export async function readSubmission(request: Request) {
   return readBody(request.body).catch(invalid);
 }
 
-async function countFiles(headers: Headers, prefix: string) {
+async function countFiles(
+  headers: Headers,
+  folder: Submission["folder"],
+  prefix: string,
+) {
   const response = await fetch(inboxTree, {
     method: "GET",
     headers,
@@ -64,9 +68,11 @@ async function countFiles(headers: Headers, prefix: string) {
     truncated: boolean;
     tree: { path: string; type: string }[];
   } = await response.json();
-  if (listing.truncated) return Infinity;
+  // Paths come in order, so deletions are listed before the answers that would cut the listing.
+  if (listing.truncated && folder === "questionnaire") return Infinity;
+  const start = "inbox/" + folder + "/" + prefix;
   return listing.tree.filter(
-    (entry) => entry.type === "blob" && entry.path.startsWith(prefix),
+    (entry) => entry.type === "blob" && entry.path.startsWith(start),
   ).length;
 }
 
@@ -92,10 +98,7 @@ export async function writeInbox(submission: Submission) {
   const receivedAt = new Date().toISOString().slice(0, 13);
   const prefix = receivedAt.replaceAll(/[-T]/g, "");
   try {
-    const count = await countFiles(
-      headers,
-      "inbox/" + submission.folder + "/" + prefix,
-    );
+    const count = await countFiles(headers, submission.folder, prefix);
     if (count >= hourlyCap[submission.folder])
       return tooMany("Muitas respostas agora. Tente de novo mais tarde.");
     const json = JSON.stringify(

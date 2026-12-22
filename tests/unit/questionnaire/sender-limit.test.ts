@@ -62,6 +62,19 @@ it("starts over when the server was paused and the timer ran late", () => {
   expect(allowSender(from("192.0.2.1"))).toBe(false);
 });
 
+it("erases every expired code on the next submission after a pause", () => {
+  const remove = vi.spyOn(Map.prototype, "delete");
+  allowSender(from("192.0.2.1"));
+  allowSender(from("192.0.2.2"));
+  vi.setSystemTime(Date.now() + 10 * minute);
+  remove.mockClear();
+  allowSender(from("192.0.2.3"));
+  expect(
+    remove.mock.calls.filter(([key]) => String(key).length === 43),
+  ).toHaveLength(2);
+  expect(vi.getTimerCount()).toBe(1);
+});
+
 it("never keeps the address, only a code that changes with each start", async () => {
   const request = from("192.0.2.1");
   const set = vi.spyOn(Map.prototype, "set");

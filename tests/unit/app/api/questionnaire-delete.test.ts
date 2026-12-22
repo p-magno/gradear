@@ -143,6 +143,27 @@ it("accepts deletions whatever the number of answers this hour", async () => {
   for (let i = 0; i < 12; i += 1) expect((await submit()).status).toBe(202);
 });
 
+it.each([
+  [59, 202],
+  [60, 429],
+])(
+  "counts %i deletions even when the answers cut the listing",
+  async (count, status) => {
+    github
+      .mockResolvedValueOnce(
+        Response.json({
+          truncated: true,
+          tree: Array.from({ length: count }, (_, i) => ({
+            path: "inbox/deletions/2027011014-" + i + ".json",
+            type: "blob",
+          })),
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    expect((await submit()).status).toBe(status);
+  },
+);
+
 it("handles GitHub failures", async () => {
   github
     .mockResolvedValueOnce(new Response(null, { status: 500 }))

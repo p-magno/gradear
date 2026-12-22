@@ -10,11 +10,11 @@ The questionnaire accepted 60 answers an hour from the whole site, so one person
 
 The owner chose to limit each person inside the code (alternative B, 2026-12-22).
 
-- **Ten answers in ten minutes for each connection.** The window starts at the first answer. A refused attempt does not extend it.
+- **Ten answers in ten minutes for each connection.** The window starts at the first answer. A refused attempt does not extend it. An attempt counts even when saving it fails, so that nobody can make the route call GitHub without end.
 - **The IP address is used, and never kept.** ADR 0035 said the IP is never kept. That still holds for the address, but the route now reads it to make a code (HMAC-SHA-256) with a random key drawn when the server starts. Only the code, the count and the end of the window stay in memory. They never go to the response, the inbox, a commit or a log.
-- **The code is erased when the window ends.** A timer does it. If Vercel has paused the server at that moment, the code goes when the server resumes or is shut down.
+- **The code is erased when the window ends.** A timer does it. If Vercel has paused the server at that moment, the code goes after the server resumes, at the latest with the next answer, or when it is shut down.
 - **The cap of the site goes from 60 to 200 answers an hour** and stays as the second barrier.
-- **The count reads the Git tree of the inbox**, which holds up to 100,000 entries and says when it was cut. If it was cut, the count is unknown and the answer is refused.
+- **The count reads the Git tree of the inbox**, which holds up to 100,000 entries and says when it was cut. If it was cut, the count is unknown and the answer is refused. Deletions come first in the listing, so they are still counted and accepted.
 - **Deletion requests stay as they were:** a count of their own, 60 an hour for the site, and no limit for each connection. Reaching the limit of answers never blocks a deletion.
 - The privacy page and the text beside the send button say this in plain words.
 
