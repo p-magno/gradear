@@ -2,7 +2,7 @@
 
 [English](README.md) | **Português (Brasil)**
 
-[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.vercel.app%2Fapi%2Fhealth&label=gradear.vercel.app)](https://gradear.vercel.app) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.com.br%2Fapi%2Fhealth&label=gradear.com.br)](https://gradear.com.br) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
@@ -12,7 +12,7 @@ nota de 0 a 100 com o motivo de cada ponto e ajuda a comparar e escolher. Atende
 **Documentação:** <https://p-magno.github.io/gradear/pt-BR/> (as especificações, o glossário, as decisões e o histórico
 de mudanças).
 
-**Abra:** <https://gradear.vercel.app>, com a oferta de graduação de 2027.1 de 59 unidades da UnB, nos quatro campi:
+**Abra:** <https://gradear.com.br>, com a oferta de graduação de 2027.1 de 59 unidades da UnB, nos quatro campi:
 3.098 disciplinas e 5.663 turmas, lidas do SIGAA entre 19 e 21/12/2026. Ainda faltam Música e Turismo.
 
 > **v0.1.0** (19/12/2026): a primeira versão inteira funciona para um estudante. Desde então: um caminho guiado de três
