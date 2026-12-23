@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+
+const SAVED = "#t=2027.1&c=FGA0001";
+
+test("the old address takes the student to the new one, with the saved choices", async ({
+  page,
+  baseURL,
+}) => {
+  // Both addresses are answered by the site under test: nothing leaves this computer.
+  await page.route(/^https:\/\/gradear\.(vercel\.app|com\.br)\//, (route) => {
+    const { pathname, search } = new URL(route.request().url());
+    return route
+      .fetch({ url: `${baseURL}${pathname}${search}` })
+      .then((response) => route.fulfill({ response }));
+  });
+  await page.addInitScript((saved) => {
+    if (location.hostname === "gradear.vercel.app")
+      localStorage.setItem("gradear.choices", saved);
+  }, SAVED);
+
+  await page.goto("https://gradear.vercel.app/opinioes");
+  await page.waitForURL(`https://gradear.com.br/opinioes${SAVED}`);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://gradear.com.br/opinioes",
+  );
+});
