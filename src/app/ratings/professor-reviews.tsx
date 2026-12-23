@@ -13,6 +13,7 @@ import {
 import { personName, plural } from "../../text/format";
 import {
   ASPECT_LABELS,
+  type Summary,
   byWeight,
   describeSummary,
   habitsOf,
@@ -49,6 +50,16 @@ function AvaliaUnB() {
       {AVALIAUNB}
     </a>
   );
+}
+
+/** The total above counts only who is behind the rating, when there is one. */
+function siteLead(
+  inRating: boolean,
+  count: number,
+  { people, rated }: Summary,
+) {
+  if (rated > 0 && !inRating) return "Fora da nota, por ser pouco: ";
+  return count < (rated || people) && "Entre elas, ";
 }
 
 function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
@@ -140,7 +151,7 @@ export function ProfessorReviews({
       )}
       {site && (
         <p className="text-xs text-ink-muted tabular-nums">
-          {site.count < summary.people && "Entre elas, "}
+          {siteLead(site.teaching !== null, site.count, summary)}
           {plural(site.count, "avaliação", "avaliações")} do <AvaliaUnB />
         </p>
       )}

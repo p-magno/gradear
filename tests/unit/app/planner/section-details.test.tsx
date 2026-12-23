@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
 import { readPassRates } from "../../../../src/adapters/unb/pass-rates";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
+import { ProfessorReviews } from "../../../../src/app/ratings/professor-reviews";
 import { SectionDetails } from "../../../../src/app/planner/section-details";
 import type { Section } from "../../../../src/engine/section";
 
@@ -116,6 +117,36 @@ describe("SectionDetails reviews", () => {
       "https://avaliaunb.com.br",
     ]);
   });
+  it.each([
+    [7, 0.9, "Entre elas, 7 avaliações do AvaliaUnB"],
+    [1, null, "Fora da nota, por ser pouco: 1 avaliação do AvaliaUnB"],
+  ])(
+    "does not count %i of AvaliaUnB in a total they are not in",
+    (count, teaching, told) => {
+      const file = (source: string, more: object) => ({
+        schemaVersion: 1,
+        source,
+        collectedAt: "2026-12-22",
+        reviews: [{ ...review, ...more }],
+      });
+      render(
+        <ProfessorReviews
+          course={review.course}
+          professor={review.professor}
+          reviews={readReviews([
+            file("undb", { count: 5 }),
+            file("avaliaunb", {
+              count,
+              teaching,
+              recommend: null,
+              difficulty: null,
+            }),
+          ])}
+        />,
+      );
+      expect(card().textContent).toContain(told);
+    },
+  );
   it("puts first what more people back, with both sides, and hides the rest until asked", () => {
     reviewed("undb", {}, true, [
       { ...line, aspect: "general", text: "turma tranquila." },
