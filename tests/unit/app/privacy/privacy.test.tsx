@@ -26,7 +26,7 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve, e o mantenedor aprova cada frase. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
+        "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve. Cada frase é aprovada antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
       ),
     ).toBeTruthy();
     expect(
