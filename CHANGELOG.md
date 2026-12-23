@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Official pass rates of the term 2022.1, released by UnB under the Access to Information Law, by course and by professor, each with the term and the number of students; they stay out of the score.
 - AvaliaUnB as a source of ratings and of rewritten comments, with its name, a link and the number of ratings (ADR 0047).
 - "Quero pegar" shows how many mandatory courses wait for each one, the whole chain included, and a touch names what opens now and what comes later (ADR 0045).
 - "Libera disciplinas" counts in the score once the student's course is known; until then the priorities say how to turn it on (ADR 0045).
