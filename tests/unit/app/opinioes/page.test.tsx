@@ -28,6 +28,15 @@ describe("the page of the opinions", () => {
     expect(screen.getByText(/reescritos por IA/)).toBeTruthy();
   });
 
+  it("says which opinions follow the professor to other courses, and which do not", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/pode ter vindo de outra matéria/);
+    expect(rule.textContent).toMatch(/^Na planilha e nos grupos/);
+    expect(rule.textContent).toMatch(
+      /No UnDb, no AvaliaUnB e nas perguntas do Gradear, ela fica só na disciplina avaliada\.$/,
+    );
+  });
+
   it("leads back, to review on the source and to ask for a correction", () => {
     render(<Opinions />);
     const href = (name: string | RegExp) =>

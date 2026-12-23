@@ -37,6 +37,7 @@ const RULES = [
   "Uma fonte só entra na nota de um docente numa disciplina a partir de três respostas. Com menos, o site diz que ainda é pouco.",
   "Docente sem avaliação conta como neutro na nota da grade: nunca perde pontos por isso.",
   "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados. Um comentário sem número é de uma pessoa só.",
+  "Na planilha e nos grupos, a opinião sobre um docente pode aparecer também em outras disciplinas dele. Por isso, uma frase sobre prova ou lista pode ter vindo de outra matéria. No UnDb, no AvaliaUnB e nas perguntas do Gradear, ela fica só na disciplina avaliada.",
   "Quando estudantes discordam, o baralho mostra um comentário de cada lado.",
 ];
 

@@ -142,6 +142,9 @@ describe("WeekNotes", () => {
     const dialog = screen.getByRole("dialog", { name: "Cálculo" });
     expect(dialog.textContent).toContain("Há listas.");
     expect(dialog.textContent).toContain("reescritos por IA");
+    expect(dialog.textContent).toContain(
+      "Alguns podem ser de outra disciplina do docente.",
+    );
     expect(
       within(dialog)
         .getByRole("link", { name: "De onde vêm as opiniões" })
