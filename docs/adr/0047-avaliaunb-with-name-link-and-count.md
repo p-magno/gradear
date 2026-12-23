@@ -18,7 +18,6 @@ Delegated by the owner, reversible.
 - **The credit is an exception to ADR 0043**, which stopped naming the sources beside each professor. Under the total, a line says how many ratings came from AvaliaUnB, with the link. Each sentence from there has the count, even of one person, the month and the link. On the card of the deck, which is a button and cannot hold a link, the sentence has only the name.
 - **`avaliaunb.json` is optional** in the build, like the groups and the questionnaire.
 - **No code of AvaliaUnB was copied**, so its MIT notice is not needed.
-- The public texts do not say "with permission" until the proof of it is on file.
 
 ## Considered Options
 
