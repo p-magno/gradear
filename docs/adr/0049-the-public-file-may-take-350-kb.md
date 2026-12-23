@@ -6,7 +6,7 @@
 
 ## Context
 
-The build stops when `public/data/term.json` takes more than 300 KB compressed, so that the file does not grow without anyone deciding how to split it. The official pass rates of 2022.1 (3,700 courses and course and professor pairs of 2027.1) add about 40 KB, and the file goes to 302 KB: the build would fail as soon as the data arrived.
+The build stops when `public/data/term.json` takes more than 300 KB compressed, so that the file does not grow without anyone deciding how to split it. The official pass rates of 2022.1 (3,652 courses and course and professor pairs of 2027.1) add about 40 KB, and the file goes to 302 KB: the build would fail as soon as the data arrived.
 
 ## Decision
 
