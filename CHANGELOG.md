@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- AvaliaUnB as a source of ratings and of rewritten comments, with its name, a link and the number of ratings (ADR 0047).
 - "Quero pegar" shows how many mandatory courses wait for each one, the whole chain included, and a touch names what opens now and what comes later (ADR 0045).
 - "Libera disciplinas" counts in the score once the student's course is known; until then the priorities say how to turn it on (ADR 0045).
 - Four stops from the first screen to SIGAA, with what was already passed apart from what to take now, and what is left of the degree by semester with "Quero pegar" (ADR 0043).

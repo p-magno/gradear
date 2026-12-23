@@ -11,6 +11,7 @@ and follows the numbering of the files in `docs/adr/`.
 - [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)
 - [0048. The address is gradear.com.br](0048-the-address-is-gradear-com-br.md)
+- [0047. AvaliaUnB with its name, link and count](0047-avaliaunb-with-name-link-and-count.md)
 - [0046. A limit for each connection in the questionnaire](0046-a-limit-for-each-connection.md)
 - [0045. What each course opens](0045-what-each-course-opens.md)
 - [0044. The calendar asks in a dialogue box](0044-the-calendar-asks-in-a-dialogue-box.md)

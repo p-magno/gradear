@@ -55,6 +55,7 @@ const reviews = readReviews(
       professor: "ANA LIMA",
       stance: "positive",
       text: "explica bem.",
+      source: "avaliaunb",
     },
     {
       ...said,
@@ -150,7 +151,19 @@ describe("WeekNotes", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("names no source, on the cards or in what they open", () => {
+  it("credits AvaliaUnB beside its sentence on the card, and links to it in what opens", () => {
+    show();
+    const button = screen.getByRole("button", { name: /Ana Lima/ });
+    expect(button.textContent).toContain("“Explica bem” AvaliaUnB");
+    fireEvent.click(button);
+    expect(
+      within(screen.getByRole("dialog"))
+        .getByRole("link", { name: "AvaliaUnB" })
+        .getAttribute("href"),
+    ).toBe("https://avaliaunb.com.br");
+  });
+
+  it("names no other source, on the cards or in what they open", () => {
     const { container } = show();
     fireEvent.click(screen.getByRole("button", { name: /Ana Lima/ }));
     expect(container.textContent).not.toMatch(

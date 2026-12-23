@@ -38,9 +38,10 @@ de mudanças).
 - **O histórico fica no aparelho.** O PDF do SIGAA é lido no navegador; as disciplinas já aprovadas saem das grades e as
   obrigatórias pendentes podem ser adicionadas de uma vez
   ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
-- **Notas de professores do UnDb e da planilha do @UnBGeral**, cada fonte com seu número de avaliações e, na planilha, o
-  mês da mais recente; só médias de três respostas ou mais, e a falta de dados é neutra, nunca negativa
+- **Notas de professores do UnDb, do [AvaliaUnB](https://avaliaunb.com.br) e da planilha do @UnBGeral**, somadas em uma nota e um total só, com o mês da resposta
+  mais recente; ao lado do docente só o AvaliaUnB aparece com nome, link e quantas avaliações vieram de lá; só médias de três respostas ou mais, e a falta de dados é neutra, nunca negativa
   ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md),
+  [ADR 0047](docs/adr/0047-avaliaunb-with-name-link-and-count.md),
   [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## Como funciona
@@ -87,7 +88,8 @@ Relate vulnerabilidades em particular, como descrito em [SECURITY.md](SECURITY.m
 ## Licença
 
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Os dados do UnDb e da planilha de avaliações
-são usados com permissão dos donos e não fazem parte deste repositório.
+são usados com permissão dos donos e não fazem parte deste repositório, assim como as notas e os
+comentários reescritos das páginas públicas do AvaliaUnB.
 
 ## Saúde da aplicação
 

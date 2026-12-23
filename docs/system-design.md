@@ -21,6 +21,7 @@ flowchart LR
   subgraph home["My computer"]
     S["SIGAA page saved by the browser"] --> C["Collectors (Python)"]
     U["UnDb API"] --> C
+    A["AvaliaUnB public pages"] --> C
   end
   C -->|"validated JSON, one commit per run"| D[("gradear-dados (private)")]
   D -->|"read-only token at build time"| B["Vercel build"]

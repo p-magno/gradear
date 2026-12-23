@@ -25,27 +25,38 @@ export interface Summary {
   readonly latest: string | null;
 }
 
+type Told = "teaching" | "recommend";
+
+/** The answers behind one number of a source; none when it publishes no mean. */
+function answers(review: Review, field: Told): number {
+  if (review[field] === null) return 0;
+  return review.counts?.[field] ?? review.count;
+}
+
 export function summaryOf(known: readonly Review[]): Summary {
-  const mean = (field: "teaching" | "recommend") => {
+  const mean = (field: Told) => {
     let total = 0;
     let people = 0;
     for (const review of known) {
-      const value = review[field];
-      const told = review.counts?.[field] ?? review.count;
-      if (value === null || told === 0) continue;
-      total += value * told;
+      const told = answers(review, field);
+      if (told === 0) continue;
+      total += (review[field] as number) * told;
       people += told;
     }
-    return { value: people === 0 ? null : total / people, people };
+    return people === 0 ? null : total / people;
   };
-  const teaching = mean("teaching");
-  const recommend = mean("recommend");
   const months = known.flatMap(({ latest }) => (latest ? [latest] : []));
   return {
     people: known.reduce((sum, { count }) => sum + count, 0),
-    rated: Math.max(teaching.people, recommend.people),
-    teaching: teaching.value,
-    recommend: recommend.value,
+    // Within a source the two numbers come from the same people; between sources they do not.
+    rated: known.reduce(
+      (sum, review) =>
+        sum +
+        Math.max(answers(review, "teaching"), answers(review, "recommend")),
+      0,
+    ),
+    teaching: mean("teaching"),
+    recommend: mean("recommend"),
     latest: months.sort((a, b) => a.localeCompare(b)).at(-1) ?? null,
   };
 }

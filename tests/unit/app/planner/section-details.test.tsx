@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
 import { readPassRates } from "../../../../src/adapters/unb/pass-rates";
 import { readReviews } from "../../../../src/adapters/unb/reviews";
+import { ProfessorReviews } from "../../../../src/app/ratings/professor-reviews";
 import { SectionDetails } from "../../../../src/app/planner/section-details";
 import type { Section } from "../../../../src/engine/section";
 
@@ -101,6 +102,72 @@ describe("SectionDetails reviews", () => {
         .getByRole("link", { name: "De onde vêm as opiniões" })
         .getAttribute("href"),
     ).toBe("/opinioes");
+  });
+  it("credits AvaliaUnB with its name, a link and how many ratings are from there", () => {
+    reviewed("avaliaunb", { count: 4 }, true, [
+      { ...line, count: 1, latest: "2026-11", source: "avaliaunb" },
+    ]);
+    expect(sentences()).toEqual([
+      "Carga de trabalho · 1 pessoa · nov/2026 · AvaliaUnBHá exercícios.",
+    ]);
+    expect(card().textContent).toContain("4 avaliações do AvaliaUnB");
+    const links = screen.getAllByRole("link", { name: "AvaliaUnB" });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "https://avaliaunb.com.br",
+      "https://avaliaunb.com.br",
+    ]);
+  });
+  it.each([
+    [7, 0.9, "Entre elas, 7 avaliações do AvaliaUnB"],
+    [1, null, "Fora da nota, por ser pouco: 1 avaliação do AvaliaUnB"],
+  ])(
+    "does not count %i of AvaliaUnB in a total they are not in",
+    (count, teaching, told) => {
+      const file = (source: string, more: object) => ({
+        schemaVersion: 1,
+        source,
+        collectedAt: "2026-12-22",
+        reviews: [{ ...review, ...more }],
+      });
+      render(
+        <ProfessorReviews
+          course={review.course}
+          professor={review.professor}
+          reviews={readReviews([
+            file("undb", { count: 5 }),
+            file("avaliaunb", {
+              count,
+              teaching,
+              recommend: null,
+              difficulty: null,
+            }),
+          ])}
+        />,
+      );
+      expect(card().textContent).toContain(told);
+    },
+  );
+  it("adds AvaliaUnB to a source that tells the other number", () => {
+    const file = (source: string, more: object) => ({
+      schemaVersion: 1,
+      source,
+      collectedAt: "2026-12-22",
+      reviews: [{ ...review, difficulty: null, ...more }],
+    });
+    render(
+      <ProfessorReviews
+        course={review.course}
+        professor={review.professor}
+        reviews={readReviews([
+          file("undb", { count: 5, teaching: null }),
+          file("avaliaunb", { count: 4, recommend: null }),
+        ])}
+      />,
+    );
+    expect(card().textContent).toContain("9 avaliações");
+    expect(card().textContent).toContain(
+      "Entre elas, 4 avaliações do AvaliaUnB",
+    );
   });
   it("puts first what more people back, with both sides, and hides the rest until asked", () => {
     reviewed("undb", {}, true, [

@@ -26,6 +26,11 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
+        "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve, e o mantenedor aprova cada frase. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
       ),
     ).toBeTruthy();
