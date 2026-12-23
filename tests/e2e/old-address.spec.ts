@@ -29,4 +29,8 @@ test("the old address takes the student to the new one, with the saved choices",
   expect(
     await page.evaluate(() => localStorage.getItem("gradear.choices")),
   ).toBe(SAVED);
+
+  // Leaves the site before the routes go, so no request escapes, and waits for those on the way.
+  await page.goto("about:blank");
+  await page.unrouteAll({ behavior: "wait" });
 });
