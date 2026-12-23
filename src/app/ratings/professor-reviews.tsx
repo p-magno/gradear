@@ -89,11 +89,17 @@ function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
 }
 
 /** Where the opinions come from, once for a whole list of Professors (ADR 0043). */
-export function OpinionSources() {
+export function OpinionSources({
+  opinions,
+}: {
+  /** The sentences on the screen: those of AvaliaUnB stay in the course that was rated. */
+  opinions: readonly Opinion[];
+}) {
   return (
     <p className="text-xs text-ink-muted">
-      Comentários de estudantes, reescritos por IA para não identificar ninguém.
-      Alguns podem ser de outra disciplina do docente.{" "}
+      Comentários de estudantes, reescritos por IA para não identificar ninguém.{" "}
+      {opinions.some(({ source }) => !source) &&
+        "Alguns podem ser de outra disciplina do docente. "}
       <Link
         href="/opinioes"
         className="inline-flex min-h-11 items-center underline md:min-h-6"

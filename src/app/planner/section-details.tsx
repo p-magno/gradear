@@ -120,7 +120,11 @@ export function SectionDetails({
       </ul>
       {reviewsPublished && (
         <div className="border-t border-line pt-2">
-          <OpinionSources />
+          <OpinionSources
+            opinions={picks.flatMap(({ course, professors }) =>
+              professors.flatMap((name) => reviews.opinions(course, name)),
+            )}
+          />
         </div>
       )}
     </div>

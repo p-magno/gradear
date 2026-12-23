@@ -103,6 +103,19 @@ describe("SectionDetails reviews", () => {
         .getAttribute("href"),
     ).toBe("/opinioes");
   });
+  it.each([
+    ["no sentence", [], false],
+    ["only AvaliaUnB", [{ ...line, source: "avaliaunb" as const }], false],
+    [
+      "one of the spreadsheet",
+      [{ ...line, source: "avaliaunb" as const }, line],
+      true,
+    ],
+  ])("says that some may be of another course: %s", (_, lines, told) => {
+    reviewed("undb", {}, true, lines);
+    const text = screen.getByText(notice, { exact: false }).textContent;
+    expect(text?.includes("Alguns podem ser de outra disciplina")).toBe(told);
+  });
   it("credits AvaliaUnB with its name, a link and how many ratings are from there", () => {
     reviewed("avaliaunb", { count: 4 }, true, [
       { ...line, count: 1, latest: "2026-11", source: "avaliaunb" },

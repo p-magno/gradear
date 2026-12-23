@@ -142,9 +142,6 @@ describe("WeekNotes", () => {
     const dialog = screen.getByRole("dialog", { name: "Cálculo" });
     expect(dialog.textContent).toContain("Há listas.");
     expect(dialog.textContent).toContain("reescritos por IA");
-    expect(dialog.textContent).toContain(
-      "Alguns podem ser de outra disciplina do docente.",
-    );
     expect(
       within(dialog)
         .getByRole("link", { name: "De onde vêm as opiniões" })
@@ -152,6 +149,50 @@ describe("WeekNotes", () => {
     ).toBe("/opinioes");
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  const line = {
+    ...said,
+    course: "A",
+    professor: "ANA LIMA",
+    stance: "neutral",
+    text: "Há listas.",
+  } as const;
+  it.each([
+    ["no sentence", [], false],
+    ["only AvaliaUnB", [{ ...line, source: "avaliaunb" as const }], false],
+    [
+      "one of the spreadsheet",
+      [{ ...line, source: "avaliaunb" as const }, line],
+      true,
+    ],
+  ])("says that some may be of another course: %s", (_, lines, told) => {
+    show({
+      reviews: readReviews(
+        [
+          {
+            schemaVersion: 1,
+            source: "undb",
+            collectedAt: "2026-12-20",
+            reviews: [
+              {
+                course: "A",
+                professor: "ANA LIMA",
+                count: 6,
+                teaching: 0.9,
+                recommend: 0.5,
+                difficulty: null,
+              },
+            ],
+          },
+        ],
+        lines,
+      ),
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Ana Lima/ }));
+    const text = screen.getByRole("dialog").textContent;
+    expect(text).toContain("reescritos por IA");
+    expect(text?.includes("Alguns podem ser de outra disciplina")).toBe(told);
   });
 
   it("credits AvaliaUnB beside its sentence on the card, and links to it in what opens", () => {
