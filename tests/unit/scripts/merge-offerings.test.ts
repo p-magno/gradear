@@ -118,9 +118,13 @@ describe("mergeOfferings hours", () => {
 });
 
 describe("checkSize", () => {
+  it("leaves room for the official pass rates", () => {
+    expect(MAX_COMPRESSED_BYTES).toBe(350 * 1024);
+  });
+
   it("accepts a file at the limit and refuses one above it", () => {
     expect(() => checkSize(MAX_COMPRESSED_BYTES)).not.toThrow();
-    expect(() => checkSize(MAX_COMPRESSED_BYTES + 1)).toThrow(/300 KB/);
+    expect(() => checkSize(MAX_COMPRESSED_BYTES + 1)).toThrow(/350 KB/);
   });
 });
 
