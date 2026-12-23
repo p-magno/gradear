@@ -147,6 +147,28 @@ describe("SectionDetails reviews", () => {
       expect(card().textContent).toContain(told);
     },
   );
+  it("adds AvaliaUnB to a source that tells the other number", () => {
+    const file = (source: string, more: object) => ({
+      schemaVersion: 1,
+      source,
+      collectedAt: "2026-12-22",
+      reviews: [{ ...review, difficulty: null, ...more }],
+    });
+    render(
+      <ProfessorReviews
+        course={review.course}
+        professor={review.professor}
+        reviews={readReviews([
+          file("undb", { count: 5, teaching: null }),
+          file("avaliaunb", { count: 4, recommend: null }),
+        ])}
+      />,
+    );
+    expect(card().textContent).toContain("9 avaliações");
+    expect(card().textContent).toContain(
+      "Entre elas, 4 avaliações do AvaliaUnB",
+    );
+  });
   it("puts first what more people back, with both sides, and hides the rest until asked", () => {
     reviewed("undb", {}, true, [
       { ...line, aspect: "general", text: "turma tranquila." },

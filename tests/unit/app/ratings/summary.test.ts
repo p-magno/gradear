@@ -60,6 +60,14 @@ describe("summaryOf", () => {
     expect(summary.recommend).toBe(1);
   });
 
+  it("adds up sources that each tell a different number", () => {
+    const summary = summaryOf([
+      review({ count: 4, recommend: null }),
+      review({ count: 5, teaching: null }),
+    ]);
+    expect(summary.rated).toBe(9);
+  });
+
   it("has no number when no source publishes one", () => {
     expect(
       summaryOf([review({ count: 2, teaching: null, recommend: null })]),
