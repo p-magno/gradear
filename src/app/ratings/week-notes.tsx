@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PassRates } from "../../adapters/unb/pass-rates";
-import type { Reviews } from "../../adapters/unb/reviews";
+import { AVALIAUNB, type Reviews } from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
 import { listOf, personName, plural } from "../../text/format";
 import { Dialog } from "../dialog";
@@ -126,12 +126,18 @@ export function WeekNotes({
                       </b>
                     )}
                   </span>
-                  {said.map(({ text, stance }) => (
+                  {said.map(({ text, stance, source }) => (
                     <span
                       key={`${stance}|${text}`}
                       className="mt-0.5 block leading-snug"
                     >
                       “{sentence(text)}”
+                      {source && (
+                        <span className="text-xs text-ink-muted">
+                          {" "}
+                          {AVALIAUNB}
+                        </span>
+                      )}
                     </span>
                   ))}
                   <span className="mt-0.5 block text-xs text-ink-muted tabular-nums">

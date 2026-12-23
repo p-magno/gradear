@@ -102,6 +102,20 @@ describe("SectionDetails reviews", () => {
         .getAttribute("href"),
     ).toBe("/opinioes");
   });
+  it("credits AvaliaUnB with its name, a link and how many ratings are from there", () => {
+    reviewed("avaliaunb", { count: 4 }, true, [
+      { ...line, count: 1, latest: "2026-11", source: "avaliaunb" },
+    ]);
+    expect(sentences()).toEqual([
+      "Carga de trabalho · 1 pessoa · nov/2026 · AvaliaUnBHá exercícios.",
+    ]);
+    expect(card().textContent).toContain("4 avaliações do AvaliaUnB");
+    const links = screen.getAllByRole("link", { name: "AvaliaUnB" });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "https://avaliaunb.com.br",
+      "https://avaliaunb.com.br",
+    ]);
+  });
   it("puts first what more people back, with both sides, and hides the rest until asked", () => {
     reviewed("undb", {}, true, [
       { ...line, aspect: "general", text: "turma tranquila." },

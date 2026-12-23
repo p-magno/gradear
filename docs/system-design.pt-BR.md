@@ -21,6 +21,7 @@ flowchart LR
   subgraph home["Meu computador"]
     S["Página do SIGAA salva pelo navegador"] --> C["Coletores (Python)"]
     U["API do UnDb"] --> C
+    A["Páginas públicas do AvaliaUnB"] --> C
   end
   C -->|"JSON validado, um commit por rodada"| D[("gradear-dados (privado)")]
   D -->|"token somente leitura no build"| B["Build na Vercel"]

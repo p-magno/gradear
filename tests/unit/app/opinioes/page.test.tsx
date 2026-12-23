@@ -7,12 +7,13 @@ import Opinions, { metadata } from "../../../../src/app/opinioes/page";
 afterEach(cleanup);
 
 describe("the page of the opinions", () => {
-  it("names the four sources", () => {
+  it("names the five sources", () => {
     render(<Opinions />);
     expect(
       [...document.querySelectorAll("dt")].map((dt) => dt.textContent),
     ).toEqual([
       "UnDb",
+      "AvaliaUnB",
       "Planilha de avaliações do @UnBGeral",
       "Grupos de WhatsApp de estudantes",
       "Perguntas do próprio Gradear",
@@ -32,6 +33,7 @@ describe("the page of the opinions", () => {
     const href = (name: string | RegExp) =>
       screen.getByRole("link", { name }).getAttribute("href");
     expect(href("← Voltar para as grades")).toBe("/");
+    expect(href("AvaliaUnB")).toBe("https://avaliaunb.com.br");
     expect(href("Avalie no UnDb")).toBe("https://undb.app.br");
     expect(href("peça a correção")).toBe(CORRECTION_URL);
   });

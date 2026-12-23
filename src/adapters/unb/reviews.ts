@@ -73,8 +73,13 @@ export const TRAIT_IDS = [
 ] as const;
 export type TraitId = (typeof TRAIT_IDS)[number];
 
+/** Its means and comments are shown with its name, a link and the count (ADR 0047). */
+export const AVALIAUNB = "AvaliaUnB";
+export const AVALIAUNB_URL = "https://avaliaunb.com.br";
+
 const SOURCE_NAMES = {
   undb: "UnDb",
+  avaliaunb: AVALIAUNB,
   spreadsheet: "Planilha @UnBGeral",
   questionnaire: "Questionário do Gradear",
   groups: "Grupos de WhatsApp",
@@ -122,6 +127,8 @@ export interface Opinion {
   readonly count: number;
   /** Month of the newest one, "2026-03". */
   readonly latest: string;
+  /** Only when the comment came from a public site, which is credited beside it. */
+  readonly source?: "avaliaunb";
 }
 
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {

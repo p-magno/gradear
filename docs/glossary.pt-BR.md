@@ -104,7 +104,7 @@ O modo avançado em que o **Student** distribui pontos em **Criteria** como nos 
 ## Avaliações
 
 **Review source** (fonte de avaliações):
-Uma origem de avaliações de **Professors** e **Courses**: UnDb, a planilha de avaliação dos estudantes, grupos de estudantes (contagens numéricas e **Themes**) ou o questionário anônimo do Gradear.
+Uma origem de avaliações de **Professors** e **Courses**: UnDb, AvaliaUnB, a planilha de avaliação dos estudantes, grupos de estudantes (contagens numéricas e **Themes**) ou o questionário anônimo do Gradear.
 
 **Theme** (tema):
 Uma frase curta sobre o ensino de um **Professor** ou sobre uma **Course**, reescrita a partir de mensagens de grupos de estudantes sem identificar quem as escreveu.

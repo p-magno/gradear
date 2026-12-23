@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AVALIAUNB, AVALIAUNB_URL } from "../../adapters/unb/reviews";
 import { CORRECTION_URL } from "../footer";
 import { pageTitle } from "../site";
 
@@ -7,10 +8,15 @@ export const metadata: Metadata = {
   title: pageTitle("De onde vêm as opiniões"),
 };
 
-const SOURCES = [
+const SOURCES: readonly { name: string; text: string; href?: string }[] = [
   {
     name: "UnDb",
     text: "Site de avaliação de disciplinas e docentes da UnB. Usamos as notas com autorização de quem o mantém.",
+  },
+  {
+    name: AVALIAUNB,
+    href: AVALIAUNB_URL,
+    text: "Site público em que estudantes da UnB avaliam docentes, feito por um grupo de Métodos de Desenvolvimento de Software. Usamos as notas de didática e dificuldade e os comentários reescritos, sempre com o nome do site ao lado.",
   },
   {
     name: "Planilha de avaliações do @UnBGeral",
@@ -27,7 +33,7 @@ const SOURCES = [
 ];
 
 const RULES = [
-  "A nota de didática junta as quatro fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
+  "A nota de didática junta as cinco fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
   "Uma fonte só entra na nota de um docente numa disciplina a partir de três respostas. Com menos, o site diz que ainda é pouco.",
   "Docente sem avaliação conta como neutro na nota da grade: nunca perde pontos por isso.",
   "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados. Um comentário sem número é de uma pessoa só.",
@@ -48,9 +54,22 @@ export default function Opinions() {
       <section className="mt-6">
         <h2 className="text-lg font-semibold">As fontes</h2>
         <dl className="mt-2 space-y-3">
-          {SOURCES.map(({ name, text }) => (
+          {SOURCES.map(({ name, text, href }) => (
             <div key={name}>
-              <dt className="font-semibold">{name}</dt>
+              <dt className="font-semibold">
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-accent underline"
+                  >
+                    {name}
+                  </a>
+                ) : (
+                  name
+                )}
+              </dt>
               <dd className="text-ink-muted">{text}</dd>
             </div>
           ))}

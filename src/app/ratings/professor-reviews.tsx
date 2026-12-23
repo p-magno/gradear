@@ -4,7 +4,12 @@ import {
   describePassRate,
   readPassRates,
 } from "../../adapters/unb/pass-rates";
-import type { Opinion, Reviews } from "../../adapters/unb/reviews";
+import {
+  AVALIAUNB,
+  AVALIAUNB_URL,
+  type Opinion,
+  type Reviews,
+} from "../../adapters/unb/reviews";
 import { personName, plural } from "../../text/format";
 import {
   ASPECT_LABELS,
@@ -33,19 +38,41 @@ export function describeElsewhere(rating?: { value: number; reviews: number }) {
   return `Sem avaliação nesta disciplina. Em outras, nota ${Math.round(rating.value * 100)}% (${plural(rating.reviews, "avaliação", "avaliações")})`;
 }
 
+function AvaliaUnB() {
+  return (
+    <a
+      href={AVALIAUNB_URL}
+      target="_blank"
+      rel="noreferrer"
+      className="underline"
+    >
+      {AVALIAUNB}
+    </a>
+  );
+}
+
 function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
   return (
     <ul className="divide-y divide-line">
-      {opinions.map(({ aspect, stance, text, count, latest }, index) => (
-        <li key={`${aspect}|${stance}|${index}`} className="py-1.5">
-          <span className="block text-xs text-ink-muted">
-            <b className="font-semibold">{ASPECT_LABELS[aspect]}</b>
-            {count > 1 && ` · ${count} pessoas`}
-            {shortMonth(latest) && ` · ${shortMonth(latest)}`}
-          </span>
-          {text.charAt(0).toUpperCase() + text.slice(1)}
-        </li>
-      ))}
+      {opinions.map(
+        ({ aspect, stance, text, count, latest, source }, index) => (
+          <li key={`${aspect}|${stance}|${index}`} className="py-1.5">
+            <span className="block text-xs text-ink-muted">
+              <b className="font-semibold">{ASPECT_LABELS[aspect]}</b>
+              {(count > 1 || source) &&
+                ` · ${plural(count, "pessoa", "pessoas")}`}
+              {shortMonth(latest) && ` · ${shortMonth(latest)}`}
+              {source && (
+                <>
+                  {" · "}
+                  <AvaliaUnB />
+                </>
+              )}
+            </span>
+            {text.charAt(0).toUpperCase() + text.slice(1)}
+          </li>
+        ),
+      )}
     </ul>
   );
 }
@@ -86,6 +113,7 @@ export function ProfessorReviews({
   const known = reviews.of(course, professor);
   const opinions = byWeight(reviews.opinions(course, professor));
   const summary = summaryOf(known);
+  const site = known.find(({ source }) => source === AVALIAUNB);
   const habits = habitsOf(known);
   const passRate = passRates.of(course, professor);
   const silent = summary.people === 0 && opinions.length === 0;
@@ -108,6 +136,12 @@ export function ProfessorReviews({
         <p className="text-xs text-ink-muted tabular-nums">
           {describeSummary(summary)}
           {shortMonth(summary.latest) && ` · até ${shortMonth(summary.latest)}`}
+        </p>
+      )}
+      {site && (
+        <p className="text-xs text-ink-muted tabular-nums">
+          {site.count < summary.people && "Entre elas, "}
+          {plural(site.count, "avaliação", "avaliações")} do <AvaliaUnB />
         </p>
       )}
       {passRate && (

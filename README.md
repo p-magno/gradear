@@ -32,9 +32,9 @@ the reason behind every point, and helps them compare and choose. It covers the 
 - **Ready for SIGAA**: the codes and sections to copy, and for each one what to take if it fills up.
 - **The transcript stays on the device.** The SIGAA PDF is read in the browser; the courses already passed leave the
   schedules and the pending mandatory ones can be added at once ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
-- **Professor ratings from UnDb and from the @UnBGeral sheet**, each source with its number of reviews and, for the sheet, the
+- **Professor ratings from UnDb, [AvaliaUnB](https://avaliaunb.com.br) and the @UnBGeral sheet**, each source with its number of reviews and, for the sheet, the
   month of the newest one; only means of three answers or more, and no data is neutral, never negative
-  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md), [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
+  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md), [ADR 0047](docs/adr/0047-avaliaunb-with-name-link-and-count.md), [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## How it works
 
@@ -80,7 +80,7 @@ Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 ## License
 
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Data from UnDb and the evaluation spreadsheet
-are used with their owners' permission and are not part of this repository.
+are used with their owners' permission and are not part of this repository, nor are the ratings and rewritten comments from the public pages of AvaliaUnB.
 
 ## Application health
 

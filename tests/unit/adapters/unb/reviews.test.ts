@@ -34,6 +34,15 @@ describe("readReviews", () => {
     expect(ratings.get("ANA")?.value).toBeCloseTo((0.7 * 5 + 0.3 * 15) / 20);
     expect(ratings.get("ANA")?.reviews).toBe(20);
   });
+  it("rates by the teaching alone when a source does not ask about the recommendation", () => {
+    const site = {
+      ...file({ ...review, recommend: null }),
+      source: "avaliaunb",
+    };
+    const { ratings, of } = readReviews([site]);
+    expect(ratings.get("ANA")).toEqual({ value: 0.8, reviews: 5 });
+    expect(of("TST0001", "ANA")[0]?.source).toBe("AvaliaUnB");
+  });
   it("does the same for the difficulty of a course", () => {
     const other = { ...review, professor: "BIA", count: 15, difficulty: 0.5 };
     const { difficulty } = readReviews([file(review, other)]);

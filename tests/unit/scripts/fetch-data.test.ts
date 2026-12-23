@@ -215,7 +215,7 @@ globalThis.fetch = async (url) => {
   const name = String(url).split("/").pop();
   console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
   if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
-  if (name === "verified.json" || name === "lines.json" || name === "groups.json" || name === "questionnaire.json" || name === "pass-rates.json") return new Response(null, { status: 404 });
+  if (name === "verified.json" || name === "lines.json" || name === "groups.json" || name === "questionnaire.json" || name === "avaliaunb.json" || name === "pass-rates.json") return new Response(null, { status: 404 });
   if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
   if (name === "curriculum") {
     return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
@@ -252,6 +252,7 @@ globalThis.fetch = async (url) => {
       "GET data/reviews/spreadsheet.json",
       "GET data/reviews/groups.json",
       "GET data/reviews/questionnaire.json",
+      "GET data/reviews/avaliaunb.json",
       "GET data/reviews/pass-rates.json",
       "GET data/reviews/lines.json",
       "GET data/curriculum",
@@ -384,6 +385,63 @@ describe("fetch-data and the ratings", () => {
     }));
     expect(buildLines("1")).toEqual([shown, individual, ...conduct]);
     expect(buildLines("0")).toEqual([]);
+  });
+
+  it("reads AvaliaUnB when it is there, and keeps the credit of its sentences", () => {
+    const dir = clone({ "fcte.json": offering("2026-12-22", "MAT0025", "01") });
+    const row = {
+      course: "MAT0025",
+      professor: "ANA",
+      count: 4,
+      teaching: 0.875,
+      recommend: null,
+      difficulty: 0.25,
+    };
+    writeFileSync(
+      join(dir, "data/reviews/avaliaunb.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        source: "avaliaunb",
+        collectedAt: "2026-12-22",
+        reviews: [row, { ...row, count: 2 }],
+      }),
+    );
+    const line = {
+      course: "MAT0025",
+      professor: "ANA",
+      aspect: "grading",
+      stance: "neutral",
+      text: "Há listas.",
+      kind: "class",
+      count: 1,
+      latest: "2026-11",
+    };
+    writeFileSync(
+      join(dir, "data/reviews/lines.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        collectedAt: "2026-12-22",
+        lines: [
+          { ...line, source: "avaliaunb" },
+          { ...line, source: "groups" },
+        ],
+      }),
+    );
+    const { term } = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    });
+    const site = term.reviews.find(
+      ({ source }: { source: string }) => source === "avaliaunb",
+    );
+    expect(site.reviews).toEqual([
+      row,
+      { ...row, count: 2, teaching: null, difficulty: null },
+    ]);
+    expect(term.lines.map((x: { source?: string }) => x.source)).toEqual([
+      "avaliaunb",
+      undefined,
+    ]);
   });
 
   it("keeps the aspect and the side, and tolerates old or unknown ones", () => {
