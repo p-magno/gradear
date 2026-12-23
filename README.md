@@ -2,7 +2,7 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.vercel.app%2Fapi%2Fhealth&label=gradear.vercel.app)](https://gradear.vercel.app) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.com.br%2Fapi%2Fhealth&label=gradear.com.br)](https://gradear.com.br) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
@@ -11,7 +11,7 @@ the reason behind every point, and helps them compare and choose. It covers the 
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app>, with the 2027.1 undergraduate offering of 59 units of UnB, on its four campuses: 3,098 courses and 5,663 sections, read from SIGAA between 2026-12-19 and 21. Music and Tourism are still missing.
+**Open it:** <https://gradear.com.br>, with the 2027.1 undergraduate offering of 59 units of UnB, on its four campuses: 3,098 courses and 5,663 sections, read from SIGAA between 2026-12-19 and 21. Music and Tourism are still missing.
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: a guided path of three questions, a new
 > look, the codes ready for SIGAA and a plan B for each section. Next: five classmates test it (v1).
