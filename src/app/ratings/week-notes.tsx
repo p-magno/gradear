@@ -177,7 +177,9 @@ export function WeekNotes({
             published={published}
           />
           <div className="mt-3 border-t border-line pt-2">
-            <OpinionSources />
+            <OpinionSources
+              opinions={reviews.opinions(asked.course, asked.professor)}
+            />
           </div>
         </Dialog>
       )}

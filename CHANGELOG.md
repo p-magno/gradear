@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - What students say of the professors beside the card of the deck, with the section that changed first; the comparison also has the professors of each week (ADR 0043).
 - The calendar of the site asks how the classes were in a dialogue box, one question at a time (ADR 0044).
 - A page that tells where the opinions come from (`/opinioes`).
+- The page of the opinions and the notice below the comments say that a comment may come from another course of the same professor.
 - "Conheça o site em 6 passos": an optional tour over the real screens, with example courses that leave at the end. It is offered on the first screen and stays in the menu (ADR 0042).
 - The list of schedules shows the rating of the professors of each one.
 - Optional sounds, made in code, on from the first click and turned off with one button: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
