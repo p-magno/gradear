@@ -24,4 +24,9 @@ test("the old address takes the student to the new one, with the saved choices",
     "href",
     "https://gradear.com.br/opinioes",
   );
+  // The page of the opinions links back without the choices: they must be saved by now.
+  await page.goto("https://gradear.com.br/");
+  expect(
+    await page.evaluate(() => localStorage.getItem("gradear.choices")),
+  ).toBe(SAVED);
 });
