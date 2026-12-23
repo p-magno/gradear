@@ -414,7 +414,7 @@ describe("SectionDetails pass rates", () => {
     ]);
     expect(
       screen.getByText(
-        "Aprovação na disciplina: 76% · oficial · UnB · LAI · Tamburetei, 2024–2025",
+        "Aprovação na disciplina: 76% · 200 alunos · oficial · UnB · LAI · Tamburetei, 2024–2025",
       ),
     ).toBeTruthy();
     expect(

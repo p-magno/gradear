@@ -129,7 +129,7 @@ describe("pass rate labels", () => {
   it("credits UnB once and preserves extra attribution", () => {
     const figure = { ...rate, provisional: false, source: "UnB" };
     expect(describeCoursePassRate(figure)).toBe(
-      "Aprovação na disciplina: 78% · oficial · UnB",
+      "Aprovação na disciplina: 78% · 9 alunos · oficial · UnB",
     );
     expect(
       describeCoursePassRate({
@@ -137,10 +137,13 @@ describe("pass rate labels", () => {
         source: "UnB (LAI · Tamburetei, 2024–2025)",
       }),
     ).toBe(
-      "Aprovação na disciplina: 78% · oficial · UnB (LAI · Tamburetei, 2024–2025)",
+      "Aprovação na disciplina: 78% · 9 alunos · oficial · UnB (LAI · Tamburetei, 2024–2025)",
     );
     expect(describeCoursePassRate({ ...figure, source: "Tamburetei" })).toBe(
-      "Aprovação na disciplina: 78% · oficial · UnB · Tamburetei",
+      "Aprovação na disciplina: 78% · 9 alunos · oficial · UnB · Tamburetei",
+    );
+    expect(describeCoursePassRate({ ...figure, source: "2022.1" })).toBe(
+      "Aprovação na disciplina: 78% · 9 alunos · oficial · UnB · 2022.1",
     );
   });
 });
