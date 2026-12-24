@@ -1,5 +1,5 @@
 // Mutation testing (ADR 0015). One run over all of src; scripts/mutation-gate.mts reads the JSON
-// report and enforces the floors per group (70% in src/engine and src/criteria, 50% elsewhere).
+// report and enforces the floors per group (85% in src/engine and src/criteria, 80% elsewhere).
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 const config = {
   testRunner: "vitest",

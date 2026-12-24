@@ -26,8 +26,8 @@ export interface Report {
 }
 
 /** Domain modules (ADR 0015 and the quality pipeline); everything else is the "rest". */
-export const DOMAIN_FLOOR = 70;
-export const REST_FLOOR = 50;
+export const DOMAIN_FLOOR = 85;
+export const REST_FLOOR = 80;
 const DOMAIN_PREFIXES = ["src/engine/", "src/criteria/"] as const;
 
 const DETECTED = new Set(["Killed", "Timeout"]);

@@ -76,7 +76,7 @@ npm run test:e2e  # roda os testes de ponta a ponta em um navegador real
 
 O teste de mutação (StrykerJS) é lento, então não faz parte do `npm test` nem das verificações de pull request.
 `npm run test:mutation` muta `src` (exceto as telas e a ligação com o Next.js), grava o relatório em `reports/mutation/`
-e falha quando um grupo fica abaixo do piso: 70% em `src/engine` e `src/criteria`, 50% no resto. O workflow `Mutation`
+e falha quando um grupo fica abaixo do piso: 85% em `src/engine` e `src/criteria`, 80% no resto. O workflow `Mutation`
 roda toda segunda-feira e sob demanda, e guarda o relatório por 90 dias.
 
 A versão do Node.js está fixada em `.nvmrc`.
