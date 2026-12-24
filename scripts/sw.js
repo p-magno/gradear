@@ -115,7 +115,7 @@ async function precache() {
 async function carryOver() {
   for (const name of await olderBuilds()) {
     const kept = await (await caches.open(name)).match(LAZY_DATA);
-    if (kept) {
+    if (kept && !isWrong(LAZY_DATA, kept)) {
       await (await caches.open(CACHE)).put(LAZY_DATA, kept);
       return;
     }
