@@ -8,7 +8,14 @@ import { ProfessorReviews } from "../../../../src/app/ratings/professor-reviews"
 import { SectionDetails } from "../../../../src/app/planner/section-details";
 import type { Section } from "../../../../src/engine/section";
 
-afterEach(cleanup);
+vi.mock("../../../../src/app/planner/workspace", () => ({
+  useWorkspace: () => ({ offering: { term: "2027.1" } }),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const section = (campus: string): Section => ({
   course: "MAT0025",
@@ -19,16 +26,6 @@ const section = (campus: string): Section => ({
   professors: [],
   ...parseMeetingTimes("35M12"),
 });
-const show = (campus: string) =>
-  render(
-    <SectionDetails
-      picks={[section(campus)]}
-      names={new Map([["MAT0025", "Cálculo 1"]])}
-      reviews={readReviews([])}
-      pinned={{}}
-      onPin={() => undefined}
-    />,
-  );
 
 describe("SectionDetails reviews", () => {
   const review = {
@@ -350,18 +347,45 @@ describe("SectionDetails reviews", () => {
 });
 
 describe("SectionDetails seats", () => {
-  it("warns that seats may be reserved when the section is outside Gama", () => {
-    for (const campus of ["darcy-ribeiro", "unknown"]) {
-      show(campus);
-      expect(screen.getByText(/30 de 40 vagas livres/).textContent).toContain(
-        "Pode haver vagas reservadas: confira no SIGAA",
-      );
-      cleanup();
-    }
+  const showSeats = (
+    instant: string,
+    seats: Section["seats"],
+    campuses = ["gama", "darcy-ribeiro", "unknown"],
+  ) => {
+    vi.useFakeTimers({ now: new Date(instant) });
+    render(
+      <SectionDetails
+        picks={campuses.map((campus, i) => ({
+          ...section(campus),
+          course: `MAT002${i}`,
+          seats,
+        }))}
+        names={new Map()}
+        reviews={readReviews([])}
+        pinned={{}}
+        onPin={() => undefined}
+      />,
+    );
+  };
+  const seats = { offered: 40, taken: 10 };
+
+  it("explains the seats once, not in each section", () => {
+    showSeats("2027-03-06T10:00:00-03:00", seats);
+    expect(screen.getAllByText(/30 de 40 vagas livres/)).toHaveLength(3);
+    expect(screen.getAllByText(/reservada/)).toHaveLength(1);
   });
-  it("does not warn at Gama", () => {
-    show("gama");
-    expect(screen.queryByText(/vagas reservadas/)).toBeNull();
+  it("warns of reserved seats in the second round also when every section is at Gama", () => {
+    showSeats("2027-03-06T10:00:00-03:00", seats, ["gama", "gama"]);
+    expect(screen.getAllByText(/podem ser reservadas/)).toHaveLength(1);
+  });
+  it("speaks of no reservation in the extraordinary enrollment", () => {
+    showSeats("2027-03-12T10:00:00-03:00", seats);
+    expect(screen.queryByText(/reservada/)).toBeNull();
+    expect(screen.getAllByText(/ordem de chegada/)).toHaveLength(1);
+  });
+  it("explains nothing while no section shows its seats", () => {
+    showSeats("2027-02-25T10:00:00-03:00", null);
+    expect(screen.queryByText(/reservada/)).toBeNull();
   });
 });
 
