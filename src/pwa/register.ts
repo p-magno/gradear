@@ -1,4 +1,6 @@
 interface Controller {
+  readonly state: string;
+  addEventListener(name: "statechange", run: () => void): void;
   postMessage(message: unknown): void;
 }
 
@@ -42,8 +44,10 @@ export function registerServiceWorker(
     void serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then(() => {
-        const tell = () =>
-          serviceWorker.controller && onControlled?.(serviceWorker.controller);
+        const tell = () => {
+          const { controller } = serviceWorker;
+          if (controller) whenActivated(controller, onControlled);
+        };
         // The first visit has no controller until the new worker claims the page, and an update
         // brings another one, whose cache starts without what this page loaded.
         serviceWorker.addEventListener?.("controllerchange", tell);
@@ -52,4 +56,16 @@ export function registerServiceWorker(
       .catch(() => undefined);
   if (page.document.readyState === "complete") register();
   else page.addEventListener("load", register);
+}
+
+/** A new worker controls the page a moment before it drops the caches of the build before. */
+function whenActivated(
+  controller: Controller,
+  run?: (controller: Controller) => void,
+): void {
+  const check = () => {
+    if (controller.state === "activated") run?.(controller);
+  };
+  controller.addEventListener("statechange", check);
+  check();
 }
