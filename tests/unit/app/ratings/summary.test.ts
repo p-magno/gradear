@@ -77,6 +77,7 @@ describe("summaryOf", () => {
       teaching: null,
       recommend: null,
       latest: null,
+      withoutTranscript: 0,
     });
     expect(summaryOf([]).people).toBe(0);
   });
@@ -137,6 +138,23 @@ describe("describeSummary", () => {
     expect(describeSummary(summaryOf([apart, apart]))).toBe(
       "4 avaliações · a nota exige 3 da mesma fonte",
     );
+  });
+  it("says how many answered without a transcript, when somebody did", () => {
+    expect(say({ count: 5, withoutTranscript: 2 })).toBe(
+      "50% recomendam · 5 avaliações · 2 sem histórico",
+    );
+    const sources = [review({ count: 9 }), review({ withoutTranscript: 1 })];
+    expect(describeSummary(summaryOf(sources))).toBe(
+      "50% recomendam · 15 avaliações · 1 sem histórico",
+    );
+    expect(
+      say({
+        count: 3,
+        teaching: null,
+        recommend: null,
+        withoutTranscript: 3,
+      }),
+    ).toBe("3 avaliações · a nota exige 3 da mesma fonte · 3 sem histórico");
   });
   it("writes the rating out of five, the way it is read here", () => {
     expect(outOfFive(0.46)).toBe("2,3 de 5");

@@ -58,4 +58,4 @@ dora-report.json
 
 # data placed by scripts/fetch-data.mts
 /public/data/
-/public/sw-version.js
+/public/sw.js

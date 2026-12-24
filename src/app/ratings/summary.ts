@@ -23,6 +23,8 @@ export interface Summary {
   readonly recommend: number | null;
   /** Month of the newest answer, "2026-03". */
   readonly latest: string | null;
+  /** Of the answers, the ones given on the open page, with no transcript (ADR 0055). */
+  readonly withoutTranscript: number;
 }
 
 type Told = "teaching" | "recommend";
@@ -58,6 +60,10 @@ export function summaryOf(known: readonly Review[]): Summary {
     teaching: mean("teaching"),
     recommend: mean("recommend"),
     latest: months.sort((a, b) => a.localeCompare(b)).at(-1) ?? null,
+    withoutTranscript: known.reduce(
+      (sum, { withoutTranscript = 0 }) => sum + withoutTranscript,
+      0,
+    ),
   };
 }
 
@@ -72,17 +78,21 @@ export function describeSummary({
   rated,
   teaching,
   recommend,
+  withoutTranscript,
 }: Summary): string {
-  if (teaching === null && recommend === null) {
-    // The minimum is of each source: three answers of three sources still give no rating.
-    return `${plural(people, "avaliação", "avaliações")} · a nota exige 3 da mesma fonte`;
-  }
-  return [
-    recommend !== null && `${Math.round(recommend * 100)}% recomendam`,
-    `${plural(rated, "avaliação", "avaliações")}${rated < ENOUGH_REVIEWS ? ", ainda poucas" : ""}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const open = withoutTranscript > 0 && `${withoutTranscript} sem histórico`;
+  // The minimum is of each source: three answers of three sources still give no rating.
+  const told =
+    teaching === null && recommend === null
+      ? [
+          plural(people, "avaliação", "avaliações"),
+          "a nota exige 3 da mesma fonte",
+        ]
+      : [
+          recommend !== null && `${Math.round(recommend * 100)}% recomendam`,
+          `${plural(rated, "avaliação", "avaliações")}${rated < ENOUGH_REVIEWS ? ", ainda poucas" : ""}`,
+        ];
+  return [...told, open].filter(Boolean).join(" · ");
 }
 
 export interface Habit {

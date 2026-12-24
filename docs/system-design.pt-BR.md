@@ -108,8 +108,8 @@ flowchart LR
 | Lista, pesos, campus, turmas fixadas, tela | Endereço, depois do `#` | Só se a pessoa compartilhar o link | Paradas 2 a 4 |
 | Respostas e posição no baralho | `sessionStorage`, por oferta | Nunca | Parada 3 |
 | Semanas guardadas | `localStorage`, por período | Nunca | Paradas 3 e 4 |
-| O que já foi perguntado | `localStorage`, `gradear.questionnaire` | Nunca | A conversa |
-| Resposta sobre um docente | Caixa de entrada privada | Só no último botão, "Enviar" | A conversa |
+| O que já foi perguntado | `localStorage`, `gradear.questionnaire` | Nunca | A conversa e `/avaliar` |
+| Resposta sobre um docente | Caixa de entrada privada | Só no último botão, "Enviar" | A conversa, vinda do convite ou de `/avaliar` |
 
 **Regras que evitam estado impossível**
 

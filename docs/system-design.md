@@ -107,8 +107,8 @@ flowchart LR
 | List, weights, campus, pinned sections, screen | The address, after the `#` | Only if the student shares the link | Stops 2 to 4 |
 | Answers and place in the deck | `sessionStorage`, by offering | Never | Stop 3 |
 | Kept weeks | `localStorage`, by term | Never | Stops 3 and 4 |
-| What was already asked | `localStorage`, `gradear.questionnaire` | Never | The talk |
-| An answer about a professor | Private inbox | Only on the last button, "Enviar" | The talk |
+| What was already asked | `localStorage`, `gradear.questionnaire` | Never | The talk and `/avaliar` |
+| An answer about a professor | Private inbox | Only on the last button, "Enviar" | The talk, from the invitation or from `/avaliar` |
 
 **Rules that keep impossible states out**
 

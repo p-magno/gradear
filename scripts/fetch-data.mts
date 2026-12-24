@@ -21,6 +21,7 @@ import {
   isWithdrawn,
   type PassRateRow,
   type PassRatesFile,
+  percentagesIn,
 } from "../src/adapters/unb/pass-rates.ts";
 import { normalizeName } from "../src/questionnaire/eligible.ts";
 import {
@@ -193,6 +194,11 @@ function enoughAnswers(...counts: number[]) {
   );
 }
 
+/** Some of the answers, at least one. */
+function isShareOf(part: unknown, count: number): part is number {
+  return Number.isInteger(part) && Number(part) >= 1 && Number(part) <= count;
+}
+
 type RawTrait = Record<string, number>;
 
 function publishTrait(
@@ -243,7 +249,7 @@ type Review = Partial<
     | "latest",
     unknown
   >
-> & { counts?: Counts } & {
+> & { counts?: Counts; withoutTranscript?: unknown } & {
   traits?: Record<string, RawTrait>;
 };
 type ReviewsFile = {
@@ -316,6 +322,7 @@ const reviews = reviewFiles.map(
           professor,
           count,
           counts,
+          withoutTranscript,
           teaching,
           recommend,
           difficulty,
@@ -339,6 +346,11 @@ const reviews = reviewFiles.map(
             difficulty: enough("difficulty") ? difficulty : null,
             latest,
             traits: publishTraits(traits, source),
+            withoutTranscript:
+              source === "questionnaire" &&
+              isShareOf(withoutTranscript, Number(count))
+                ? withoutTranscript
+                : undefined,
           };
         },
       ),
@@ -498,6 +510,9 @@ function loadPassRates(): PassRatesFile | undefined {
   ) {
     return undefined;
   }
+  const percentages = percentagesIn(file).filter(({ course }) =>
+    offeredCourses.has(course),
+  );
   return {
     schemaVersion: 1,
     collectedAt: file.collectedAt,
@@ -505,6 +520,7 @@ function loadPassRates(): PassRatesFile | undefined {
       const clean = publishPassRate(row);
       return clean ? [clean] : [];
     }),
+    ...(percentages.length > 0 && { percentages }),
   };
 }
 
