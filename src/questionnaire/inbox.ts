@@ -1,5 +1,9 @@
-const inbox =
-  "https://api.github.com/repos/p-magno/gradear-dados/contents/inbox/";
+const repository = "https://api.github.com/repos/p-magno/gradear-dados/";
+const inbox = repository + "contents/inbox/";
+// The contents endpoint stops at 1,000 files; the tree goes to 100,000 and says when it was cut.
+const inboxTree = repository + "git/trees/inbox?recursive=1";
+// One file is one write, and GitHub takes about 500 an hour from the account (ADR 0046).
+const hourlyCap = { questionnaire: 400, deletions: 60 };
 const maxBytes = 4096;
 
 function errorResponse(status: number, error: string) {
@@ -8,6 +12,10 @@ function errorResponse(status: number, error: string) {
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function tooMany(error: string) {
+  return errorResponse(429, error);
 }
 
 export function invalid() {
@@ -45,17 +53,27 @@ export async function readSubmission(request: Request) {
   return readBody(request.body).catch(invalid);
 }
 
-async function countFiles(folder: string, headers: Headers, prefix: string) {
-  const response = await fetch(folder + "?ref=inbox", {
+async function countFiles(
+  headers: Headers,
+  folder: Submission["folder"],
+  prefix: string,
+) {
+  const response = await fetch(inboxTree, {
     method: "GET",
     headers,
     cache: "no-store",
   });
   if (response.status === 404) return 0;
   if (!response.ok) throw new Error("Cannot list inbox");
-  const entries: { name: string; type?: string }[] = await response.json();
-  return entries.filter(
-    (entry) => entry.type !== "dir" && entry.name.startsWith(prefix),
+  const listing: {
+    truncated: boolean;
+    tree: { path: string; type: string }[];
+  } = await response.json();
+  // Paths come in order, so deletions are listed before the answers that would cut the listing.
+  if (listing.truncated && folder === "questionnaire") return Infinity;
+  const start = "inbox/" + folder + "/" + prefix;
+  return listing.tree.filter(
+    (entry) => entry.type === "blob" && entry.path.startsWith(start),
   ).length;
 }
 
@@ -81,11 +99,9 @@ export async function writeInbox(submission: Submission) {
   const receivedAt = new Date().toISOString().slice(0, 13);
   const prefix = receivedAt.replaceAll(/[-T]/g, "");
   try {
-    if ((await countFiles(folder, headers, prefix)) >= 60)
-      return errorResponse(
-        429,
-        "Muitas respostas agora. Tente de novo mais tarde.",
-      );
+    const count = await countFiles(headers, submission.folder, prefix);
+    if (count >= hourlyCap[submission.folder])
+      return tooMany("Muitas respostas agora. Tente de novo mais tarde.");
     const json = JSON.stringify(
       deletion
         ? { schemaVersion: 1, deleteHash: submission.deleteHash }

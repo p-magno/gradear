@@ -14,6 +14,11 @@ import { nextQuestion } from "../../guide/next-question";
 import { type Step, requiredAfter, restrict } from "../../guide/path";
 import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
+import { KeptWeeks } from "../kept/kept-weeks";
+import { useKept } from "../kept/use-kept";
+import { RatingPreference } from "../ratings/rating-preference";
+import { play } from "../sound/play";
+import { WeekNotes, countTold } from "../ratings/week-notes";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
 import { useWorkspace } from "../planner/workspace";
@@ -21,7 +26,7 @@ import { DeckView } from "./deck";
 import { Funnel } from "./funnel";
 import { Intro } from "./intro";
 import { Question } from "./question";
-import { type Mode, NO_DECK, useSession } from "./session";
+import { type Mode, NO_DECK, offerOf, useSession } from "./session";
 import { ByTime } from "./third";
 import { StepTitle, primary } from "./ui";
 
@@ -41,8 +46,8 @@ function Switcher({
     <div className="inline-flex rounded-card bg-tint p-[3px]">
       {(
         [
-          ["time", "Por horário"],
           ["deck", "Baralho"],
+          ["time", "Por horário"],
         ] as const
       ).map(([id, label]) => (
         <button
@@ -63,13 +68,24 @@ function Switcher({
 
 /** The guided path (#104, ADR 0032): three questions, a funnel that shows what is left. */
 export function Guide() {
-  const { request, choices, choose, go, names, offering, title, spawn } =
-    useWorkspace();
-  const offer = `${offering.term}|${offering.collectedAt}|${
-    request?.candidates
-      .map((c) => `${c.code}:${c.sections.length}`)
-      .join(",") ?? ""
-  }`;
+  const {
+    request,
+    choices,
+    choose,
+    go,
+    names,
+    looks,
+    scheduleFor,
+    reviews,
+    passRates,
+    reviewsPublished,
+    offering,
+    title,
+    spawn,
+  } = useWorkspace();
+  const { keys: keptKeys, keep, drop } = useKept(offering.term);
+  const [showKept, setShowKept] = useState(false);
+  const offer = offerOf(offering, request?.candidates);
   const [session, update, changed] = useSession(offer);
   const { screen, mode, want, avoid, trail, deck } = session;
   const third = screen === "third";
@@ -104,6 +120,8 @@ export function Guide() {
 
   /** An answer, not an undo nor a return, may end the path by itself. */
   const [justAnswered, setJustAnswered] = useState(false);
+  /** The student moved a weight in the deck: the old cards stay until the new order comes. */
+  const [reweighed, setReweighed] = useState(false);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
@@ -150,7 +168,17 @@ export function Guide() {
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
   /** What the search found for the answers so far; nothing while it runs again. */
-  const pool = active.searching ? [] : (active.plan?.schedules ?? []);
+  const dealing =
+    mode === "deck" && reweighed && (active.searching || base.searching);
+  const pool =
+    active.searching && !dealing ? [] : (active.plan?.schedules ?? []);
+  const key = (picks: readonly { course: string; id: string }[]) =>
+    picks.map(({ course, id }) => `${course}-${id}`).join("+");
+  /** A new weight may take a kept week out of the best ones: it is put together again. */
+  const kept = keptKeys.flatMap(
+    (id) =>
+      pool.find(({ picks }) => key(picks) === id) ?? scheduleFor(id) ?? [],
+  );
   const left =
     mode === "deck"
       ? Math.max(0, pool.length - deck.index)
@@ -171,8 +199,8 @@ export function Guide() {
       [kind]: toggleAnswer(list, id),
     });
   }
+  /** The weights are in place since question 3 began, and may have been changed by hand. */
   function finish(key: string) {
-    weigh("all");
     go("ready", key);
   }
   const candidates = trail.length
@@ -189,15 +217,28 @@ export function Guide() {
     });
   }
   const switcher = (
-    <Switcher mode={mode} onMode={(next) => update({ mode: next })} />
+    <Switcher
+      mode={mode}
+      onMode={(next) => {
+        setReweighed(false);
+        update({ mode: next });
+      }}
+    />
+  );
+  const preference = (
+    <RatingPreference
+      onChange={() => {
+        // Another order: the deck is dealt again from the first card.
+        setReweighed(true);
+        update({ deck: NO_DECK });
+      }}
+    />
   );
   const guideCounts = active.plan?.guide;
   const question =
     third && guideCounts && !active.searching
       ? nextQuestion(candidates, guideCounts)
       : null;
-  const key = (picks: readonly { course: string; id: string }[]) =>
-    picks.map(({ course, id }) => `${course}-${id}`).join("+");
 
   return (
     <div className="space-y-4">
@@ -216,16 +257,17 @@ export function Guide() {
           A oferta mudou, recomeçamos daqui.
         </p>
       )}
-      {moved.length > 0 && (screen === "avoid" || third) && (
-        <p
-          role="status"
-          className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
-        >
-          {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"} mais
-          importância a{" "}
-          {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
-        </p>
-      )}
+      {moved.length > 0 &&
+        (screen === "avoid" || (third && mode === "time")) && (
+          <p
+            role="status"
+            className={`rounded-card bg-accent-soft p-3 text-sm ${third ? "max-md:hidden" : ""}`}
+          >
+            {third ? "A nota agora dá" : "Ao continuar, a nota passa a dar"}{" "}
+            mais importância a{" "}
+            {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
+          </p>
+        )}
       {base.failed && (
         <p
           role="alert"
@@ -234,6 +276,7 @@ export function Guide() {
           A busca falhou. Tire uma disciplina e tente de novo.
         </p>
       )}
+      {third && mode === "time" && preference}
       {screen === "start" && (
         <Intro
           term={offering.term}
@@ -254,7 +297,7 @@ export function Guide() {
             });
           }}
           onList={() => go("schedules")}
-          onImport={() => go("start")}
+          onCourses={() => go("courses")}
         />
       )}
       {(screen === "want" || screen === "avoid") && (
@@ -318,28 +361,54 @@ export function Guide() {
         <DeckView
           pool={pool}
           found={active.plan?.guide?.left ?? pool.length}
-          busy={active.searching || base.searching}
+          busy={(active.searching || base.searching) && !dealing}
+          dealing={dealing}
           complete={active.plan?.complete ?? true}
+          tiers={choices.tiers}
+          context={request.context}
+          onTiers={(tiers) => {
+            setReweighed(true);
+            choose({ tiers });
+            update({ deck: NO_DECK });
+          }}
           state={deck}
+          kept={kept}
           short={short}
           colorOf={colorOf}
           switcher={switcher}
+          opinions={(picks, changed) => (
+            <WeekNotes
+              picks={picks}
+              names={short}
+              colorOf={colorOf}
+              changed={changed}
+              reviews={reviews}
+              passRates={passRates}
+              published={reviewsPublished}
+            />
+          )}
+          told={(picks) => (reviewsPublished ? countTold(picks, reviews) : 0)}
+          preference={preference}
           onKeep={() => {
             const card = pool[deck.index];
             if (!card) return;
+            const id = key(card.picks);
+            // Dealt again after a new weight, a week may already be among the kept ones.
+            const again = keptKeys.includes(id);
+            keep(id);
+            play("keep");
             update({
               deck: {
                 index: deck.index + 1,
-                saved: [...deck.saved, key(card.picks)],
-                history: [...deck.history, "keep"],
+                history: [...deck.history, again ? "pass" : "keep"],
               },
             });
           }}
           onPass={() => {
             if (!pool[deck.index]) return;
+            play("pass");
             update({
               deck: {
-                ...deck,
                 index: deck.index + 1,
                 history: [...deck.history, "pass"],
               },
@@ -348,21 +417,39 @@ export function Guide() {
           onUndo={() => {
             const last = deck.history.at(-1);
             if (!last) return;
+            const card = pool[deck.index - 1];
+            if (last === "keep" && card) drop(key(card.picks));
             update({
               deck: {
                 index: deck.index - 1,
-                saved: last === "keep" ? deck.saved.slice(0, -1) : deck.saved,
                 history: deck.history.slice(0, -1),
               },
             });
           }}
+          onShowKept={() => setShowKept(true)}
           onRestart={() => update({ deck: NO_DECK })}
           onBack={() => {
+            setReweighed(false);
             weigh("want");
             update({ screen: "avoid" });
           }}
           onFinish={finish}
           onList={() => go("schedules")}
+        />
+      )}
+      {showKept && (
+        <KeptWeeks
+          weeks={kept}
+          hidden={keptKeys.length - kept.length}
+          names={names}
+          looks={looks}
+          reviews={reviewsPublished ? reviews : undefined}
+          onDrop={drop}
+          onPick={(id) => {
+            setShowKept(false);
+            finish(id);
+          }}
+          onClose={() => setShowKept(false)}
         />
       )}
     </div>

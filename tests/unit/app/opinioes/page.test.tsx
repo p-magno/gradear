@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { CORRECTION_URL } from "../../../../src/app/footer";
+import Opinions, { metadata } from "../../../../src/app/opinioes/page";
+
+afterEach(cleanup);
+
+describe("the page of the opinions", () => {
+  it("names the five sources", () => {
+    render(<Opinions />);
+    expect(
+      [...document.querySelectorAll("dt")].map((dt) => dt.textContent),
+    ).toEqual([
+      "UnDb",
+      "AvaliaUnB",
+      "Planilha de avaliações do @UnBGeral",
+      "Grupos de WhatsApp de estudantes",
+      "Perguntas do próprio Gradear",
+    ]);
+    expect(metadata.title).toMatch(/De onde vêm as opiniões/);
+  });
+
+  it("says how they become a rating, and that no rating counts against nobody", () => {
+    render(<Opinions />);
+    expect(screen.getByText(/a partir de três respostas/)).toBeTruthy();
+    expect(screen.getByText(/nunca perde pontos/)).toBeTruthy();
+    expect(screen.getByText(/reescritos por IA/)).toBeTruthy();
+  });
+
+  it("says which opinions follow the professor to other courses, and which do not", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/pode ter vindo de outra matéria/);
+    expect(rule.textContent).toMatch(/^Na planilha e nos grupos/);
+    expect(rule.textContent).toMatch(
+      /No UnDb, no AvaliaUnB e nas perguntas do Gradear, ela fica só na disciplina avaliada\.$/,
+    );
+  });
+
+  it("leads back, to review on the source and to ask for a correction", () => {
+    render(<Opinions />);
+    const href = (name: string | RegExp) =>
+      screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("← Voltar para as grades")).toBe("/");
+    expect(href("AvaliaUnB")).toBe("https://avaliaunb.com.br");
+    expect(href("Avalie no UnDb")).toBe("https://undb.app.br");
+    expect(href("peça a correção")).toBe(CORRECTION_URL);
+  });
+});

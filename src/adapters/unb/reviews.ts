@@ -73,8 +73,13 @@ export const TRAIT_IDS = [
 ] as const;
 export type TraitId = (typeof TRAIT_IDS)[number];
 
+/** Its means and comments are shown with its name, a link and the count (ADR 0047). */
+export const AVALIAUNB = "AvaliaUnB";
+export const AVALIAUNB_URL = "https://avaliaunb.com.br";
+
 const SOURCE_NAMES = {
   undb: "UnDb",
+  avaliaunb: AVALIAUNB,
   spreadsheet: "Planilha @UnBGeral",
   questionnaire: "Questionário do Gradear",
   groups: "Grupos de WhatsApp",
@@ -122,6 +127,8 @@ export interface Opinion {
   readonly count: number;
   /** Month of the newest one, "2026-03". */
   readonly latest: string;
+  /** Only when the comment came from a public site, which is credited beside it. */
+  readonly source?: "avaliaunb";
 }
 
 export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {
@@ -170,6 +177,11 @@ export function readReviews(
   const courses = new WeightedMeans();
   const totals = new Map<string, number>();
   const shown = new Map<string, Review[]>();
+  const told = new Map<string, Opinion[]>();
+  for (const line of lines) {
+    const key = `${line.course}|${line.professor}`;
+    told.set(key, [...(told.get(key) ?? []), line]);
+  }
   for (const file of files) {
     if (!isReviews(file)) {
       throw new Error("This is not a reviews file of version 1");
@@ -215,10 +227,7 @@ export function readReviews(
     ),
     count: (course, professor) =>
       totals.get(`${course}|${normalizeName(professor)}`) ?? 0,
-    opinions: (course, professor) =>
-      lines.filter(
-        (line) => line.course === course && line.professor === professor,
-      ),
+    opinions: (course, professor) => told.get(`${course}|${professor}`) ?? [],
     of: (course, professor) => shown.get(`${course}|${professor}`) ?? [],
   };
 }

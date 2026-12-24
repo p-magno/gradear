@@ -56,8 +56,10 @@ describe("Codes", () => {
     const writeText = clipboard(async () => {});
     render(<Codes picks={picks} names={names} home="gama" />);
     fireEvent.click(screen.getByRole("button", { name: "Copiar B turma 03" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("B · Turma 03"));
-    expect(screen.getByRole("status").textContent).toContain("copiado");
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("copiado"),
+    );
+    expect(writeText).toHaveBeenCalledWith("B · Turma 03");
   });
 
   it("copies all of them, one per line", async () => {

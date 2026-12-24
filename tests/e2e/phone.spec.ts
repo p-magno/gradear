@@ -71,13 +71,13 @@ for (const width of [360, 390]) {
         page.getByRole("button", { name: /Ver finalistas/ }),
       );
       await page.getByRole("button", { name: /Ver finalistas/ }).click();
+      await aboveTabs(page, page.getByRole("button", { name: "Guardar" }));
+      await aboveTabs(page, page.getByRole("button", { name: "Descartar" }));
+      await page.getByRole("button", { name: "Por horário" }).click();
       await aboveTabs(
         page,
         page.getByRole("button", { name: /Ficar com a melhor/ }),
       );
-      await page.getByRole("button", { name: "Baralho" }).click();
-      await aboveTabs(page, page.getByRole("button", { name: "Guardar" }));
-      await aboveTabs(page, page.getByRole("button", { name: "Passar" }));
     });
 
     test("the action bar is solid and does not hide the last option", async ({
@@ -126,16 +126,22 @@ test("on a computer the action row stays in the flow", async ({ page }) => {
   await expect(page.getByText(/setas do teclado/)).toBeVisible();
 });
 
-for (const width of [360, 390, 430]) {
-  test(`no block of the week is cut on a phone ${width} px wide`, async ({
+for (const [width, height] of [
+  [360, 664],
+  [390, 664],
+  [430, 664],
+  [1280, 800],
+  [1440, 900],
+]) {
+  test(`no block of the week is cut on a screen ${width} px wide`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 664 });
+    await page.setViewportSize({ width, height });
     await withLongNames(page);
     await toQuestion(page);
     await page.getByRole("button", { name: /Continuar/ }).click();
     await page.getByRole("button", { name: /Ver finalistas/ }).click();
-    await expect(page.getByText("Pergunta 3 de 3")).toBeVisible();
+    await page.getByRole("button", { name: "Por horário" }).click();
     const week = page.getByRole("group", { name: /^Semana com/ });
     await expect(week).toBeVisible();
     expect(await clipped(page)).toEqual([]);
@@ -143,7 +149,7 @@ for (const width of [360, 390, 430]) {
     await expect(page.getByText(/^1 de \d+$/)).toBeVisible();
     for (let card = 0; card < 4; card++) {
       expect(await clipped(page)).toEqual([]);
-      await page.getByRole("button", { name: "Passar" }).click();
+      await page.getByRole("button", { name: "Descartar" }).click();
     }
   });
 }
@@ -162,3 +168,45 @@ test("the name of a block keeps what tells the courses apart", async ({
   expect(text).toMatch(/\(P\)/);
   expect(text).toMatch(/T\. \d\d/);
 });
+
+for (const width of [360, 1280, 1366, 1440]) {
+  test(`no word of a block is broken in the deck ${width} px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await toQuestion(page);
+    await page.getByRole("button", { name: /Continuar/ }).click();
+    await page.getByRole("button", { name: /Ver finalistas/ }).click();
+    const week = page.getByRole("group", { name: /^Semana da grade/ });
+    await expect(week).toBeVisible();
+    // Linux and Windows lose 15 px to a scroll bar. Where it floats, as on a Mac, take them off:
+    // the columns are then the same everywhere, the narrowest there are.
+    const bar = await page
+      .locator(".content")
+      .evaluate((el) => (el as HTMLElement).offsetWidth - el.clientWidth);
+    await page.setViewportSize({
+      width: bar > 0 ? width : width - 15,
+      height: 800,
+    });
+    // A word whose letters stand on more than one line.
+    const broken = await week.evaluate((grid) =>
+      [...grid.querySelectorAll('[role="img"] > span:first-of-type')].flatMap(
+        (label) => {
+          const text = label.firstChild as Text;
+          return [...text.data.matchAll(/\S+/g)].flatMap(
+            ({ 0: word, index }) => {
+              const range = document.createRange();
+              range.setStart(text, index);
+              range.setEnd(text, index + word.length);
+              const lines = new Set(
+                [...range.getClientRects()].map(({ top }) => Math.round(top)),
+              );
+              return lines.size > 1 ? [word] : [];
+            },
+          );
+        },
+      ),
+    );
+    expect(broken).toEqual([]);
+  });
+}

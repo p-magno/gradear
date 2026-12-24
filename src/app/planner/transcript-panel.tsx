@@ -8,7 +8,7 @@ import type { Transcript } from "../../transcript/types";
 import { curriculumCodeIn } from "../../curriculum/read";
 import { plural } from "../../text/format";
 import { searchCourses } from "./course-picker";
-import { type Record, NO_RECORD } from "./use-transcript";
+import { type Record, NO_RECORD, marked, unmarked } from "./use-transcript";
 
 type Reading = "idle" | "reading" | "not-a-transcript" | "failed";
 const CODE = /^[A-Z]{2,6}\d{3,4}$/;
@@ -90,7 +90,7 @@ export function useTranscriptFile(
 export function ReadingStatus({ reading }: { reading: Reading }) {
   return (
     <>
-      <p role="status" className="text-sm">
+      <p role="status" className="text-sm empty:sr-only">
         {reading === "reading" && "Lendo o histórico…"}
       </p>
       {(reading === "not-a-transcript" || reading === "failed") && (
@@ -246,7 +246,7 @@ export function TranscriptPanel({
     CODE.test(code) && !names.has(code) && !record.passed.includes(code);
 
   function addPassed(code: string) {
-    onRecord({ ...record, passed: [...record.passed, code] });
+    onRecord(marked(record, [code]));
     setTyped("");
   }
   const nameOf = (code: string) => names.get(code) ?? code;
@@ -329,12 +329,7 @@ export function TranscriptPanel({
                 turmas={offered.get(code)?.sections.length}
                 action="Desfazer"
                 label={`Desfazer ${nameOf(code)}${repeated(code, record.passed)}`}
-                onAction={() =>
-                  onRecord({
-                    ...record,
-                    passed: record.passed.filter((other) => other !== code),
-                  })
-                }
+                onAction={() => onRecord(unmarked(record, new Set([code])))}
               />
             ))}
           </ul>

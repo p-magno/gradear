@@ -18,6 +18,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { withFreshSeats } from "../../../../scripts/merge-offerings.mjs";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
 import Home from "../../../../src/app/page";
 import { Planner } from "../../../../src/app/planner/planner";
@@ -25,7 +26,8 @@ import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
-const offering = sampleOf("offering");
+/** As the build publishes it: the seats of December are not shown (ADR 0038). */
+const offering = withFreshSeats(sampleOf("offering"));
 const reviews = [sampleOf("reviews-undb")];
 
 /** Answers like the real worker, on the same thread. */
@@ -135,11 +137,13 @@ describe("Planner", () => {
     fireEvent.click(
       within(screen.getByRole("complementary", { name: "Menu" })).getByRole(
         "button",
-        { name: "Histórico" },
+        { name: "Já cursei" },
       ),
     );
-    expect(screen.getByRole("main", { name: "Seu histórico" })).toBeTruthy();
-    expect(window.location.hash).toBe("#d=FGA0157&s=historico");
+    expect(
+      screen.getByRole("heading", { name: "Sua grade sem choque de horário." }),
+    ).toBeTruthy();
+    expect(window.location.hash).toBe("#d=FGA0157&s=inicio");
   });
 
   it("takes a student from an empty week to the list, then to priorities", async () => {
@@ -151,8 +155,10 @@ describe("Planner", () => {
     );
     await choose("FGA0157");
     fireEvent.click(
-      await screen.findByRole("button", { name: /Ver as melhores grades/ }),
+      await screen.findByRole("button", { name: /Achar minha grade/ }),
     );
+    expect(window.location.hash).toBe("#d=FGA0157&s=caminho");
+    navigate("Grades");
     expect(screen.getByRole("main", { name: "Melhores grades" })).toBeTruthy();
     fireEvent.click(
       openScore().getByRole("button", { name: "Ajustar prioridades" }),
@@ -192,6 +198,23 @@ describe("Planner", () => {
     expect(window.location.hash).toContain("s=semana");
   });
 
+  it("keeps the shortcuts quiet while the calendar talks", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0157&s=semana");
+    render(<Planner spawn={spawn} />);
+    await screen.findByRole("region", { name: "Grade aberta" });
+    const talk = document.body.appendChild(document.createElement("div"));
+    talk.className = "talk";
+    for (const key of ["1", "2", "3", "4", "5"]) {
+      fireEvent.keyDown(document, { key });
+    }
+    fireEvent.keyDown(document, { key: "ArrowDown" });
+    expect(window.location.hash).toBe("#d=FGA0157&s=semana");
+    expect(screen.getByText(/^Grade #01 ·/)).toBeTruthy();
+    talk.remove();
+    fireEvent.keyDown(document, { key: "2" });
+    expect(window.location.hash).toContain("s=grades");
+  });
+
   it("flips the theme and remembers it on this device", async () => {
     render(<Planner spawn={spawn} />);
     await opened();
@@ -213,8 +236,8 @@ describe("Planner", () => {
     await opened();
     fireEvent.click(screen.getByRole("button", { name: "Abrir o menu" }));
     const menu = within(screen.getByRole("dialog", { name: "Menu" }));
-    fireEvent.click(menu.getByRole("button", { name: "Histórico" }));
-    expect(window.location.hash).toContain("s=historico");
+    fireEvent.click(menu.getByRole("button", { name: "Já cursei" }));
+    expect(window.location.hash).toContain("s=inicio");
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 
@@ -290,11 +313,8 @@ describe("Planner", () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0157");
     navigate("Semana");
-    expect(
-      await screen.findByText(
-        "UnDb: didática 4,7 de 5, 93% recomendam · 14 avaliações",
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText("didática 4,7 de 5")).toBeTruthy();
+    expect(screen.getByText(/^93% recomendam · 14 avaliações/)).toBeTruthy();
     expect(
       openScore().getByText(/^Nota média dos professores: 94%/),
     ).toBeTruthy();
@@ -303,11 +323,11 @@ describe("Planner", () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0313");
     navigate("Semana");
-    expect(await screen.findByText(/4 avaliações \(poucas\)/)).toBeTruthy();
+    expect(await screen.findByText(/4 avaliações, ainda poucas/)).toBeTruthy();
     navigate("Grades");
     const list = screen.getByRole("list", { name: "Melhores grades" });
     fireEvent.click(within(list).getAllByRole("button")[1]);
-    expect(screen.getByText(/sem avaliações/)).toBeTruthy();
+    expect(screen.getByText("Ainda sem avaliação")).toBeTruthy();
   });
   it("offers more schedules when a course becomes optional", async () => {
     render(<Planner spawn={spawn} />);
@@ -343,21 +363,29 @@ describe("Planner", () => {
     expect(await screen.findByText("1 grade possível.")).toBeTruthy();
   });
   it("asks for a course first, and again when the last one leaves", async () => {
+    window.history.replaceState(null, "", "/#s=disciplinas");
     render(<Planner spawn={spawn} />);
-    const hint = /Escolha ao menos uma disciplina/;
+    const hint = /Busque por nome ou toque em “Quero pegar”/;
     expect(await screen.findByText(hint)).toBeTruthy();
     await choose("FGA0146");
     fireEvent.click(await screen.findByRole("button", { name: /^Tirar/ }));
     expect(screen.getByText(hint)).toBeTruthy();
+    navigate("Grades");
+    expect(screen.getByText(/Escolha ao menos uma disciplina/)).toBeTruthy();
   });
-  it("keeps the long description off the courses screen once a course is chosen", async () => {
+  it("offers the way to the path only once a course is chosen", async () => {
     window.history.replaceState(null, "", "/#s=disciplinas");
     render(<Planner spawn={spawn} />);
-    const description = /Todas as grades sem choque de horário/;
-    expect(await screen.findByText(description)).toBeTruthy();
+    await opened();
+    const next = () =>
+      screen.queryByRole("button", { name: /Achar minha grade/ });
+    expect(next()).toBeNull();
     await choose("FGA0146");
     expect(await screen.findByText(/grades possíveis\.$/)).toBeTruthy();
-    expect(screen.queryByText(description)).toBeNull();
+    expect(screen.getByText("1 disciplina")).toBeTruthy();
+    expect(next()).toBeTruthy();
+    navigate("Grades");
+    expect(next()).toBeNull();
   });
   it("says when no course matches the search", async () => {
     window.history.replaceState(null, "", "/#s=disciplinas");
@@ -403,9 +431,13 @@ describe("Planner", () => {
       }),
     ).toBeTruthy();
     navigate("Pesos");
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(
-      "morning",
-    );
+    expect(
+      (
+        screen.getByRole("combobox", {
+          name: /Turno preferido/,
+        }) as HTMLSelectElement
+      ).value,
+    ).toBe("morning");
   });
   it("remembers the last choices in this browser", async () => {
     render(<Planner spawn={spawn} />);
@@ -506,9 +538,10 @@ describe("Planner", () => {
     fireEvent.click(
       within(screen.getByRole("complementary", { name: "Menu" })).getByRole(
         "button",
-        { name: "Histórico" },
+        { name: "Já cursei" },
       ),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Corrigir a lista" }));
     fireEvent.click(
       screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
     );
@@ -560,7 +593,8 @@ describe("Planner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Comparar grades" }));
     expect(
       screen.getAllByRole("columnheader", { name: "Grade 3" }),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(screen.getByRole("table", { name: "Docentes" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "Comparar 2 grades" }),
@@ -574,7 +608,7 @@ describe("Planner", () => {
     render(<Planner spawn={spawn} />);
     await choose("FGA0157");
     await screen.findByText(/grades possíveis/);
-    expect(screen.queryByText(/sem avaliações|UnDb:/)).toBeNull();
+    expect(screen.queryByText(/sem avaliação|didática|recomendam/i)).toBeNull();
     navigate("Pesos");
     const row = screen.getByText("Professores bem avaliados").closest("li");
     expect(row?.textContent).toMatch(/ainda não conta/);
@@ -582,7 +616,7 @@ describe("Planner", () => {
 
   describe("with two sections at the same times", () => {
     /** Structures of Data 1 gets a twin of section 02, with another professor. */
-    const twice = structuredClone(offering);
+    const twice = JSON.parse(JSON.stringify(offering));
     const course = twice.courses.find(
       ({ code }: { code: string }) => code === "FGA0146",
     );
@@ -648,7 +682,7 @@ describe("Where the site opens", () => {
     await opened();
     expect(
       screen.getByRole("heading", {
-        name: "Quais disciplinas você quer cursar?",
+        name: "Sua grade sem choque de horário.",
       }),
     ).toBeTruthy();
   });
@@ -878,5 +912,88 @@ describe("Planner with several campuses", () => {
     await vi.waitFor(() => expect(asked.length).toBeGreaterThan(1));
     const open = screen.queryByRole("region", { name: "Grade aberta" });
     expect(open?.textContent ?? "").not.toContain("Darcy Ribeiro");
+  });
+});
+
+describe("After the enrollment result", () => {
+  /** The sample with one course of two sections at different times, and the seats of each. */
+  const withSeats = (taken: Record<string, number>) => ({
+    ...offering,
+    courses: offering.courses.map((course) => ({
+      ...course,
+      sections: course.sections.map((section) => ({
+        ...section,
+        seats: {
+          offered: 10,
+          taken: taken[`${course.code}-${section.id}`] ?? 0,
+          at: "2027-03-05",
+        },
+      })),
+    })),
+  });
+  const ids = offering.courses
+    .find(({ code }) => code === "FGA0157")!
+    .sections.map(({ id }) => id);
+  const open = async (taken: Record<string, number>, hash: string) => {
+    serve({ sample: true, offering: withSeats(taken), reviews });
+    window.history.replaceState(null, "", `/#${hash}`);
+    render(<Planner spawn={spawn} />);
+    await opened();
+  };
+
+  it("leaves a full section out while another one has a seat", async () => {
+    await open({ [`FGA0157-${ids[0]}`]: 10 }, "d=FGA0157&s=grades");
+    expect(
+      await screen.findByText(
+        new RegExp(`^${ids.length - 1} grades? poss[ií]ve(l|is)`),
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Todas as turmas estão lotadas/)).toBeNull();
+  });
+
+  it("keeps a course whose sections are all full, and says it", async () => {
+    await open(
+      Object.fromEntries(ids.map((id) => [`FGA0157-${id}`, 10])),
+      "d=FGA0157&s=grades",
+    );
+    expect(
+      await screen.findByText(new RegExp(`^${ids.length} grades possíveis`)),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Todas as turmas estão lotadas/).textContent,
+    ).toContain("FGA0157");
+  });
+
+  it("does not bring the full section of the open schedule back to the search", async () => {
+    await open(
+      { [`FGA0157-${ids[0]}`]: 10 },
+      `d=FGA0157&s=grades&a=FGA0157-${ids[0]}`,
+    );
+    expect(
+      await screen.findByText(
+        new RegExp(`^${ids.length - 1} grades? poss[ií]ve(l|is)`),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("marks a granted section that is now full and pins it, required", async () => {
+    await open(
+      { [`FGA0157-${ids[0]}`]: 10 },
+      `d=FGA0157~&s=pronta&a=FGA0157-${ids[0]}`,
+    );
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: new RegExp(`Turma ${ids[0]} deferida`),
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Montar o resto da grade" }),
+    );
+    await waitFor(() =>
+      expect(window.location.hash).toBe(
+        `#d=FGA0157&f=FGA0157-${ids[0]}&s=grades`,
+      ),
+    );
+    expect(await screen.findByText(/^1 grade possível/)).toBeTruthy();
   });
 });

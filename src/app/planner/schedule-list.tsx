@@ -4,10 +4,13 @@ import {
   describeWait,
   waitMinutes,
 } from "../../text/week-summary";
+import type { Reviews } from "../../adapters/unb/reviews";
+import { describeTeachers } from "../ratings/describe";
 import { listOf } from "../../text/format";
 import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
 import { ScoreRing } from "./score";
+import { CourseIcon } from "../icons/course-icon";
 
 export function scheduleKey({ picks }: PlannedSchedule): string {
   return picks.map(({ course, id }) => `${course}-${id}`).join("+");
@@ -35,6 +38,7 @@ export function ScheduleList({
   selected,
   liked,
   comparing,
+  reviews,
   onSelect,
   onCompare,
 }: {
@@ -46,6 +50,8 @@ export function ScheduleList({
   selected: string | null;
   liked: ReadonlySet<string>;
   comparing: readonly string[];
+  /** Only when the ratings may be shown (ADR 0028). */
+  reviews?: Reviews;
   onSelect: (key: string) => void;
   onCompare: (key: string) => void;
 }) {
@@ -107,6 +113,11 @@ export function ScheduleList({
                   {describeWait(waitMinutes(schedule.picks))} ·{" "}
                   {describeFreeDays(schedule.picks)}
                 </span>
+                {reviews && (
+                  <span className="block text-sm text-ink-muted tabular-nums">
+                    {describeTeachers(schedule.picks, reviews)}
+                  </span>
+                )}
               </span>
               <span className="order-last col-span-3 flex flex-wrap gap-1.5 md:order-none md:col-span-1 md:col-start-2 md:row-start-2">
                 {schedule.picks.map((section) => {
@@ -115,11 +126,16 @@ export function ScheduleList({
                     <span
                       key={section.course}
                       title={names.get(section.course) ?? section.course}
-                      className="rounded-[7px] px-2 py-0.5 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 rounded-[7px] px-2 py-0.5 text-xs font-semibold"
                       style={{
                         background: `color-mix(in srgb, var(--cat-${look?.color ?? 7}) 14%, var(--surface))`,
                       }}
                     >
+                      <CourseIcon
+                        code={section.course}
+                        color={`var(--cat-${look?.color ?? 7})`}
+                        className="size-4"
+                      />
                       {look?.short ?? section.course} {section.id}
                     </span>
                   );

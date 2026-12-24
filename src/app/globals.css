@@ -136,9 +136,12 @@ body {
   letter-spacing: -0.012em;
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* In a layer: outside one it would beat every other focus rule of this file. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -177,6 +180,18 @@ body {
 
   .window :is(button, label, input, summary, select) {
     scroll-margin-block: 5rem 1rem;
+  }
+
+  /* The card of the tour takes the foot of the screen: the bar of the path scrolls with it. */
+  .content:has([aria-labelledby="tour-title"]) .action-bar {
+    position: static;
+  }
+
+  /* What the step of the tour is about. */
+  [data-tour-on] {
+    border-radius: var(--radius-control);
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
   }
 
   .window button:enabled {
@@ -306,6 +321,179 @@ body {
   .score-dialog::backdrop,
   .menu-dialog::backdrop {
     background: #1b061066;
+  }
+
+  /* The dialogue box of the calendar (ADR 0044): corners cut in steps, like pixels. */
+  .talk {
+    --cut: polygon(
+      0 12px,
+      4px 12px,
+      4px 4px,
+      12px 4px,
+      12px 0,
+      calc(100% - 12px) 0,
+      calc(100% - 12px) 4px,
+      calc(100% - 4px) 4px,
+      calc(100% - 4px) 12px,
+      100% 12px,
+      100% calc(100% - 12px),
+      calc(100% - 4px) calc(100% - 12px),
+      calc(100% - 4px) calc(100% - 4px),
+      calc(100% - 12px) calc(100% - 4px),
+      calc(100% - 12px) 100%,
+      12px 100%,
+      12px calc(100% - 4px),
+      4px calc(100% - 4px),
+      4px calc(100% - 12px),
+      0 calc(100% - 12px)
+    );
+    --frame: light-dark(#431029, #ffb0d2);
+    position: fixed;
+    z-index: 40;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 24px);
+    width: min(760px, 94vw);
+    translate: -50% 0;
+    filter: drop-shadow(0 14px 26px #240c1966);
+    animation: talk-in 260ms steps(5);
+  }
+
+  .talk-frame {
+    padding: 4px;
+    background: var(--frame);
+    clip-path: var(--cut);
+  }
+
+  .talk-box {
+    display: flex;
+    gap: 20px;
+    max-height: min(72dvh, 560px);
+    padding: 20px;
+    overflow: auto;
+    background: var(--surface);
+    clip-path: var(--cut);
+  }
+
+  .talk-portrait {
+    flex: none;
+    align-self: flex-start;
+    width: 136px;
+    font-family: var(--font-pixel), var(--font-sans), sans-serif;
+    font-size: 20px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .talk-scene {
+    display: grid;
+    height: 136px;
+    place-items: end center;
+    padding-bottom: 12px;
+    background: var(--scenery) 30% 60% / cover;
+    border: 4px solid var(--frame);
+    image-rendering: pixelated;
+  }
+
+  .talk-scene img {
+    width: 88px;
+    image-rendering: pixelated;
+  }
+
+  .talk-scene .talking {
+    animation: talk-bob 240ms steps(2) infinite;
+  }
+
+  .talk-name {
+    display: block;
+    padding: 5px 4px 7px;
+    background: var(--frame);
+    color: light-dark(#fff, #431029);
+  }
+
+  .talk-says {
+    margin-bottom: 8px;
+    font-family: var(--font-pixel), var(--font-sans), sans-serif;
+    font-size: 27px;
+    line-height: 1.12;
+    letter-spacing: 0.01em;
+    outline: none;
+    cursor: default;
+  }
+
+  .talk-replies-wide {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .talk-reply {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 10px;
+    font-family: var(--font-pixel), var(--font-sans), sans-serif;
+    font-size: 22px;
+    line-height: 1.1;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .talk-reply::before {
+    flex: none;
+    width: 8px;
+    height: 14px;
+    background: var(--accent);
+    clip-path: polygon(
+      0 0,
+      34% 0,
+      34% 17%,
+      67% 17%,
+      67% 34%,
+      100% 34%,
+      100% 67%,
+      67% 67%,
+      67% 84%,
+      34% 84%,
+      34% 100%,
+      0 100%
+    );
+    content: "";
+    opacity: 0;
+  }
+
+  .talk-reply:is(:hover, :focus-visible) {
+    background: var(--accent-soft);
+    color: var(--accent);
+    outline: none;
+  }
+
+  .talk-reply:is(:hover, :focus-visible)::before {
+    opacity: 1;
+  }
+
+  .talk-reply:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--accent);
+  }
+
+  .talk-reply-quiet {
+    color: var(--ink-muted);
+  }
+
+  .talk-replies-wide li {
+    flex: 1 1 52px;
+  }
+
+  .talk-replies-wide .talk-reply {
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    background: var(--tint);
+  }
+
+  .talk-replies-wide .talk-reply:is(:hover, :focus-visible) {
+    background: var(--accent-soft);
   }
 
   .meeting {
@@ -438,6 +626,41 @@ body {
       font-size: 14px;
     }
 
+    .talk {
+      bottom: calc(env(safe-area-inset-bottom) + 76px);
+    }
+
+    .talk-box {
+      flex-direction: column;
+      gap: 10px;
+      max-height: 70dvh;
+      padding: 14px;
+    }
+
+    .talk-portrait {
+      display: flex;
+      align-items: center;
+      width: auto;
+    }
+
+    .talk-scene {
+      width: 64px;
+      height: 64px;
+      padding-bottom: 5px;
+    }
+
+    .talk-scene img {
+      width: 42px;
+    }
+
+    .talk-name {
+      padding: 5px 12px 7px;
+    }
+
+    .talk-says {
+      font-size: 25px;
+    }
+
     .meeting {
       border-left: 0;
       border-top: 3px solid var(--category);
@@ -491,6 +714,19 @@ body {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+@keyframes talk-in {
+  from {
+    opacity: 0;
+    translate: -50% 24px;
+  }
+}
+
+@keyframes talk-bob {
+  50% {
+    translate: 0 -4px;
   }
 }
 

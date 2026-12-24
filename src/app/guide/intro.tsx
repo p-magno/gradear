@@ -13,7 +13,7 @@ export function Intro({
   colorOf,
   onStart,
   onList,
-  onImport,
+  onCourses,
 }: {
   term: string;
   total: number | null;
@@ -23,7 +23,7 @@ export function Intro({
   colorOf: (course: string) => string;
   onStart: () => void;
   onList: () => void;
-  onImport: () => void;
+  onCourses: () => void;
 }) {
   return (
     <section className="grid items-center gap-5 md:grid-cols-2 md:gap-10 md:pt-6">
@@ -49,9 +49,9 @@ export function Intro({
             Ver melhores grades
           </button>
         </div>
-        <button type="button" onClick={onImport} className={quiet}>
+        <button type="button" onClick={onCourses} className={quiet}>
           <Icon name="list" />
-          Importar histórico ou buscar disciplinas
+          Mudar as disciplinas
         </button>
       </div>
       {best && (

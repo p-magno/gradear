@@ -4,6 +4,9 @@ import type { Section } from "../../engine/section";
 import { KNOWN_CAMPUSES, inCampuses } from "../../adapters/unb/campus";
 import type { Alternative } from "../../equivalents/alternatives";
 import { campusName, inCampusPhrase, listOf, plural } from "../../text/format";
+import type { Catalog } from "../../adapters/unb/catalog";
+import { PrerequisiteNotice } from "./prerequisite-notice";
+import { CourseIcon } from "../icons/course-icon";
 
 /** A course the student wants; `required` means no schedule without it. */
 export interface Wanted {
@@ -63,6 +66,9 @@ export function CoursePicker({
   onCampus,
   onBuild,
   offers = new Map(),
+  catalog,
+  completed = null,
+  onHistory,
   onOffers,
 }: {
   courses: readonly OfferedCourse[];
@@ -78,6 +84,10 @@ export function CoursePicker({
   onBuild?: () => void;
   /** By course, the alternatives the catalogue gives it (ADR 0031). */
   offers?: ReadonlyMap<string, readonly Alternative[]>;
+  /** With the prerequisites; without it nothing is said about them. */
+  catalog?: Catalog;
+  completed?: ReadonlySet<string> | null;
+  onHistory?: () => void;
   /** Opens the panel of equivalents. */
   onOffers?: () => void;
 }) {
@@ -105,9 +115,8 @@ export function CoursePicker({
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <p className="text-xs font-bold tracking-wider text-accent uppercase">
-          {plural(wanted.length, "marcada", "marcadas")}
-          {" · "}
-          {plural(credits, "crédito", "créditos")}
+          {wanted.length > 0 &&
+            `${plural(wanted.length, "na lista", "na lista")} · ${plural(credits, "crédito", "créditos")}`}
         </p>
         <div className="flex flex-wrap gap-2">
           {showCampus && onCampus && (
@@ -132,6 +141,7 @@ export function CoursePicker({
       </label>
       <input
         id={searchId}
+        data-tour="search"
         type="search"
         autoComplete="off"
         value={query}
@@ -152,8 +162,9 @@ export function CoursePicker({
                     onChange([...wanted, { code, required: true }]);
                     setQuery("");
                   }}
-                  className="flex min-h-11 w-full items-baseline gap-2 px-3 py-2 text-left hover:bg-accent-soft"
+                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left hover:bg-accent-soft"
                 >
+                  <CourseIcon code={code} className="size-7" />
                   <span className="font-mono text-xs text-ink-muted">
                     {code}
                   </span>
@@ -207,9 +218,11 @@ export function CoursePicker({
               return (
                 <li
                   key={code}
-                  className="flex items-center gap-2 rounded-card bg-accent-soft py-2 pr-1 pl-3"
+                  className="flex flex-wrap items-center justify-end gap-x-2 rounded-card bg-accent-soft py-2 pr-1 pl-3 md:flex-nowrap"
                 >
-                  <span className="min-w-0 flex-1">
+                  <CourseIcon code={code} className="size-8" />
+                  {/* On a phone the buttons go under the text, which may be long. */}
+                  <span className="min-w-0 flex-1 basis-[75%] md:basis-0">
                     <span className="block text-sm font-medium [overflow-wrap:anywhere]">
                       {name}
                     </span>
@@ -217,6 +230,15 @@ export function CoursePicker({
                       <span className="block text-xs text-bad">
                         Já cursada: fica fora das grades
                       </span>
+                    )}
+                    {catalog && (
+                      <PrerequisiteNotice
+                        code={code}
+                        catalog={catalog}
+                        courses={byCode}
+                        completed={completed}
+                        onHistory={onHistory}
+                      />
                     )}
                     {stranded && (
                       <span className="block text-xs text-bad">

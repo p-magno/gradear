@@ -8,7 +8,11 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { checkSize, mergeOfferings } from "./merge-offerings.mts";
+import {
+  checkSize,
+  mergeOfferings,
+  withFreshSeats,
+} from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
 import {
   type PassRateRow,
@@ -49,6 +53,7 @@ const FILES = {
 // Not there until gradear-dados publishes it; the invented sample has none.
 const VERIFIED_CATALOG_PATH = "data/catalog/verified.json";
 const QUESTIONNAIRE_PATH = "data/reviews/questionnaire.json";
+const AVALIAUNB_PATH = "data/reviews/avaliaunb.json";
 const GROUPS_PATH = "data/reviews/groups.json";
 const PASS_RATES_PATH = "data/reviews/pass-rates.json";
 // One file per unit, all in the same format; the ones the collector rejected stay out.
@@ -285,7 +290,7 @@ const verifiedText = await loadOptional(VERIFIED_CATALOG_PATH);
 const verifiedCatalog =
   verifiedText !== null ? JSON.parse(verifiedText) : undefined;
 const { offering, catalog } = publishCatalog(
-  mergeOfferings(files),
+  mergeOfferings(files.map(withFreshSeats)),
   fullCatalog,
   verifiedCatalog,
 );
@@ -310,6 +315,8 @@ if (showReviews) {
   if (groups !== null) reviewFiles.push(JSON.parse(groups));
   const questionnaire = await loadOptional(QUESTIONNAIRE_PATH);
   if (questionnaire !== null) reviewFiles.push(JSON.parse(questionnaire));
+  const avaliaunb = await loadOptional(AVALIAUNB_PATH);
+  if (avaliaunb !== null) reviewFiles.push(JSON.parse(avaliaunb));
 }
 
 // This file is public: only what the screen shows leaves the private repository.
@@ -387,6 +394,7 @@ async function loadLines(): Promise<Opinion[]> {
       text: line.text,
       count: line.count,
       latest: line.latest,
+      ...(line.source === "avaliaunb" && { source: line.source }),
     }));
 }
 

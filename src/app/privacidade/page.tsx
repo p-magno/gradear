@@ -6,8 +6,6 @@ import { pageTitle } from "../site";
 
 export const metadata: Metadata = { title: pageTitle("Privacidade") };
 
-export { CORRECTION_URL };
-
 const SECTIONS = [
   {
     title: "O que fica no seu aparelho",
@@ -28,15 +26,17 @@ const SECTIONS = [
     title: "De onde vêm os dados",
     items: [
       "Turmas, horários, salas, vagas e professores: a consulta pública de turmas do SIGAA da UnB.",
-      "Avaliações de professores: o UnDb e a planilha de avaliações do @UnBGeral, com autorização de quem os mantém, e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
-      "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas uma a uma antes de publicar, com quantas pessoas sustentam cada uma e o mês mais recente.",
+      "Avaliações de professores: o UnDb e a planilha de avaliações do @UnBGeral, com autorização de quem os mantém, as páginas públicas do AvaliaUnB (avaliaunb.com.br) e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
+      "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com o mês mais recente e, quando mais de uma pessoa disse o mesmo, com quantas foram.",
+      "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve. Cada frase é aprovada antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
     ],
   },
   {
     title: "Questionário depois do histórico",
     items: [
       "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
-      "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula, IP nem o histórico.",
+      "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
+      "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
       "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",
       "As respostas ficam num repositório privado até a rodada semanal, que as passa para um banco no computador do mantenedor e apaga o arquivo.",
       "O comentário é reescrito sem nomes e só aparece depois de aprovado.",

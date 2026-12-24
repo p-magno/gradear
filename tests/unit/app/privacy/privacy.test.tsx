@@ -2,7 +2,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Footer } from "../../../../src/app/footer";
-import Privacy, { CORRECTION_URL } from "../../../../src/app/privacidade/page";
+import { CORRECTION_URL } from "../../../../src/app/footer";
+import Privacy from "../../../../src/app/privacidade/page";
 
 afterEach(cleanup);
 
@@ -20,12 +21,27 @@ describe("privacy page", () => {
     ]);
     expect(
       screen.getByText(
+        "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com o mês mais recente e, quando mais de uma pessoa disse o mesmo, com quantas foram.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve. Cada frase é aprovada antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
       ),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula, IP nem o histórico.",
+        "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
       ),
     ).toBeTruthy();
     expect(
@@ -75,6 +91,7 @@ describe("footer", () => {
         .map((a) => [a.textContent, a.getAttribute("href")]),
     ).toEqual([
       ["Privacidade", "/privacidade"],
+      ["De onde vêm as opiniões", "/opinioes"],
       ["Pedir correção", CORRECTION_URL],
       ["Código aberto (AGPL-3.0)", "https://github.com/p-magno/gradear"],
     ]);

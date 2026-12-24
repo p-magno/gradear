@@ -1,28 +1,15 @@
 "use client";
 
-import { useId, useState } from "react";
-import {
-  type Curriculum,
-  type CurriculumCourse,
-  degreesOf,
-  findCurriculum,
-} from "../../curriculum/read";
-import {
-  type Offer,
-  byLevel,
-  equivalentUsed,
-  fulfilledIn,
-  hoursOf,
-  offerOf,
-  pendingByLevel,
-} from "../../curriculum/progress";
-import { coverageOf, loadedUnits, unitLabel } from "../../equivalents/units";
-import { campusName, listOf, plural } from "../../text/format";
+import { useId } from "react";
+import { byLevel } from "../../curriculum/progress";
+import { type Curriculum, type CurriculumCourse } from "../../curriculum/read";
+import { listOf } from "../../text/format";
 import { useCurricula } from "../planner/use-curricula";
+import { marked, unmarked } from "../planner/use-transcript";
 import { useWorkspace } from "../planner/workspace";
+import { semesterName, useDegree } from "./use-degree";
 
-const levelName = (level: number | null) =>
-  level === null ? "Sem nível fixo" : `${level}º nível`;
+const NONE: readonly Curriculum[] = [];
 
 const versionLabel = ({ code }: Curriculum, current: boolean) =>
   current ? `${code} (atual)` : code;
@@ -30,76 +17,16 @@ const versionLabel = ({ code }: Curriculum, current: boolean) =>
 const SELECT =
   "mt-1 min-h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px]";
 
-function Choose({
-  name,
-  on,
-  onToggle,
-}: {
-  name: string;
-  on: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={`Escolher ${name}`}
-      onClick={onToggle}
-      className={`min-h-11 shrink-0 rounded-control px-3 text-xs font-bold ${on ? "bg-accent text-on-accent" : "border border-line bg-tint"}`}
-    >
-      {on ? "Escolhida ✓" : "Escolher"}
-    </button>
-  );
-}
-
-/** Which Sections the Course has this Term, said in words that do not depend on the colour. */
-function Where({ offer, where }: { offer: Offer; where: readonly string[] }) {
-  const { offering } = useWorkspace();
-  let text = `Com turma em ${offering.term}`;
-  if (offer === "none") text = `Sem turma em ${offering.term}`;
-  if (offer === "not-loaded") text = "Turmas ainda não carregadas";
-  if (offer === "unknown") text = "Ainda não sabemos se tem turma";
-  if (offer === "other-campus") {
-    text = `Turma só em ${listOf(where.map(campusName))}`;
-  }
-  return <span className={offer === "open" ? "" : "text-mid"}>{text}</span>;
-}
-
-/** Why "Seguir para o caminho guiado" is still disabled, based on what remains of the matrix. */
-function guideDisabledHint(offers: readonly Offer[]): string {
-  if (offers.includes("open")) {
-    return 'Toque em "Escolher" em pelo menos uma disciplina com turmas disponíveis para avançar.';
-  }
-  if (offers.includes("other-campus")) {
-    return "As turmas disponíveis desta matriz estão em outro campus. Aceite outro campus acima ou procure disciplinas na aba Disciplinas.";
-  }
-  if (offers.includes("not-loaded")) {
-    return "As turmas deste curso ainda não foram carregadas. Confira no SIGAA ou procure disciplinas de outras unidades na aba Disciplinas.";
-  }
-  return "Não há turmas disponíveis desta matriz para escolher agora. Procure outras disciplinas na aba Disciplinas.";
-}
-
-/** "Meu curso" (#129): the degree and the version of its Curriculum, and what is left of it. */
+/** "Meu curso" (#129): the degree, the version of its Curriculum and what was already passed. */
 export function DegreePanel() {
-  const {
-    offering,
-    choices,
-    choose,
-    record,
-    saveRecord,
-    chooseWanted,
-    names,
-    catalog,
-    request,
-    go,
-    title,
-  } = useWorkspace();
+  const { offering, choose, record, saveRecord, names, go, title } =
+    useWorkspace();
   const state = useCurricula();
   const degreeId = useId();
   const versionId = useId();
-  const guideHintId = useId();
-  /** Only the student opens or closes it: marking a course must not fold the list. */
-  const [markOpen, setMarkOpen] = useState(record.passed.length === 0);
+  const curricula = state.status === "ready" ? state.curricula : NONE;
+  const { degrees, active, fromTranscript, nameOf, fulfilled, pending, hours } =
+    useDegree(curricula);
 
   const header = (
     <div>
@@ -112,7 +39,7 @@ export function DegreePanel() {
         Meu curso
       </h2>
       <p className="mt-1 text-sm text-ink-muted">
-        Escolha o curso e a matriz para ver o que falta, nível por nível.
+        Marque o que você já cursou. O que falta aparece no próximo passo.
       </p>
     </div>
   );
@@ -139,11 +66,6 @@ export function DegreePanel() {
     );
   }
 
-  const { curricula } = state;
-  const degrees = degreesOf(curricula);
-  const fromTranscript = findCurriculum(curricula, record.curriculum);
-  const active =
-    findCurriculum(curricula, choices.curriculum) ?? fromTranscript;
   const versions =
     degrees.find(({ name }) => name === active?.degree)?.versions ?? [];
 
@@ -168,28 +90,16 @@ export function DegreePanel() {
     );
   }
 
-  /** The offering and the catalogue write the accents; the curriculum may not. */
-  const nameOf = (course: CurriculumCourse) =>
-    names.get(course.code) ?? course.name;
-  const done = new Set(record.passed);
-  const offered = new Map(
-    offering.courses.map((course) => [course.code, course]),
-  );
-  const wantedCodes = choices.wanted.map(({ code }) => code);
-
   function setPassed(courses: readonly CurriculumCourse[], on: boolean) {
-    // Undoing a course that an equivalent fulfils undoes that equivalent.
-    const codes = new Set(
-      courses.flatMap((course) => [
-        course.code,
-        ...(on ? [] : (equivalentUsed(course, done) ?? [])),
-      ]),
-    );
+    // Marking leaves alone what already counts: an equivalent was not taken. Undoing a course
+    // that an equivalent fulfils undoes that equivalent.
+    const codes = courses.flatMap((course) => {
+      if (on) return fulfilled.has(course.code) ? [] : [course.code];
+      return [course.code, ...(fulfilled.get(course.code) ?? [])];
+    });
+    const next = on ? marked(record, codes) : unmarked(record, new Set(codes));
     saveRecord({
-      ...record,
-      passed: on
-        ? [...new Set([...record.passed, ...codes])]
-        : record.passed.filter((code) => !codes.has(code)),
+      ...next,
       names: {
         ...Object.fromEntries(courses.map((c) => [c.code, nameOf(c)])),
         ...record.names,
@@ -198,60 +108,14 @@ export function DegreePanel() {
   }
   /** " cumprida por Nome (CÓDIGO)" when the course was not passed itself. */
   function fulfilledBy(course: CurriculumCourse): string | null {
-    const codes = fulfilled.has(course.code)
-      ? equivalentUsed(course, done)
-      : null;
-    return codes
+    const codes = fulfilled.get(course.code);
+    return codes?.length
       ? `cumprida por ${codes.map((code) => `${names.get(code) ?? code} (${code})`).join(" e ")}`
       : null;
   }
-  function toggleWanted(code: string) {
-    chooseWanted(
-      wantedCodes.includes(code)
-        ? choices.wanted.filter((wanted) => wanted.code !== code)
-        : [...choices.wanted, { code, required: false }],
-    );
-  }
-  const whereOf = (code: string) => [
-    ...new Set((offered.get(code)?.sections ?? []).map(({ campus }) => campus)),
-  ];
-  const loaded = loadedUnits({
-    courses: offering.courses.map(
-      ({ code }) => catalog.courses.get(code) ?? {},
-    ),
-  });
-  const offerAt = ({ code, unit }: CurriculumCourse) =>
-    offerOf(code, offered, choices.campuses, coverageOf(unit, loaded));
-
-  const fulfilled = active ? fulfilledIn(active, done) : new Set<string>();
-  const pending = active ? pendingByLevel(active, done) : [];
-  const pendingCount = pending.reduce(
-    (sum, { courses }) => sum + courses.length,
-    0,
-  );
-  const hours = active ? hoursOf(active, done) : null;
+  const left = pending.reduce((sum, { courses }) => sum + courses.length, 0);
   const optional = active?.courses.filter(({ mandatory }) => !mandatory) ?? [];
   const mandatory = active?.courses.filter(({ mandatory }) => mandatory) ?? [];
-  /** The units of the pending courses whose Sections the data do not have yet. */
-  const notLoaded = [
-    ...new Set(
-      pending.flatMap(({ courses }) =>
-        courses.flatMap((course) =>
-          course.unit && offerAt(course) === "not-loaded"
-            ? [unitLabel(course.unit)]
-            : [],
-        ),
-      ),
-    ),
-  ];
-  const elsewhere = pending.some(({ courses }) =>
-    courses.some((course) => offerAt(course) === "other-campus"),
-  );
-  const remainingOffers = [
-    ...pending.flatMap(({ courses }) => courses),
-    ...optional.filter((course) => !fulfilled.has(course.code)),
-  ].map(offerAt);
-
   return (
     <section className="space-y-4">
       {header}
@@ -317,8 +181,8 @@ export function DegreePanel() {
       )}
       {!active && (
         <p className="text-sm text-ink-muted">
-          Sem histórico? Escolha o curso e marque por nível o que você já
-          cursou.
+          Escolha o curso acima para marcar, semestre por semestre, o que você
+          já cursou.
         </p>
       )}
       {state.refused.length > 0 && (
@@ -332,30 +196,36 @@ export function DegreePanel() {
       )}
       {active && hours && (
         <>
+          {active.confidence === "unconfirmed" && (
+            <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
+              Currículo não confirmado: a lista de obrigatórias ou as horas
+              podem não bater com o SIGAA. Confira lá antes de decidir.
+            </p>
+          )}
           <p className="rounded-card bg-accent-soft p-3 text-sm font-semibold text-accent">
             Faltam {hours.mandatoryLeft} h de obrigatórias
             {hours.optionalLeft === null
               ? `. Optativas já cursadas: ${hours.optionalDone} h.`
               : ` e ${hours.optionalLeft} h de optativas.`}
           </p>
-          <details
-            open={markOpen}
-            onToggle={(event) => setMarkOpen(event.currentTarget.open)}
-            className="rounded-card border border-line bg-surface p-3"
+          <section
+            aria-label="O que você já cursou"
+            className="rounded-card border border-line bg-surface p-4"
           >
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-accent">
-              Marcar o que já cursei
-            </summary>
+            <h3 className="text-xl font-bold">
+              Já cursou · {mandatory.length - left} de {mandatory.length}{" "}
+              obrigatórias
+            </h3>
             <p className="text-sm text-ink-muted">
-              Fica só neste aparelho. Toque no nível para marcar tudo de uma vez
-              e desmarque o que não cursou.
+              Marque um semestre inteiro de uma vez e desmarque o que não
+              cursou. Fica só neste aparelho.
             </p>
             {byLevel(mandatory).map(({ level, courses }) => {
               const all = courses.every((course) => fulfilled.has(course.code));
               return (
                 <fieldset key={level ?? "none"} className="mt-3">
                   <legend className="flex w-full flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold">{levelName(level)}</span>
+                    <span className="font-bold">{semesterName(level)}</span>
                     {level !== null && (
                       <button
                         type="button"
@@ -363,8 +233,8 @@ export function DegreePanel() {
                         onClick={() => setPassed(courses, !all)}
                       >
                         {all
-                          ? `Desmarcar o ${levelName(level)}`
-                          : `Marcar o ${levelName(level)} inteiro`}
+                          ? `Desmarcar o ${semesterName(level)}`
+                          : `Marcar o ${semesterName(level)} inteiro`}
                       </button>
                     )}
                   </legend>
@@ -397,146 +267,46 @@ export function DegreePanel() {
                 </fieldset>
               );
             })}
-          </details>
-          <section
-            aria-label="Obrigatórias que faltam"
-            className="space-y-3 rounded-card border border-line bg-surface p-4"
-          >
-            <h3 className="text-xl font-bold">
-              Obrigatórias que faltam · {pendingCount}
-            </h3>
-            {notLoaded.length > 0 && (
-              <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
-                Faltam as turmas de {listOf(notLoaded)}: elas ainda não foram
-                carregadas. Confira no SIGAA.
-              </p>
-            )}
-            {pendingCount === 0 && (
-              <p className="text-sm text-ink-muted">
-                Nada falta nesta matriz com o que você marcou.
-              </p>
-            )}
-            {pending.map(({ level, courses }) => (
-              <div key={level ?? "none"}>
-                <h4 className="text-sm font-bold">
-                  {levelName(level)}
-                  <span className="font-normal text-ink-muted">
-                    {" "}
-                    · {plural(courses.length, "disciplina", "disciplinas")}
-                  </span>
-                </h4>
-                <ul>
-                  {courses.map((course) => {
-                    const offer = offerAt(course);
-                    return (
-                      <li
-                        key={course.code}
-                        className="flex items-center gap-3 border-b border-line py-2"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">
-                            {nameOf(course)}
-                          </span>
-                          <span className="block text-sm text-ink-muted">
-                            {course.code} · {course.hours} h ·{" "}
-                            <Where offer={offer} where={whereOf(course.code)} />
-                          </span>
-                        </span>
-                        {offer === "open" && (
-                          <Choose
-                            name={nameOf(course)}
-                            on={wantedCodes.includes(course.code)}
-                            onToggle={() => toggleWanted(course.code)}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-            {elsewhere && (
-              <button
-                type="button"
-                className="min-h-11 text-sm font-semibold text-accent"
-                onClick={() => go("campus")}
-              >
-                Aceitar outro campus
-              </button>
-            )}
           </section>
           <details className="rounded-card border border-line bg-surface p-3">
             <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">
-              Optativas do curso · {optional.length}
+              Optativas que já cursei
             </summary>
             <ul>
-              {optional.map((course) => {
-                const offer = offerAt(course);
-                return (
-                  <li
-                    key={course.code}
-                    className="flex items-center gap-3 border-b border-line py-1"
-                  >
-                    <label className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={fulfilled.has(course.code)}
-                        onChange={(event) =>
-                          setPassed([course], event.target.checked)
-                        }
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold [overflow-wrap:anywhere]">
-                          {nameOf(course)}
+              {optional.map((course) => (
+                <li key={course.code}>
+                  <label className="flex min-h-11 items-center gap-3 border-b border-line text-sm">
+                    <input
+                      type="checkbox"
+                      checked={fulfilled.has(course.code)}
+                      onChange={(event) =>
+                        setPassed([course], event.target.checked)
+                      }
+                    />
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      {nameOf(course)}
+                      {fulfilledBy(course) && (
+                        <span className="block text-xs text-ink-muted">
+                          {fulfilledBy(course)}
                         </span>
-                        <span className="block text-ink-muted">
-                          {course.code} · {course.hours} h ·{" "}
-                          {fulfilled.has(course.code) ? (
-                            (fulfilledBy(course) ?? "cursada")
-                          ) : (
-                            <Where offer={offer} where={whereOf(course.code)} />
-                          )}
-                        </span>
-                      </span>
-                    </label>
-                    {offer === "open" && !fulfilled.has(course.code) && (
-                      <Choose
-                        name={nameOf(course)}
-                        on={wantedCodes.includes(course.code)}
-                        onToggle={() => toggleWanted(course.code)}
-                      />
-                    )}
-                  </li>
-                );
-              })}
+                      )}
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      {course.code}
+                    </span>
+                  </label>
+                </li>
+              ))}
             </ul>
           </details>
-          {wantedCodes.length === 0 && (
-            <p id={guideHintId} className="text-sm text-ink-muted">
-              {guideDisabledHint(remainingOffers)}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-3">
+          <div className="action-bar">
             <button
               type="button"
               className="primary w-full sm:w-auto"
-              disabled={wantedCodes.length === 0}
-              aria-describedby={
-                wantedCodes.length === 0 ? guideHintId : undefined
-              }
-              onClick={() => go("guide")}
+              onClick={() => go("courses")}
             >
-              Seguir para o caminho guiado →
+              Continuar: o que quero pegar →
             </button>
-            {request && (
-              <button
-                type="button"
-                className="min-h-11 w-full rounded-control border border-line bg-surface px-4 text-sm font-semibold hover:bg-tint sm:w-auto"
-                onClick={() => go("schedules")}
-              >
-                Ver as grades →
-              </button>
-            )}
           </div>
         </>
       )}

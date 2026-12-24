@@ -198,4 +198,30 @@ describe("candidatesWith", () => {
     build(["Y1"], ["X1"], { base: given });
     expect(given).toEqual(copy);
   });
+
+  it("takes out the wanted course when its accepted alternative is pinned", () => {
+    const { candidates, required } = build(["Y1"], ["X1", "X3"], {
+      pinned: { Y1: "Y1-1" },
+    });
+    expect(candidates.map(({ code }) => code)).toEqual(["X3", "Y1"]);
+    expect(required).toEqual(["X1", "X3"]);
+  });
+});
+
+describe("an accepted alternative counted as fulfilled but not taken", () => {
+  it("never goes back into the schedules", () => {
+    const world = worldOf(
+      { code: "AAA0001", equivalents: [["BBB0001"]], sections: ["gama"] },
+      { code: "BBB0001", sections: ["gama"] },
+    );
+    const built = candidatesWith([], ["BBB0001"], {
+      ...world,
+      wanted: ["AAA0001"],
+      required: [],
+      pinned: {},
+      completed: new Set(["BBB0001"]),
+      direct: new Set(),
+    });
+    expect(built.candidates).toEqual([]);
+  });
 });

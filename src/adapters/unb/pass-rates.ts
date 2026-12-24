@@ -105,14 +105,17 @@ function credit(source?: string) {
   return /^UnB\b/.test(label) ? label : `UnB · ${label}`;
 }
 
+function sample({ students }: PassRate) {
+  return students === 1 ? "1 aluno" : `${students} alunos`;
+}
+
 export function describePassRate(rate: PassRate): string {
   const approval = `Aprovação ${Math.round(rate.rate * 100)}%`;
-  const sample = rate.students === 1 ? "1 aluno" : `${rate.students} alunos`;
   return rate.provisional
-    ? `${approval} · provisório · ${sample}`
-    : `${approval} · ${sample} · oficial · ${credit(rate.source)}`;
+    ? `${approval} · provisório · ${sample(rate)}`
+    : `${approval} · ${sample(rate)} · oficial · ${credit(rate.source)}`;
 }
 
 export function describeCoursePassRate(rate: PassRate): string {
-  return `Aprovação na disciplina: ${Math.round(rate.rate * 100)}% · oficial · ${credit(rate.source)}`;
+  return `Aprovação na disciplina: ${Math.round(rate.rate * 100)}% · ${sample(rate)} · oficial · ${credit(rate.source)}`;
 }

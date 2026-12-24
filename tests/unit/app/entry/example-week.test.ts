@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readOffering } from "../../../../src/adapters/unb/offering";
-import { exampleWeek } from "../../../../src/app/entry/example-week";
+import { exampleWeek, mostTold } from "../../../../src/app/entry/example-week";
 
 const offering = readOffering(
   JSON.parse(readFileSync("data/sample/offering.json", "utf8")),
@@ -44,5 +44,56 @@ describe("exampleWeek", () => {
   it("gives nothing when no section is at an accepted campus", () => {
     expect(exampleWeek(offering, ["planaltina"], [])).toBeNull();
     expect(exampleWeek({ ...offering, courses: [] }, ["gama"], [])).toBeNull();
+  });
+});
+
+describe("mostTold", () => {
+  type Offered = (typeof offering.courses)[number];
+  const course = (code: string, campus = "gama"): Offered => ({
+    ...offering.courses[0],
+    code,
+    sections: offering.courses[0].sections.map((section) => ({
+      ...section,
+      course: code,
+      campus,
+      professors: ["ANA INVENTADA"],
+    })),
+  });
+  const run = (
+    courses: readonly Offered[],
+    comments: Record<string, number>,
+    accepted: readonly string[] = ["gama"],
+  ) =>
+    mostTold({ ...offering, courses }, accepted, {
+      opinions: (code) => Array(comments[code] ?? 0).fill({}),
+    });
+  const main = [course("FGA0001"), course("FGA0002"), course("FGA0003")];
+
+  it("gives at most two courses, the most commented first", () => {
+    expect(run(main, { FGA0001: 1, FGA0002: 3, FGA0003: 2 })).toEqual([
+      "FGA0002",
+      "FGA0003",
+    ]);
+  });
+
+  it("leaves out who has no comment", () => {
+    expect(run(main, { FGA0003: 1 })).toEqual(["FGA0003"]);
+    expect(run(main, {})).toEqual([]);
+  });
+
+  it("only looks at the department with most courses", () => {
+    expect(run([...main, course("MAT0001")], { MAT0001: 9 })).toEqual([]);
+  });
+
+  it("only takes an accepted campus that is known", () => {
+    const courses = [
+      ...main,
+      course("FGA0004", "unknown"),
+      course("FGA0005", "darcy-ribeiro"),
+    ];
+    expect(run(courses, { FGA0004: 2, FGA0005: 2, FGA0001: 1 })).toEqual([
+      "FGA0001",
+    ]);
+    expect(run(main, { FGA0001: 1 }, ["planaltina"])).toEqual([]);
   });
 });

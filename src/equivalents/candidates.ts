@@ -23,7 +23,7 @@ export interface AcceptContext extends World {
  * prerequisites the transcript meets. It counts as the wanted courses that list it, and brings
  * the credits of the course actually taken; the engine does the rest, so a course and its
  * alternative never share a schedule. A pinned section wins: nothing that counts as a pinned
- * course enters. A course whose alternative was already passed counts as passed: it leaves
+ * course enters, and what a pinned alternative counts as leaves. A course whose alternative was already passed counts as passed: it leaves
  * the candidates and the required courses.
  */
 export function candidatesWith(
@@ -78,8 +78,20 @@ export function candidatesWith(
       });
     }
   }
+  const held = new Map(
+    candidates
+      .filter(
+        ({ code, fulfils }) =>
+          code in pinned && fulfils?.some((other) => other !== code),
+      )
+      .flatMap(({ code, fulfils }) =>
+        (fulfils ?? [code]).map((c) => [c, code]),
+      ),
+  );
   return {
-    candidates,
+    candidates: candidates.filter(({ code, fulfils }) =>
+      (fulfils ?? [code]).every((c) => (held.get(c) ?? code) === code),
+    ),
     required: context.required.filter((code) => !stands(code)),
   };
 }

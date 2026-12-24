@@ -253,6 +253,19 @@ describe("publishCatalog", () => {
     });
   });
 
+  it("brings the prerequisites read on SIGAA, and none when they were not read", () => {
+    const read = (more: Record<string, unknown>) =>
+      publishCatalog(
+        offering("FGA0312"),
+        file(),
+        verifiedFile(verifiedComponent("FGA0312", more)),
+      ).offering.courses[0].prerequisites;
+    expect(read({ prerequisites: [["FGA0158"]] })).toEqual([["FGA0158"]]);
+    expect(read({ prerequisites: [] })).toEqual([]);
+    expect(read({})).toBeNull();
+    expect(() => read({ prerequisites: "FGA0158" })).toThrow();
+  });
+
   it("propagates catalog.source.verified with the latest checkedAt date and count", () => {
     const { catalog } = publishCatalog(
       offering("FGA0085"),

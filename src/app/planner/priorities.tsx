@@ -12,7 +12,7 @@ import {
 } from "../../scoring/weights";
 
 const ROWS = Object.keys(TIERS) as Tier[];
-const ROW_NAMES: Record<Tier, string> = {
+export const TIER_NAMES: Record<Tier, string> = {
   S: "Essencial",
   A: "Importante",
   B: "Bom ter",
@@ -23,7 +23,8 @@ const ROW_NAMES: Record<Tier, string> = {
 const WAITING: Partial<Record<CriterionId, string>> = {
   preferredShift: "escolha o turno abaixo",
   avoidedSlots: "marque horários na semana",
-  unlocks: "falta o currículo",
+  unlocks: "escolha o seu curso em “Meu curso”",
+  seatsLeft: "as vagas entram na rematrícula",
 };
 
 /** The priority list (ADR 0003): each row is worth twice the next one. */
@@ -31,15 +32,21 @@ export function Priorities({
   tiers,
   shift,
   context,
+  degreeRead = false,
   onTiers,
   onShift,
 }: {
   tiers: Readonly<Record<CriterionId, Tier>>;
   shift: Shift | null;
   context: Context;
+  /** The course was chosen: when nothing is locked, it is not for the lack of it. */
+  degreeRead?: boolean;
   onTiers: (tiers: Readonly<Record<CriterionId, Tier>>) => void;
   onShift: (shift: Shift | null) => void;
 }) {
+  const waiting = degreeRead
+    ? { ...WAITING, unlocks: "nenhuma obrigatória espera pré-requisito" }
+    : WAITING;
   return (
     <div>
       <p className="mt-1 text-sm text-ink-muted">
@@ -50,12 +57,12 @@ export function Priorities({
         {ROWS.map((tier, row) => (
           <div key={tier} className="p-3">
             <h3 className="mb-2 flex items-center justify-between text-sm font-semibold">
-              {ROW_NAMES[tier]}{" "}
+              {TIER_NAMES[tier]}{" "}
               <span className="rounded-full bg-surface-2 px-2 py-1 text-xs text-ink-muted">
                 Peso {TIERS[tier]}
               </span>
             </h3>
-            <ul aria-label={ROW_NAMES[tier]} className="mt-1 space-y-1">
+            <ul aria-label={TIER_NAMES[tier]} className="mt-1 space-y-1">
               {CRITERION_IDS.filter((id) => tiers[id] === tier).map((id) => {
                 const { label } = CRITERIA[id];
                 const ready = hasData(id, context);
@@ -79,7 +86,7 @@ export function Priorities({
                       {label}
                       {!ready && (
                         <span className="block text-xs">
-                          ainda não conta: {WAITING[id] ?? "sem dados"}
+                          ainda não conta: {waiting[id] ?? "sem dados"}
                         </span>
                       )}
                     </span>

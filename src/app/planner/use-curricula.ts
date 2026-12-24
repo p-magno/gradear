@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   type Curriculum,
   readCurricula,
   refusedIn,
 } from "../../curriculum/read";
+import { useWorkspace } from "./workspace";
 
 export type CurriculaState =
   | { readonly status: "loading" }
@@ -17,37 +18,32 @@ export type CurriculaState =
       readonly refused: readonly string[];
     };
 
+/** Reads `/data/curricula.json`; it never fails, it says that the file is missing. */
+export async function loadCurricula(): Promise<CurriculaState> {
+  try {
+    const response = await fetch("/data/curricula.json");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const curricula = readCurricula(data);
+    if (curricula.length === 0) return { status: "missing" };
+    return {
+      status: "ready",
+      curricula,
+      sample: data?.sample === true,
+      refused: refusedIn(data),
+    };
+  } catch {
+    return { status: "missing" };
+  }
+}
+
 /**
- * Reads `/data/curricula.json`, a file of its own that only the choice of the degree asks for:
- * term.json stays small for everybody else. The service worker keeps it for the next time.
+ * The curricula are a file of their own that only the choice of the degree asks for: term.json
+ * stays small for everybody else. It is large, so it is read once, by the first screen that needs
+ * it, and the workspace keeps it for the others.
  */
 export function useCurricula(): CurriculaState {
-  const [state, setState] = useState<CurriculaState>({ status: "loading" });
-  useEffect(() => {
-    let active = true;
-    fetch("/data/curricula.json")
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        const curricula = readCurricula(data);
-        setState(
-          curricula.length > 0
-            ? {
-                status: "ready",
-                curricula,
-                sample: data?.sample === true,
-                refused: refusedIn(data),
-              }
-            : { status: "missing" },
-        );
-      })
-      .catch(() => active && setState({ status: "missing" }));
-    return () => {
-      active = false;
-    };
-  }, []);
-  return state;
+  const { curricula, askCurricula } = useWorkspace();
+  useEffect(() => askCurricula(), [askCurricula]);
+  return curricula;
 }

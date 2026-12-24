@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { IBM_Plex_Sans } from "next/font/google";
-import { SITE_DESCRIPTION, pageTitle } from "./site";
+import { IBM_Plex_Sans, Jersey_10 } from "next/font/google";
+import { OLD_ADDRESS_SCRIPT } from "./old-address";
+import { SITE_DESCRIPTION, SITE_URL, pageTitle } from "./site";
 import { SCENE_SCRIPT } from "./theme";
 import "./globals.css";
 
@@ -10,7 +11,17 @@ const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
 });
 
+/** The voice of the calendar: only its dialogue box uses it, so it is not loaded in advance. */
+const pixel = Jersey_10({
+  variable: "--font-pixel",
+  weight: "400",
+  subsets: ["latin"],
+  preload: false,
+});
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "./" },
   title: pageTitle(),
   description: SITE_DESCRIPTION,
   icons: { apple: "/icons/apple-touch-icon.png" },
@@ -22,10 +33,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="pt-BR"
-      className={`${ibmPlexSans.variable} h-full antialiased`}
+      className={`${ibmPlexSans.variable} ${pixel.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: OLD_ADDRESS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SCENE_SCRIPT }} />
       </head>
       <body className="min-h-full">{children}</body>

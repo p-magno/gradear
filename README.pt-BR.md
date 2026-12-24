@@ -2,18 +2,18 @@
 
 [English](README.md) | **Português (Brasil)**
 
-[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.vercel.app%2Fapi%2Fhealth&label=gradear.vercel.app)](https://gradear.vercel.app) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.com.br%2Fapi%2Fhealth&label=gradear.com.br)](https://gradear.com.br) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
 O Gradear monta todas as grades sem choque de horário que um estudante pode cursar no próximo período, dá a cada uma uma
-nota de 0 a 100 com o motivo de cada ponto e ajuda a comparar e escolher. Começa pela Universidade de Brasília (FCTE).
+nota de 0 a 100 com o motivo de cada ponto e ajuda a comparar e escolher. Atende a Universidade de Brasília (UnB).
 
 **Documentação:** <https://p-magno.github.io/gradear/pt-BR/> (as especificações, o glossário, as decisões e o histórico
 de mudanças).
 
-**Abra:** <https://gradear.vercel.app>, com a oferta de 2027.1 de seis unidades da UnB (FCTE, Ciência da Computação,
-Estatística, Matemática, Física e Química: 426 disciplinas, 871 turmas, lidas do SIGAA em 19 e 20/12/2026).
+**Abra:** <https://gradear.com.br>, com a oferta de graduação de 2027.1 de 59 unidades da UnB, nos quatro campi:
+3.098 disciplinas e 5.663 turmas, lidas do SIGAA entre 19 e 21/12/2026. Ainda faltam Música e Turismo.
 
 > **v0.1.0** (19/12/2026): a primeira versão inteira funciona para um estudante. Desde então: um caminho guiado de três
 > perguntas, um visual novo, os códigos prontos para o SIGAA e um plano B para cada turma. A seguir: cinco colegas vão
@@ -38,9 +38,10 @@ Estatística, Matemática, Física e Química: 426 disciplinas, 871 turmas, lida
 - **O histórico fica no aparelho.** O PDF do SIGAA é lido no navegador; as disciplinas já aprovadas saem das grades e as
   obrigatórias pendentes podem ser adicionadas de uma vez
   ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
-- **Notas de professores do UnDb e da planilha do @UnBGeral**, cada fonte com seu número de avaliações e, na planilha, o
-  mês da mais recente; só médias de três respostas ou mais, e a falta de dados é neutra, nunca negativa
+- **Notas de professores do UnDb, do [AvaliaUnB](https://avaliaunb.com.br) e da planilha do @UnBGeral**, somadas em uma nota e um total só, com o mês da resposta
+  mais recente; ao lado do docente só o AvaliaUnB aparece com nome, link e quantas avaliações vieram de lá; só médias de três respostas ou mais, e a falta de dados é neutra, nunca negativa
   ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md),
+  [ADR 0047](docs/adr/0047-avaliaunb-with-name-link-and-count.md),
   [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## Como funciona
@@ -61,8 +62,7 @@ Cada marco sai o mais rápido possível:
 
 - **v0.1** — o motor de grades, os critérios e as notas, com as três fontes de avaliações, para mim.
 - **v1** — colegas da FCTE, antes da matrícula de 2027.1.
-- **v2** — planejamento da graduação, critérios votados por estudantes, a retrospectiva do semestre e a universidade
-  inteira.
+- **v2** — planejamento da graduação, critérios votados por estudantes e a retrospectiva do semestre.
 
 ## Desenvolvimento
 
@@ -88,7 +88,8 @@ Relate vulnerabilidades em particular, como descrito em [SECURITY.md](SECURITY.m
 ## Licença
 
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Os dados do UnDb e da planilha de avaliações
-são usados com permissão dos donos e não fazem parte deste repositório.
+são usados com permissão dos donos e não fazem parte deste repositório, assim como as notas e os
+comentários reescritos das páginas públicas do AvaliaUnB.
 
 ## Saúde da aplicação
 

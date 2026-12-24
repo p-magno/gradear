@@ -41,6 +41,7 @@ const HAS_DATA: Partial<Record<CriterionId, (context: Context) => boolean>> = {
   professorRating: ({ ratings }) => ratings.size > 0,
   difficultyBalance: ({ difficulty }) => difficulty.size > 0,
   unlocks: ({ locked }) => locked.length > 0,
+  seatsLeft: ({ seatsKnown }) => seatsKnown,
   avoidedSlots: ({ avoid }) => avoid.some((day) => day !== 0),
 };
 

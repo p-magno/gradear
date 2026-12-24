@@ -43,6 +43,21 @@ export function grooveRings(
   }));
 }
 
+/**
+ * The grooves whose start went under the needle, at the top, while the record turned between
+ * these two angles, in degrees. One full turn passes every groove once.
+ */
+export function groovesCrossed(
+  rings: readonly Pick<Ring, "angle">[],
+  from: number,
+  to: number,
+): number[] {
+  return rings.flatMap(({ angle }, i) => {
+    const turns = (at: number) => Math.floor((at + 90 + angle) / 360);
+    return turns(from) === turns(to) ? [] : [i];
+  });
+}
+
 export function minutesOf(time: string): number {
   const [hours, minutes] = time.split(":").map(Number);
   return hours * 60 + minutes;

@@ -1,5 +1,7 @@
 import type { Section } from "../../engine/section";
 import { spansOf } from "../../text/format";
+import { narrowNames, widthOf } from "../../text/short-name";
+import { CourseIcon } from "../icons/course-icon";
 
 const FIRST = 8 * 60;
 const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -15,6 +17,8 @@ export interface GridEvent {
   readonly from: number;
   readonly to: number;
   readonly label: string;
+  /** The course whose icon goes on the block. */
+  readonly course?: string;
   readonly sub?: string;
   /** A CSS color; grey for what is already settled. */
   readonly color: string;
@@ -28,6 +32,19 @@ function fitFont(label: string): string {
   const longest = Math.max(...label.split(/\s+/).map((word) => word.length));
   return `clamp(10px, ${(100 / (longest * 0.6)).toFixed(1)}cqw, 13px)`;
 }
+
+/** The same on a card, down to 9 px, by the real width of the words and without the padding. */
+function fitCard(label: string): string {
+  const widest = Math.max(...label.split(/[\s-]+/).map(widthOf));
+  return `clamp(9px, calc((100cqw - 9px) / ${(widest * 1.03).toFixed(2)}), 11px)`;
+}
+
+/** Below this many minutes the block only fits the name and the section. */
+const ROOM_FOR_ICON = 100;
+/** A longer name takes the whole block. */
+const LONG_NAME = 20;
+/** With lower hours, only a name of one or two short lines leaves room for the icon. */
+const SHORT_NAME = 11;
 
 export const SETTLED = "var(--same)";
 
@@ -49,13 +66,18 @@ export function WeekGrid({
   end,
   free = [],
   label,
+  short = false,
 }: {
   events: readonly GridEvent[];
   end: number;
   free?: readonly number[];
   label: string;
+  /** Lower hours, so that the whole week fits beside what is said of it. */
+  short?: boolean;
 }) {
   const hours = (end - FIRST) / 60;
+  const narrow = short ? narrowNames(events.map((e) => e.label)) : null;
+  const nameOf = (label: string) => narrow?.get(label) ?? label;
   const ticks = Array.from(
     { length: Math.ceil(hours / 2) },
     (_, i) => 8 + i * 2,
@@ -64,7 +86,7 @@ export function WeekGrid({
     <div
       role="group"
       aria-label={label}
-      className="grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs [--ph:46px] md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] md:[--ph:40px]"
+      className={`grid grid-cols-[1.6rem_repeat(6,minmax(0,1fr))] gap-x-0.5 text-xs md:grid-cols-[2.4rem_repeat(6,minmax(0,1fr))] md:gap-x-1 md:text-[13px] ${short ? "[--ph:46px] md:[--ph:40px]" : "[--ph:52px] md:[--ph:50px]"}`}
     >
       <span />
       {DAYS.map((day) => (
@@ -112,14 +134,30 @@ export function WeekGrid({
               } as const;
               const body = (
                 <>
+                  {e.course &&
+                    e.to - e.from >= ROOM_FOR_ICON &&
+                    e.label.length <= (short ? SHORT_NAME : LONG_NAME) && (
+                      <CourseIcon
+                        code={e.course}
+                        color={e.color}
+                        className={`mx-auto mb-0.5 ${short ? "size-4" : "size-5"}`}
+                      />
+                    )}
                   <span
-                    className="block leading-[1.1] font-semibold tracking-tight"
-                    style={{ fontSize: fitFont(e.label) }}
+                    // Linux rounds small letters to whole pixels, and a word gets wider than it was measured.
+                    className="block leading-[1.1] font-semibold tracking-tight [text-rendering:geometricPrecision]"
+                    style={{
+                      fontSize: short
+                        ? fitCard(nameOf(e.label))
+                        : fitFont(e.label),
+                    }}
                   >
-                    {e.label}
+                    {nameOf(e.label)}
                   </span>
                   {e.sub && (
-                    <span className="block text-[10px] font-semibold md:text-xs">
+                    <span
+                      className={`block text-[10px] font-semibold ${short ? "" : "md:text-xs"}`}
+                    >
                       {e.sub}
                     </span>
                   )}

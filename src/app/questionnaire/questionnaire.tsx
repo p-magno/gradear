@@ -1,14 +1,19 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import type { Invitation } from "../../questionnaire/eligible";
 import {
-  QUESTIONS,
+  type Answers,
   COMMENT_HINT,
   COMMENT_MAX,
+  QUESTIONS,
   validateComment,
 } from "../../questionnaire/questions";
+import { titleCase } from "../../adapters/unb/offering";
+import { personName } from "../../text/format";
+import { Replies, Talk } from "./talk";
 
 export const primary =
   "min-h-11 rounded-control bg-accent px-4 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60";
+
 export function Website() {
   return (
     <input
@@ -20,30 +25,21 @@ export function Website() {
     />
   );
 }
-function payload(
-  { course, professor, term, status, mention }: Invitation,
-  data: FormData,
-) {
-  const answers = Object.fromEntries(
-    QUESTIONS.map(({ id, options }) => [
-      id,
-      options.find((option) => String(option.value) === data.get(id))?.value,
-    ]),
-  );
-  const result =
-    data.has("result") && status !== "enrolled" && mention
-      ? { status, mention }
-      : undefined;
-  return {
-    course,
-    professor,
-    term,
-    answers,
-    comment: validateComment(data.get("comment")),
-    website: data.get("website"),
-    result,
-  };
-}
+
+/** How the calendar asks each question, and how it says an answer that is only a number. */
+const ASKS: Record<keyof Answers, string> = {
+  teaching: "De 1 a 5, como foi a didática?",
+  recommend: "Você recomendaria para um amigo?",
+  passEase: "Passar foi fácil?",
+  ssEase: "E tirar SS?",
+  fairExams: "As provas cobraram o que foi dado em aula?",
+  classEnd: "Quando as aulas costumavam terminar?",
+  attendance: "Tinha chamada?",
+  studyHours: "Quantas horas por semana você estudava fora da aula?",
+  materialEnough: "O material e as provas antigas bastavam para estudar?",
+  tutor: "Tinha monitoria?",
+};
+
 function Receipt({ code }: { code: string }) {
   const [notice, setNotice] = useState("");
   async function copy() {
@@ -55,136 +51,208 @@ function Receipt({ code }: { code: string }) {
     }
   }
   return (
-    <div className="space-y-3" role="status">
-      <p>
-        Guarde este código. Com ele você pede para apagar esta resposta em
-        Privacidade.
-      </p>
-      <code className="block select-all text-lg">{code}</code>
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <code className="block rounded-control bg-tint px-3 py-2 text-base select-all">
+        {code}
+      </code>
       <button type="button" className={primary} onClick={copy}>
         Copiar código
       </button>
-      <p>{notice}</p>
+      <p role="status" className="text-sm">
+        {notice}
+      </p>
     </div>
   );
 }
-function Questions() {
-  return QUESTIONS.map(({ id, label, options }) => (
-    <fieldset key={id}>
-      <legend className="font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-x-4">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2"
-          >
-            <input
-              type="radio"
-              required
-              className="accent-accent"
-              name={id}
-              value={option.value}
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  ));
-}
+
+const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
+
 interface Props {
   item: Invitation;
+  /** How many other classes may still be told. */
+  others: number;
   onSent: () => void;
+  onNext: () => void;
+  /** Back to the choice of the class; what was answered here is dropped. */
   onBack: () => void;
+  /** Ends the talk. */
+  onEnd: () => void;
 }
-export function Questionnaire({ item, onSent, onBack }: Props) {
+
+/** One question at a time, and only the last screen sends anything (ADRs 0035 and 0044). */
+export function Questionnaire({
+  item,
+  others,
+  onSent,
+  onNext,
+  onBack,
+  onEnd,
+}: Props) {
+  const [answers, setAnswers] = useState<Partial<Answers>>({});
+  const [at, setAt] = useState(0);
+  const [comment, setComment] = useState("");
+  const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const [error, setError] = useState("");
+  const who = personName(item.professor);
+  const { status, mention } = item;
+  const mayTell = status !== "enrolled" && !!mention;
+
+  async function submit(form: HTMLFormElement) {
     setBusy(true);
-    setError(false);
+    setError("");
     try {
       const response = await fetch("/api/questionnaire", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload(item, new FormData(event.currentTarget))),
+        body: JSON.stringify({
+          course: item.course,
+          professor: item.professor,
+          term: item.term,
+          answers,
+          comment: validateComment(comment),
+          website: new FormData(form).get("website"),
+          result: consent && mayTell ? { status, mention } : undefined,
+        }),
       });
-      if (response.status !== 201) throw new Error();
+      if (response.status !== 201) {
+        // Only a refusal by a limit has a reason the student can act on.
+        const refusal =
+          response.status === 429 && (await response.json().catch(() => null));
+        setError(typeof refusal?.error === "string" ? refusal.error : FAILED);
+        return;
+      }
       const receipt = await response.json();
       if (typeof receipt.code !== "string" || !receipt.code) throw new Error();
       setCode(receipt.code);
       onSent();
     } catch {
-      setError(true);
+      setError(FAILED);
     } finally {
       setBusy(false);
     }
   }
-  return (
-    <>
-      <h2 tabIndex={-1} id="question-title" className="text-xl font-semibold">
-        {item.name}
-      </h2>
-      <p className="mb-4 text-ink-muted">
-        {item.professor} · {item.term}
-      </p>
-      {code ? (
+
+  if (code) {
+    return (
+      <Talk
+        says="Valeu! Quem vier depois vai escolher melhor."
+        hint="Guarde este código. Com ele você pede para apagar esta resposta em Privacidade."
+        onClose={onEnd}
+      >
         <Receipt code={code} />
-      ) : (
-        <form aria-busy={busy} onSubmit={submit} className="space-y-4">
-          <Website />
-          <Questions />
-          <label className="block font-semibold" htmlFor="comment">
-            Comentário
+        <Replies
+          options={[
+            ...(others > 0
+              ? [{ label: "Contar de outra disciplina", onPick: onNext }]
+              : []),
+            { label: "Terminar", onPick: onEnd, quiet: others > 0 },
+          ]}
+        />
+      </Talk>
+    );
+  }
+  const back = {
+    label:
+      at > 0
+        ? "Voltar uma pergunta"
+        : others > 0
+          ? "Escolher outra disciplina"
+          : "Agora não",
+    onPick: () => {
+      if (at > 0) setAt(at - 1);
+      else if (others > 0) onBack();
+      else onEnd();
+    },
+    quiet: true,
+  };
+  const question = QUESTIONS[at];
+  if (question) {
+    return (
+      <Talk
+        says={ASKS[question.id]}
+        hint={`${titleCase(item.name)} · ${who} · ${item.term}`}
+        step={`${at + 1} de ${QUESTIONS.length}`}
+        onClose={onEnd}
+      >
+        <Replies
+          wide
+          options={question.options.map(({ value, label }) => ({
+            label,
+            onPick: () => {
+              setAnswers({ ...answers, [question.id]: value });
+              setAt(at + 1);
+            },
+          }))}
+        />
+        <Replies options={[back]} />
+      </Talk>
+    );
+  }
+  return (
+    <Talk
+      says="Quer contar algo com as suas palavras?"
+      hint={COMMENT_HINT}
+      onClose={onEnd}
+    >
+      <form
+        aria-busy={busy}
+        className="space-y-3 text-sm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit(event.currentTarget);
+        }}
+      >
+        <Website />
+        <textarea
+          aria-label="Comentário"
+          maxLength={COMMENT_MAX}
+          rows={3}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+          className="w-full rounded-control border border-line-strong bg-surface p-2 text-base"
+        />
+        {mayTell && (
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-accent"
+              checked={consent}
+              onChange={(event) => setConsent(event.target.checked)}
+            />
+            Enviar também o meu resultado nesta disciplina: professor,
+            disciplina, período, situação (aprovado ou reprovado) e menção.
+            Nunca o meu nome nem a minha matrícula. Serve para uma taxa de
+            aprovação provisória.
           </label>
-          <p id="hint" className="text-sm text-ink-muted">
-            {COMMENT_HINT}
+        )}
+        <p className="text-ink-muted">
+          Vai para o Gradear: professor, disciplina, período, as suas respostas
+          e o comentário. Não vai: nome, matrícula nem o histórico. O IP não é
+          guardado: só limita envios repetidos (veja Privacidade). O comentário
+          é reescrito e revisado antes de aparecer.
+        </p>
+        {error && (
+          <p role="alert" className="text-bad">
+            {error} As suas respostas continuam aqui enquanto esta janela
+            estiver aberta.
           </p>
-          <textarea
-            id="comment"
-            name="comment"
-            aria-describedby="hint"
-            maxLength={COMMENT_MAX}
-            className="w-full rounded-control border border-line-strong p-2"
-          />
-          {item.status !== "enrolled" && item.mention && (
-            <label className="flex items-start gap-3 border-y border-line py-4">
-              <input
-                type="checkbox"
-                className="mt-1 size-5 shrink-0 accent-accent"
-                name="result"
-              />
-              Enviar também o meu resultado nesta disciplina: professor,
-              disciplina, período, situação (aprovado ou reprovado) e menção.
-              Nunca o meu nome nem a minha matrícula. Serve para uma taxa de
-              aprovação provisória.
-            </label>
-          )}
-          <p className="text-sm">
-            Vai para o Gradear: professor, disciplina, período, as suas
-            respostas e o comentário. Não vai: nome, matrícula, IP nem o
-            histórico. O comentário é reescrito e revisado antes de aparecer.
-          </p>
-          {error && (
-            <p role="alert">
-              Não foi possível enviar. Tente novamente mais tarde.
-            </p>
-          )}
+        )}
+        <div className="flex flex-wrap gap-2">
           <button type="submit" className={primary} disabled={busy}>
             {busy ? "Enviando…" : "Enviar"}
           </button>
-        </form>
-      )}
-      <button
-        type="button"
-        className="mt-2 min-h-11 text-accent"
-        disabled={busy}
-        onClick={onBack}
-      >
-        {code ? "Concluir" : "Voltar"}
-      </button>
-    </>
+          <button
+            type="button"
+            disabled={busy}
+            className="min-h-11 px-3 font-semibold text-accent"
+            onClick={() => setAt(QUESTIONS.length - 1)}
+          >
+            Voltar uma pergunta
+          </button>
+        </div>
+      </form>
+    </Talk>
   );
 }

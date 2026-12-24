@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Official pass rates of the term 2022.1, released by UnB under the Access to Information Law, by course and by professor, each with the term and the number of students; they stay out of the score. The public data file may now take 350 KB compressed (ADR 0049).
+- AvaliaUnB as a source of ratings and of rewritten comments, with its name, a link and the number of ratings (ADR 0047).
+- "Quero pegar" shows how many mandatory courses wait for each one, the whole chain included, and a touch names what opens now and what comes later (ADR 0045).
+- "Libera disciplinas" counts in the score once the student's course is known; until then the priorities say how to turn it on (ADR 0045).
+- Four stops from the first screen to SIGAA, with what was already passed apart from what to take now, and what is left of the degree by semester with "Quero pegar" (ADR 0043).
+- What students say of the professors beside the card of the deck, with the section that changed first; the comparison also has the professors of each week (ADR 0043).
+- The calendar of the site asks how the classes were in a dialogue box, one question at a time (ADR 0044).
+- A page that tells where the opinions come from (`/opinioes`).
+- The page of the opinions and the notice below the comments say that a comment may come from another course of the same professor.
+- "Conheça o site em 6 passos": an optional tour over the real screens, with example courses that leave at the end. It is offered on the first screen and stays in the menu (ADR 0042).
+- The list of schedules shows the rating of the professors of each one.
+- Optional sounds, made in code, on from the first click and turned off with one button: a light click, keeping and discarding a week, and the schedule found (ADR 0040).
+- The record turns with a finger, the mouse or the keyboard, each groove with its own note, and "Tocar a grade" goes through the week day by day (ADR 0040).
+- The kept weeks open at any moment from the deck and from the result, to compare, take out or choose, and stay on the device after a reload (ADR 0040).
+- What students say of each professor of a week, on the card of the deck and on the result (ADR 0040).
+- "Priorizar docentes pela nota": an optional choice for each course that puts the sections of well rated professors first. No schedule leaves the search and no score changes (ADR 0040).
+- Each chosen course says which prerequisites are missing, or what it asks for before the student marks what was passed. It only warns: no schedule is cut (ADR 0041).
+- 39 more sentences about professors, from the general student groups, the FCTE group and prints of a professor's name, each read against the comment it came from.
+- The deck shows the priorities beside the cards, with the weight and the points each one gave to the week. A new weight deals the deck again and the kept weeks stay (#148, ADR 0039).
+- Pixel-art icons for the courses of every campus, 80 drawings by subject and area, in the search, the list, the week, the deck and the side panel (#149).
+- "Meu curso" says when a curriculum is not confirmed, and has the last eight matrices whose hours do not add up in SIGAA itself.
+- "Saiu o resultado?" on the chosen schedule: mark the granted sections and Gradear builds the rest around them, for the second round and the extraordinary enrollment. Seats are hidden until the first result; after it they show the day they were read, and full sections leave the search (ADR 0038).
+- 76 more matrices read from SIGAA in "Meu curso": 350 in all, 218 of them official. They replace 17 unconfirmed copies of the same degree and term.
 - The README and the visitor pages of the documentation site in Brazilian Portuguese (`README.pt-BR.md`, `/pt-BR/`), with a language selector on both (ADR 0037).
 - SIGAA-verified equivalences overlay (`data/catalog/verified.json` applied over the 2022 open-data catalog at build time), with the 46 mandatory Software Engineering (`6360/2`) courses checked on 2026-12-21 and the verification date and SIGAA link shown in the Equivalents footer (#96, #162, ADR 0036).
 - Clear hint above the disabled "Seguir para o caminho guiado →" button explaining why a degree cannot yet proceed (missing unit offering or no classes this term), plus curriculum confidence propagation from `gradear-dados` (#160, #161).
@@ -40,6 +63,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The site is now at <https://gradear.com.br>. The old address takes to the same page, with the choices saved on the device; the transcript has to be read again (ADR 0048).
+- One connection can send up to 30 questionnaire answers in ten minutes, and the whole site up to 400 an hour (it was 60). The count no longer loses files when the inbox has more than 1,000. The IP address is not kept, and the privacy page says how it is used. When a limit is reached, the screen says why and keeps what was answered (ADR 0046).
+- The opinions show the comments first, with one rating and the total. The name of each source left the screens (ADR 0043).
+- Question 3 of the guided path opens on the deck; "Por horário" is one touch away (ADR 0043).
+- "Meu curso" only marks what was passed, and says "semestre" where SIGAA says "nível" (ADR 0043).
+- Final projects, internships and extension without a section are out of the weekly schedule, and not "without a section" (ADR 0043).
+- Discarding and keeping a week stay within reach on a computer while the comments scroll.
+- The privacy page says that the short sentences are approved before publication by the maintainer or, at the maintainer's request, by an external AI model that may also correct them and reads only excerpts with the names replaced by markers (ADR 0010).
 - The site opens in the light theme on every device; the dark theme is one button away and the choice is remembered.
 - A pixel art calendar with a sprout is the mark, in place of the owl; the side panel shows full course names (#125).
 - The colour of the identity is the pink of the ipê tree, in place of the green, in both themes, the record, the icons and the exported picture (#131).
@@ -49,6 +80,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The names of the courses no longer break in the middle of a word on the card of the deck: a long word is cut where it can be read, and the card is wider on a laptop 1280 px wide.
+- No missing course is called "not loaded yet" because the offering does not name its unit: the units come from the curricula.
+- On wide screens the deck shows three whole cards again: the one in front covered the other two.
+- "Meu curso" no longer uses the same taken course twice when the transcript already says what it fulfilled, names the equivalent it really counted, and undoes it with one touch.
+- A course marked by hand as passed now counts for its equivalents, and taking it off stops counting.
+- An equivalent counts one step only, from a course that was taken: a course only counted as fulfilled is no longer shown as "already taken", cannot be accepted into a schedule and fulfils nothing else in "Meu curso" (ADR 0031). Nothing saved on the device is erased; a record that does not say how a course was passed no longer counts it for equivalents until it is unmarked and marked again.
+- The keyboard focus is visible on the accent buttons, and a pinned section no longer offers a plan B that never exists (#165).
 - The side panel shows the right day for the data in Brazil's time zone (#115).
 - A schedule with no waiting says "sem espera", and no longer "sem espera de espera" (#116).
 - On a phone, the button to go on is always in view on the guided path, and no course name is cut in the week (#124).

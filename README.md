@@ -2,16 +2,16 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.vercel.app%2Fapi%2Fhealth&label=gradear.vercel.app)](https://gradear.vercel.app) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Live](https://img.shields.io/website?url=https%3A%2F%2Fgradear.com.br%2Fapi%2Fhealth&label=gradear.com.br)](https://gradear.com.br) [![CI](https://github.com/p-magno/gradear/actions/workflows/ci.yml/badge.svg)](https://github.com/p-magno/gradear/actions/workflows/ci.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=p-magno_gradear&metric=coverage)](https://sonarcloud.io/summary/new_code?id=p-magno_gradear)
 
 Gradear builds every conflict-free schedule a student can take next term, gives each one a score from 0 to 100 with
-the reason behind every point, and helps them compare and choose. It starts at the University of Brasília (FCTE).
+the reason behind every point, and helps them compare and choose. It covers the University of Brasília (UnB).
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.vercel.app>, with the 2027.1 offering of six units of UnB (FCTE, Computer Science, Statistics, Mathematics, Physics and Chemistry: 426 courses, 871 sections, read from SIGAA on 2026-12-19 and 20).
+**Open it:** <https://gradear.com.br>, with the 2027.1 undergraduate offering of 59 units of UnB, on its four campuses: 3,098 courses and 5,663 sections, read from SIGAA between 2026-12-19 and 21. Music and Tourism are still missing.
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: a guided path of three questions, a new
 > look, the codes ready for SIGAA and a plan B for each section. Next: five classmates test it (v1).
@@ -32,9 +32,9 @@ the reason behind every point, and helps them compare and choose. It starts at t
 - **Ready for SIGAA**: the codes and sections to copy, and for each one what to take if it fills up.
 - **The transcript stays on the device.** The SIGAA PDF is read in the browser; the courses already passed leave the
   schedules and the pending mandatory ones can be added at once ([ADR 0009](docs/adr/0009-transcript-parsed-in-the-browser.md)).
-- **Professor ratings from UnDb and from the @UnBGeral sheet**, each source with its number of reviews and, for the sheet, the
-  month of the newest one; only means of three answers or more, and no data is neutral, never negative
-  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md), [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
+- **Professor ratings from UnDb, [AvaliaUnB](https://avaliaunb.com.br) and the @UnBGeral sheet**, added up into one rating and one total, with the month of the
+  newest answer; beside a professor only AvaliaUnB is named, with its link and how many ratings are from there; only means of three answers or more, and no data is neutral, never negative
+  ([ADR 0010](docs/adr/0010-review-sources-and-public-display.md), [ADR 0047](docs/adr/0047-avaliaunb-with-name-link-and-count.md), [ADR 0028](docs/adr/0028-real-offering-public-ratings-after-the-privacy-page.md)).
 
 ## How it works
 
@@ -54,7 +54,7 @@ Every milestone ships as fast as possible:
 
 - **v0.1** — the schedule engine, criteria and scores, with the three review sources, for me.
 - **v1** — FCTE classmates, before the 2027.1 enrollment.
-- **v2** — graduation planning, criteria voted by students, the semester retrospective and the whole university.
+- **v2** — graduation planning, criteria voted by students and the semester retrospective.
 
 ## Development
 
@@ -80,7 +80,7 @@ Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 ## License
 
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Data from UnDb and the evaluation spreadsheet
-are used with their owners' permission and are not part of this repository.
+are used with their owners' permission and are not part of this repository, nor are the ratings and rewritten comments from the public pages of AvaliaUnB.
 
 ## Application health
 

@@ -42,6 +42,14 @@ _Avoid_: histórico, record
 **Pending course**:
 A **Course** of the **Curriculum** not yet passed whose prerequisites the **Transcript** meets. From "Meu curso", the mandatory courses of the chosen **Curriculum version** not yet passed, by **Level**.
 
+**Locked course**:
+A mandatory **Course** of the **Curriculum** not yet passed that still misses a prerequisite in every alternative.
+_Avoid_: blocked course
+
+**Opens**:
+A **Course** opens a **Locked course** when passing it is part of a way to take that one, directly or through others (UI: *abre*).
+_Avoid_: unlocks (only the name of the **Criterion**)
+
 **Equivalent course**:
 A **Course** whose approval counts as another one, in the direction the university publishes: passing Y fulfils X, which does not mean that passing X fulfils Y (UI: *equivalente*).
 _Avoid_: similar course, substitute
@@ -102,7 +110,7 @@ The advanced mode in which the **Student** spends points on **Criteria** like th
 ## Reviews
 
 **Review source**:
-An origin of evaluations of **Professors** and **Courses**: UnDb, the student evaluation spreadsheet, student groups (numeric counts and **Themes**), or Gradear's anonymous questionnaire.
+An origin of evaluations of **Professors** and **Courses**: UnDb, AvaliaUnB, the student evaluation spreadsheet, student groups (numeric counts and **Themes**), or Gradear's anonymous questionnaire.
 
 **Theme**:
 A short statement about a **Professor**'s teaching or a **Course**, rewritten from student group messages without identifying who wrote them.

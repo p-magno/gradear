@@ -94,6 +94,7 @@ function eventsOf(
         from,
         to,
         label: name,
+        course: section.course,
         sub: `T. ${section.id}`,
         color: colorOf(section.course),
         description: `${name}, ${DAY_NAMES[day]}, ${clock(from)} a ${clock(to)}, turma ${section.id}`,

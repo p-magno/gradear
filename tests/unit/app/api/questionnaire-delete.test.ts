@@ -4,6 +4,8 @@ import { GET, POST } from "../../../../src/app/api/questionnaire/delete/route";
 
 const base =
   "https://api.github.com/repos/p-magno/gradear-dados/contents/inbox/deletions";
+const tree =
+  "https://api.github.com/repos/p-magno/gradear-dados/git/trees/inbox?recursive=1";
 const origin = "https://example.org";
 const code = "AbCdEf1234567890";
 const github = vi.fn<typeof fetch>();
@@ -64,7 +66,7 @@ it.each([code, "_-".repeat(16)])(
     expect(await response.text()).not.toContain(value);
     expect(github).toHaveBeenCalledTimes(2);
     const [[url, get], [path, put]] = github.mock.calls;
-    expect(url).toBe(base + "?ref=inbox");
+    expect(url).toBe(tree);
     expect(get?.method).toBe("GET");
     expect(String(path).startsWith(base + "/")).toBe(true);
     expect(String(path).slice(base.length + 1)).toMatch(
@@ -109,25 +111,63 @@ it("checks bots, size, origin and configuration before contacting GitHub", async
 
 it("stops at 60 deletions this UTC hour", async () => {
   github.mockResolvedValueOnce(
-    Response.json(
-      Array.from({ length: 60 }, (_, i) => ({
-        name: "2027011014-" + i + ".json",
+    Response.json({
+      truncated: false,
+      tree: Array.from({ length: 60 }, (_, i) => ({
+        path: "inbox/deletions/2027011014-" + i + ".json",
+        type: "blob",
       })),
-    ),
+    }),
   );
   const response = await submit();
   expect(response.status).toBe(429);
   expect(await response.text()).toContain("Tente de novo mais tarde.");
   expect(github).toHaveBeenCalledExactlyOnceWith(
-    base + "?ref=inbox",
+    tree,
     expect.objectContaining({ method: "GET" }),
   );
 });
 
+it("accepts deletions whatever the number of answers this hour", async () => {
+  github.mockImplementation(async (_url, init) =>
+    init?.method === "PUT"
+      ? new Response(null, { status: 201 })
+      : Response.json({
+          truncated: false,
+          tree: Array.from({ length: 400 }, (_, i) => ({
+            path: "inbox/questionnaire/2027011014-" + i + ".json",
+            type: "blob",
+          })),
+        }),
+  );
+  for (let i = 0; i < 12; i += 1) expect((await submit()).status).toBe(202);
+});
+
+it.each([
+  [59, 202],
+  [60, 429],
+])(
+  "counts %i deletions even when the answers cut the listing",
+  async (count, status) => {
+    github
+      .mockResolvedValueOnce(
+        Response.json({
+          truncated: true,
+          tree: Array.from({ length: count }, (_, i) => ({
+            path: "inbox/deletions/2027011014-" + i + ".json",
+            type: "blob",
+          })),
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    expect((await submit()).status).toBe(status);
+  },
+);
+
 it("handles GitHub failures", async () => {
   github
     .mockResolvedValueOnce(new Response(null, { status: 500 }))
-    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json({ truncated: false, tree: [] }))
     .mockResolvedValueOnce(new Response(null, { status: 500 }))
     .mockRejectedValueOnce(new Error("offline"));
   for (const calls of [1, 3, 4]) {

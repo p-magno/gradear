@@ -10,13 +10,15 @@ import {
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withFreshSeats } from "../../../../scripts/merge-offerings.mjs";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
 import { Planner } from "../../../../src/app/planner/planner";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
-const offering = sampleOf("offering");
+/** As the build publishes it: the seats of December are not shown (ADR 0038). */
+const offering = withFreshSeats(sampleOf("offering"));
 const reviews = [sampleOf("reviews-undb")];
 
 /** The real search, on the same thread. */
@@ -122,6 +124,7 @@ describe("Guide", () => {
     );
     click(/Ver finalistas/);
     await screen.findByText(/Pergunta 3 de 3/);
+    click("Por horário");
     await waitFor(() =>
       expect(
         screen
@@ -151,6 +154,7 @@ describe("Guide", () => {
       ).toHaveProperty("disabled", false),
     );
     click(/Ver finalistas/);
+    click("Por horário");
     for (let round = 0; round < 12; round += 1) {
       if (window.location.hash.includes("s=pronta")) break;
       const option = await screen.findAllByRole("button", {
@@ -174,8 +178,6 @@ describe("Guide", () => {
     click(/Começar/);
     click(/Continuar/);
     click(/Ver finalistas/);
-    await screen.findByRole("button", { name: "Baralho" });
-    click("Baralho");
     await screen.findByRole("heading", { name: /guardaria esta semana/ });
     const hint = screen.getByText(/setas do teclado/);
     expect(hint.className).toContain("hidden");
@@ -226,6 +228,7 @@ describe("Guide", () => {
     click(/Continuar/);
     click(/Ver finalistas/);
     await screen.findByText(/Pergunta 3 de 3/);
+    click("Por horário");
     const pick = await screen.findAllByRole("button", { name: /^Escolher/ });
     fireEvent.click(pick[0]);
     const funnel = () =>
@@ -237,5 +240,189 @@ describe("Guide", () => {
     const left = funnel();
     click("Baralho");
     await screen.findByText(new RegExp(`^1 de ${left}$`));
+  });
+
+  it("explains the score beside the deck, and a new weight deals it again", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Pesos e nota");
+    const panel = within(
+      screen.getByRole("region", { name: "Suas prioridades" }),
+    );
+    const top = Number(/\d+/.exec(panel.getByText(/Nota desta/).textContent!));
+    const points = panel
+      .getAllByText(/de \d+ pontos/)
+      .map((line) => Number(/\d+/.exec(line.textContent!)));
+    const sum = points.reduce((a, b) => a + b, 0);
+    expect(Math.abs(sum - top)).toBeLessThanOrEqual(points.length / 2);
+
+    click("Guardar");
+    await screen.findByText(/1 guardada/);
+    expect(screen.getByText(/^2 de \d+$/)).toBeTruthy();
+    click("Diminuir o peso de Sem sábado");
+    // Back to the first card, with the kept week still kept.
+    await screen.findByText(/^1 de \d+$/);
+    expect(screen.getByText(/1 guardada/)).toBeTruthy();
+    expect(screen.queryByText(/Contando/)).toBeNull();
+    expect(window.location.hash).toMatch(/noWeekend\.\w/);
+  });
+
+  it("keeps a week only once when it is dealt again", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Guardar");
+    await screen.findByText(/1 guardada/);
+    click("Desfazer");
+    await screen.findByText(/0 guardadas/);
+    click("Guardar");
+    click("Pesos e nota");
+    click("Aumentar o peso de Poucos buracos");
+    await screen.findByText("Guardada");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Guardar" })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click("Guardar");
+    await screen.findByText(/^2 de \d+$/);
+    expect(screen.getByText(/1 guardada/)).toBeTruthy();
+    click("Desfazer");
+    await screen.findByText(/^1 de \d+$/);
+    expect(screen.getByText(/1 guardada/)).toBeTruthy();
+  });
+
+  it("still offers a kept week that a new weight took out of the best ones", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    click("Guardar");
+    await screen.findByText(/1 guardada/);
+    const [kept] = JSON.parse(localStorage.getItem("gradear.kept")!).weeks;
+    // A step of the time question leaves it out of the deck: it is put together again.
+    const [course, section] = (kept.split("+")[0] as string).split("-");
+    const other = offering.courses
+      .find(({ code }) => code === course)!
+      .sections.find(({ id }) => id !== section)!;
+    const session = JSON.parse(sessionStorage.getItem("gradear.guide")!);
+    cleanup();
+    sessionStorage.setItem(
+      "gradear.guide",
+      JSON.stringify({
+        ...session,
+        mode: "deck",
+        trail: [{ course, ids: [other.id] }],
+        deck: { index: 9999, history: [] },
+      }),
+    );
+    render(<Planner />);
+    expect(
+      await screen.findByRole("heading", { name: /Qual você quer levar/ }),
+    ).toBeTruthy();
+    expect(screen.getByText(/Grade guardada · nota \d+/)).toBeTruthy();
+  });
+
+  // It walks the whole path twice, and the CI machine is several times slower than ours.
+  it("opens the kept weeks at any moment, also after the page reloads", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    // The opinions open inside the deck, and their arrows do not move the cards.
+    const inside = document.createElement("dialog");
+    const deck = screen.getByRole("group", { name: "Baralho de semanas" });
+    deck.append(inside);
+    fireEvent.keyDown(inside, { key: "ArrowRight" });
+    inside.remove();
+    expect(screen.getByText(/^1 de \d+$/)).toBeTruthy();
+    click("0 guardadas");
+    expect(screen.getByText(/Nenhuma semana guardada ainda/)).toBeTruthy();
+    click("Fechar");
+    click("Guardar");
+    await screen.findByText(/^2 de \d+$/);
+    click("Guardar");
+    await screen.findByText(/^3 de \d+$/);
+
+    cleanup();
+    sessionStorage.clear();
+    render(<Planner />);
+    await screen.findByRole("heading", { name: /Sua grade em cinco minutos/ });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByText("2 guardadas");
+    click("2 guardadas");
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByLabelText("Comparar a guardada 1"));
+    fireEvent.click(dialog.getByLabelText("Comparar a guardada 2"));
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Comparar 2 guardadas" }),
+    );
+    expect(dialog.getByRole("table", { name: "Turmas" })).toBeTruthy();
+    fireEvent.click(dialog.getAllByRole("button", { name: "Fechar" }).at(-1)!);
+    fireEvent.click(dialog.getByRole("button", { name: "Tirar a guardada 2" }));
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Ficar com a guardada 1" }),
+    );
+    await waitFor(() => expect(window.location.hash).toMatch(/s=pronta&a=/));
+    // Still at hand on the result.
+    click("1 guardada");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  }, 20_000);
+
+  it("holds three cards: the one on top and the next two, with number and score", async () => {
+    await open();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Começar/ })).toHaveProperty(
+        "disabled",
+        false,
+      ),
+    );
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    await screen.findByRole("heading", { name: /guardaria esta semana/ });
+    const [next, after] = screen.getAllByTestId("behind");
+    expect(next.textContent).toMatch(/#2nota \d+/);
+    expect(after.textContent).toMatch(/#3nota \d+/);
   });
 });

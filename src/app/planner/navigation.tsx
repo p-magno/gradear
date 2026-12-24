@@ -6,6 +6,7 @@ import { SITE_NAME } from "../site";
 import { brazilianDay } from "../../pwa/offline";
 import type { Panel } from "./choices";
 import { BrandMark } from "./brand-mark";
+import { CourseIcon, drawingOf } from "../icons/course-icon";
 
 const PATHS = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -21,6 +22,7 @@ const PATHS = {
     "M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
   equivalents: "M3 7h17l-4-4m5 14H4l4 4",
   check: "M5 12.5l4.5 4.5L19 7.5",
+  tour: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.5 5.5-2 5-5 2 2-5Z",
   moon: "M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z",
   sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19",
   menu: "M4 7h16M4 12h16M4 17h16",
@@ -54,10 +56,10 @@ export function Icon({
 }
 
 export const PANEL_LABELS: Record<Panel, string> = {
-  start: "Início",
-  guide: "Caminho guiado",
+  start: "Já cursei",
+  guide: "Achar a grade",
   ready: "Grade escolhida",
-  courses: "Disciplinas",
+  courses: "Quero pegar",
   schedules: "Grades",
   week: "Semana",
   compare: "Comparar",
@@ -178,6 +180,7 @@ export interface SideProps extends Nav {
   campuses: boolean;
   equivalents: boolean;
   hasChosen: boolean;
+  onTour: () => void;
   open: {
     rank: number;
     sections: readonly {
@@ -199,6 +202,7 @@ export function SideBody({
   campuses,
   equivalents,
   hasChosen,
+  onTour,
   open,
   onClose,
 }: SideProps) {
@@ -207,9 +211,9 @@ export function SideBody({
     onClose?.();
   };
   const entries: { icon: IconName; label: string; panel: Panel }[] = [
-    { icon: "home", label: "Caminho guiado", panel: "guide" },
-    { icon: "upload", label: "Importar ou buscar", panel: "start" },
-    { icon: "history", label: "Histórico", panel: "history" },
+    { icon: "history", label: "Já cursei", panel: "start" },
+    { icon: "courses", label: "Quero pegar", panel: "courses" },
+    { icon: "home", label: "Achar a grade", panel: "guide" },
     ...(campuses ? [{ icon: "campus", label: "Campus", panel: "campus" }] : []),
     ...(equivalents
       ? [{ icon: "equivalents", label: "Equivalências", panel: "equivalents" }]
@@ -229,10 +233,23 @@ export function SideBody({
             key={panel}
             icon={icon}
             label={label}
-            on={active === panel}
+            on={
+              active === panel ||
+              (panel === "start" &&
+                (active === "history" || active === "degree"))
+            }
             onClick={visit(panel)}
           />
         ))}
+        <MenuButton
+          icon="tour"
+          label="Conhecer o site"
+          on={false}
+          onClick={() => {
+            onTour();
+            onClose?.();
+          }}
+        />
       </div>
       {open && (
         <div className="border-t border-line pt-1.5">
@@ -248,11 +265,15 @@ export function SideBody({
                 key={course}
                 className="flex min-h-9 items-start gap-2 px-2 py-1.5 text-[13px] font-semibold"
               >
-                <span
-                  aria-hidden
-                  className="mt-1 size-2.5 shrink-0 rounded-[3px]"
-                  style={{ background: `var(--cat-${color})` }}
-                />
+                {drawingOf(course, name) ? (
+                  <CourseIcon code={course} color={`var(--cat-${color})`} />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="mx-[7px] mt-1 size-2.5 shrink-0 rounded-[3px]"
+                    style={{ background: `var(--cat-${color})` }}
+                  />
+                )}
                 <span className="min-w-0 flex-1 leading-snug wrap-anywhere">
                   {name}
                 </span>

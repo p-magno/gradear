@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
+import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { Compare } from "../../../../src/app/planner/compare";
 import { plan } from "../../../../src/planner/plan";
 import { request } from "../../planner/plan.test";
@@ -37,6 +38,32 @@ describe("Compare", () => {
       "Estruturas de Dados 1turma 02 · seg e qua 10:00–11:50turma 01 · sáb 08:00–11:50 diferente",
       "Matemática Discreta 2turma 01 · ter e qui 16:00–17:50turma 01 · ter e qui 16:00–17:50",
     ]);
+  });
+  it("says what is told of each professor only when the ratings may be shown", () => {
+    const [first, second] = schedules;
+    const taught = {
+      ...first,
+      picks: first.picks.map((pick, i) => ({
+        ...pick,
+        professors: i === 0 ? ["ANA LIMA"] : [],
+      })),
+    };
+    const { unmount } = render(
+      <Compare schedules={[taught, second]} names={names} onClose={() => {}} />,
+    );
+    expect(screen.queryByRole("table", { name: "Docentes" })).toBeNull();
+    unmount();
+    render(
+      <Compare
+        schedules={[taught, second]}
+        names={names}
+        reviews={readReviews([])}
+        onClose={() => {}}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Docentes" });
+    expect(table.textContent).toContain("Ana Lima: sem avaliação");
+    expect(table.textContent).toContain("a definir");
   });
   it("says when a course is in only one of them", () => {
     const [first] = schedules;

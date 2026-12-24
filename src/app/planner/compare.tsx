@@ -3,7 +3,9 @@ import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
 import { ScoreRing } from "./score";
 import { type Look, colorsOf } from "./schedule-list";
-import { describeTimes } from "../../text/format";
+import { describeTimes, personName } from "../../text/format";
+import type { Reviews } from "../../adapters/unb/reviews";
+import { shortTold } from "../ratings/summary";
 
 /** The whole row says it in words, so that colour is never the only cue. */
 function Row({ title, cells }: { title: string; cells: readonly string[] }) {
@@ -35,11 +37,13 @@ function Table({
   label,
   first,
   ranks,
+  title,
   children,
 }: {
   label: string;
   first: string;
   ranks: readonly number[];
+  title: string;
   children: React.ReactNode;
 }) {
   return (
@@ -52,7 +56,7 @@ function Table({
             </th>
             {ranks.map((rank) => (
               <th key={rank} scope="col" className="p-2 font-medium">
-                Grade {rank}
+                {title} {rank}
               </th>
             ))}
           </tr>
@@ -69,12 +73,18 @@ export function Compare({
   ranked = schedules,
   names,
   looks = new Map(),
+  title = "Grade",
+  reviews,
   onClose,
 }: {
   schedules: readonly PlannedSchedule[];
   ranked?: readonly PlannedSchedule[];
   names: ReadonlyMap<string, string>;
   looks?: ReadonlyMap<string, Look>;
+  /** What each column is called, before its number. */
+  title?: string;
+  /** Only when the ratings may be shown (ADR 0028). */
+  reviews?: Reviews;
   onClose: () => void;
 }) {
   const courses = [
@@ -108,7 +118,9 @@ export function Compare({
             className="flex flex-col items-center gap-2 rounded-card border border-line p-3"
           >
             <ScoreRing score={schedule.score} size={48} />
-            <b className="text-sm">Grade {ranks[i]}</b>
+            <b className="text-sm">
+              {title} {ranks[i]}
+            </b>
             <MiniWeek
               picks={schedule.picks}
               colors={colors}
@@ -117,7 +129,7 @@ export function Compare({
           </li>
         ))}
       </ul>
-      <Table label="Nota" first="Critério" ranks={ranks}>
+      <Table label="Nota" first="Critério" ranks={ranks} title={title}>
         <Row
           title="Nota"
           cells={schedules.map((s) => String(Math.round(s.score)))}
@@ -133,7 +145,7 @@ export function Compare({
           />
         ))}
       </Table>
-      <Table label="Turmas" first="Disciplina" ranks={ranks}>
+      <Table label="Turmas" first="Disciplina" ranks={ranks} title={title}>
         {courses.map((course) => (
           <Row
             key={course}
@@ -147,6 +159,28 @@ export function Compare({
           />
         ))}
       </Table>
+      {reviews && (
+        <Table label="Docentes" first="Docentes" ranks={ranks} title={title}>
+          {courses.map((course) => (
+            <Row
+              key={course}
+              title={looks.get(course)?.short ?? names.get(course) ?? course}
+              cells={schedules.map((s) => {
+                const pick = s.picks.find((p) => p.course === course);
+                if (!pick) return "fora";
+                return (
+                  pick.professors
+                    .map(
+                      (name) =>
+                        `${personName(name)}: ${shortTold(reviews, course, name)}`,
+                    )
+                    .join("; ") || "a definir"
+                );
+              })}
+            />
+          ))}
+        </Table>
+      )}
     </div>
   );
 }

@@ -10,6 +10,10 @@ import {
   spansOf,
   type TimeSpan,
 } from "../../text/format";
+import { CourseIcon } from "../icons/course-icon";
+
+/** On a phone a longer name takes the whole block, and the icon would cut it. */
+const LONG_NAME = 20;
 
 /** Where the evening starts; it is drawn only when there is something in it. */
 const EVENING = DAY_BLOCKS.findIndex(({ starts }) => starts >= "18:00");
@@ -91,6 +95,7 @@ export function Week({
             <button
               key={id}
               type="button"
+              data-tour={id === "record" ? "disc" : undefined}
               aria-pressed={view === id}
               onClick={() => setView(id)}
               className="min-h-11 rounded-[9px] px-3.5 text-[13px] font-bold text-ink-muted aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm md:min-h-9"
@@ -215,6 +220,13 @@ function Calendar({
               }
               className={`meeting flex flex-col items-center justify-center overflow-hidden px-0.5 text-center leading-tight ${unwanted ? "border-2 border-dashed border-mid-soft" : ""}`}
             >
+              {last > first && short.length <= LONG_NAME && (
+                <CourseIcon
+                  code={section.course}
+                  color={`var(--cat-${color})`}
+                  className="mb-0.5 size-5 @min-[34rem]:size-7"
+                />
+              )}
               <span className="text-[9.5px] font-bold tracking-[-0.06em] [overflow-wrap:break-word] @min-[34rem]:line-clamp-2 @min-[34rem]:text-sm @min-[34rem]:tracking-normal">
                 {short}
               </span>

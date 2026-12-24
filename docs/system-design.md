@@ -21,6 +21,7 @@ flowchart LR
   subgraph home["My computer"]
     S["SIGAA page saved by the browser"] --> C["Collectors (Python)"]
     U["UnDb API"] --> C
+    A["AvaliaUnB public pages"] --> C
   end
   C -->|"validated JSON, one commit per run"| D[("gradear-dados (private)")]
   D -->|"read-only token at build time"| B["Vercel build"]
@@ -69,7 +70,7 @@ the brute-force property test that guards the generator today guards this too.
 1. The week before, the collector runs daily; each run commits, and the deploy hook rebuilds the site.
 2. A student opens the site: HTML and scripts from the CDN, `term.json` once (7 KB for the FCTE), then the service worker keeps a copy.
 3. The student picks courses; the Web Worker searches and scores on the phone. The server sees nothing.
-4. Seats run out: the next collector run updates `seats`, the "seats left" criterion lowers full sections, and the page shows when the data were
+4. Seats run out: in the second round the next collector run updates `seats`, full sections leave the search (ADR 0038), and the page shows when the data were
    collected, so nobody trusts a stale number.
 5. If the site is down, the uptime check fails in GitHub Actions; if SIGAA changes its page, the collector's parse stage fails and its health
    alert fires, and the site keeps the last good data.
@@ -84,7 +85,43 @@ the brute-force property test that guards the generator today guards this too.
 | Whole university (#39) | 40 times more data | One file per academic unit plus a small index; the screen loads only the units in use |
 | Other universities (#41) | — | One adapter set per university (ADR 0011) |
 
-## 6. Decisions
+## 6. The flow inside the site
+
+Each stop answers one question only, and the past is never on the same screen as the plan (ADR 0043).
+
+```mermaid
+flowchart LR
+  A["1. Já cursei<br/>PDF, by hand or skip"] --> B["2. Quero pegar<br/>what is left, by semester, or the search"]
+  B --> C["3. Achar a grade<br/>two questions and the deck"]
+  C --> D["4. Levar ao SIGAA<br/>codes, calendar, record"]
+  D -. "the result is out" .-> C
+  D -. "optional invitation" .-> E["Talk with the calendar"]
+  C <-. "at any moment" .-> F["Weights, campus, equivalents, compare"]
+```
+
+**Who owns each piece of data.** A piece of information has one owner; the screens read from it and never keep a copy.
+
+| Data | Where it lives | Does it leave the device? | Who changes it |
+| --- | --- | --- | --- |
+| Passed courses, curriculum and past professors | `localStorage`, `gradear.transcript` | Never | Stop 1 |
+| List, weights, campus, pinned sections, screen | The address, after the `#` | Only if the student shares the link | Stops 2 to 4 |
+| Answers and place in the deck | `sessionStorage`, by offering | Never | Stop 3 |
+| Kept weeks | `localStorage`, by term | Never | Stops 3 and 4 |
+| What was already asked | `localStorage`, `gradear.questionnaire` | Never | The talk |
+| An answer about a professor | Private inbox | Only on the last button, "Enviar" | The talk |
+
+**Rules that keep impossible states out**
+
+- The schedules are always computed from what is above; no screen keeps a finished one. When the list or the campus changes, the search runs again.
+- The path knows on which offering it was walked: when the sections change, it starts again and says so.
+- A course without a section has one reason only: an activity with a supervisor, another campus, no section this term, or we do not know. The screen says which.
+- The invitation waits for three things: a week on screen, someone to review and no tour open. It never blocks the screen.
+- The tour lends example courses and takes them back at the end; what the student chose on the way stays.
+
+**Where a comment comes from.** The sources add up to one summary for each professor and course (`src/app/ratings/summary.ts`), which the deck, the
+week, the comparison and the result all read. A new source changes no screen: it changes the data file and the page "De onde vêm as opiniões".
+
+## 7. Decisions
 
 **Delegated (cheap to undo), to do when needed:** the deploy hook from `gradear-dados` to Vercel; branch and bound in the generator; one data
 file per academic unit when the whole university arrives.

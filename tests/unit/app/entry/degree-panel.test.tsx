@@ -7,81 +7,12 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { travelMinutes } from "../../../../src/adapters/unb/campus";
-import { readCatalog } from "../../../../src/adapters/unb/catalog";
-import { readOffering } from "../../../../src/adapters/unb/offering";
-import { readReviews } from "../../../../src/adapters/unb/reviews";
 import { DegreePanel } from "../../../../src/app/entry/degree-panel";
 import { Start } from "../../../../src/app/entry/start";
 import { Planner } from "../../../../src/app/planner/planner";
 import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
-import { type PlanRequest, plan } from "../../../../src/planner/plan";
-
-const sampleOf = (name: string) =>
-  JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
-const FCTE = "FACULDADE DE CIÊNCIAS E TECNOLOGIAS EM ENGENHARIA";
-// Only the FCTE is in the offering, as in the real data: the other units are not loaded yet.
-const rawOffering = sampleOf("offering");
-const withUnits = {
-  ...rawOffering,
-  courses: rawOffering.courses.map((course: object) => ({
-    ...course,
-    unit: FCTE,
-  })),
-};
-const offering = readOffering(withUnits);
-const term = {
-  offering,
-  catalog: readCatalog({ offering: withUnits }),
-  reviews: readReviews([sampleOf("reviews-undb")]),
-  reviewsPublished: true,
-  sample: true,
-};
-const unitOf = (code: string) =>
-  code.startsWith("MAT") ? "INSTITUTO DE MATEMÁTICA" : FCTE;
-const curricula = {
-  sample: true,
-  curricula: readdirSync("data/sample/curriculum").map((name) => {
-    const file = JSON.parse(
-      readFileSync(`data/sample/curriculum/${name}`, "utf8"),
-    );
-    return {
-      ...file,
-      courses: file.courses.map((course: { code: string }) => ({
-        ...course,
-        unit: unitOf(course.code),
-      })),
-    };
-  }),
-};
-
-function spawn(): Worker {
-  const worker = {
-    onmessage: null as ((event: { data: unknown }) => void) | null,
-    terminate: () => undefined,
-    postMessage: (request: PlanRequest) =>
-      queueMicrotask(() =>
-        worker.onmessage?.({ data: plan(request, travelMinutes) }),
-      ),
-  };
-  return worker as unknown as Worker;
-}
-
-/** What the server answers to /data/curricula.json: the file, or not found. */
-function serve(answer: "file" | "missing" | "down") {
-  const fetch = vi.fn(async () => {
-    if (answer === "down") throw new TypeError("offline");
-    return {
-      ok: answer === "file",
-      status: answer === "file" ? 200 : 404,
-      json: async () => curricula,
-    };
-  });
-  vi.stubGlobal("fetch", fetch);
-  return fetch;
-}
+import { curricula, sampleOf, serve, spawn, term, withUnits } from "./world";
 
 async function open(hash = "/", record?: object) {
   window.localStorage.clear();
@@ -120,9 +51,9 @@ describe("DegreePanel", () => {
     for (const answer of ["missing", "down"] as const) {
       serve(answer);
       await open();
-      expect((await screen.findByRole("status")).textContent).toMatch(
-        /matrizes ainda não foram carregadas/,
-      );
+      expect(
+        await screen.findByText(/matrizes ainda não foram carregadas/),
+      ).toBeTruthy();
       expect(screen.queryByLabelText("Curso")).toBeNull();
       cleanup();
     }
@@ -194,92 +125,97 @@ describe("DegreePanel", () => {
     expect(window.location.hash).not.toContain("m=");
   });
 
-  it("marks a whole level by hand and shows what is left, level by level", async () => {
-    await open("/#m=6360-2");
-    const left = await screen.findByRole("region", {
-      name: "Obrigatórias que faltam",
-    });
-    expect(within(left).getByText("1º nível")).toBeTruthy();
+  const kept = () =>
+    JSON.parse(window.localStorage.getItem("gradear.transcript") ?? "{}");
+  const statistics = /Probabilidade e Estatística Aplicado a Engenharia/;
+  const takenList = () =>
+    screen.findByRole("region", { name: "O que você já cursou" });
+  const box = (name: RegExp) =>
+    screen.getByRole<HTMLInputElement>("checkbox", { name });
+  const markFirst = () =>
     fireEvent.click(
-      screen.getByRole("button", { name: "Marcar o 1º nível inteiro" }),
+      screen.getByRole("button", { name: "Marcar o 1º semestre inteiro" }),
     );
-    expect(within(left).queryByText("1º nível")).toBeNull();
-    expect(within(left).getByText("2º nível")).toBeTruthy();
+  const unmarkFirst = () =>
+    fireEvent.click(
+      screen.getByRole("button", { name: "Desmarcar o 1º semestre" }),
+    );
+
+  it("marks a whole semester by hand and counts it, semester by semester", async () => {
+    await open("/#m=6360-2");
+    const list = await takenList();
+    expect(within(list).getByText("1º semestre")).toBeTruthy();
+    expect(within(list).getByText("2º semestre")).toBeTruthy();
+    const count = () => within(list).getByRole("heading").textContent;
+    expect(count()).toMatch(/^Já cursou · 0 de \d+ obrigatórias$/);
+    markFirst();
+    expect(count()).toMatch(/^Já cursou · 3 de \d+ obrigatórias$/);
+    expect(box(/Cálculo 1/).checked).toBe(true);
+    expect(kept().passed).toEqual(["MAT0025", "FGA0108", "FGA0157"]);
+  });
+
+  it("shows only what was passed, and offers nothing to take", async () => {
+    await open("/#m=6360-2");
+    await takenList();
     expect(
-      screen.getByRole("button", { name: "Desmarcar o 1º nível" }),
-    ).toBeTruthy();
-    const kept = JSON.parse(
-      window.localStorage.getItem("gradear.transcript") ?? "{}",
-    );
-    expect(kept.passed).toEqual(["MAT0025", "FGA0108", "FGA0157"]);
+      screen.queryByRole("button", { name: /Quero pegar [^→]|Escolher / }),
+    ).toBeNull();
+    expect(screen.queryByText(/Sem turma|com turma/)).toBeNull();
+    expect(window.location.hash).not.toContain("d=");
+  });
+
+  it("counts a mark by hand as taken, and unmarking takes it off both lists", async () => {
+    await open("/#m=6360-2");
+    await takenList();
+    markFirst();
+    expect(kept().direct).toEqual(kept().passed);
+    unmarkFirst();
+    expect(kept().passed).toEqual([]);
+    expect(kept().direct).toEqual([]);
+  });
+
+  it("does not call taken what an equivalent already fulfils, when marking the semester", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
+    });
+    await takenList();
+    markFirst();
+    expect(kept().direct).toContain("MAT0025");
+    expect(kept().direct).not.toContain("FGA0157");
+    expect(kept().passed).not.toContain("FGA0157");
+  });
+
+  it("does not take a second step from a course only counted as fulfilled", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      direct: [],
+      pending: [],
+      names: {},
+    });
+    await takenList();
+    expect(box(statistics).checked).toBe(false);
+  });
+
+  it("keeps what an old record says was passed, without guessing how", async () => {
+    await open("/#m=6360-2", { passed: ["MAT0025"], pending: [], names: {} });
+    await takenList();
+    expect(box(/Cálculo 1/).checked).toBe(true);
+    expect(kept()).toEqual({ passed: ["MAT0025"], pending: [], names: {} });
   });
 
   it("counts an equivalent of the curriculum as done", async () => {
-    await open("/#m=6360-2", { passed: ["EST0023"], pending: [], names: {} });
-    const left = await screen.findByRole("region", {
-      name: "Obrigatórias que faltam",
+    await open("/#m=6360-2", {
+      passed: ["EST0023"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
     });
-    expect(
-      within(left).queryByText(
-        "Probabilidade e Estatística Aplicado a Engenharia",
-      ),
-    ).toBeNull();
-    expect(within(left).getByText("Cálculo 1")).toBeTruthy();
-  });
-
-  it("says which have a section this term, which have none, and adds nothing until touched", async () => {
-    await open("/#m=6360-2");
-    const left = await screen.findByRole("region", {
-      name: "Obrigatórias que faltam",
-    });
-    // The FCTE is loaded and has no section of the TCC: that one is really without a section.
-    expect(within(left).getAllByText("Sem turma em 2027.1")).toHaveLength(1);
-    expect(window.location.hash).not.toContain("d=");
-    const choose = within(left).getByRole("button", {
-      name: "Escolher Matemática Discreta 2",
-    });
-    expect(choose.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(choose);
-    expect(window.location.hash).toContain("d=FGA0108~");
-    expect(
-      within(left)
-        .getByRole("button", { name: "Escolher Matemática Discreta 2" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    fireEvent.click(
-      within(left).getByRole("button", {
-        name: "Escolher Matemática Discreta 2",
-      }),
-    );
-    expect(window.location.hash).not.toContain("FGA0108");
-  });
-
-  it("does not call no section the courses of a unit that is not loaded, and warns once", async () => {
-    await open("/#m=6360-2");
-    const left = await screen.findByRole("region", {
-      name: "Obrigatórias que faltam",
-    });
-    // Cálculo 1 is of the Institute of Mathematics, which the offering does not have yet.
-    expect(
-      within(left).getAllByText("Turmas ainda não carregadas"),
-    ).toHaveLength(1);
-    const warnings = within(left).getAllByText(/ainda não foram carregadas/);
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0].textContent).toMatch(
-      /Faltam as turmas de Matemática: elas ainda não foram carregadas\. Confira no SIGAA\./,
-    );
-  });
-
-  it("offers no button for what has no section", async () => {
-    await open("/#m=6360-2");
-    const left = await screen.findByRole("region", {
-      name: "Obrigatórias que faltam",
-    });
-    expect(
-      within(left).queryByRole("button", {
-        name: "Escolher Trabalho de Conclusão de Curso 1",
-      }),
-    ).toBeNull();
+    await takenList();
+    expect(box(statistics).checked).toBe(true);
+    expect(box(/Cálculo 1/).checked).toBe(false);
   });
 
   it("tells the hours that are left, of the mandatory and of the optional courses", async () => {
@@ -297,186 +233,46 @@ describe("DegreePanel", () => {
 
   it("keeps the optional courses apart and closed", async () => {
     await open("/#m=6360-2");
-    const details = (await screen.findByText(/^Optativas do curso/)).closest(
-      "details",
-    );
+    const details = (
+      await screen.findByText("Optativas que já cursei")
+    ).closest("details");
     expect(details?.open).toBe(false);
     expect(
-      within(details as HTMLElement).getByText("Teoria dos Grafos"),
+      within(details as HTMLElement).getByRole("checkbox", {
+        name: /Teoria dos Grafos/,
+      }),
     ).toBeTruthy();
   });
 
-  it("goes on to the guided path with what was chosen", async () => {
+  it("goes on to choose what to take, keeping what was on the list", async () => {
     await open("/#m=6360-2&d=FGA0108~,FGA0146~");
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Seguir para o caminho guiado/,
+        name: "Continuar: o que quero pegar →",
       }),
     );
-    expect(window.location.hash).toContain("s=caminho");
+    expect(window.location.hash).toContain("s=disciplinas");
+    expect(window.location.hash).toContain("d=FGA0108~,FGA0146~");
   });
 
-  it("explains near the disabled guide button when courses are available to choose, and hides the hint once one is chosen", async () => {
+  it("says a curriculum is not confirmed", async () => {
+    const unconfirmed = {
+      ...curricula,
+      curricula: curricula.curricula.map((c) => ({
+        ...c,
+        confidence: "unconfirmed",
+      })),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => unconfirmed,
+      })),
+    );
     await open("/#m=6360-2");
-    const guide = (await screen.findByRole("button", {
-      name: /Seguir para o caminho guiado/,
-    })) as HTMLButtonElement;
-    expect(guide.disabled).toBe(true);
-    const hint = screen.getByText(/Toque em "Escolher".*disciplina/i);
-    expect(hint).toBeTruthy();
-    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Escolher Matemática Discreta 2" }),
-    );
-    expect(guide.disabled).toBe(false);
-    expect(guide.getAttribute("aria-describedby")).toBeNull();
-    expect(screen.queryByText(/Toque em "Escolher".*disciplina/i)).toBeNull();
-  });
-
-  it("explains near the disabled guide button when no course in the curriculum has open sections", async () => {
-    const unloaded = {
-      sample: true,
-      curricula: [
-        {
-          degree: "LETRAS",
-          code: "4120/1",
-          confidence: "unconfirmed",
-          courses: [
-            {
-              code: "LET0001",
-              name: "INTRODUÇÃO AOS ESTUDOS LITERÁRIOS",
-              hours: 60,
-              suggestedTerm: 1,
-              mandatory: true,
-              unit: "INSTITUTO DE LETRAS",
-              prerequisites: [],
-              equivalents: [],
-            },
-            {
-              code: "LET0002",
-              name: "OFICINA DE LEITURA",
-              hours: 60,
-              suggestedTerm: null,
-              mandatory: false,
-              unit: "INSTITUTO DE LETRAS",
-              prerequisites: [],
-              equivalents: [],
-            },
-          ],
-        },
-      ],
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => unloaded,
-      })),
-    );
-    await open("/#m=4120-1");
-    const guide = (await screen.findByRole("button", {
-      name: /Seguir para o caminho guiado/,
-    })) as HTMLButtonElement;
-    expect(guide.disabled).toBe(true);
-    const hint = screen.getByText(
-      /turmas deste curso ainda não foram carregadas.*SIGAA.*Disciplinas/i,
-    );
-    expect(hint).toBeTruthy();
-    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
-  });
-
-  it("explains near the disabled guide button when remaining courses only have sections on another campus", async () => {
-    const otherCampusOnly = {
-      sample: true,
-      curricula: [
-        {
-          degree: "ENGENHARIA DE SOFTWARE",
-          code: "4120/2",
-          confidence: "official",
-          courses: [
-            {
-              code: "FGA0146",
-              name: "ESTRUTURAS DE DADOS 1",
-              hours: 60,
-              suggestedTerm: 1,
-              mandatory: true,
-              unit: FCTE,
-              prerequisites: [],
-              equivalents: [],
-            },
-          ],
-        },
-      ],
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => otherCampusOnly,
-      })),
-    );
-    await open("/#m=4120-2&c=darcy-ribeiro");
-    const guide = (await screen.findByRole("button", {
-      name: /Seguir para o caminho guiado/,
-    })) as HTMLButtonElement;
-    expect(guide.disabled).toBe(true);
-    const hint = screen.getByText(
-      /outro campus.*Aceite outro campus.*Disciplinas/i,
-    );
-    expect(hint).toBeTruthy();
-    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
-    expect(
-      screen.queryByText(/turmas deste curso ainda não foram carregadas/i),
-    ).toBeNull();
-  });
-
-  it("shows a neutral hint when no remaining course is open, other-campus or not-loaded", async () => {
-    const noneOffered = {
-      sample: true,
-      curricula: [
-        {
-          degree: "ENGENHARIA DE SOFTWARE",
-          code: "4120/3",
-          confidence: "official",
-          courses: [
-            {
-              code: "FGA9999",
-              name: "TRABALHO DE CONCLUSÃO DE CURSO 1",
-              hours: 60,
-              suggestedTerm: 1,
-              mandatory: true,
-              unit: FCTE,
-              prerequisites: [],
-              equivalents: [],
-            },
-          ],
-        },
-      ],
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => noneOffered,
-      })),
-    );
-    await open("/#m=4120-3");
-    const guide = (await screen.findByRole("button", {
-      name: /Seguir para o caminho guiado/,
-    })) as HTMLButtonElement;
-    expect(guide.disabled).toBe(true);
-    const hint = screen.getByText(
-      /Não há turmas disponíveis desta matriz para escolher agora.*Disciplinas/i,
-    );
-    expect(hint).toBeTruthy();
-    expect(guide.getAttribute("aria-describedby")).toBe(hint.id);
-    expect(
-      screen.queryByText(/turmas deste curso ainda não foram carregadas/i),
-    ).toBeNull();
+    expect(await screen.findByText(/Currículo não confirmado/)).toBeTruthy();
   });
 });
 
@@ -484,11 +280,9 @@ describe("DegreePanel marking by hand", () => {
   it("keeps the list open and the focus where it was after the first mark", async () => {
     await open("/#m=6360-2");
     const box = await screen.findByRole("checkbox", { name: /Cálculo 1/ });
-    const details = box.closest("details") as HTMLDetailsElement;
-    expect(details.open).toBe(true);
+    expect(box.closest("details")).toBeNull();
     box.focus();
     fireEvent.click(box);
-    expect(details.open).toBe(true);
     expect(document.activeElement).toBe(
       screen.getByRole("checkbox", { name: /Cálculo 1/ }),
     );
@@ -497,14 +291,14 @@ describe("DegreePanel marking by hand", () => {
   it("says who fulfils a course by equivalence and lets the student undo that one", async () => {
     await open("/#m=6360-2", {
       passed: ["EST0023"],
+      direct: ["EST0023"],
       pending: [],
       names: { EST0023: "Estatística Aplicada" },
     });
-    fireEvent.click(await screen.findByText("Marcar o que já cursei"));
-    const box = screen.getByRole("checkbox", {
+    const box = await screen.findByRole("checkbox", {
       name: /Probabilidade e Estatística/,
-    }) as HTMLInputElement;
-    expect(box.checked).toBe(true);
+    });
+    expect(box).toHaveProperty("checked", true);
     expect(
       screen.getByText(/cumprida por Estatística Aplicada \(EST0023\)/),
     ).toBeTruthy();
@@ -513,6 +307,25 @@ describe("DegreePanel marking by hand", () => {
       JSON.parse(window.localStorage.getItem("gradear.transcript") ?? "{}")
         .passed,
     ).toEqual([]);
+  });
+
+  it("undoes with one touch a course the transcript itself says was fulfilled", async () => {
+    await open("/#m=6360-2", {
+      passed: ["EST0023", "FGA0157"],
+      direct: ["EST0023"],
+      pending: [],
+      names: {},
+    });
+    await screen.findByRole("region", { name: "O que você já cursou" });
+    const box = () =>
+      screen.getByRole<HTMLInputElement>("checkbox", {
+        name: /Probabilidade e Estatística/,
+      });
+    expect(box().checked).toBe(true);
+    fireEvent.click(box());
+    expect(box().checked).toBe(false);
+    const record = window.localStorage.getItem("gradear.transcript") ?? "{}";
+    expect(JSON.parse(record).passed).toEqual([]);
   });
 
   it("warns that a curriculum was refused instead of showing it empty", async () => {
@@ -554,12 +367,43 @@ describe("the whole screen and the curricula file", () => {
     window.localStorage.clear();
     window.history.replaceState(null, "", "/");
     render(<Planner spawn={spawn} />);
-    await screen.findByRole("button", { name: /Escolher meu curso/ });
+    await screen.findByRole("button", { name: "Marcar à mão" });
     await act(async () => undefined);
     expect(calls).toEqual(["/data/term.json"]);
-    fireEvent.click(screen.getByRole("button", { name: /Escolher meu curso/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar à mão" }));
     await screen.findByLabelText("Curso", { selector: "select" });
     expect(calls).toEqual(["/data/term.json", "/data/curricula.json"]);
+  });
+});
+
+describe("the curricula, read once", () => {
+  const twice = () => (
+    <WorkspaceProvider term={term} spawn={spawn}>
+      <DegreePanel />
+      <DegreePanel />
+    </WorkspaceProvider>
+  );
+  it("is asked once, however many screens show it", async () => {
+    const fetch = serve("file");
+    render(twice());
+    await act(async () => undefined);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("is asked again by the next screen after a failure", async () => {
+    const Screens = ({ shown }: { shown: boolean }) => (
+      <WorkspaceProvider term={term} spawn={spawn}>
+        {shown && <DegreePanel />}
+      </WorkspaceProvider>
+    );
+    serve("down");
+    const view = render(<Screens shown />);
+    // The status says "Carregando" first: what matters is what it says in the end.
+    expect(await screen.findByText(/não foram carregadas/)).toBeTruthy();
+    serve("file");
+    view.rerender(<Screens shown={false} />);
+    view.rerender(<Screens shown />);
+    expect(await screen.findByLabelText("Curso")).toBeTruthy();
   });
 });
 
@@ -573,7 +417,7 @@ describe("Start and the degree", () => {
       </WorkspaceProvider>,
     );
     await act(async () => undefined);
-    fireEvent.click(screen.getByRole("button", { name: /Escolher meu curso/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar à mão" }));
     expect(window.location.hash).toContain("s=curso");
   });
 });

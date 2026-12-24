@@ -44,7 +44,12 @@ function setup(open: unknown) {
     names: new Map([["A", "Cálculo"]]),
     request: null,
     offering: { term: "2027.1" },
-    choices: { avoid: EMPTY_WEEK, campuses: ["gama"], selected: null },
+    choices: {
+      avoid: EMPTY_WEEK,
+      campuses: ["gama"],
+      selected: null,
+      pinned: {},
+    },
     schedules: [],
   };
   return { go, choose };
@@ -82,6 +87,6 @@ describe("Ready", () => {
     expect(
       screen.getByRole("heading", { name: "Códigos do SIGAA" }),
     ).toBeTruthy();
-    expect(screen.getByText(/Turma 01/)).toBeTruthy();
+    expect(screen.getByText(/A · Turma 01/)).toBeTruthy();
   });
 });

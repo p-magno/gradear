@@ -15,13 +15,17 @@ import {
 import { BrandMark } from "./brand-mark";
 import { scheduleKey } from "./schedule-list";
 import { ScoreButton } from "./score";
+import { SoundButton } from "../sound/sound-button";
+import { useClickSounds, useSound } from "../sound/use-sound";
+import { Tour } from "../tour/tour";
+import { useTour } from "../tour/use-tour";
 import { useTheme } from "./use-theme";
 import { useWorkspace } from "./workspace";
 
-/** Typing in a field or having a dialog open keeps the shortcuts quiet. */
+/** Typing in a field, a dialog or the talk of the calendar keeps the shortcuts quiet. */
 function typing(target: EventTarget | null): boolean {
   return (
-    document.querySelector("dialog[open]") !== null ||
+    document.querySelector("dialog[open], .talk") !== null ||
     (target instanceof HTMLElement &&
       (target.isContentEditable ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)))
@@ -51,6 +55,8 @@ export function Window({
     searching,
   } = useWorkspace();
   const { dark, toggle } = useTheme();
+  useClickSounds(useSound().on);
+  const tour = useTour();
   const [menu, setMenu] = useState(false);
   const campuses = KNOWN_CAMPUSES.filter((campus) =>
     offering.courses.some((c) => c.sections.some((s) => s.campus === campus)),
@@ -96,6 +102,7 @@ export function Window({
     campuses: campuses.length > 1,
     equivalents,
     hasChosen: choices.selected !== null,
+    onTour: tour.start,
     open: open
       ? {
           rank,
@@ -148,6 +155,7 @@ export function Window({
               onPriorities={() => go("priorities")}
             />
           )}
+          <SoundButton className="flex size-11" />
           {themeButton}
         </div>
       </header>
@@ -158,6 +166,7 @@ export function Window({
         aria-busy={searching}
       >
         {children}
+        <Tour />
       </main>
       <Rail
         active={panel}
