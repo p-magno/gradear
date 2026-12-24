@@ -160,11 +160,18 @@ const stepped = ({ x, y, width, height }: Area, step: number, fill: string) => [
 const fits = (value: string, size: number, width: number) =>
   widthOf(value) * size * 1.03 <= width;
 
+/** What tells "Cálculo 1" from "Cálculo 2" stays when the rest is cut. */
+const NUMBERED = /^(.*?)((?: (?:\d+|[IVX]+|\([TLP]\)))+)$/;
+
 function cutTo(value: string, size: number, width: number): string {
   if (fits(value, size, width)) return value;
-  let end = value.length - 1;
-  while (end > 1 && !fits(`${value.slice(0, end)}…`, size, width)) end -= 1;
-  return `${value.slice(0, end)}…`;
+  const [, head = value, tail = ""] = NUMBERED.exec(value) ?? [];
+  const mark = tail ? "." : "…";
+  const cut = (end: number) =>
+    `${head.slice(0, end).replace(/[ .…]+$/, "")}${mark}${tail}`;
+  let end = head.length - 1;
+  while (end > 1 && !fits(cut(end), size, width)) end -= 1;
+  return cut(end);
 }
 
 /** The words in up to `most` lines, or nothing when they do not fit. */
@@ -198,11 +205,15 @@ function fitted(
         width,
         Math.floor(height / (size * LINE)),
       );
-      if (lines) return { size, lines };
+      if (lines) return { letters: size, lines, whole: true };
     }
   }
   const last = names[names.length - 1];
-  return { size: smallest, lines: [cutTo(last, smallest, width)] };
+  return {
+    letters: smallest,
+    lines: [cutTo(last, smallest, width)],
+    whole: false,
+  };
 }
 
 const minutes = (time: string) =>
@@ -329,28 +340,34 @@ const placeOf = ({ id, room }: Section) =>
 /** In a story: the icon over the name, and nothing that tells where the student will be. */
 function storyClass(at: Class, { names, icon }: Told, paper: boolean) {
   const { x, y, width, height } = at;
-  // A class of one block has no height for both.
-  const size = height < 80 ? 0 : height > 150 ? 62 : 36;
-  const { size: letters, lines } = fitted(
-    names.slice(1),
-    { width: width - 16, height: height - size - 14 },
-    32,
-    size ? 25 : 21,
-  );
-  const [stripe] = BRIGHT[at.colour];
+  const left = paper ? 18 : 8;
+  const inside = width - left - 8;
+  const written = (size: number) => ({
+    size,
+    ...fitted(
+      names.slice(1),
+      { width: inside, height: height - size - 14 },
+      32,
+      size ? 25 : 21,
+    ),
+  });
+  // A class of one block has no height for both, and the name matters more than the icon.
+  const drawn = Math.min(height > 150 ? 62 : 36, inside);
+  const withIcon = height < 80 ? null : written(drawn);
+  const { size, letters, lines } = withIcon?.whole ? withIcon : written(0);
   return [
     ...(size
       ? iconAt(
           icon,
-          paper ? x + 18 : x + (width - size) / 2,
+          paper ? x + left : x + (width - size) / 2,
           y + 8,
           size,
-          paper ? stripe : undefined,
+          paper ? BRIGHT[at.colour][0] : undefined,
         )
       : []),
     ...lines.map((line, i) =>
       text(
-        paper ? x + 18 : x + width / 2,
+        paper ? x + left : x + width / 2,
         y + size + 9 + letters * (i * LINE + 0.85),
         letters,
         line,
@@ -364,48 +381,65 @@ function storyClass(at: Class, { names, icon }: Told, paper: boolean) {
 /** In the wide one: the icon beside the name, and the Section and the room under them. */
 function wideClass(at: Class, { names, icon }: Told, paper: boolean) {
   const { x, y, width, height } = at;
-  const size = height > 80 ? 42 : 30;
-  const place = height > 62;
+  const fill = paper ? INK : WHITE;
   const left = paper ? 20 : 12;
-  const { size: letters, lines } = fitted(
+  const inside = width - left - 10;
+  const place = placeOf(at.section);
+  // The Section and the room are always there: a low class gives up the icon first.
+  if (height < 44) {
+    // Half a column has no width for the room too.
+    const told =
+      inside < 130 ? `T${at.section.id}` : cutTo(place, 16, inside * 0.55);
+    const taken = widthOf(told) * 16 * 1.03;
+    const { letters, lines } = fitted(
+      names,
+      { width: inside - taken - 10, height: 20 },
+      18,
+      16,
+    );
+    const line = y + height / 2 + 6;
+    return [
+      text(x + left, line, letters, lines[0], fill, { weight: 600 }),
+      text(x + width - 10, line, 16, told, fill, { align: "right" }),
+    ];
+  }
+  const low = height <= 62;
+  const tile = height > 80 ? 42 : 30;
+  const size = low || inside < 130 ? 0 : tile;
+  const gap = size ? size + 8 : 0;
+  const { letters, lines } = fitted(
     names,
-    {
-      width: width - left - size - 16,
-      height: height - (place ? 36 : 8),
-    },
+    { width: inside - gap, height: height - (low ? 24 : 36) },
     24,
     18,
   );
-  const fill = paper ? INK : WHITE;
   return [
-    ...iconAt(
-      icon,
-      x + left,
-      y + (place ? 9 : (height - size) / 2),
-      size,
-      paper ? BRIGHT[at.colour][0] : undefined,
-    ),
+    ...(size
+      ? iconAt(
+          icon,
+          x + left,
+          y + 9,
+          size,
+          paper ? BRIGHT[at.colour][0] : undefined,
+        )
+      : []),
     ...lines.map((line, i) =>
       text(
-        x + left + size + 8,
-        y + 6 + letters * (i * LINE + 0.85),
+        x + left + gap,
+        y + (low ? 5 : 6) + letters * (i * LINE + 0.85),
         letters,
         line,
         fill,
         { weight: 600 },
       ),
     ),
-    ...(place
-      ? [
-          text(
-            x + left,
-            y + height - 14,
-            18,
-            cutTo(placeOf(at.section), 18, width - left - 10),
-            fill,
-          ),
-        ]
-      : []),
+    text(
+      x + left,
+      y + height - (low ? 9 : 14),
+      low ? 16 : 18,
+      cutTo(place, low ? 16 : 18, inside),
+      fill,
+    ),
   ];
 }
 

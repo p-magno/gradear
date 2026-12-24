@@ -30,6 +30,8 @@ Delegated by the owner, reversible:
 ## Consequences
 
 - What to paint is a list made by a pure function, so the tests read the picture: what it says, the contrast (4.5:1 or more) and where each class sits.
+- A class of one block has little height: it gives up the icon, and keeps the name, the section and the room. Only two short classes that share the hours, in different parts of the term, may lose the room.
+- A cut name keeps its number, so that "Prática Médica 1" and "Prática Médica 2" stay apart.
 - Long names use the short names of the narrow week, and are cut only when not even those fit.
 - The table shows eight hours at least, so that a week with few classes is not stretched.
 - Without the scenery (offline, first visit) the picture comes out over a plain sky.
