@@ -5,7 +5,6 @@ import { plural } from "../../text/format";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
 import { WeekNotes } from "../ratings/week-notes";
-import { DEFAULT_CAMPUSES } from "../../adapters/unb/campus";
 import { ExportButtons } from "../planner/export-buttons";
 import { scheduleKey } from "../planner/schedule-list";
 import { useWorkspace } from "../planner/workspace";
@@ -144,11 +143,7 @@ export function Ready() {
         passRates={passRates}
         published={!!reviewsPublished}
       />
-      <Codes
-        picks={picks}
-        names={names}
-        home={choices.campuses[0] ?? DEFAULT_CAMPUSES[0]}
-      />
+      <Codes picks={picks} names={names} term={offering.term} />
       {request && (
         <Backups
           picks={picks}
@@ -156,7 +151,6 @@ export function Ready() {
           names={names}
           score={score}
           pinned={choices.pinned}
-          home={choices.campuses[0] ?? DEFAULT_CAMPUSES[0]}
           onList={() => go("schedules")}
           onSwap={(next) =>
             choose({ selected: scheduleKey({ picks: next, score, parts }) })

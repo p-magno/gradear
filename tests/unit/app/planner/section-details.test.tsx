@@ -26,16 +26,6 @@ const section = (campus: string): Section => ({
   professors: [],
   ...parseMeetingTimes("35M12"),
 });
-const show = (campus: string) =>
-  render(
-    <SectionDetails
-      picks={[section(campus)]}
-      names={new Map([["MAT0025", "Cálculo 1"]])}
-      reviews={readReviews([])}
-      pinned={{}}
-      onPin={() => undefined}
-    />,
-  );
 
 describe("SectionDetails reviews", () => {
   const review = {
