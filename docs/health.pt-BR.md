@@ -5,9 +5,10 @@ GRADEAR_EXPERIMENTAL_CRITERIA=1 liga a chave dos critérios experimentais. A fut
 tela de critérios precisa ler a chave antes de aparecer. Mudanças de ambiente na
 Vercel valem para os novos deploys. Nunca coloque dados pessoais ou tokens nas chaves.
 
-NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE=1 é uma chave pública que liga tanto o convite
-para o questionário, mostrado depois que o estudante importa o histórico, quanto o
-formulário de pedido de exclusão na página de Privacidade.
+NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE=1 é uma chave pública que liga o convite para o
+questionário, mostrado depois que o estudante importa o histórico, a página aberta
+/avaliar com os links para ela e o formulário de pedido de exclusão na página de
+Privacidade. Sem ela, /avaliar responde 404.
 
 GRADEAR_INBOX_TOKEN é um segredo definido só no ambiente Production da Vercel, com
 permissão de escrita em Contents restrita a p-magno/gradear-dados. POST /api/questionnaire

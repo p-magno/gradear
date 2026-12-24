@@ -1,10 +1,14 @@
-export interface Invitation {
+/** The class an answer is about; `name` is the one of the course. */
+export interface Subject {
   readonly course: string;
   readonly professor: string;
   readonly term: string;
+  readonly name: string;
+}
+
+export interface Invitation extends Subject {
   readonly status: "approved" | "failed" | "enrolled";
   readonly mention?: string;
-  readonly name: string;
 }
 
 export interface Taken {
@@ -29,6 +33,14 @@ export function normalizeName(name: string): string {
     .toUpperCase()
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** One answer for each of these on a device, whatever the term (ADR 0035). */
+export function pairOf({
+  course,
+  professor,
+}: Pick<Subject, "course" | "professor">): string {
+  return `${course}|${normalizeName(professor)}`;
 }
 
 export function currentTerm(today: Date): string {
@@ -78,11 +90,10 @@ export function invitations(
   } of taken) {
     if (!eligible(status, term, today, termEnd)) continue;
     for (const professor of professors) {
-      const normalized = normalizeName(professor);
-      const key = `${course}|${normalized}`;
+      const key = pairOf({ course, professor });
       const previous = pairs.get(key);
       if (
-        !normalized ||
+        !professor.trim() ||
         (previous && order(previous.term) >= order(term)) ||
         asked.answered.includes(key) ||
         reviewCount(course, professor) >= 3

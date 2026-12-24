@@ -11,6 +11,7 @@ import {
   type Reviews,
 } from "../../adapters/unb/reviews";
 import { personName, plural } from "../../text/format";
+import { RateLink } from "../questionnaire/rate-link";
 import {
   ASPECT_LABELS,
   type Summary,
@@ -169,6 +170,9 @@ export function ProfessorReviews({
           {siteLead(site.teaching !== null, site.count, summary)}
           {plural(site.count, "avaliação", "avaliações")} do <AvaliaUnB />
         </p>
+      )}
+      {summary.teaching === null && (
+        <RateLink course={course} professor={professor} />
       )}
       {passRate && (
         <p className="text-xs text-ink-muted tabular-nums">
