@@ -4,7 +4,11 @@ import {
   compatible,
   withinCredits,
 } from "../../../src/engine/constraints";
-import type { Meeting, Section } from "../../../src/engine/section";
+import {
+  type Meeting,
+  type Section,
+  meetOnWeekdays,
+} from "../../../src/engine/section";
 import { weekOf } from "../../../src/engine/week-mask";
 
 const ninetyMinutesApart = (a: string, b: string) => (a === b ? 0 : 90);
@@ -182,6 +186,26 @@ describe("compatible when the overlap holds no day of the class", () => {
     expect(
       compatible(a, on("2027-05-10", "2027-05-10"), ninetyMinutesApart),
     ).toBe(false);
+    expect(
+      compatible(on("2027-05-11", "2027-05-11"), a, ninetyMinutesApart),
+    ).toBe(true);
+  });
+  it("only asks about the weekdays on which the two really conflict", () => {
+    // They clash on Mondays; on Tuesdays one meets in the morning, the other at night.
+    const a = withPeriod(
+      { start: "2027-03-15", end: "2027-05-11" },
+      "gama",
+      monday,
+      meeting(1, 3, "10:55-11:50"),
+    );
+    const b = withPeriod(
+      { start: "2027-05-11", end: "2027-07-16" },
+      "gama",
+      monday,
+      meeting(1, 11, "19:00-19:50"),
+    );
+    expect(compatible(a, b, ninetyMinutesApart)).toBe(true);
+    expect(compatible(b, a, ninetyMinutesApart)).toBe(true);
   });
   it("applies it to the trip between campuses too", () => {
     const a = on("2027-03-15", "2027-05-11");
@@ -199,5 +223,11 @@ describe("compatible when the overlap holds no day of the class", () => {
       meeting(0, 4, "12:00-12:55"),
     );
     expect(compatible(a, c, ninetyMinutesApart)).toBe(false);
+  });
+});
+
+describe("meetOnWeekdays", () => {
+  it("counts two missing periods as the whole term", () => {
+    expect(meetOnWeekdays(undefined, undefined, 0b1)).toBe(true);
   });
 });

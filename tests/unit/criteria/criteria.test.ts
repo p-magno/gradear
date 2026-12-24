@@ -54,6 +54,31 @@ describe("free lunch", () => {
   });
 });
 
+describe("an hour exactly", () => {
+  const onMonday = (starts: string, ends: string) =>
+    section("A", "2M1", {
+      meetings: [{ day: 0, block: 0, starts, ends }],
+    });
+
+  it.each([
+    ["12:30", "14:00", "from 11:30 to the first class"],
+    ["11:30", "13:00", "from the last class to 14:00"],
+  ])("is enough for lunch: %s to %s, %s", (starts, ends) => {
+    expect(judge("freeLunch", [onMonday(starts, ends)])[0]).toBe(1);
+  });
+});
+
+describe("order of the sections", () => {
+  it("does not matter: each day is read by the clock", () => {
+    expect(
+      judge("fewGaps", [section("B", "2T2"), section("A", "2M12")]),
+    ).toEqual(judge("fewGaps", [section("A", "2M12"), section("B", "2T2")]));
+    expect(
+      judge("fewGaps", [section("B", "2T2"), section("A", "2M12")]),
+    ).toEqual([0.583, "4h10 de espera entre aulas na semana"]);
+  });
+});
+
 describe("free days", () => {
   it.each([
     ["23456M1", 0, "Nenhum dia livre de segunda a sexta"],
@@ -204,6 +229,13 @@ describe("difficulty balance", () => {
         difficulty,
       }),
     ).toEqual([0.5, "1 de 2 disciplinas é difícil"]);
+  });
+  it("does not call hard a course right at the limit of 0.6", () => {
+    expect(
+      judge("difficultyBalance", [section("A", "2M1")], {
+        difficulty: new Map([["A", 0.6]]),
+      }),
+    ).toEqual([1, "Nenhuma disciplina difícil"]);
   });
   it("keeps a course without data neutral next to an easy one", () => {
     expect(
