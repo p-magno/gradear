@@ -115,6 +115,7 @@ describe("readPassRates", () => {
   it.each([
     { students: 0 },
     { students: 1.5 },
+    { students: undefined },
     { passed: -1 },
     { passed: 2 },
     { passed: NaN },
@@ -145,6 +146,27 @@ describe("pass rate labels", () => {
       "Aprovação 78% · 9 alunos · oficial · UnB",
     );
   });
+  it.each([
+    ["59,6%", 28, 47],
+    ["59,5%", 119, 200],
+    ["59,9%", 5_999, 10_000],
+    ["59%", 5_949, 10_000],
+    ["60%", 6_000, 10_000],
+    ["60%", 6_049, 10_000],
+    ["70%", 695, 1_000],
+  ])(
+    "rounds, but never up to the cut of the difficulty: %s",
+    (shown, passed, students) => {
+      const figure = { rate: passed / students, students, passed };
+      const text = `${shown} · ${students} alunos · oficial · UnB`;
+      expect(describeCoursePassRate({ ...figure, provisional: false })).toBe(
+        `Aprovação na disciplina: ${text}`,
+      );
+      expect(describePassRate({ ...figure, provisional: false })).toBe(
+        `Aprovação ${text}`,
+      );
+    },
+  );
   it("counts enrollments and says that the withdrawals are among them", () => {
     const six = {
       rate: 44 / 138,
