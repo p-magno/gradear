@@ -127,9 +127,10 @@ it("spends the answers and the deletions of a connection apart", () => {
 });
 
 it("keeps codes that do not tie the answers of an address to its deletions", () => {
+  const request = from("192.0.2.1");
   const set = vi.spyOn(Map.prototype, "set");
-  allowSender(from("192.0.2.1"));
-  allowDeletion(from("192.0.2.1"));
+  allowSender(request);
+  allowDeletion(request);
   const codes = set.mock.calls
     .map(([key]) => key)
     .filter((key) => typeof key === "string");
