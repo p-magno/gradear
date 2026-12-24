@@ -249,7 +249,7 @@ describe("the tour", () => {
       }),
     ).toBeTruthy();
     const card = screen.getByRole("region", { name: STEPS[2].title });
-    expect(card.textContent).toMatch(/equivalente/);
+    expect(card.textContent).toMatch(/equivalente/i);
   });
 
   it("lends another example to who leaves the campus of the first one", async () => {

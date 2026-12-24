@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { STEPS } from "../../src/app/tour/steps";
 
 test("someone new goes through the site and starts with an empty list", async ({
   page,
@@ -26,15 +27,30 @@ test("someone new goes through the site and starts with an empty list", async ({
   await expect(page).not.toHaveURL(/d=/);
 });
 
+/** The four campuses, as the real offering has them: the invented sample has two. */
+async function withEveryCampus(page: Page) {
+  await page.route("**/data/term.json", async (route) => {
+    const response = await route.fetch();
+    const term = await response.json();
+    const away = term.offering.courses
+      .flatMap((course: { sections: { campus: string }[] }) => course.sections)
+      .filter(({ campus }: { campus: string }) => campus !== "gama");
+    away[0].campus = "ceilandia";
+    away[1].campus = "planaltina";
+    await route.fulfill({ response, json: term });
+  });
+}
+
 for (const [width, height] of [
   [390, 844],
   [390, 664],
   [1440, 900],
 ]) {
-  test(`the campuses are framed and not under the card on a screen of ${width} x ${height}`, async ({
+  test(`the card covers nothing written about the campuses at ${width} x ${height}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
+    await withEveryCampus(page);
     await page.goto("/");
     await page.getByRole("button", { name: /Primeira vez aqui/ }).click();
     const next = page.getByRole("button", { name: "Próximo", exact: true });
@@ -42,18 +58,17 @@ for (const [width, height] of [
     await next.click();
     const framed = page.locator("[data-tour-on]");
     await expect(framed).toHaveAttribute("data-tour", "campus");
-    const card = page.getByRole("region", {
-      name: "Decida onde aceita estudar",
-    });
-    // Smooth or not, the scroll has ended when every campus is between the header and the card.
+    const card = page.getByRole("region", { name: STEPS[2].title });
+    // The panel comes in with a short movement: the places are read until they are at rest.
+    const counts = framed.getByText(/turmas? de exemplo/);
+    await expect(counts).toHaveCount(4);
     await expect(async () => {
       const area = await page.locator(".content").boundingBox();
       const foot = await card.boundingBox();
-      for (const campus of await framed.getByRole("button").all()) {
-        const box = await campus.boundingBox();
-        expect(box!.y).toBeGreaterThanOrEqual(area!.y);
-        expect(box!.y + box!.height).toBeLessThanOrEqual(foot!.y);
-      }
+      const first = await framed.getByText("Gama").boundingBox();
+      const last = await counts.last().boundingBox();
+      expect(first!.y).toBeGreaterThanOrEqual(area!.y);
+      expect(last!.y + last!.height).toBeLessThanOrEqual(foot!.y);
     }).toPass({ timeout: 5_000 });
   });
 }
