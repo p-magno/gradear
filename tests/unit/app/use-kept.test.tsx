@@ -2,8 +2,14 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { useKept } from "../../../src/app/kept/use-kept";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** A page of its own for each test: the module remembers what the browser refused to save. */
+let useKept: typeof import("../../../src/app/kept/use-kept").useKept;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ useKept } = await import("../../../src/app/kept/use-kept"));
+});
 
 afterEach(() => {
   cleanup();
@@ -45,6 +51,13 @@ describe("the weeks kept in the deck", () => {
     saved(["b", "c"], "2031.2");
     act(() => result.current.drop("b"));
     expect(result.current.keys).toEqual(["c"]);
+  });
+  it("are left as saved when a week already there is kept again", () => {
+    saved(["a"]);
+    const before = localStorage.getItem("gradear.kept");
+    const { result } = open();
+    act(() => result.current.keep("a"));
+    expect(localStorage.getItem("gradear.kept")).toBe(before);
   });
   it("are none in the page the server draws", () => {
     saved(["a"]);

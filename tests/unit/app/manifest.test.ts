@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import manifest from "../../../src/app/manifest";
-import { SITE_NAME } from "../../../src/app/site";
+import { SITE_NAME, SITE_URL } from "../../../src/app/site";
 
 /** The size written in the header of the PNG file that the site serves. */
 function sizeOf(src: string) {
@@ -20,8 +20,10 @@ describe("what lets the phone install the site", () => {
       display: "standalone",
     });
     expect(app.description).toBeTruthy();
-    expect(app.scope).toMatch(/^\//);
-    expect(app.start_url?.startsWith(app.scope!)).toBe(true);
+    for (const address of [app.scope, app.start_url]) {
+      const { origin, pathname } = new URL(address!, SITE_URL);
+      expect([origin, pathname]).toEqual([SITE_URL, "/"]);
+    }
   });
   it("has colours for the splash screen and the system bar", () => {
     const app = manifest();
@@ -37,9 +39,13 @@ describe("what lets the phone install the site", () => {
   });
   it("has the icons an install asks for: 192, 512 and one that can be masked", () => {
     const app = manifest();
-    const sizes = (purpose?: string) =>
-      app.icons!.filter((icon) => icon.purpose === purpose).map((i) => i.sizes);
-    expect(sizes()).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+    const sizes = (purpose: string) =>
+      app
+        .icons!.filter((icon) => (icon.purpose ?? "any") === purpose)
+        .map((icon) => icon.sizes);
+    expect(sizes("any")).toEqual(
+      expect.arrayContaining(["192x192", "512x512"]),
+    );
     expect(sizes("maskable")).toContain("512x512");
   });
 });

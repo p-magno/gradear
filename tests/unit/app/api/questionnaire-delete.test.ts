@@ -182,9 +182,16 @@ it("allows only POST", () => {
   expect(response.headers.get("Allow")).toBe("POST");
 });
 
-it("accepts a code pasted with spaces around it", async () => {
-  github
-    .mockResolvedValueOnce(Response.json({ truncated: false, tree: [] }))
-    .mockResolvedValueOnce(new Response(null, { status: 201 }));
+it("asks GitHub the same for a code pasted with spaces as for a clean one", async () => {
+  github.mockImplementation(async (_url, init) =>
+    init?.method === "PUT"
+      ? new Response(null, { status: 201 })
+      : Response.json({ truncated: false, tree: [] }),
+  );
+  expect((await submit({ code })).status).toBe(202);
   expect((await submit({ code: `  ${code}\n` })).status).toBe(202);
+  const [clean, pasted] = github.mock.calls
+    .filter(([, init]) => init?.method === "PUT")
+    .map(([, init]) => String(init?.body));
+  expect(pasted).toBe(clean);
 });

@@ -197,10 +197,11 @@ describe("what a class says in the picture", () => {
       {
         ...section("2M12"),
         professors: ["FULANO INVENTADO"],
-        seats: { offered: 37, taken: 29 },
+        seats: { offered: 987654, taken: 876543 },
       },
     ]);
-    expect(svg.textContent).not.toMatch(/FULANO|\b(37|29)\b/i);
+    const sent = new XMLSerializer().serializeToString(svg);
+    expect(sent).not.toMatch(/FULANO|987654|876543/i);
   });
   it("puts the title and the days on the picture, over a white page", () => {
     const { svg, text, width } = picture([], new Map(), "Grade 2031.1");
