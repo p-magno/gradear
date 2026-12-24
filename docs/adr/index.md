@@ -13,6 +13,7 @@ and follows the numbering of the files in `docs/adr/`.
 - [0056. Percentages without the number of students](0056-percentages-without-the-number-of-students.md)
 - [0055. An open page to rate a professor](0055-an-open-page-to-rate-a-professor.md)
 - [0054. The official pass rate counts in the difficulty](0054-the-official-pass-rate-counts-in-the-difficulty.md)
+- [0053. Choosing the professors](0053-choosing-the-professors.md)
 - [0051. What the free seats mean at each stage of the enrollment](0051-what-the-free-seats-mean-at-each-stage.md)
 - [0049. The public file may take 350 KB compressed](0049-the-public-file-may-take-350-kb.md)
 - [0048. The address is gradear.com.br](0048-the-address-is-gradear-com-br.md)
