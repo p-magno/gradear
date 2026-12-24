@@ -18,9 +18,11 @@ function expectMirrored(polygon: string) {
 }
 
 describe("the shape of the funnel", () => {
-  const { solid, ghost } = funnelPoints([336, 36, 4, null, null], 2, 336);
+  // Drawn inside each test: the mutation run only counts what a test itself calls.
+  const drawn = () => funnelPoints([336, 36, 4, null, null], 2, 336);
 
   it("is symmetric, from left to right, and narrows with the count", () => {
+    const { solid } = drawn();
     expectMirrored(solid);
     const top = points(solid).slice(0, 4);
     expect(top[0]).toEqual([0, MIDDLE - halfHeight(336, 336)]);
@@ -30,6 +32,7 @@ describe("the shape of the funnel", () => {
   });
 
   it("shows the road ahead from where it stopped to a thin end", () => {
+    const { solid, ghost } = drawn();
     expectMirrored(ghost);
     const [from, end] = points(ghost);
     expect(from).toEqual(points(solid)[3]);
