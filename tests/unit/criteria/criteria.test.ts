@@ -250,6 +250,75 @@ describe("difficulty balance", () => {
       "Sem dados de dificuldade: neutro",
     ]);
   });
+
+  const HARD = [0, "1 de 1 disciplina é difícil"];
+  const NOT_HARD = [1, "Nenhuma disciplina difícil"];
+  const NEUTRAL = [0.5, "Sem dados de dificuldade: neutro"];
+  it.each([
+    ["59.99% passed", { students: 10_000, passed: 5_999 }, HARD],
+    ["60% passed", { students: 10_000, passed: 6_000 }, NOT_HARD],
+    ["60% of 30 students", { students: 30, passed: 18 }, NOT_HARD],
+    ["30 students", { students: 30, passed: 17 }, HARD],
+    ["29 students", { students: 29, passed: 0 }, NEUTRAL],
+    ["nobody", { students: 0, passed: 0 }, NEUTRAL],
+    ["only a percentage", { rate: 0.1, students: undefined }, NEUTRAL],
+    ["no count of who passed", { students: 100 }, NEUTRAL],
+  ])("reads the official pass rate: %s", (_, rate, expected) => {
+    expect(
+      judge("difficultyBalance", [section("A", "2M1")], {
+        passRates: new Map([["A", rate]]),
+      }),
+    ).toEqual(expected);
+  });
+  it.each([
+    [
+      "55% with the withdrawals, 61% without",
+      { students: 100, passed: 55, withdrawn: 10 },
+      NOT_HARD,
+    ],
+    [
+      "32% with the withdrawals, 37% without",
+      { students: 138, passed: 44, withdrawn: 19 },
+      HARD,
+    ],
+    [
+      "29 students without the withdrawals",
+      { students: 40, passed: 5, withdrawn: 11 },
+      NEUTRAL,
+    ],
+    [
+      "30 students without the withdrawals",
+      { students: 40, passed: 5, withdrawn: 10 },
+      HARD,
+    ],
+  ])("leaves the withdrawals out: %s", (_, rate, expected) => {
+    expect(
+      judge("difficultyBalance", [section("A", "2M1")], {
+        passRates: new Map([["A", rate]]),
+      }),
+    ).toEqual(expected);
+  });
+  it.each([
+    ["hard by the opinion only", 0.7, 0.9, HARD],
+    ["hard by the pass rate only", 0.2, 0.4, HARD],
+    ["hard by both", 0.7, 0.4, HARD],
+    ["hard by neither", 0.2, 0.9, NOT_HARD],
+  ])("takes one of the two as enough: %s", (_, opinion, passed, expected) => {
+    expect(
+      judge("difficultyBalance", [section("A", "2M1")], {
+        difficulty: new Map([["A", opinion]]),
+        passRates: new Map([["A", { students: 100, passed: passed * 100 }]]),
+      }),
+    ).toEqual(expected);
+  });
+  it("keeps the opinion when the pass rate has too few students", () => {
+    expect(
+      judge("difficultyBalance", [section("B", "2M1")], {
+        difficulty,
+        passRates: new Map([["B", { students: 29, passed: 1 }]]),
+      }),
+    ).toEqual(NOT_HARD);
+  });
 });
 
 describe("unlocks", () => {

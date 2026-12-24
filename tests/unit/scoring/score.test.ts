@@ -112,6 +112,10 @@ describe("weights", () => {
   it.each([
     ["preferredShift", { shift: "morning" as const }],
     ["difficultyBalance", { difficulty: new Map([["A", 0.5]]) }],
+    [
+      "difficultyBalance",
+      { passRates: new Map([["A", { students: 30, passed: 30 }]]) },
+    ],
   ])("counts %s only once its data is there", (id, data) => {
     const weights = only({ noWeekend: 2, [id]: 1 });
     expect(relevantWeights(weights, NO_CONTEXT)).toEqual(
@@ -120,6 +124,19 @@ describe("weights", () => {
     expect(relevantWeights(weights, { ...NO_CONTEXT, ...data })).toEqual(
       weights,
     );
+  });
+
+  it.each([
+    ["too few students", { students: 29, passed: 1 }],
+    ["only a percentage", { rate: 0.1, students: undefined }],
+  ])("does not count the difficulty by a pass rate of %s", (_, rate) => {
+    const weights = only({ noWeekend: 2, difficultyBalance: 1 });
+    expect(
+      relevantWeights(weights, {
+        ...NO_CONTEXT,
+        passRates: new Map([["A", rate]]),
+      }),
+    ).toEqual(only({ noWeekend: 2 }));
   });
 
   it("counts the seats left only when some section tells them", () => {
