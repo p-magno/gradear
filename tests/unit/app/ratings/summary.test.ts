@@ -131,7 +131,11 @@ describe("describeSummary", () => {
     );
     expect(say({ count: 5 })).toBe("50% recomendam · 5 avaliações");
     expect(say({ count: 1, teaching: null, recommend: null })).toBe(
-      "1 avaliação, ainda é pouco para dar nota",
+      "1 avaliação · a nota sai com 3 da mesma fonte",
+    );
+    const apart = review({ count: 2, teaching: null, recommend: null });
+    expect(describeSummary(summaryOf([apart, apart]))).toBe(
+      "4 avaliações · a nota sai com 3 da mesma fonte",
     );
   });
   it("writes the rating out of five, the way it is read here", () => {
