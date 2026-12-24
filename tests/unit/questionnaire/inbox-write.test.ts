@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Inbox = typeof import("../../../src/questionnaire/inbox");
-type Reply = () => Response;
+type Reply = (signal?: AbortSignal | null) => Response | Promise<Response>;
 
 const NOW = new Date("2027-01-10T14:10:00Z");
 const TREE = "/git/trees/inbox";
@@ -14,14 +14,20 @@ let onWrite: Reply | null;
 let onList: Reply;
 let writeMs: number;
 
+/** GitHub takes the request and says nothing until the other side gives up. */
+const silence: Reply = (signal) =>
+  new Promise((_, reject) =>
+    signal?.addEventListener("abort", () => reject(signal.reason)),
+  );
+
 /** One branch: a write that began before another one ended finds it moved, and is refused. */
 async function github(url: string | URL | Request, init?: RequestInit) {
   calls += 1;
-  if (String(url).includes(TREE)) return onList();
+  if (String(url).includes(TREE)) return onList(init?.signal);
   writes += 1;
   const head = saved.length;
   await new Promise((done) => setTimeout(done, writeMs));
-  if (onWrite) return onWrite();
+  if (onWrite) return onWrite(init?.signal);
   if (head !== saved.length) return new Response(null, { status: 409 });
   saved.push(String(url));
   expect(init?.method).toBe("PUT");
@@ -31,13 +37,16 @@ async function github(url: string | URL | Request, init?: RequestInit) {
 const send = (id = "one") =>
   inbox.writeInbox({ folder: "questionnaire", id, answer: {}, code: id });
 
-/** Lets the time go by until the answer comes, and tells how long it took. */
+/** Lets half a minute go by, and tells the answer and how long it took. */
 async function answerOf(sending: Promise<Response>) {
   const start = Date.now();
-  let took = 0;
-  void sending.then(() => (took = Date.now() - start));
+  let answer: { response: Response; took: number } | undefined;
+  void sending.then((response) => {
+    answer = { response, took: Date.now() - start };
+  });
   await vi.advanceTimersByTimeAsync(30_000);
-  const response = await sending;
+  if (!answer) throw new Error("no answer in 30 seconds");
+  const { response, took } = answer;
   return { status: response.status, text: await response.text(), took };
 }
 
@@ -45,6 +54,12 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
   vi.stubEnv("GRADEAR_INBOX_TOKEN", "test-only");
   vi.stubGlobal("fetch", github);
+  // The real one does not follow the fake clock.
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new Error("timeout")), ms);
+    return controller.signal;
+  });
   saved = [];
   writes = 0;
   calls = 0;
@@ -57,6 +72,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -90,6 +106,32 @@ describe("answers sent at the same time", () => {
     onWrite = () => new Response(null, { status });
     expect((await answerOf(send())).status).toBe(502);
     expect(writes).toBe(1);
+  });
+});
+
+describe("a GitHub that does not answer", () => {
+  it("to the count does not keep the person waiting", async () => {
+    onList = silence;
+    const { status, took } = await answerOf(send());
+    expect(status).toBe(502);
+    expect(took).toBe(5000);
+    expect(writes).toBe(0);
+  });
+
+  it("to the write does not either, and the write is not repeated", async () => {
+    onWrite = silence;
+    const { status, took } = await answerOf(send());
+    expect(status).toBe(502);
+    expect(took).toBe(writeMs + 5000);
+    expect(writes).toBe(1);
+  });
+
+  it("gets the whole time again in each try", async () => {
+    writeMs = 4000;
+    const refusals = [409, 201];
+    onWrite = () => new Response(null, { status: refusals.shift() });
+    expect((await answerOf(send())).status).toBe(201);
+    expect(writes).toBe(2);
   });
 });
 
@@ -160,6 +202,42 @@ describe("the limit of GitHub", () => {
     expect((await send("two")).status).toBe(429);
     expect((await trying).status).toBe(429);
     expect(writes).toBe(1);
+  });
+
+  it("is never cut short by a shorter one that arrives later", async () => {
+    const waits = ["900", "1"];
+    onWrite = () =>
+      new Response(null, {
+        status: 429,
+        headers: { "retry-after": waits.shift() ?? "" },
+      });
+    const both = [send("one"), send("two")].map(answerOf);
+    for (const { status } of await Promise.all(both)) expect(status).toBe(429);
+    expect(writes).toBe(2);
+    calls = 0;
+    vi.setSystemTime(NOW.getTime() + 899_000);
+    expect((await answerOf(send("three"))).status).toBe(429);
+    expect(calls).toBe(0);
+  });
+
+  it("reached while the answers were being counted stops the write", async () => {
+    const lists: Reply[] = [
+      () =>
+        new Promise((done) =>
+          setTimeout(
+            () => done(Response.json({ truncated: false, tree: [] })),
+            1000,
+          ),
+        ),
+      () => new Response(null, { status: 429 }),
+    ];
+    onList = () => lists.shift()!();
+    const [slow, refused] = await Promise.all(
+      [send("one"), send("two")].map(answerOf),
+    );
+    expect(refused.status).toBe(429);
+    expect(slow.status).toBe(429);
+    expect(writes).toBe(0);
   });
 
   it("is not blamed for a 403 of a refused token", async () => {
