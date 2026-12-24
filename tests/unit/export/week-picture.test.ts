@@ -10,6 +10,7 @@ import {
   weekPicture,
 } from "../../../src/export/week-picture";
 import { DAY_NAMES } from "../../../src/text/format";
+import { widthOf } from "../../../src/text/short-name";
 
 const section = (course: string, times: string): Section => ({
   course,
@@ -112,6 +113,41 @@ describe.each(ALL)("the picture of the week, $look and $shape", (style) => {
     });
   });
 
+  it("tells apart two courses that differ only in the number", () => {
+    const names = new Map([
+      ["TST0001", "Prática Médica 1"],
+      ["TST0002", "Prática Médica 2"],
+      ["TST0003", "Cálculo 1"],
+      ["TST0004", "Cálculo 2"],
+    ]);
+    const week = [
+      section("TST0001", "2M1"),
+      section("TST0002", "3M1"),
+      // The same hours, in different parts of the term.
+      section("TST0003", "4N12"),
+      section("TST0004", "4N12"),
+    ];
+    const lines = only(draw(week, style, names), "text")
+      .filter(({ weight }) => weight === 600)
+      .map(({ value }) => value);
+    const ends = (number: string) =>
+      lines.filter((line) => new RegExp(`(^| )${number}$`).test(line)).length;
+    expect(ends("1")).toBe(2);
+    expect(ends("2")).toBe(2);
+  });
+
+  it("tells the section and the room even of a class of one block", () => {
+    for (const evening of [[], [section("TST0002", "4N4")]]) {
+      const picture = draw([section("TST0001", "2M1"), ...evening], style);
+      const told = only(picture, "text").filter(({ value }) =>
+        value.startsWith("T07"),
+      );
+      expect(told).toHaveLength(
+        style.shape === "wide" ? 1 + evening.length : 0,
+      );
+    }
+  });
+
   it("does with an empty week and with a course without a name", () => {
     expect(words(draw([], style))).toContain("2031.1");
     expect(words(draw([section("XYZ1234", "2M12")], style, new Map()))).toMatch(
@@ -119,36 +155,64 @@ describe.each(ALL)("the picture of the week, $look and $shape", (style) => {
     );
   });
 
-  it("keeps the names inside the picture and not too small, whatever the week", () => {
+  it("keeps the names inside the picture and not too small, whatever the week", async () => {
     const course = fc.record({
       name: fc.constantFrom(
         "Cálculo 1",
         "Fundamentos de Arquitetura de Computadores",
         "Humanidades e Cidadania",
         "Otorrinolaringologia",
+        "Cálculo 2",
+        "Prática Médica 1",
+        "Sistemas de Banco de Dados 2",
         "Métodos Numéricos para Engenharia",
       ),
       days: fc.constantFrom("2", "24", "35", "7", "246"),
       hours: fc.constantFrom("M1", "M12", "M1234", "T23", "T6", "N12", "N34"),
     });
-    fc.assert(
-      fc.property(fc.array(course, { minLength: 1, maxLength: 8 }), (week) => {
-        const names = new Map(week.map(({ name }, i) => [`TST${i}`, name]));
-        const picture = draw(
-          week.map(({ days, hours }, i) => section(`TST${i}`, days + hours)),
-          style,
-          names,
-        );
-        for (const text of only(picture, "text")) {
-          expect(text.size).toBeGreaterThanOrEqual(
-            style.shape === "story" ? 20 : 16,
+    await fc.assert(
+      fc.property(
+        fc.uniqueArray(course, {
+          minLength: 1,
+          maxLength: 8,
+          selector: ({ name }) => name,
+        }),
+        (week) => {
+          const names = new Map(week.map(({ name }, i) => [`TST${i}`, name]));
+          const picture = draw(
+            week.map(({ days, hours }, i) => section(`TST${i}`, days + hours)),
+            style,
+            names,
           );
-          expect(text.value.trim()).not.toBe("");
-          expect(text.x).toBeGreaterThan(0);
-          expect(text.x).toBeLessThan(picture.width);
-          expect(text.y).toBeLessThan(picture.height);
-        }
-      }),
+          // Two may share the hours, in different parts of the term; three do not happen.
+          const least = style.shape === "wide" ? 90 : 55;
+          for (const { x, y, width, height } of picture.classes) {
+            if (width < least) continue;
+            for (const text of only(picture, "text")) {
+              const inside =
+                text.x >= x &&
+                text.x <= x + width &&
+                text.y > y &&
+                text.y < y + height;
+              if (!inside || text.value.length < 3) continue;
+              const wide = widthOf(text.value) * text.size;
+              const start =
+                text.x - { left: 0, center: wide / 2, right: wide }[text.align];
+              expect(start, text.value).toBeGreaterThanOrEqual(x);
+              expect(start + wide, text.value).toBeLessThanOrEqual(x + width);
+            }
+          }
+          for (const text of only(picture, "text")) {
+            expect(text.size).toBeGreaterThanOrEqual(
+              style.shape === "story" ? 20 : 16,
+            );
+            expect(text.value.trim()).not.toBe("");
+            expect(text.x).toBeGreaterThan(0);
+            expect(text.x).toBeLessThan(picture.width);
+            expect(text.y).toBeLessThan(picture.height);
+          }
+        },
+      ),
     );
   });
 });
