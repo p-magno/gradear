@@ -24,6 +24,26 @@ const VIEWS: readonly (readonly [View, string])[] = [
   ["record", "Disco"],
 ];
 
+/** The last view picked stays on the device, like the theme (ADR 0012). */
+const KEY = "gradear.view";
+
+function savedView(): View | null {
+  try {
+    const saved = localStorage.getItem(KEY);
+    return VIEWS.find(([id]) => id === saved)?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function saveView(view: View) {
+  try {
+    localStorage.setItem(KEY, view);
+  } catch {
+    // Blocked storage: the choice lasts while the screen is open.
+  }
+}
+
 /** The chosen schedule, ready for SIGAA (#106), as a week or as a record (#105). */
 export function Ready() {
   const {
@@ -46,7 +66,8 @@ export function Ready() {
   const { professors } = choices;
   const { keys, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
-  const [view, setView] = useState<View>("week");
+  const [picked, setPicked] = useState<View | null>(null);
+  const [saved] = useState(savedView);
   const kept = keys.flatMap((key) => scheduleFor(key) ?? []);
   // Taking out the last one leaves the dialog open, to say that there is none.
   const keptWeeks = (keys.length > 0 || showKept) && (
@@ -105,6 +126,8 @@ export function Ready() {
     );
   }
   const { picks, score, parts } = open;
+  // Without an active criterion the record has no groove to show.
+  const view = picked ?? (parts.length > 0 ? (saved ?? "record") : "week");
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -122,7 +145,10 @@ export function Ready() {
               key={id}
               type="button"
               aria-pressed={view === id}
-              onClick={() => setView(id)}
+              onClick={() => {
+                setPicked(id);
+                saveView(id);
+              }}
               className={`min-h-11 rounded-control px-4 text-sm font-medium md:min-h-9 ${view === id ? "bg-accent text-on-accent" : "hover:bg-tint"}`}
             >
               {label}

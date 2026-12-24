@@ -10,6 +10,7 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0040. Kept weeks at hand, opinions where the choice is made, and sound](0040-kept-weeks-opinions-and-sound.md)
 - [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)
+- [0052. "É esta" opens on the record](0052-e-esta-opens-on-the-record.md)
 - [0056. Percentages without the number of students](0056-percentages-without-the-number-of-students.md)
 - [0055. An open page to rate a professor](0055-an-open-page-to-rate-a-professor.md)
 - [0054. The official pass rate counts in the difficulty](0054-the-official-pass-rate-counts-in-the-difficulty.md)

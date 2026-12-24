@@ -13,7 +13,11 @@ vi.mock("../../../../src/app/planner/workspace", () => ({
   useWorkspace: () => workspace.current,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const pick: Section = {
   course: "A",
@@ -65,21 +69,66 @@ describe("Ready", () => {
     expect(go).toHaveBeenCalledWith("schedules");
   });
 
-  it("switches between week and record", () => {
+  const pressed = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
+  it("opens on the record, with the week one touch away", () => {
     setup({ picks: [pick], score: 80, parts: [part] });
     render(<Ready />);
-    expect(
-      screen
-        .getByRole("button", { name: "Semana" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Disco" }));
-    expect(
-      screen
-        .getByRole("button", { name: "Disco" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(pressed("Disco")).toBe("true");
     expect(screen.getByText("de 100")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
+    expect(pressed("Semana")).toBe("true");
+    expect(screen.queryByText("de 100")).toBeNull();
+  });
+
+  it("opens on the view the student picked last", () => {
+    setup({ picks: [pick], score: 80, parts: [part] });
+    render(<Ready />);
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
+    cleanup();
+    render(<Ready />);
+    expect(pressed("Semana")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Disco" }));
+    cleanup();
+    render(<Ready />);
+    expect(pressed("Disco")).toBe("true");
+  });
+
+  it("ignores a saved view it does not know", () => {
+    localStorage.setItem("gradear.view", "cassette");
+    setup({ picks: [pick], score: 80, parts: [part] });
+    render(<Ready />);
+    expect(pressed("Disco")).toBe("true");
+  });
+
+  it("opens on the week when there is no groove to show", () => {
+    setup({ picks: [pick], score: 0, parts: [] });
+    render(<Ready />);
+    expect(pressed("Semana")).toBe("true");
+  });
+
+  it("opens on the week without a groove even when the record was picked before", () => {
+    localStorage.setItem("gradear.view", "record");
+    setup({ picks: [pick], score: 0, parts: [] });
+    render(<Ready />);
+    expect(pressed("Semana")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Disco" }));
+    expect(screen.getByText(/Ative um critério/)).toBeTruthy();
+  });
+
+  it("still switches when the browser refuses to save", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    setup({ picks: [pick], score: 80, parts: [part] });
+    render(<Ready />);
+    expect(pressed("Disco")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
+    expect(pressed("Semana")).toBe("true");
   });
 
   it("brings the SIGAA codes", () => {
