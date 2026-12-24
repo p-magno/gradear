@@ -93,6 +93,7 @@ function withSeat(sections: readonly Section[]): readonly Section[] {
 function contextFor(
   candidates: readonly Candidate[],
   { ratings, difficulty }: Reviews,
+  passRates: PassRates,
   about: Pick<Context, "avoid" | "shift" | "locked">,
 ): Context {
   const professors = new Set(
@@ -107,6 +108,12 @@ function contextFor(
     ),
     ratings: new Map([...ratings].filter(([name]) => professors.has(name))),
     difficulty: new Map([...difficulty].filter(([code]) => codes.has(code))),
+    passRates: new Map(
+      [...codes].flatMap((code) => {
+        const rate = passRates.ofCourse(code);
+        return rate ? [[code, rate] as const] : [];
+      }),
+    ),
   };
 }
 
@@ -234,7 +241,7 @@ function useWorkspaceState(
     });
     if (candidates.length === 0) return null;
     const counted = new Set(candidates.flatMap((c) => c.fulfils ?? [c.code]));
-    const context = contextFor(candidates, reviews, {
+    const context = contextFor(candidates, reviews, passRates, {
       avoid,
       shift,
       locked: waysToOpen,
@@ -257,6 +264,7 @@ function useWorkspaceState(
     offering,
     catalog,
     reviews,
+    passRates,
     avoid,
     shift,
     wanted,

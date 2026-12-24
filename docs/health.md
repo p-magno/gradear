@@ -5,9 +5,10 @@ GRADEAR_EXPERIMENTAL_CRITERIA=1 enables the experimental criteria flag. The
 future criteria UI must read the flag before rendering. Vercel environment changes
 apply to new deployments. Never put personal data or tokens in flags.
 
-NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE=1 is a public flag that enables both the
-questionnaire invitation shown after the student imports a transcript and the
-deletion request form on the Privacy page.
+NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE=1 is a public flag that enables the
+questionnaire invitation shown after the student imports a transcript, the open
+page /avaliar with the links to it, and the deletion request form on the Privacy
+page. Without it /avaliar answers 404.
 
 GRADEAR_INBOX_TOKEN is a secret set only in Vercel Production, with Contents
 write permission restricted to p-magno/gradear-dados. POST /api/questionnaire

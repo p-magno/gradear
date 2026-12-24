@@ -16,6 +16,9 @@ describe("loadedFiles", () => {
       `${ORIGIN}/data/term.json`,
       `${ORIGIN}/data/term.json?x=1`,
       `${ORIGIN}/data/curricula.json`,
+      `${ORIGIN}/scenery/cerrado-day.webp`,
+      `${ORIGIN}/icons/icon-192.png`,
+      `${ORIGIN}/brand/calendar.png`,
       `${ORIGIN}/data/other.json`,
       `${ORIGIN}/api/health`,
       `${ORIGIN}/`,
@@ -130,12 +133,15 @@ describe("warmthIn", () => {
       stores,
       api: {
         keys: async () => [...stores.keys()],
-        open: async (name: string) => ({
-          match: async (url: string) => stores.get(name)?.get(url),
-          put: async (url: string, response: string) => {
-            stores.get(name)?.set(url, response);
-          },
-        }),
+        open: async (name: string) => {
+          const store = stores.get(name);
+          return {
+            match: async (url: string) => store?.get(url),
+            put: async (url: string, response: string) => {
+              store?.set(url, response);
+            },
+          };
+        },
       },
     };
   }
@@ -147,6 +153,18 @@ describe("warmthIn", () => {
     await warmth.markWarmed();
     expect(await warmth.warmed()).toBe(true);
     expect(stores.get("somebody-else")?.size).toBe(0);
+  });
+
+  it("marks the build it began with, even when an update takes over meanwhile", async () => {
+    const { api, stores } = fakeCacheApi(["gradear-b1"]);
+    const old = stores.get("gradear-b1");
+    const warmth = warmthIn(api as unknown as CacheStorage);
+    expect(await warmth.warmed()).toBe(false);
+    stores.delete("gradear-b1");
+    stores.set("gradear-b2", new Map());
+    await warmth.markWarmed();
+    expect(stores.get("gradear-b2")?.size).toBe(0);
+    expect(old?.size).toBe(1);
   });
 
   it("is not warm, and marks nothing, when no cache of ours exists yet", async () => {

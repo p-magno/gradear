@@ -48,18 +48,17 @@ export interface Warmth {
 const MARK = "/sw-warmed";
 
 export function warmthIn(cacheStorage: CacheStorage): Warmth {
-  const current = async () => {
-    const name = (await cacheStorage.keys()).find((n) =>
-      n.startsWith("gradear-"),
-    );
+  // Opened once: an update may take over while the planner of the build before is warming up.
+  const current = cacheStorage.keys().then((names) => {
+    const name = names.find((n) => n.startsWith("gradear-"));
     return name ? cacheStorage.open(name) : undefined;
-  };
+  });
   return {
     async warmed() {
-      return !!(await (await current())?.match(MARK));
+      return !!(await (await current)?.match(MARK));
     },
     async markWarmed() {
-      await (await current())?.put(MARK, new Response("1"));
+      await (await current)?.put(MARK, new Response("1"));
     },
   };
 }
