@@ -36,6 +36,19 @@ describe("the page of the opinions", () => {
     expect(screen.getByText(/reescritos por IA/)).toBeTruthy();
   });
 
+  it("says when a course is hard, and which pass rates stay out of the score", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/^Em “Dificuldade equilibrada”/).textContent;
+    expect(rule).toMatch(/opinião média passa de 60%/);
+    expect(rule).toMatch(/menos de 60% passaram/);
+    expect(rule).toMatch(/pelo menos 30 estudantes/);
+    expect(rule).toMatch(/Basta uma das duas/);
+    expect(rule).toMatch(/sem contar os trancamentos/);
+    expect(
+      screen.getByText(/taxa de um docente e a provisória/).textContent,
+    ).toMatch(/não mudam a nota da grade/);
+  });
+
   it("says what the count of a comment means, without promising different people", () => {
     render(<Opinions />);
     const rule = screen.getByText(/quantos relatos/);

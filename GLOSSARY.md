@@ -117,4 +117,4 @@ A short statement about a **Professor**'s teaching or a **Course**, rewritten fr
 _Avoid_: comment, quote
 
 **Pass rate**:
-The share of students who passed a **Course** or a **Professor**'s **Sections**, either official or provisional, shown in section details for information only without affecting the **Score** (UI: *taxa de aprovação*).
+The share of students who passed a **Course** or a **Professor**'s **Sections**, either official or provisional. The official one of a whole **Course** counts in one **Criterion**, the difficulty balance; the others are shown for information only (UI: *taxa de aprovação*).

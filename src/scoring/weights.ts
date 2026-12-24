@@ -1,4 +1,9 @@
-import { type Context, type CriterionId, CRITERIA } from "../criteria/criteria";
+import {
+  type Context,
+  type CriterionId,
+  CRITERIA,
+  knowsDifficulty,
+} from "../criteria/criteria";
 
 /** How much each Criterion counts; only the proportion between them matters. */
 export type Weights = Readonly<Record<CriterionId, number>>;
@@ -39,7 +44,7 @@ export function weightsFromTiers(
 const HAS_DATA: Partial<Record<CriterionId, (context: Context) => boolean>> = {
   preferredShift: ({ shift }) => shift !== null,
   professorRating: ({ ratings }) => ratings.size > 0,
-  difficultyBalance: ({ difficulty }) => difficulty.size > 0,
+  difficultyBalance: knowsDifficulty,
   unlocks: ({ locked }) => locked.length > 0,
   seatsLeft: ({ seatsKnown }) => seatsKnown,
   avoidedSlots: ({ avoid }) => avoid.some((day) => day !== 0),
