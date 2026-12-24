@@ -325,6 +325,15 @@ describe("service worker requests", () => {
     expect(await body("gradear-old", "/data/curricula.json")).toBe('{"c":1}');
   });
 
+  it("does not carry over a page kept in the place of the curricula", async () => {
+    stores.set(
+      "gradear-old",
+      new Map([[key("/data/curricula.json"), wrong()]]),
+    );
+    await lifecycle("install");
+    expect(kept()).not.toContain("/data/curricula.json");
+  });
+
   it("installs without the curricula, which only exist once the student opens them", async () => {
     await lifecycle("install");
     expect(kept()).not.toContain("/data/curricula.json");
