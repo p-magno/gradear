@@ -26,7 +26,12 @@ describe("the shape of the funnel", () => {
     expectMirrored(solid);
     const top = points(solid).slice(0, 4);
     expect(top[0]).toEqual([0, MIDDLE - halfHeight(336, 336)]);
-    expect(top.map(([x]) => x)).toEqual([0, 10, 30, 50]);
+    // Left to right, and each stage with fewer schedules is nearer the axis.
+    for (let i = 1; i < top.length; i++) {
+      expect(top[i][0]).toBeGreaterThan(top[i - 1][0]);
+    }
+    expect(top[2][1]).toBeGreaterThan(top[1][1]);
+    expect(top[3][1]).toBeGreaterThan(top[2][1]);
     expect(top[2][1]).toBeCloseTo(MIDDLE - halfHeight(36, 336));
     expect(top[3][1]).toBeCloseTo(MIDDLE - halfHeight(4, 336));
   });

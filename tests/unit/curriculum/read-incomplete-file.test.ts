@@ -37,6 +37,7 @@ describe("a curriculum with fields nobody can trust", () => {
   it("keeps an optional-hours total of zero apart from unknown", () => {
     const [one] = read(file("1111/1", { minElectiveHours: 0 }));
     expect(one.optionalHours).toBe(0);
+    expect(read(file("1111/1"))[0].optionalHours).toBeNull();
   });
 
   it("takes the year only from the start of the date", () => {

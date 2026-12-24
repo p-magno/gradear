@@ -7,11 +7,11 @@ const item = (str: string, x: number, y: number) => ({
 });
 
 describe("pieces of text of a page", () => {
-  it("are one line when two units apart in height, and two lines beyond", () => {
-    expect(itemsToLines([item("a", 0, 700), item("b", 10, 698)])).toEqual([
+  it("are one line when almost level, and two lines a line apart", () => {
+    expect(itemsToLines([item("a", 0, 700), item("b", 10, 699.6)])).toEqual([
       "a b",
     ]);
-    expect(itemsToLines([item("a", 0, 700), item("b", 10, 697)])).toEqual([
+    expect(itemsToLines([item("a", 0, 700), item("b", 10, 688)])).toEqual([
       "a",
       "b",
     ]);

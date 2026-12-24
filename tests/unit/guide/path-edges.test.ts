@@ -68,10 +68,10 @@ describe("saying the time", () => {
 });
 
 describe("the choices of a question", () => {
-  const timed = [a1, a2, a1, a2, a1, a2].map((one) => ({
-    sections: [one],
-    left: 2,
-  }));
+  const sections = ["2M12", "3M12", "4M12", "5M12", "6M12", "2T23"].map(
+    (times, i) => section("A", String(i), times),
+  );
+  const timed = sections.map((one) => ({ sections: [one], left: 2 }));
 
   it("gives 'without' no letter and no time", () => {
     const choices = choicesOf({
@@ -84,7 +84,7 @@ describe("the choices of a question", () => {
 
   it("draws the times of all the options joined as others", () => {
     const choices = choicesOf({ course: "A", options: timed });
-    expect(choices[4].sections).toEqual([a1, a2]);
+    expect(choices[4].sections).toEqual(sections.slice(4));
   });
 });
 
