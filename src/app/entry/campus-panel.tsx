@@ -53,7 +53,7 @@ export function CampusPanel() {
             : `Neste período só há turmas em ${campusName(shown[0] ?? "gama")}.`}
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div data-tour="campus" className="grid gap-3 sm:grid-cols-2">
         {shown.map((campus) => {
           const on = accepted.includes(campus);
           return (

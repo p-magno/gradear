@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +16,13 @@ import { exampleWeek } from "../../../../src/app/entry/example-week";
 import { Planner } from "../../../../src/app/planner/planner";
 import { STEPS } from "../../../../src/app/tour/steps";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
+
+/** The real one, counted: it takes up to 300 ms, so it must not run at every render. */
+vi.mock("../../../../src/app/entry/example-week", async (original) => {
+  const real =
+    await original<typeof import("../../../../src/app/entry/example-week")>();
+  return { ...real, exampleWeek: vi.fn(real.exampleWeek) };
+});
 
 const sample = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
@@ -111,8 +119,8 @@ describe("the tour", () => {
   it("keeps what was chosen on the way, and is not fooled by a second start", async () => {
     await site();
     await click(/Primeira vez aqui/);
-    await click("Próximo");
-    await click("Próximo");
+    const weigh = STEPS.findIndex(({ panel }) => panel === "priorities");
+    for (let i = 0; i < weigh; i++) await click("Próximo");
     await click("Descer Sem sábado");
     const weights = /p=[^&]+/.exec(location.hash)?.[0];
     expect(weights).toBeTruthy();
@@ -216,6 +224,103 @@ describe("the tour", () => {
     await click("Próximo");
     expect(steps()?.textContent).toBe(`2 de ${STEPS.length}`);
     expect(lent()).toBeNull();
+  });
+
+  /** The step about the campuses, with the buttons it frames. */
+  async function campusStep() {
+    await click(/Primeira vez aqui/);
+    await click("Próximo");
+    await click("Próximo");
+    const framed = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>("[data-tour-on]");
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    return async (campus: RegExp) => {
+      fireEvent.click(within(framed).getByRole("button", { name: campus }));
+      await settle();
+    };
+  }
+  const wanted = () => /d=([^&]+)/.exec(location.hash)?.[1];
+  const deckShown = () =>
+    screen.findByRole("heading", { name: /guardaria esta semana/ });
+
+  it("tells of the campuses and the equivalents right after the wish", async () => {
+    await site();
+    await campusStep();
+    expect(STEPS.length).toBeLessThanOrEqual(7);
+    expect(steps()?.textContent).toBe(`3 de ${STEPS.length}`);
+    expect(
+      screen.getByRole("heading", {
+        name: "Em quais campi você aceita aulas?",
+      }),
+    ).toBeTruthy();
+    const card = screen.getByRole("region", { name: STEPS[2].title });
+    expect(card.textContent).toMatch(/equivalente/i);
+  });
+
+  it("lends another example to who leaves the campus of the first one", async () => {
+    await site();
+    const press = await campusStep();
+    const first = wanted();
+    await press(/Darcy Ribeiro/);
+    expect(wanted()).toBe(first);
+    await press(/Gama/);
+    expect(wanted()).toBeTruthy();
+    expect(wanted()).not.toBe(first);
+    await click("Próximo");
+    await click("Próximo");
+    expect(await deckShown()).toBeTruthy();
+    await click("Sair");
+    expect(location.hash).not.toContain("d=");
+    expect(location.hash).toContain("c=darcy-ribeiro");
+  });
+
+  it("keeps a course of the example that became optional when the campus changes", async () => {
+    await site();
+    await click(/Primeira vez aqui/);
+    await click("Próximo");
+    await click(/: obrigatória$/);
+    const changed = wanted();
+    expect(changed).toContain("~");
+    await click("Próximo");
+    await click(/^Darcy Ribeiro/);
+    await click(/^Gama/);
+    expect(location.hash).toContain("c=darcy-ribeiro");
+    expect(wanted()).toBe(changed);
+    await click("Sair");
+    expect(wanted()).toBe(changed);
+  });
+
+  it("tries another example at each change of campus until one fits, and only then", async () => {
+    // Nothing in the sample is at Planaltina.
+    await site("/#c=gama.planaltina");
+    const press = await campusStep();
+    const first = wanted();
+    await press(/Gama/);
+    expect(wanted()).toBe(first);
+    vi.mocked(exampleWeek).mockClear();
+    await click("Próximo");
+    await click("Voltar");
+    expect(exampleWeek).not.toHaveBeenCalled();
+    await click(/^Darcy Ribeiro/);
+    expect(exampleWeek).toHaveBeenCalledTimes(1);
+    expect(wanted()).toBeTruthy();
+    expect(wanted()).not.toBe(first);
+    await click("Próximo");
+    await click("Próximo");
+    expect(await deckShown()).toBeTruthy();
+  });
+
+  it("never changes the student's own courses when the campus changes", async () => {
+    const code = sample("offering").courses[0].code;
+    await site(`/#d=${code}&s=disciplinas`);
+    await click("Conhecer o site");
+    await click("Próximo");
+    await click("Próximo");
+    await click(/^Darcy Ribeiro/);
+    await click(/^Gama/);
+    expect(wanted()).toBe(code);
   });
 
   it("moves a path already on screen to the deck", async () => {

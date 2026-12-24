@@ -14,6 +14,7 @@ Delegated by the owner, reversible.
 - It never starts by itself. The first screen offers it, and the menu keeps it ("Conhecer o site").
 - With an empty list, it brings the courses of the example week. They leave at the end, unless the student changed them or asks to keep them; weights, campuses and every other choice made on the way stay. A list that already has courses is never touched.
 - Nothing is stored: a reload ends the tour. The example courses then stay on the list, as with "Ver esta semana".
+- **Amended on 2026-12-24** (asked for by the owner; the form was delegated and is reversible): seven steps. After the wish, one step says that the student chooses the campuses and that an equivalent at another campus shows up in "Quero pegar"; it frames the campuses, because the panel of equivalents is empty when no course has one, and who turns away the campus of the example gets another example.
 
 ## Considered Options
 
