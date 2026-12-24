@@ -33,26 +33,26 @@ describe("mutation gate", () => {
   it("passes a group exactly on its floor", () => {
     const results = evaluate(
       report({
-        "src/engine/a.ts": mutants(7, 3),
-        "src/health.ts": mutants(1, 1),
+        "src/engine/a.ts": mutants(17, 3),
+        "src/health.ts": mutants(4, 1),
       }),
     );
-    expect(domain(results).score).toBe(70);
+    expect(domain(results).score).toBe(85);
     expect(domain(results).passed).toBe(true);
-    expect(rest(results).score).toBe(50);
+    expect(rest(results).score).toBe(80);
     expect(rest(results).passed).toBe(true);
   });
 
   it("fails a group just under its floor", () => {
-    const results = evaluate(report({ "src/engine/a.ts": mutants(69, 31) }));
+    const results = evaluate(report({ "src/engine/a.ts": mutants(84, 16) }));
     expect(domain(results).passed).toBe(false);
   });
 
-  it("holds the domain to 70% while the rest only needs 50%", () => {
+  it("holds the domain to 85% while the rest only needs 80%", () => {
     const results = evaluate(
       report({
-        "src/engine/a.ts": mutants(6, 4),
-        "src/adapters/unb/b.ts": mutants(6, 4),
+        "src/engine/a.ts": mutants(82, 18),
+        "src/adapters/unb/b.ts": mutants(82, 18),
       }),
     );
     expect(domain(results).passed).toBe(false);
@@ -110,9 +110,9 @@ describe("mutation gate", () => {
       "src/health.ts:100 ConditionalExpression (Survived)",
     ]);
     const text = format(results);
-    expect(text).toContain("| rest of src | 0.00% | 50% | 1 | FAIL |");
+    expect(text).toContain("| rest of src | 0.00% | 80% | 1 | FAIL |");
     expect(text).toContain(
-      "| domain (src/engine, src/criteria) | no mutants | 70% | 0 | pass |",
+      "| domain (src/engine, src/criteria) | no mutants | 85% | 0 | pass |",
     );
     expect(text).toContain(
       "- src/health.ts:100 ConditionalExpression (Survived)",
