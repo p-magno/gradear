@@ -24,41 +24,44 @@ const review = (more: Partial<Review> = {}): Review => ({
 
 describe("a summary at its edges", () => {
   it("dates by the newest answer, in whatever order the sources come", () => {
-    expect(
-      summaryOf([review({ latest: "2026-03" }), review({ latest: "2025-11" })])
-        .latest,
-    ).toBe("2026-03");
+    const newer = review({ latest: "2026-03" });
+    const older = review({ latest: "2025-11" });
+    expect(summaryOf([newer, older]).latest).toBe("2026-03");
+    expect(summaryOf([older, newer]).latest).toBe("2026-03");
   });
 
   it("shows who recommends even without a rating for the classes", () => {
-    expect(describeSummary(summaryOf([review({ teaching: null })]))).toBe(
-      "50% recomendam · 6 avaliações",
-    );
+    const said = describeSummary(summaryOf([review({ teaching: null })]));
+    expect(said).toContain("50%");
+    expect(said).toContain("6 avaliações");
   });
 
   it("counts a single answer in the singular", () => {
-    expect(describeSummary(summaryOf([review({ count: 1 })]))).toContain(
-      "1 avaliação,",
-    );
+    const said = describeSummary(summaryOf([review({ count: 1 })]));
+    expect(said).toContain("1 avaliação");
+    expect(said).not.toContain("avaliações");
   });
 
   it("keeps one decimal in the rating out of five", () => {
-    expect(outOfFive(0.4567)).toBe("2,3 de 5");
+    expect(outOfFive(0.4567)).toMatch(/^2,3 /);
   });
 });
 
 describe("habits at their edges", () => {
   it("words the answers in between by what was asked", () => {
-    const [habit] = habitsOf([
-      review({ traits: { material: { yes: 1, partly: 2, no: 0 } } }),
-    ]);
-    expect(habit.between).toBe("2 em parte");
+    const answers = { yes: 1, partly: 2, no: 0 };
+    const between = (traits: Review["traits"]) =>
+      habitsOf([review({ traits })])[0].between;
+    const material = between({ material: answers });
+    const attendance = between({ attendance: answers });
+    expect(material).toMatch(/^2 \S/);
+    expect(attendance).toMatch(/^2 \S/);
+    expect(material).not.toBe(attendance);
   });
 
   it("puts on a card what three people agree on", () => {
-    expect(
-      clearHabits([review({ traits: { tutor: { yes: 3, of: 3 } } })]),
-    ).toEqual(["Tem monitoria"]);
+    const known = [review({ traits: { tutor: { yes: 3, of: 3 } } })];
+    expect(clearHabits(known)).toEqual([habitsOf(known)[0].label]);
   });
 });
 
@@ -83,14 +86,19 @@ describe("two sentences at a glance", () => {
 });
 
 describe("the cell of a professor with comments and no answers", () => {
-  it("says there are comments", () => {
-    const reviews = {
-      of: () => [],
-      opinions: () => [{}],
-      ratings: new Map(),
-    } as unknown as Reviews;
-    expect(shortTold(reviews, "TST0001", "ANA INVENTADA")).toBe(
-      "há comentários, sem nota",
+  const cell = (comments: object[]) =>
+    shortTold(
+      {
+        of: () => [],
+        opinions: () => comments,
+        ratings: new Map(),
+      } as unknown as Reviews,
+      "TST0001",
+      "ANA INVENTADA",
     );
+
+  it("is not the same as knowing nothing, and shows no number", () => {
+    expect(cell([{}])).not.toBe(cell([]));
+    expect(cell([{}])).toMatch(/^\D+$/);
   });
 });

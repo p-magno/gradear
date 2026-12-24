@@ -41,6 +41,8 @@ describe("an offering at its edges", () => {
 
   it.each([
     { start: "2027-03", end: "2027-05" },
+    { start: "2027-03-15", end: "2027-05" },
+    { start: "2027-03", end: "2027-05-11" },
     { start: "11/05", end: "15/06" },
     { start: ["2027-03-15"], end: ["2027-05-11"] },
   ])("trusts only whole dates written as text: %j", (period) => {

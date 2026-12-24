@@ -3,6 +3,7 @@ import {
   parseTranscriptLines,
   readTranscript,
 } from "../../../../src/adapters/unb/transcript";
+import { extractPdfLines } from "../../../../src/transcript/pdf-lines";
 
 // Every name, number and course below is invented.
 const read = (...lines: string[]) =>
@@ -98,8 +99,11 @@ describe("layout of the extracted text", () => {
 
 describe("an unreadable file", () => {
   it("keeps the reason the PDF could not be read", async () => {
-    await expect(
-      readTranscript(new Blob(["texto qualquer"])),
-    ).rejects.toHaveProperty("cause.message", expect.any(String));
+    const file = new Blob(["texto qualquer"]);
+    const original: Error = await extractPdfLines(file).catch((error) => error);
+    expect(original.message).not.toBe("");
+    await expect(readTranscript(file)).rejects.toMatchObject({
+      cause: { name: original.name, message: original.message },
+    });
   });
 });

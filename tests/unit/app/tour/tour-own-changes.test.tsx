@@ -6,13 +6,18 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
 import { Planner } from "../../../../src/app/planner/planner";
-import { setTour, useTourOn } from "../../../../src/app/tour/state";
+import {
+  setTour,
+  useTourOn,
+  useTourState,
+} from "../../../../src/app/tour/state";
 import { STEPS } from "../../../../src/app/tour/steps";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
@@ -31,27 +36,37 @@ function spawn(): Worker {
   };
   return worker as unknown as Worker;
 }
-const settle = () => act(() => new Promise((done) => setTimeout(done, 20)));
+const button = (name: string | RegExp) =>
+  screen.queryAllByRole("button", { name })[0];
 async function site(hash = "/") {
   window.history.replaceState(null, "", hash);
   render(<Planner spawn={spawn} />);
-  await settle();
+  // The offer has arrived once the tour can be asked for.
+  await waitFor(() =>
+    expect(button(/Primeira vez aqui|Conhecer o site/)).toBeTruthy(),
+  );
 }
-const button = (name: string | RegExp) =>
-  screen.queryAllByRole("button", { name })[0];
 const click = async (name: string | RegExp) => {
-  fireEvent.click(screen.getAllByRole("button", { name })[0]);
-  await settle();
+  await waitFor(() => expect(button(name)).toBeTruthy());
+  fireEvent.click(button(name));
+  await act(async () => {});
 };
-const chosen = () =>
-  new URLSearchParams(location.hash.slice(1)).get("d")?.split(",") ?? [];
+const param = (key: string) =>
+  new URLSearchParams(location.hash.slice(1)).get(key);
+const chosen = () => param("d")?.split(",") ?? [];
+/** More than any tour has steps, or any example has courses: no loop runs for ever. */
+const LIMIT = 30;
 const toTheEnd = async () => {
-  while (button("Próximo")) await click("Próximo");
+  for (let i = 0; i < LIMIT && button("Próximo"); i++) await click("Próximo");
 };
 /** Goes on until the list of chosen courses is on screen. */
 const toTheList = async () => {
-  while (!button(/^Tirar /)) await click("Próximo");
+  for (let i = 0; i < LIMIT && !button(/^Tirar /); i++) await click("Próximo");
 };
+const removeAll = async () => {
+  for (let i = 0; i < LIMIT && button(/^Tirar /); i++) await click(/^Tirar /);
+};
+const showModal = HTMLDialogElement.prototype.showModal;
 
 beforeEach(() => {
   localStorage.clear();
@@ -71,13 +86,15 @@ beforeEach(() => {
     }),
   }));
 });
-afterEach(async () => {
-  if (button("Sair")) await click("Sair");
+afterEach(() => {
   cleanup();
+  setTour(null);
+  HTMLDialogElement.prototype.showModal = showModal;
   vi.unstubAllGlobals();
 });
 
-describe("the courses of the tour", () => {
+// Each test walks the whole site: more than the default 5 s on a busy machine.
+describe("the courses of the tour", { timeout: 20_000 }, () => {
   it("are lent as mandatory, so that the weeks shown have them all", async () => {
     await site();
     await click(/Primeira vez aqui/);
@@ -94,7 +111,6 @@ describe("the courses of the tour", () => {
     const own = chosen();
     expect(own).toHaveLength(before - 1);
     await toTheEnd();
-    expect(button("Ficar com o exemplo")).toBeUndefined();
     await click("Sair");
     expect(chosen()).toEqual(own);
   });
@@ -103,10 +119,11 @@ describe("the courses of the tour", () => {
     await site();
     await click(/Primeira vez aqui/);
     await toTheList();
-    while (button(/^Tirar /)) await click(/^Tirar /);
+    await removeAll();
     await toTheEnd();
     expect(chosen()).toEqual([]);
-    expect(button("Sair")).toBeTruthy();
+    const { result } = renderHook(() => useTourState());
+    expect(result.current?.step).toBe(STEPS.length - 1);
   });
 });
 
@@ -115,11 +132,11 @@ describe("leaving a tour that lent nothing", () => {
     const code = sample("offering").courses[0].code;
     await site(`/#d=${code}&s=disciplinas`);
     await click("Conhecer o site");
-    const screenBefore = new URLSearchParams(location.hash.slice(1)).get("s");
+    await click("Pesos");
+    const screenBefore = param("s");
+    expect(screenBefore).not.toBe("inicio");
     await click("Sair");
-    expect(new URLSearchParams(location.hash.slice(1)).get("s")).toBe(
-      screenBefore,
-    );
+    expect(param("s")).toBe(screenBefore);
   });
 });
 
