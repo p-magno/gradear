@@ -18,7 +18,9 @@ describe("operations", () => {
       true,
     );
     req.headers.set("x-gradear-probe", "1");
-    expect(await (await GET(req)).json()).toEqual({ status: "ok" });
+    const probe = await GET(req);
+    expect(probe.headers.get("cache-control")).toBe("no-store");
+    expect(await probe.json()).toEqual({ status: "ok" });
   });
   it("logs fixed labels only and rejects cross-site and non-empty bodies", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -32,6 +34,17 @@ describe("operations", () => {
       );
     expect((await send("cross-site")).status).toBe(400);
     expect((await send("same-origin", "private")).status).toBe(400);
+    expect((await send("same-origin", "")).status).toBe(204);
+    log.mockClear();
+    const bare = new Request("https://example.org/api/client-error", {
+      method: "POST",
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    expect((await POST(bare)).status).toBe(400);
+    expect(log).not.toHaveBeenCalled();
+    bare.headers.set("x-gradear-event", "error");
+    expect((await POST(bare)).status).toBe(204);
+    log.mockClear();
     expect((await send("same-origin", "")).status).toBe(204);
     onRequestError();
     expect(log.mock.calls.map(([line]) => JSON.parse(line))).toEqual(
