@@ -72,7 +72,7 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade. A frase que só ela contava sai do site; a que outras respostas também contam fica, sem contar a sua.",
+        "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade. A frase que só ela contava sai do site; a que outras respostas também contam fica, sem contar a sua. As cópias de segurança cifradas ainda guardam a resposta apagada por algumas semanas, até serem trocadas por cópias mais novas.",
       ),
     ).toBeTruthy();
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
