@@ -1,3 +1,5 @@
+import { type ProfessorChoices, avoidedIn } from "../../planner/professors";
+import { AvoidedNotice } from "../professors/avoided-notice";
 import type { PlannedSchedule } from "../../planner/plan";
 import { MiniWeek } from "./mini-week";
 import { Icon } from "./navigation";
@@ -75,6 +77,7 @@ export function Compare({
   looks = new Map(),
   title = "Grade",
   reviews,
+  professors = {},
   onClose,
 }: {
   schedules: readonly PlannedSchedule[];
@@ -85,6 +88,7 @@ export function Compare({
   title?: string;
   /** Only when the ratings may be shown (ADR 0028). */
   reviews?: Reviews;
+  professors?: ProfessorChoices;
   onClose: () => void;
 }) {
   const courses = [
@@ -126,6 +130,7 @@ export function Compare({
               colors={colors}
               className="w-full max-w-[140px]"
             />
+            <AvoidedNotice names={avoidedIn(schedule.picks, professors)} />
           </li>
         ))}
       </ul>

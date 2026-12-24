@@ -1,4 +1,4 @@
-import { PREFERENCE_STEPS } from "../../planner/prefer";
+import type { ProfessorChoices, Stance } from "../../planner/professors";
 import type { CriterionId, Shift } from "../../criteria/criteria";
 import { DEFAULT_CAMPUSES, KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
@@ -10,6 +10,7 @@ const PANEL_SLUGS = {
   guide: "caminho",
   ready: "pronta",
   courses: "disciplinas",
+  professors: "docentes",
   schedules: "grades",
   week: "semana",
   compare: "comparar",
@@ -34,8 +35,8 @@ export interface Choices {
   readonly pinned: Readonly<Record<string, string>>;
   /** Keys of Schedules, as `scheduleKey` writes them. */
   readonly favourites: readonly string[];
-  /** By Course, the rating in percent from which a Professor's Section comes first. */
-  readonly prefer: Readonly<Record<string, number>>;
+  /** Who the student wants and avoids, by Course; a shared link carries it too (ADR 0053). */
+  readonly professors: ProfessorChoices;
   /** Campuses whose Sections may enter the Schedules, in the order of `KNOWN_CAMPUSES`. */
   readonly campuses: readonly string[];
   /** Keys of the equivalent alternatives accepted (ADR 0031), as `alternativesFor` writes them. */
@@ -66,7 +67,7 @@ export const NO_CHOICES: Choices = {
   shift: null,
   pinned: {},
   favourites: [],
-  prefer: {},
+  professors: {},
   campuses: DEFAULT_CAMPUSES,
   alternatives: [],
   curriculum: null,
@@ -76,14 +77,15 @@ const SHIFTS: readonly Shift[] = ["morning", "afternoon", "evening"];
 const COURSE = /^([A-Z]{2,6}\d{3,4})(~?)$/;
 const ALTERNATIVE = /^[A-Z]{2,6}\d{3,4}$/;
 const SECTION = /^[A-Z]{2,6}\d{3,4}-\w{1,6}$/;
-const PREFERENCE = /^([A-Z]{2,6}\d{3,4})-(\d{1,2}|100)$/;
+const PROFESSOR = /^([A-Z]{2,6}\d{3,4})-([qe])-([\p{L}\p{M} .'’-]{2,80})$/u;
+const STANCES: Record<string, Stance> = { q: "want", e: "avoid" };
 const CURRICULUM = /^(\d{3,6})-(\d+)$/;
 const WEEK = /^[0-9a-f]{1,4}(\.[0-9a-f]{1,4}){5}$/;
 
 /**
  * Written after the "#", which the browser never sends to a server. Short names because the
  * address is meant to be shared: d(isciplinas), e(vitar), p(rioridades), t(urno), f(ixadas)
- * g(rades favoritas), n(ota para priorizar), c(ampi aceitos), q(ual equivalente aceito), m(atriz do curso), s(eção) and a(berta).
+ * g(rades favoritas), (d)o(centes que quer ou evita), c(ampi aceitos), q(ual equivalente aceito), m(atriz do curso), s(eção) and a(berta).
  */
 export function toHash(choices: Choices): string {
   const {
@@ -93,7 +95,7 @@ export function toHash(choices: Choices): string {
     shift,
     pinned,
     favourites,
-    prefer,
+    professors,
     campuses,
     alternatives,
     curriculum,
@@ -123,9 +125,14 @@ export function toHash(choices: Choices): string {
     ],
     ["g", favourites.map((key) => key.replaceAll("+", ".")).join(",")],
     [
-      "n",
-      Object.entries(prefer)
-        .map((choice) => choice.join("-"))
+      "o",
+      Object.entries(professors)
+        .flatMap(([course, stances]) =>
+          Object.entries(stances).map(
+            ([name, stance]) =>
+              `${course}-${stance === "want" ? "q" : "e"}-${encodeURIComponent(name).replaceAll("%20", "+")}`,
+          ),
+        )
         .join(","),
     ],
     [
@@ -152,6 +159,15 @@ function readSchedule(value: string): string | null {
 function readAlternative(value: string): string | null {
   const codes = value.split(".");
   return codes.every((code) => ALTERNATIVE.test(code)) ? codes.join("+") : null;
+}
+
+function readProfessors(items: readonly string[]): ProfessorChoices {
+  const read: Record<string, Record<string, Stance>> = {};
+  for (const item of items) {
+    const [, course, stance, name] = PROFESSOR.exec(item) ?? [];
+    if (course) read[course] = { ...read[course], [name]: STANCES[stance] };
+  }
+  return read;
 }
 
 /** Anyone can edit an address, so each piece is checked and the odd ones are left out. */
@@ -196,13 +212,7 @@ export function fromHash(hash: string): Choices {
     favourites: list("g")
       .map(readSchedule)
       .filter((key) => key !== null),
-    prefer: Object.fromEntries(
-      list("n").flatMap((item) => {
-        const [, course, min] = PREFERENCE.exec(item) ?? [];
-        const step = PREFERENCE_STEPS.find((known) => known === Number(min));
-        return course && step ? [[course, step]] : [];
-      }),
-    ),
+    professors: readProfessors(list("o")),
     campuses: accepted.length > 0 ? accepted : DEFAULT_CAMPUSES,
     alternatives: [
       ...new Set(

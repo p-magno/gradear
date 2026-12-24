@@ -60,6 +60,7 @@ export const PANEL_LABELS: Record<Panel, string> = {
   guide: "Achar a grade",
   ready: "Grade escolhida",
   courses: "Quero pegar",
+  professors: "Docentes",
   schedules: "Grades",
   week: "Semana",
   compare: "Comparar",

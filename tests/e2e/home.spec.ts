@@ -220,6 +220,7 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
   }
   await page.getByRole("button", { name: "Achar minha grade" }).click();
+  await page.getByRole("button", { name: /^Pular este passo/ }).click();
   await page.getByRole("button", { name: /Começar/ }).click();
   await expect(
     page.getByRole("heading", { name: /não pode faltar/ }),

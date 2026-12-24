@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { travelMinutes } from "../../adapters/unb/campus";
 import type { Section } from "../../engine/section";
 import { backupsFor } from "../../planner/backups";
+import { sectionKey } from "../../guide/next-question";
 import type { PlanRequest } from "../../planner/plan";
 import {
   describePlace,
@@ -123,6 +124,11 @@ export function Backups({
                   {describePlace(chosen.backup)}
                 </small>
               </p>
+              {request.avoided?.includes(sectionKey(chosen.backup)) && (
+                <p className="text-mid">
+                  É com docente que você evitou: não há outra turma que caiba.
+                </p>
+              )}
               <p>
                 Nota {Math.round(score)} → {Math.round(chosen.score ?? 0)}.{" "}
                 {describeTimes(chosen.backup) === describeTimes(chosen.section)
