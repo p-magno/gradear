@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import manifest from "../../../src/app/manifest";
 import { SITE_NAME } from "../../../src/app/site";
 
-const app = manifest();
-
 /** The size written in the header of the PNG file that the site serves. */
 function sizeOf(src: string) {
   const file = readFileSync(`public${src}`);
@@ -14,6 +12,7 @@ function sizeOf(src: string) {
 
 describe("what lets the phone install the site", () => {
   it("opens as an app of its own, at the root of the site, in Portuguese", () => {
+    const app = manifest();
     expect(app).toMatchObject({
       name: SITE_NAME,
       short_name: SITE_NAME,
@@ -25,16 +24,19 @@ describe("what lets the phone install the site", () => {
     expect(app.start_url?.startsWith(app.scope!)).toBe(true);
   });
   it("has colours for the splash screen and the system bar", () => {
+    const app = manifest();
     expect(app.background_color).toMatch(/^#[0-9a-f]{6}$/i);
     expect(app.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
   });
   it("declares icons that exist, with the size and type of the file", () => {
+    const app = manifest();
     for (const icon of app.icons!) {
       expect(icon.type).toBe("image/png");
       expect(sizeOf(icon.src)).toBe(icon.sizes);
     }
   });
   it("has the icons an install asks for: 192, 512 and one that can be masked", () => {
+    const app = manifest();
     const sizes = (purpose?: string) =>
       app.icons!.filter((icon) => icon.purpose === purpose).map((i) => i.sizes);
     expect(sizes()).toEqual(expect.arrayContaining(["192x192", "512x512"]));
