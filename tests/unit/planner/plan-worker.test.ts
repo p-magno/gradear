@@ -31,7 +31,7 @@ const request: PlanRequest = {
 /** Loads the worker's script with a stand-in for its global scope, and sends it one request. */
 async function answer(data: PlanRequest): Promise<Plan> {
   const scope = {
-    onmessage: (_: { data: PlanRequest }) => {},
+    onmessage: vi.fn<(event: { data: PlanRequest }) => void>(),
     postMessage: vi.fn<(plan: Plan) => void>(),
   };
   vi.stubGlobal("self", scope);
