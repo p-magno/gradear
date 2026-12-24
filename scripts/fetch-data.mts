@@ -15,6 +15,7 @@ import {
 } from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
 import {
+  isWithdrawn,
   type PassRateRow,
   type PassRatesFile,
 } from "../src/adapters/unb/pass-rates.ts";
@@ -448,6 +449,7 @@ function publishPassRate(input: unknown): PassRateRow | undefined {
     professor,
     students,
     passed,
+    withdrawn,
     usualSeats,
     provisional,
     source,
@@ -463,7 +465,9 @@ function publishPassRate(input: unknown): PassRateRow | undefined {
   ) {
     return;
   }
+  if (!isWithdrawn(withdrawn, students, passed)) return;
   if (source !== undefined && typeof source !== "string") return;
+  const counted = withdrawn !== undefined && { withdrawn };
   if (professor === null) {
     if (provisional !== false) return;
     return {
@@ -471,6 +475,7 @@ function publishPassRate(input: unknown): PassRateRow | undefined {
       professor: null,
       students,
       passed,
+      ...counted,
       provisional: false,
       ...(source && { source }),
     };
@@ -484,6 +489,7 @@ function publishPassRate(input: unknown): PassRateRow | undefined {
       professor,
       students,
       passed,
+      ...counted,
       provisional: false,
       ...(source && { source }),
     };
