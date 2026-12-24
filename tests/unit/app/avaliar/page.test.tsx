@@ -244,6 +244,22 @@ describe("the open page", () => {
     ]);
   });
 
+  it("sends nothing when another tab already rated the pair, and closes it here", async () => {
+    await open("#disciplina=FGA0108");
+    start();
+    answer();
+    saveAsked({ never: false, snoozed: [], answered: ["FGA0108|INES PRADO"] });
+    click("Enviar");
+    await act(async () => undefined);
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /^Este docente já foi avaliado nesta disciplina neste aparelho/,
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(who().value).toBe("");
+    expect(texts(who())).toContain("Inês Prado (já avaliado neste aparelho)");
+  });
+
   it("goes back to the search after an answer, with that pair closed", async () => {
     await open("#disciplina=FGA0108");
     start();

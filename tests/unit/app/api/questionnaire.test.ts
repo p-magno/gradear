@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST, GET } from "../../../../src/app/api/questionnaire/route";
 
 const base =
@@ -264,6 +264,36 @@ it.each(["SS", "MS", "MM", "MI", "II", "SR"])(
     expect(response.status).toBe(201);
   },
 );
+
+describe("the term of an answer, by the rule of the screen it comes from", () => {
+  const status = async (term: string, origin?: "open") => {
+    github.mockImplementation(async (_url, init) =>
+      init?.method === "PUT" ? new Response(null, { status: 201 }) : listing(0),
+    );
+    const sender = { "x-forwarded-for": "203.0.113.55" };
+    return (await submit({ ...valid, term, origin }, sender)).status;
+  };
+  it.each(["2027.1", "2027.2", "2024.2"])(
+    "refuses %s on the open page: not over yet, or too old",
+    async (term) => {
+      expect(await status(term, "open")).toBe(400);
+      expect(github).not.toHaveBeenCalled();
+    },
+  );
+  it("takes the current term on the open page once its classes are over", async () => {
+    vi.setSystemTime(new Date("2027-07-17T02:59:58Z"));
+    expect(await status("2027.1", "open")).toBe(400);
+    vi.setSystemTime(new Date("2027-07-17T02:59:59Z"));
+    expect(await status("2027.1", "open")).toBe(201);
+  });
+  it("takes from the invitation the two years it asks about, and no other", async () => {
+    // A mention may be on the transcript before the last day of classes.
+    expect(await status("2027.1")).toBe(201);
+    expect(await status("2025.1")).toBe(201);
+    expect(await status("2027.2")).toBe(400);
+    expect(await status("2024.2")).toBe(400);
+  });
+});
 
 it("allows only POST", () => {
   expect(GET().headers.get("Allow")).toBe("POST");

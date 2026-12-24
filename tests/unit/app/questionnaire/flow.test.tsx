@@ -26,7 +26,7 @@ import {
   QUESTIONS,
   COMMENT_HINT,
 } from "../../../../src/questionnaire/questions";
-import { loadAsked } from "../../../../src/questionnaire/state";
+import { loadAsked, saveAsked } from "../../../../src/questionnaire/state";
 
 const course: Taken = {
   code: "TST0001",
@@ -288,6 +288,25 @@ it.each([false, true])(
     });
   },
 );
+it("sends nothing when another tab already told of the same class", async () => {
+  await show(course, [other]);
+  click("Claro, vamos lá!");
+  click("Teste · Fulano Inventado");
+  answer();
+  saveAsked({ never: false, snoozed: [], answered: [key] });
+  click("Enviar");
+  await wait(0);
+  expect(request).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Este docente já foi avaliado nesta disciplina neste aparelho, talvez em outra aba. Esta resposta não foi enviada.",
+  );
+  for (const _ of QUESTIONS) click("Voltar uma pergunta");
+  click("Escolher outra disciplina");
+  expect(talking(WHICH)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Teste · Fulano Inventado" }),
+  ).toBeNull();
+});
 it("offers another class after one was told", async () => {
   request.mockResolvedValue(
     Response.json({ code: "CODIGOINVENTADO123" }, { status: 201 }),
