@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- What the free seats mean at each stage of the enrollment: until the second round closes, some or all may be reserved for other degrees; in the extraordinary enrollment, first come, first served (#206, ADR 0051).
+- The tour has a step for the choice of campus and shows where an equivalent at another campus appears: seven steps in all (#205).
+- Every sentence about a professor tells how many reports are behind it: "Relato de uma pessoa" or "N relatos" (#204).
+- An official pass rate that counts withdrawals says so, with the number of enrollments (#215).
+- Where a professor has only a count of reviews, the site says what the rating needs. The page of the opinions and the privacy page tell which sentences are made from closed answers, with no AI and no approval one by one (#218).
 - Official pass rates of the term 2022.1, released by UnB under the Access to Information Law, by course and by professor, each with the term and the number of students; they stay out of the score. The public data file may now take 350 KB compressed (ADR 0049).
 - AvaliaUnB as a source of ratings and of rewritten comments, with its name, a link and the number of ratings (ADR 0047).
 - "Quero pegar" shows how many mandatory courses wait for each one, the whole chain included, and a touch names what opens now and what comes later (ADR 0045).
@@ -63,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The build reads gradear-dados in one request instead of more than 400, all from the same commit (#220).
 - The page of the opinions and the privacy page name the sources without the note about permission.
 - The site is now at <https://gradear.com.br>. The old address takes to the same page, with the choices saved on the device; the transcript has to be read again (ADR 0048).
 - One connection can send up to 30 questionnaire answers in ten minutes, and the whole site up to 400 an hour (it was 60). The count no longer loses files when the inbox has more than 1,000. The IP address is not kept, and the privacy page says how it is used. When a limit is reached, the screen says why and keeps what was answered (ADR 0046).
