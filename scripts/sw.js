@@ -12,21 +12,25 @@ const HASHED = /\/_next\/static\/[^"'\\\s)]+/g;
 // Only for browsers without modules, which do not run service workers either.
 const OLD_BROWSERS = /<script[^>]*\snomodule\b[^>]*>/gi;
 const isPicture = (pathname) => /^\/(brand|icons|scenery)\//.test(pathname);
-const cacheOf = (pathname) => (isPicture(pathname) ? PICTURES : CACHE);
 
-/**
- * On the first visit the page has just downloaded what the install asks for again, so the copy of
- * the browser is current. In an update it may be older than the build, and the network answers.
- */
-let firstVisit = false;
-const fresh = (init) => (firstVisit ? { cache: "force-cache" } : init);
+/** Only a page is HTML: a file answered as one, even with a 200, is an error page in its place. */
+const isWrong = (request, response) => {
+  const { pathname } = new URL(request.url ?? request, self.location.origin);
+  const isFile =
+    isData(pathname) || isPicture(pathname) || pathname.startsWith(STATIC);
+  const type = response.headers.get("content-type") ?? "";
+  return isFile && /^text\/html\b/i.test(type);
+};
 
-const good = (response) =>
-  response.ok && response.status === 200 && !response.redirected;
+const good = (request, response) =>
+  response.ok &&
+  response.status === 200 &&
+  !response.redirected &&
+  !isWrong(request, response);
 
 /** Writing is best effort: the answer from the network always reaches the page. */
-async function remember(request, response, name = CACHE) {
-  if (!good(response)) return;
+async function remember(request, response, name) {
+  if (!good(request, response)) return;
   const copy = response.clone();
   try {
     const cache = await caches.open(name);
@@ -48,24 +52,35 @@ async function networkFirst(request, options, fallback) {
     if (kept) return kept;
     throw error;
   }
-  await remember(request, response);
+  await remember(request, response, CACHE);
   return response;
+}
+
+/** The browser may hold a wrong answer too, so the second question goes past its cache. */
+async function fetchFile(request) {
+  const response = await fetch(request);
+  return response.ok && isWrong(request, response)
+    ? fetch(request, { cache: "reload" })
+    : response;
 }
 
 /** For what never changes under the same name while its cache lives. */
 async function cacheFirst(request, name) {
   const kept = await (await caches.open(name)).match(request);
-  if (kept) return kept;
-  const response = await fetch(request);
+  if (kept && !isWrong(request, kept)) return kept;
+  const response = await fetchFile(request);
   await remember(request, response, name);
   return response;
 }
 
-async function fetchGood(file, init) {
-  const response = await fetch(file, init);
-  if (!good(response)) throw new Error(`HTTP ${response.status} for ${file}`);
-  return response;
+function mustBeGood(file, response) {
+  if (good(file, response)) return response;
+  throw new Error(`HTTP ${response.status} for ${file}`);
 }
+
+/** The browser may hold an old copy, so the server is asked whether it is still the same. */
+const checked = async (file) =>
+  mustBeGood(file, await fetch(file, { cache: "no-cache" }));
 
 const olderBuilds = async () =>
   (await caches.keys()).filter(
@@ -73,20 +88,19 @@ const olderBuilds = async () =>
   );
 
 /** A hashed file that an older build kept is the same file. */
-const hashedFile = async (file) =>
-  (await caches.match(file)) ?? fetchGood(file);
+async function hashedFile(file) {
+  const kept = await caches.match(file);
+  if (kept && !isWrong(file, kept)) return kept;
+  return mustBeGood(file, await fetchFile(file));
+}
 
 /** Nothing is written until the page and every file it names were downloaded. */
 async function precache() {
-  firstVisit = (await olderBuilds()).length === 0;
-  const page = await fetchGood(SHELL, fresh({ cache: "reload" }));
+  const page = await checked(SHELL);
   const html = (await page.clone().text()).replace(OLD_BROWSERS, "");
   const hashed = [...new Set(html.match(HASHED) ?? [])];
   const files = [DATA, ...hashed];
-  const answers = await Promise.all([
-    fetchGood(DATA, fresh()),
-    ...hashed.map(hashedFile),
-  ]);
+  const answers = await Promise.all([checked(DATA), ...hashed.map(hashedFile)]);
   try {
     const cache = await caches.open(CACHE);
     await cache.put(SHELL, page);
@@ -114,13 +128,8 @@ async function keepListed(urls) {
       const { origin, pathname } = new URL(href, self.location.origin);
       const wanted =
         origin === self.location.origin &&
-        (isData(pathname) ||
-          isPicture(pathname) ||
-          pathname.startsWith(STATIC));
-      if (!wanted) return;
-      const name = cacheOf(pathname);
-      if (await (await caches.open(name)).match(href)) return;
-      await remember(href, await fetch(href, fresh()), name);
+        (isData(pathname) || pathname.startsWith(STATIC));
+      if (wanted) await cacheFirst(href, CACHE);
     }),
   );
 }
@@ -158,8 +167,10 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (isData(url.pathname)) {
     event.respondWith(networkFirst(request));
-  } else if (url.pathname.startsWith(STATIC) || isPicture(url.pathname)) {
-    event.respondWith(cacheFirst(request, cacheOf(url.pathname)));
+  } else if (url.pathname.startsWith(STATIC)) {
+    event.respondWith(cacheFirst(request, CACHE));
+  } else if (isPicture(url.pathname)) {
+    event.respondWith(cacheFirst(request, PICTURES));
   } else if (request.mode === "navigate") {
     event.respondWith(networkFirst(request, { ignoreSearch: true }, SHELL));
   }

@@ -2,8 +2,7 @@ import { NO_CONTEXT } from "../criteria/criteria";
 import { NO_WEIGHTS } from "../scoring/weights";
 import type { PlanRequest } from "../planner/plan";
 
-const KEPT =
-  /^\/((_next\/static|brand|icons|scenery)\/|data\/(term|curricula)\.json$)/;
+const KEPT = /^\/(_next\/static\/|data\/(term|curricula)\.json$)/;
 
 /** What the page loaded from this site that the service worker keeps for offline use. */
 export function loadedFiles(
