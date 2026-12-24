@@ -12,6 +12,7 @@ import { Week } from "../planner/week";
 import { avoidedIn } from "../../planner/professors";
 import { AvoidedNotice } from "../professors/avoided-notice";
 import { LinkNotice } from "../professors/link-notice";
+import { NamedNotice } from "../professors/named-notice";
 import { Backups } from "./backups";
 import { Codes } from "./codes";
 import { Granted } from "./granted";
@@ -129,6 +130,7 @@ export function Ready() {
           ))}
         </div>
       </div>
+      <NamedNotice picks={picks} names={names} term={offering.term} />
       <AvoidedNotice names={avoidedIn(picks, professors)} />
       {view === "week" ? (
         <Week
