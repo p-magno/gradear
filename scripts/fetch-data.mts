@@ -1,11 +1,14 @@
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
@@ -36,7 +39,6 @@ import {
 //   neither             the invented sample, which the screen labels as such
 const REPOSITORY = "p-magno/gradear-dados";
 const FILES = {
-  // Over 1 MB, so the contents API only gives it with the raw media type, the one `get` uses.
   catalog: {
     path: "data/catalog/components.json",
     sample: "data/sample/catalog.json",
@@ -72,109 +74,77 @@ const isOffering = (name: string) =>
 // One file per version of a degree's curriculum; the folder may not exist yet.
 const CURRICULUM_DIR = "data/curriculum";
 const CURRICULUM_SAMPLE = "data/sample/curriculum";
-const RAW = "application/vnd.github.raw+json";
-const { GRADEAR_DATA_DIR: dir, GRADEAR_DATA_TOKEN: token } = process.env;
+const { GRADEAR_DATA_TOKEN: token } = process.env;
+const dir =
+  process.env.GRADEAR_DATA_DIR || (token ? await download(token) : undefined);
 // Professor ratings stay off the public site until the owner turns them on (ADR 0028).
 const publishReviews = process.env.GRADEAR_PUBLISH_REVIEWS === "1";
 
-async function request(path: string, accept: string) {
-  const response = await fetch(
-    `https://api.github.com/repos/${REPOSITORY}/contents/${path}`,
-    { headers: { Accept: accept, Authorization: `Bearer ${token}` } },
-  );
-  return response;
-}
-
-async function get(path: string, accept: string) {
-  const response = await request(path, accept);
-  // A build with a token must never fall back to the sample in silence.
-  if (!response.ok) {
-    throw new Error(`Could not read ${path}: HTTP ${response.status}`);
+/**
+ * The folder with the whole repository, which comes in one request and from a single commit.
+ * A failure ends the build: with a token it must never fall back to the sample in silence.
+ */
+async function download(token: string): Promise<string> {
+  let response: Response;
+  let tarball: Uint8Array;
+  try {
+    response = await fetch(
+      `https://api.github.com/repos/${REPOSITORY}/tarball`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    tarball = new Uint8Array(await response.arrayBuffer());
+  } catch (error) {
+    // Only the code goes on: the message of the original error may quote the token.
+    const { cause } = error as { cause?: { code?: string } };
+    throw new Error(
+      `Could not download gradear-dados: ${cause?.code ?? "network failure"}`,
+    );
   }
-  return response;
+  if (!response.ok) {
+    const { status, headers } = response;
+    const reset = Number(headers.get("x-ratelimit-reset")) * 1000;
+    const limit =
+      headers.get("x-ratelimit-remaining") === "0"
+        ? `, the GitHub API limit is used up until ${new Date(reset).toISOString()}`
+        : "";
+    throw new Error(`Could not download gradear-dados: HTTP ${status}${limit}`);
+  }
+  const folder = mkdtempSync(join(tmpdir(), "gradear-dados-"));
+  process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
+  const { status } = spawnSync("tar", ["-xzf", "-", "-C", folder], {
+    input: tarball,
+    stdio: ["pipe", "inherit", "inherit"],
+  });
+  if (status !== 0) throw new Error("Could not unpack gradear-dados");
+  // GitHub puts everything inside one folder, named after the commit.
+  return join(folder, readdirSync(folder)[0]);
 }
 
-async function load({ path, sample }: { path: string; sample: string }) {
-  if (dir) return readFileSync(join(dir, path), "utf8");
-  if (!token) return readFileSync(sample, "utf8");
-  return (await get(path, RAW)).text();
+function load({ path, sample }: { path: string; sample: string }) {
+  return readFileSync(dir ? join(dir, path) : sample, "utf8");
 }
 
 /** The text of a file the data may not have yet, or null. The sample never has it. */
-async function loadOptional(path: string): Promise<string | null> {
-  if (dir) {
-    const file = join(dir, path);
-    return existsSync(file) ? readFileSync(file, "utf8") : null;
-  }
-  if (!token) return null;
-  const response = await request(path, RAW);
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`Could not read ${path}: HTTP ${response.status}`);
-  }
-  return response.text();
+function loadOptional(path: string): string | null {
+  if (!dir) return null;
+  const file = join(dir, path);
+  return existsSync(file) ? readFileSync(file, "utf8") : null;
 }
 
 /** The text of each offering file, in the order of their names. A failure ends the build. */
-async function loadOfferings(): Promise<string[]> {
-  if (dir) {
-    const names = withBase(
-      readdirSync(join(dir, OFFERING_DIR)).filter(isOffering),
-    );
-    return names
-      .sort()
-      .map((name) => readFileSync(join(dir, OFFERING_DIR, name), "utf8"));
-  }
-  if (!token) return [readFileSync(OFFERING_SAMPLE, "utf8")];
-  const listing = (await (
-    await get(OFFERING_DIR, "application/vnd.github+json")
-  ).json()) as { name: string; type: string }[];
-  const names = withBase(
-    listing
-      .filter(({ type, name }) => type === "file" && isOffering(name))
-      .map(({ name }) => name),
-  ).sort();
-  const texts: string[] = [];
-  for (const name of names) {
-    const response = await get(`${OFFERING_DIR}/${name}`, RAW);
-    texts.push(await response.text());
-  }
-  return texts;
+function loadOfferings(): string[] {
+  if (!dir) return [readFileSync(OFFERING_SAMPLE, "utf8")];
+  const folder = join(dir, OFFERING_DIR);
+  return withBase(readdirSync(folder).filter(isOffering))
+    .sort()
+    .map((name) => readFileSync(join(folder, name), "utf8"));
 }
 
 /** The text of each curriculum file, or null while the data repository has no such folder. */
-async function loadCurricula(): Promise<Named[] | null> {
-  if (dir) {
-    const folder = join(dir, CURRICULUM_DIR);
-    return existsSync(folder) ? readTexts(folder) : null;
-  }
-  if (!token) return readTexts(CURRICULUM_SAMPLE);
-  const response = await fetch(
-    `https://api.github.com/repos/${REPOSITORY}/contents/${CURRICULUM_DIR}`,
-    {
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(
-      `Could not read ${CURRICULUM_DIR}: HTTP ${response.status}`,
-    );
-  }
-  const listing = (await response.json()) as { name: string; type: string }[];
-  const texts: Named[] = [];
-  for (const { name } of listing
-    .filter(({ type, name }) => type === "file" && isOffering(name))
-    .sort((a, b) => a.name.localeCompare(b.name))) {
-    texts.push({
-      name,
-      text: await (await get(`${CURRICULUM_DIR}/${name}`, RAW)).text(),
-    });
-  }
-  return texts;
+function loadCurricula(): Named[] | null {
+  if (!dir) return readTexts(CURRICULUM_SAMPLE);
+  const folder = join(dir, CURRICULUM_DIR);
+  return existsSync(folder) ? readTexts(folder) : null;
 }
 type Named = { name: string; text: string };
 function readTexts(folder: string): Named[] {
@@ -282,11 +252,11 @@ type ReviewsFile = {
   reviews: Review[];
 };
 
-const sample = !dir && !token;
-const files = (await loadOfferings()).map((text) => JSON.parse(text));
+const sample = !dir;
+const files = loadOfferings().map((text) => JSON.parse(text));
 if (files.length === 0) throw new Error(`No offering file in ${OFFERING_DIR}`);
-const fullCatalog = JSON.parse(await load(FILES.catalog));
-const verifiedText = await loadOptional(VERIFIED_CATALOG_PATH);
+const fullCatalog = JSON.parse(load(FILES.catalog));
+const verifiedText = loadOptional(VERIFIED_CATALOG_PATH);
 const verifiedCatalog =
   verifiedText !== null ? JSON.parse(verifiedText) : undefined;
 const { offering, catalog } = publishCatalog(
@@ -308,14 +278,14 @@ const showReviews = sample || publishReviews;
 // Turned off, the ratings are not even read; turned on, a source that is missing stops the build.
 const reviewFiles: ReviewsFile[] = [];
 for (const file of showReviews ? [FILES.undb, FILES.spreadsheet] : []) {
-  reviewFiles.push(JSON.parse(await load(file)));
+  reviewFiles.push(JSON.parse(load(file)));
 }
 if (showReviews) {
-  const groups = await loadOptional(GROUPS_PATH);
+  const groups = loadOptional(GROUPS_PATH);
   if (groups !== null) reviewFiles.push(JSON.parse(groups));
-  const questionnaire = await loadOptional(QUESTIONNAIRE_PATH);
+  const questionnaire = loadOptional(QUESTIONNAIRE_PATH);
   if (questionnaire !== null) reviewFiles.push(JSON.parse(questionnaire));
-  const avaliaunb = await loadOptional(AVALIAUNB_PATH);
+  const avaliaunb = loadOptional(AVALIAUNB_PATH);
   if (avaliaunb !== null) reviewFiles.push(JSON.parse(avaliaunb));
 }
 
@@ -373,9 +343,9 @@ const reviews = reviewFiles.map(
       ),
   }),
 );
-async function loadLines(): Promise<Opinion[]> {
+function loadLines(): Opinion[] {
   if (!publishReviews) return [];
-  const text = await loadOptional("data/reviews/lines.json");
+  const text = loadOptional("data/reviews/lines.json");
   if (text === null) return [];
   const file = JSON.parse(text);
   if (
@@ -509,9 +479,9 @@ function publishPassRate(input: unknown): PassRateRow | undefined {
   };
 }
 
-async function loadPassRates(): Promise<PassRatesFile | undefined> {
+function loadPassRates(): PassRatesFile | undefined {
   if (!showReviews) return undefined;
-  const text = await loadOptional(PASS_RATES_PATH);
+  const text = loadOptional(PASS_RATES_PATH);
   if (text === null) return undefined;
   const file = JSON.parse(text) as Partial<PassRatesFile> | null;
   if (
@@ -532,7 +502,7 @@ async function loadPassRates(): Promise<PassRatesFile | undefined> {
   };
 }
 
-const passRates = await loadPassRates();
+const passRates = loadPassRates();
 
 const data = {
   sample,
@@ -541,7 +511,7 @@ const data = {
   catalog,
   reviews,
   ...(passRates && { passRates }),
-  lines: await loadLines(),
+  lines: loadLines(),
 };
 mkdirSync("public/data", { recursive: true });
 const text = JSON.stringify(data);
@@ -551,7 +521,7 @@ writeFileSync("public/data/term.json", text);
 
 // The curricula have a file of their own, which the page only reads when the student opens the
 // choice of the degree. Without the folder the build goes on and the screen says so.
-const curriculaTexts = await loadCurricula();
+const curriculaTexts = loadCurricula();
 const curriculaFile = "public/data/curricula.json";
 rmSync(curriculaFile, { force: true });
 let curriculaNote = "no curricula in the data repository yet";
