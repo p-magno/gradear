@@ -55,7 +55,7 @@ describe("grooveRings", () => {
     expect(innerEdge).toBeGreaterThanOrEqual(80);
     expect(innerEdge).toBeLessThan(90);
   });
-  it("lets the longest groove go almost all the way round", () => {
+  it("lets the groove with the least room go almost all the way round", () => {
     const shares = grooveRings(parts).map(
       ({ length, radius }) => length / (2 * Math.PI * radius),
     );
@@ -65,8 +65,14 @@ describe("grooveRings", () => {
   it("starts the first groove at the top and the others well apart", () => {
     const [a, b, c] = grooveRings(parts).map(({ angle }) => angle);
     expect(a).toBe(-90);
-    expect(b - a).toBeGreaterThan(15);
-    expect(c - b).toBeGreaterThan(15);
+    // Around the circle: 270 is the same place as -90.
+    const apart = (from: number, to: number) => {
+      const turn = Math.abs(to - from) % 360;
+      return Math.min(turn, 360 - turn);
+    };
+    expect(apart(a, b)).toBeGreaterThan(15);
+    expect(apart(b, c)).toBeGreaterThan(15);
+    expect(apart(a, c)).toBeGreaterThan(15);
   });
 });
 
@@ -108,10 +114,16 @@ describe("waveBars", () => {
   });
   it("draws each class at its own hour, with silence before and after", () => {
     // One bar for each hour from 8:00, read at the half hour.
-    const bars = waveBars([{ starts: 840, ends: 960 }], 480, 1080, 10);
+    const classes = [
+      { starts: 540, ends: 600 },
+      { starts: 840, ends: 960 },
+    ];
+    const bars = waveBars(classes, 480, 1080, 10);
     const silence = waveBars([], 480, 1080, 1)[0];
     expect(bars.map((bar) => bar > silence)).toEqual(
-      [8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((h) => h === 14 || h === 15),
+      [8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((h) =>
+        [9, 14, 15].includes(h),
+      ),
     );
   });
   it("counts the minute a class starts, and not the one it ends", () => {
@@ -134,7 +146,8 @@ describe("waveBars", () => {
     const middle = mean(bars.slice(20, 40));
     expect(middle).toBeGreaterThan(mean(bars.slice(0, 20)));
     expect(middle).toBeGreaterThan(mean(bars.slice(40)));
-    expect(Math.max(...bars)).toBeLessThanOrEqual(56);
+    // The drawing is 60 high.
+    expect(Math.max(...bars)).toBeLessThanOrEqual(60);
     expect(Math.max(...bars)).toBeGreaterThan(40);
   });
 });
