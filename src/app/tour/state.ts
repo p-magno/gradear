@@ -10,6 +10,8 @@ export interface TourState {
   readonly before: Choices | null;
   /** The example courses, to know if the student changed them on the way. */
   readonly lent: string;
+  /** The campuses where no example fits, to not look for one again at every render. */
+  readonly without?: string;
 }
 
 /** Only in memory: a reload ends the tour, and it never starts by itself. */

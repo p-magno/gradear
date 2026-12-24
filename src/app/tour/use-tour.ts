@@ -5,8 +5,9 @@ import { useWorkspace } from "../planner/workspace";
 import { setTour, useTourState } from "./state";
 import { STEPS } from "./steps";
 
-const codesOf = ({ wanted }: Pick<Choices, "wanted">) =>
-  wanted.map(({ code }) => code).join();
+/** The list as the student sees it: a course that became optional is a change too. */
+const listed = ({ wanted }: Pick<Choices, "wanted">) =>
+  wanted.map(({ code, required }) => (required ? code : `${code}~`)).join();
 
 /** The tour of the site, over the real screens. */
 export function useTour() {
@@ -24,7 +25,7 @@ export function useTour() {
   const now = useTourState();
   const { campuses } = choices;
   /** Whether the courses on the list are still the ones of the example. */
-  const borrowed = !!now?.before && codesOf(choices) === now.lent;
+  const borrowed = !!now?.before && listed(choices) === now.lent;
 
   /** The courses of an example week at the campuses accepted now; none when no week fits. */
   function example() {
@@ -43,20 +44,28 @@ export function useTour() {
     setTour({
       step: 0,
       before: wanted.length > 0 ? choices : null,
-      lent: codesOf({ wanted }),
+      lent: listed({ wanted }),
     });
     go(STEPS[0].panel);
   }
-  /** Who turns away a campus of the example gets another, or the next steps would be empty. */
+  /**
+   * Who turns away a campus of the example gets another, or the next steps would be empty. When
+   * none fits, the old one stays and the next change of campus tries again.
+   */
   function renew() {
-    if (!now?.before || !borrowed) return;
+    if (!now?.before || !borrowed || now.without === campuses.join()) return;
     if (now.before.campuses.every((c) => campuses.includes(c))) return;
     const wanted = example();
-    if (wanted.length > 0) chooseWanted(wanted);
+    if (wanted.length === 0) {
+      setTour({ ...now, without: campuses.join() });
+      return;
+    }
+    chooseWanted(wanted);
     setTour({
       ...now,
       before: { ...now.before, campuses },
-      lent: wanted.length > 0 ? codesOf({ wanted }) : now.lent,
+      lent: listed({ wanted }),
+      without: undefined,
     });
   }
   function move(step: number) {
