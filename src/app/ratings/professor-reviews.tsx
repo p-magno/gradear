@@ -104,7 +104,8 @@ export function OpinionSources({
 }) {
   return (
     <p className="text-xs text-ink-muted">
-      Comentários de estudantes, reescritos por IA para não identificar ninguém.{" "}
+      Comentários de estudantes, reescritos por IA ou montados das respostas de
+      um formulário, sem identificar ninguém.{" "}
       {opinions.some(({ source }) => !source) &&
         "Alguns podem ser de outra disciplina do docente. "}
       <Link

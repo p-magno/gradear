@@ -74,7 +74,8 @@ export function describeSummary({
   recommend,
 }: Summary): string {
   if (teaching === null && recommend === null) {
-    return `${plural(people, "avaliação", "avaliações")}, ainda é pouco para dar nota`;
+    // The minimum is of each source: three answers of three sources still give no rating.
+    return `${plural(people, "avaliação", "avaliações")} · a nota sai com 3 da mesma fonte`;
   }
   return [
     recommend !== null && `${Math.round(recommend * 100)}% recomendam`,
