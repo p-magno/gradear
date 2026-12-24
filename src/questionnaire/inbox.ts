@@ -80,7 +80,7 @@ async function noteLimit(response: Response) {
     status === 429 ||
     retryAfter > 0 ||
     usedUp ||
-    /rate limit/i.test(await response.text());
+    /rate limit/i.test(await response.text().catch(() => ""));
   if (!limited) return;
   const reset = Number(headers.get("x-ratelimit-reset")) || 0;
   pausedUntil = Math.max(
@@ -90,17 +90,45 @@ async function noteLimit(response: Response) {
   );
 }
 
-/** Tries again only when another answer was being written at the same time. */
-async function putFile(url: string, init: RequestInit) {
+/** Whether the file is there, or undefined when GitHub does not say. */
+async function isSaved(url: string, headers: HeadersInit) {
+  const response = await askGitHub(url + "?ref=inbox", {
+    headers,
+    cache: "no-store",
+  }).catch(() => undefined);
+  if (response) await noteLimit(response);
+  if (response?.ok) return true;
+  return response?.status === 404 ? false : undefined;
+}
+
+/**
+ * Tries again when another answer was being written at the same time. A write that GitHub did not
+ * answer may have been done, so from then on the file itself is looked for before each new try,
+ * always in the same place: it can never be saved twice.
+ */
+async function putFile(url: string, headers: HeadersInit, body: string) {
   const endsAt = Date.now() + conflict.totalMs;
   let longestWait = conflict.firstWaitMs;
+  let outcome: "refused" | "unsure" = "refused";
   for (let left = conflict.tries - 1; ; left -= 1) {
-    const response = await askGitHub(url, init);
-    if (response.status !== 409 || left === 0) return response;
+    const response = await askGitHub(url, {
+      method: "PUT",
+      headers,
+      body,
+    }).catch(() => undefined);
+    if (response?.ok) return "saved";
+    if (response) await noteLimit(response);
+    else outcome = "unsure";
+    if (Date.now() < pausedUntil) return outcome;
+    if (outcome === "unsure") {
+      const saved = await isSaved(url, headers);
+      if (saved) return "saved";
+      if (saved === undefined) return outcome;
+    } else if (response?.status !== 409) return outcome;
     const wait = randomInt(conflict.firstWaitMs / 2, longestWait + 1);
-    if (Date.now() + wait > endsAt) return response;
+    if (left === 0 || Date.now() + wait > endsAt) return outcome;
     await new Promise((done) => setTimeout(done, wait));
-    if (Date.now() < pausedUntil) return response;
+    if (Date.now() < pausedUntil) return outcome;
     longestWait *= 2;
   }
 }
@@ -162,22 +190,25 @@ export async function writeInbox(submission: Submission) {
         ? { schemaVersion: 1, deleteHash: submission.deleteHash }
         : { schemaVersion: 1, id, receivedAt, ...submission.answer },
     );
-    const response = await putFile(folder + "/" + prefix + "-" + id + ".json", {
-      method: "PUT",
+    const outcome = await putFile(
+      folder + "/" + prefix + "-" + id + ".json",
       headers,
-      body: JSON.stringify({
+      JSON.stringify({
         branch: "inbox",
         message: deletion
           ? "chore(inbox): questionnaire deletion"
           : "chore(inbox): questionnaire answer",
         content: Buffer.from(json).toString("base64"),
       }),
-    });
-    if (response.ok)
-      return deletion
-        ? new Response(null, { status: 202 })
-        : Response.json({ code: submission.code }, { status: 201 });
-    await noteLimit(response);
+    );
+    if (deletion) {
+      // Unsure is not told apart: asking again for the same deletion does no harm.
+      if (outcome === "saved") return new Response(null, { status: 202 });
+    } else if (outcome !== "refused")
+      return Response.json(
+        { code: submission.code },
+        { status: outcome === "saved" ? 201 : 202 },
+      );
   } catch {
     // Never expose GitHub errors or request details.
   }

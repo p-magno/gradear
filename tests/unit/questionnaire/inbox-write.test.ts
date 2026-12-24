@@ -32,7 +32,9 @@ const silence: Reply = (signal) =>
 function silentOnce(lands?: number) {
   onWrite = (signal, url) => {
     onWrite = null;
-    if (lands !== undefined) setTimeout(() => saved.push(url), lands - writeMs);
+    // A place holds one file: a late write that finds it taken is refused.
+    const land = () => saved.includes(url) || saved.push(url);
+    if (lands !== undefined) setTimeout(land, lands - writeMs);
     return silence(signal, url);
   };
 }
