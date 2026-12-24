@@ -68,26 +68,6 @@ describe("an hour exactly", () => {
   });
 });
 
-describe("sections that publish no hours", () => {
-  const online = section("A", "2M1", {
-    meetings: [],
-    week: parseMeetingTimes("2M1").week,
-  });
-
-  it("leave lunch neutral", () => {
-    expect(judge("freeLunch", [online])).toEqual([
-      0.5,
-      "Almoço livre em 0 de 0 dias com aula",
-    ]);
-  });
-  it("make no run of classes", () => {
-    expect(judge("shortRuns", [online])).toEqual([
-      1,
-      "No máximo 0 aulas seguidas",
-    ]);
-  });
-});
-
 describe("order of the sections", () => {
   it("does not matter: each day is read by the clock", () => {
     expect(

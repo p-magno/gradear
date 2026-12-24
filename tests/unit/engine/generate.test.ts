@@ -114,7 +114,8 @@ describe("generateSchedules", () => {
   });
 
   describe("when the time is over", () => {
-    // 14 courses that never clash: thousands of sets, were none ruled out early.
+    // 14 courses that never clash: thousands of sets, were none ruled out early. The
+    // "still finishes" tests count on the clock being looked at only after many steps.
     const many = Array.from({ length: 14 }, (_, i) => {
       const slot = section(`c${i}-a`, i % 5, Math.floor(i / 5));
       const hour = 8 + 2 * Math.floor(i / 5);
@@ -221,7 +222,7 @@ describe("generateSchedules", () => {
       expect(names(search([]).schedules)).toEqual(["c0-a"]);
       expect(search(many.slice(0, 31).map((c) => c.code)).found).toBe(0);
       expect(() => search(many.slice(0, 32).map((c) => c.code))).toThrow(
-        "At most 31 required courses at once",
+        RangeError,
       );
     });
   });

@@ -89,9 +89,10 @@ describe("weights", () => {
   it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
     "refuses %s points",
     (points) => {
-      expect(() =>
-        weightsFromPoints({ seatsLeft: points } as Record<CriterionId, number>),
-      ).toThrow(`Invalid weight ${points} for seatsLeft`);
+      const weigh = () =>
+        weightsFromPoints({ seatsLeft: points } as Record<CriterionId, number>);
+      expect(weigh).toThrow(RangeError);
+      expect(weigh).toThrow(String(points));
     },
   );
 

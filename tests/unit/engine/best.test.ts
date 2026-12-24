@@ -24,6 +24,7 @@ describe("Best", () => {
     expect(best.sorted()).toEqual([item(7, "first")]);
   });
   it("says how many items it was asked to keep when it cannot", () => {
+    expect(() => new Best(2.5)).toThrow(RangeError);
     expect(() => new Best(2.5)).toThrow("2.5");
   });
 });
