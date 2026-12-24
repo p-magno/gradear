@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Section } from "../../engine/section";
 import { sectionKey } from "../../guide/next-question";
 import { listOf, personName } from "../../text/format";
@@ -37,6 +37,7 @@ export function NamedNotice({
   term: string;
 }) {
   const [waiting, setWaiting] = useState(() => readUnnamed(term));
+  const region = useRef<HTMLDivElement>(null);
   const open = picks
     .filter(({ professors }) => professors.length === 0)
     .map(sectionKey)
@@ -50,33 +51,46 @@ export function NamedNotice({
     (section) =>
       section.professors.length > 0 && waiting.includes(sectionKey(section)),
   );
-  if (named.length === 0) return null;
   function read() {
     const told = named.map(sectionKey);
     const left = readUnnamed(term).filter((key) => !told.includes(key));
     writeUnnamed(term, left);
     setWaiting(left);
+    // The button leaves with the notice, and the keyboard would go back to the top of the page.
+    region.current?.focus({ preventScroll: true });
   }
   return (
+    // Always there, so that the focus has where to go when the notice leaves.
     <div
+      ref={region}
       role="status"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-accent-soft p-3 text-sm"
+      tabIndex={-1}
+      className={
+        named.length === 0
+          ? "sr-only"
+          : "flex flex-wrap items-center justify-between gap-3 rounded-card bg-accent-soft p-3 text-sm"
+      }
     >
-      <ul>
-        {named.map((section) => (
-          <li key={sectionKey(section)}>
-            {names.get(section.course) ?? section.course}, turma {section.id},
-            agora tem docente: {listOf(section.professors.map(personName))}.
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        onClick={read}
-        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 font-semibold hover:bg-tint"
-      >
-        Entendi
-      </button>
+      {named.length > 0 && (
+        <>
+          <ul>
+            {named.map((section) => (
+              <li key={sectionKey(section)}>
+                {names.get(section.course) ?? section.course}, turma{" "}
+                {section.id}, agora tem docente:{" "}
+                {listOf(section.professors.map(personName))}.
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={read}
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 font-semibold hover:bg-tint"
+          >
+            Entendi
+          </button>
+        </>
+      )}
     </div>
   );
 }

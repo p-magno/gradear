@@ -30,24 +30,25 @@ const show = (picks: ReturnType<typeof section>[], term = "2027.1") =>
 describe("a section that gets its professor later", () => {
   it("says who it is, the next time the schedule opens, until it is read", () => {
     show([section("A", "01"), section("B", "02", "BIA SOUZA")]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
     cleanup();
     show([section("A", "01", "ANA LIMA"), section("B", "02", "BIA SOUZA")]);
     expect(screen.getByRole("status").textContent).toContain(
       "Cálculo 1, turma 01, agora tem docente: Ana Lima.",
     );
     fireEvent.click(screen.getByRole("button", { name: "Entendi" }));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+    expect(screen.getByRole("status").textContent).toBe("");
     cleanup();
     show([section("A", "01", "ANA LIMA")]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("keeps saying it until it is read, and only of the open schedule", () => {
     show([section("A", "01")]);
     cleanup();
     show([section("B", "02", "BIA SOUZA")]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
     cleanup();
     show([section("A", "01", "ANA LIMA", "BIA SOUZA")]);
     cleanup();
@@ -61,14 +62,14 @@ describe("a section that gets its professor later", () => {
     show([section("A", "01")]);
     cleanup();
     show([section("A", "01", "ANA LIMA")], "2027.2");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("does without a storage that is odd or blocked", () => {
     for (const odd of ["{", "null", "3", '{"term":"2027.1","sections":4}']) {
       localStorage.setItem(KEY, odd);
       show([section("A", "01", "ANA LIMA")]);
-      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.getByRole("status").textContent).toBe("");
       cleanup();
     }
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
@@ -78,6 +79,6 @@ describe("a section that gets its professor later", () => {
       throw new Error("blocked");
     });
     show([section("A", "01")]);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 });
