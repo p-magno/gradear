@@ -91,7 +91,7 @@ describe("weights", () => {
     (points) => {
       expect(() =>
         weightsFromPoints({ seatsLeft: points } as Record<CriterionId, number>),
-      ).toThrow(RangeError);
+      ).toThrow(`Invalid weight ${points} for seatsLeft`);
     },
   );
 
@@ -106,6 +106,19 @@ describe("weights", () => {
       avoid: parseMeetingTimes("2M1").week,
     };
     expect(relevantWeights(weights, context)).toEqual(weights);
+  });
+
+  it.each([
+    ["preferredShift", { shift: "morning" as const }],
+    ["difficultyBalance", { difficulty: new Map([["A", 0.5]]) }],
+  ])("counts %s only once its data is there", (id, data) => {
+    const weights = only({ noWeekend: 2, [id]: 1 });
+    expect(relevantWeights(weights, NO_CONTEXT)).toEqual(
+      only({ noWeekend: 2 }),
+    );
+    expect(relevantWeights(weights, { ...NO_CONTEXT, ...data })).toEqual(
+      weights,
+    );
   });
 
   it("counts the seats left only when some section tells them", () => {

@@ -113,6 +113,43 @@ describe("generateSchedules", () => {
     ).toThrow(RangeError);
   });
 
+  describe("when the time is over", () => {
+    // 14 courses that never clash: thousands of sets, were none ruled out early.
+    const many = Array.from({ length: 14 }, (_, i) => {
+      const slot = section(`c${i}-a`, i % 5, Math.floor(i / 5));
+      const hour = 8 + 2 * Math.floor(i / 5);
+      const times = {
+        starts: `${hour}:00`.padStart(5, "0"),
+        ends: `${hour}:55`.padStart(5, "0"),
+      };
+      const meetings = [{ ...slot.meetings[0], ...times }];
+      return course(`C${i}`, 1, { ...slot, meetings });
+    });
+    const late = (min: number, max: number) =>
+      generateSchedules(
+        many,
+        { ...rules, credits: { min, max } },
+        everyScheduleIsWorthTheSame,
+        () => true,
+      );
+
+    it("still finishes a search that the credit ceiling keeps small", () => {
+      expect(late(1, 1)).toMatchObject({ found: 14, complete: true });
+    });
+    it("still finishes a search that the credit minimum keeps small", () => {
+      expect(late(14, 24)).toMatchObject({ found: 1, complete: true });
+    });
+    it("is never over for a caller that sets no time limit", () => {
+      const { found, complete } = generateSchedules(
+        many,
+        rules,
+        everyScheduleIsWorthTheSame,
+      );
+      // Every set of 4 or more of the 14 courses.
+      expect({ found, complete }).toEqual({ found: 15914, complete: true });
+    });
+  });
+
   describe("with alternatives", () => {
     // One course elsewhere that counts as both, like Circuitos Digitais at Darcy Ribeiro.
     const both = {
@@ -184,7 +221,7 @@ describe("generateSchedules", () => {
       expect(names(search([]).schedules)).toEqual(["c0-a"]);
       expect(search(many.slice(0, 31).map((c) => c.code)).found).toBe(0);
       expect(() => search(many.slice(0, 32).map((c) => c.code))).toThrow(
-        RangeError,
+        "At most 31 required courses at once",
       );
     });
   });
