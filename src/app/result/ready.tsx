@@ -61,7 +61,8 @@ export function Ready() {
   } = useWorkspace();
   const { keys, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
-  const [picked, setPicked] = useState(savedView);
+  const [picked, setPicked] = useState<View | null>(null);
+  const [saved] = useState(savedView);
   const kept = keys.flatMap((key) => scheduleFor(key) ?? []);
   // Taking out the last one leaves the dialog open, to say that there is none.
   const keptWeeks = (keys.length > 0 || showKept) && (
@@ -120,7 +121,7 @@ export function Ready() {
   }
   const { picks, score, parts } = open;
   // Without an active criterion the record has no groove to show.
-  const view = picked ?? (parts.length > 0 ? "record" : "week");
+  const view = picked ?? (parts.length > 0 ? (saved ?? "record") : "week");
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
