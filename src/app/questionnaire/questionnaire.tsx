@@ -69,7 +69,7 @@ const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
 
 interface Props {
   item: Subject & Partial<Pick<Invitation, "status" | "mention">>;
-  /** The open page says so in the answer: there is no transcript behind it (ADR 0054). */
+  /** The open page says so in the answer: there is no transcript behind it (ADR 0055). */
   origin?: "open";
   /** How many other classes may still be told. */
   others: number;

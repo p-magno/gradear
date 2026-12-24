@@ -254,7 +254,7 @@ function Choice({
   );
 }
 
-/** Anyone may tell how the classes were, with no transcript behind the answer (ADR 0054). */
+/** Anyone may tell how the classes were, with no transcript behind the answer (ADR 0055). */
 export function OpenQuestionnaire() {
   const state = useTerm();
   return (

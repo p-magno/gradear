@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   const comment = validateComment(input.comment);
   const result = validateResult(input.result);
   if (!answers || comment === null || result === null) return invalid();
-  // Only the open page says where it comes from, and it has no result to tell (ADR 0054).
+  // Only the open page says where it comes from, and it has no result to tell (ADR 0055).
   if (origin !== undefined && (origin !== "open" || result)) return invalid();
   if (!allowSender(request))
     return tooMany(

@@ -23,7 +23,7 @@ export interface Summary {
   readonly recommend: number | null;
   /** Month of the newest answer, "2026-03". */
   readonly latest: string | null;
-  /** Of the answers, the ones given on the open page, with no transcript (ADR 0054). */
+  /** Of the answers, the ones given on the open page, with no transcript (ADR 0055). */
   readonly withoutTranscript: number;
 }
 
