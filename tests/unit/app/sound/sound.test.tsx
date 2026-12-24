@@ -235,9 +235,9 @@ describe("an iPhone in silent mode", () => {
   it("plays as before where the phone cannot be asked", () => {
     vi.stubGlobal("navigator", {});
     playMusic([note]);
-    started.mockClear();
+    expect(started).toHaveBeenCalledTimes(1);
     play("keep");
-    expect(started).toHaveBeenCalled();
+    expect(started).toHaveBeenCalledTimes(3);
   });
 });
 
