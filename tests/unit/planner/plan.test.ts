@@ -54,6 +54,42 @@ describe("plan", () => {
     );
   });
 
+  describe("when nothing fits", () => {
+    const only = (course: string, times: string) => ({
+      code: course,
+      credits: 4,
+      sections: [section(course, "01", times)],
+    });
+    const drops = (candidates: PlanRequest["candidates"]) =>
+      plan(
+        {
+          ...request,
+          candidates,
+          credits: { min: 4, max: 24 },
+          required: candidates.map((c) => c.code),
+        },
+        () => 0,
+      ).drops;
+
+    it("offers first the course whose release opens the most schedules", () => {
+      // B clashes with both sections of C, so only one of the two can go.
+      const c = {
+        ...only("C", "2M12"),
+        sections: [section("C", "01", "2M12"), section("C", "02", "2M12 4M1")],
+      };
+      // Without B there are two schedules, without C only one.
+      expect(drops([only("A", "3M12"), c, only("B", "2M12")])).toEqual([
+        { course: "B", found: 2 },
+        { course: "C", found: 1 },
+      ]);
+    });
+    it("leaves out a course whose release would not help", () => {
+      expect(
+        drops([only("A", "2M12"), only("B", "2M12"), only("C", "2M12")]),
+      ).toEqual([]);
+    });
+  });
+
   describe("with the guide", () => {
     it("counts any free weekday separately from Friday, including parallel sections", () => {
       const sections = ["2345M12", "2345M12", "3456M12", "23456M12"].map(

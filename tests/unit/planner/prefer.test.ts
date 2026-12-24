@@ -50,6 +50,49 @@ describe("preferred professors", () => {
     expect(preferredSections(candidates, ratings, {})).toEqual([]);
   });
 
+  it("takes a section when any of its professors reaches the rating asked", () => {
+    const shared = { ...section("04", "6M12"), professors: ["BIA", "ANA"] };
+    const offered = [{ code: "MAT0025", credits: 4, sections: [shared] }];
+    expect(preferredSections(offered, ratings, { MAT0025: 90 })).toEqual([
+      "MAT0025-04",
+    ]);
+    expect(preferredSections(offered, ratings, { MAT0025: 91 })).toEqual([]);
+  });
+
+  it("applies the choice made for a course to its alternative", () => {
+    const alternative = {
+      code: "MAT0137",
+      fulfils: ["MAT0025"],
+      credits: 6,
+      sections: [section("05", "6T12", "ANA")],
+    };
+    expect(
+      preferredSections([alternative], ratings, { MAT0025: 80 }),
+    ).toHaveLength(1);
+  });
+
+  it("brings a preferred schedule ahead of one that scores more", () => {
+    const saturday = section("06", "7M12", "ANA");
+    const offered = [
+      {
+        code: "MAT0025",
+        credits: 4,
+        sections: [section("01", "24M12", "CAIO"), saturday],
+      },
+    ];
+    const { schedules } = plan(
+      {
+        ...request,
+        candidates: offered,
+        weights: weightsFromTiers({ noWeekend: "A" }),
+        preferred: preferredSections(offered, ratings, { MAT0025: 80 }),
+      },
+      travelMinutes,
+    );
+    expect(schedules.map((s) => s.picks[0].id)).toEqual(["06", "01"]);
+    expect(schedules.map((s) => s.score)).toEqual([0, 100]);
+  });
+
   it("puts them first without cutting a schedule or changing its score", () => {
     const before = plan(request, travelMinutes);
     const after = plan(

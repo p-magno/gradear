@@ -30,6 +30,9 @@ describe("waitMinutes", () => {
     ];
     expect(waitMinutes(picks)).toBe(185);
   });
+  it("does not count the time from one day to the next", () => {
+    expect(waitMinutes([section("A", "2M1"), section("B", "3T1")])).toBe(0);
+  });
   it("is zero with no gap", () => {
     expect(waitMinutes([section("A", "2M12")])).toBe(0);
   });
@@ -67,6 +70,11 @@ describe("miniWeek", () => {
     expect(bands[0][0]).toBe("A");
     expect(bands[3][0]).toBe("B");
     expect(bands[1][0]).toBeNull();
+  });
+  it("adds the night band for one class among the day ones", () => {
+    const { bands } = miniWeek([section("A", "2M1"), section("B", "3N1")]);
+    expect(bands).toHaveLength(6);
+    expect(bands[5][1]).toBe("B");
   });
   it("adds a band for the night only when there is a class in it", () => {
     expect(miniWeek([section("A", "2N12")]).bands).toHaveLength(6);
