@@ -33,7 +33,10 @@ test("plan B swaps only the full section, and the swap survives a reload", async
   const swap = page.getByRole("button", { name: /^Trocar para a turma/ });
   const asks = page.getByRole("button", { name: /^Plano B para/ });
   // Not every section has a stand-in: ask until one does.
+  let course = "";
   for (let i = 0; i < 3; i++) {
+    const label = await asks.nth(i).getAttribute("aria-label");
+    course = label!.replace("Plano B para ", "");
     await asks.nth(i).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     if (await swap.count()) break;
@@ -52,6 +55,11 @@ test("plan B swaps only the full section, and the swap survives a reload", async
   expect(changed).toHaveLength(1);
   expect(changed[0]).toMatch(new RegExp(`Turma ${section}$`));
   expect(before).toContain(changed[0].replace(/Turma .*/, `Turma ${leaving}`));
+  const row = page
+    .getByRole("region", { name: "Códigos do SIGAA" })
+    .getByRole("listitem")
+    .filter({ hasText: changed[0] });
+  await expect(row.getByText(course, { exact: true })).toBeVisible();
   await page.reload();
   expect(await codes(page)).toEqual(after);
 });
@@ -59,24 +67,36 @@ test("plan B swaps only the full section, and the swap survives a reload", async
 test("after the result, the granted section stays in every new schedule", async ({
   page,
 }) => {
+  await page.goto(`/#d=${WANTED}&s=grades`);
+  const found = page.getByRole("status").filter({ hasText: /grades? possíve/ });
+  const everySchedule = await found.innerText();
   await page.goto(READY);
   const [granted] = await codes(page);
-  const [course, id] = granted.split(" · Turma ");
+  const [, id] = granted.split(" · Turma ");
+  const name = await page
+    .getByRole("region", { name: "Códigos do SIGAA" })
+    .getByRole("listitem")
+    .filter({ hasText: granted })
+    .locator("b + span")
+    .innerText();
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Montar o resto da grade" }).click();
   await expect(page).toHaveURL(/s=grades/);
+  // The old list stays on screen during the search: the new count says it has finished.
+  await expect(found).not.toHaveText(everySchedule);
   const list = page.getByRole("list", { name: "Melhores grades" });
   const schedules = list.getByRole("listitem").getByRole("button");
   const total = await schedules.count();
   expect(total).toBeGreaterThan(1);
-  for (let i = 0; i < Math.min(total, 4); i++) {
-    await expect(schedules.nth(i)).toContainText(new RegExp(` ${id}(?!\\d)`));
+  for (let i = 0; i < total; i++) {
+    await expect(schedules.nth(i).getByTitle(name)).toHaveText(
+      new RegExp(` ${id}$`),
+    );
   }
-  await schedules.nth(1).click();
-  // The address carries the chosen schedule only after the click has been handled.
-  await expect(page).toHaveURL(/s=semana/);
-  await page.goto(page.url().replace(/s=\w+/, "s=pronta"));
-  expect(await codes(page)).toContain(`${course} · Turma ${id}`);
+  await page.reload();
+  await expect(schedules.first().getByTitle(name)).toHaveText(
+    new RegExp(` ${id}$`),
+  );
 });
 
 test("compares two schedules side by side and marks what differs", async ({
@@ -94,9 +114,23 @@ test("compares two schedules side by side and marks what differs", async ({
   const table = screen.getByRole("table", { name: "Turmas" });
   for (const name of ["Grade 1", "Grade 2"])
     await expect(table.getByRole("columnheader", { name })).toBeVisible();
-  await expect(
-    table.getByRole("row").filter({ hasText: "diferente" }),
-  ).not.toHaveCount(0);
+  const rows = await table.locator("tbody tr").evaluateAll((lines) =>
+    lines.map((line) => ({
+      // The first node of a cell is its value; the mark for screen readers comes after.
+      cells: [...line.querySelectorAll("td")].map(
+        (cell) => cell.firstChild?.textContent,
+      ),
+      marked: line.textContent!.includes("diferente"),
+    })),
+  );
+  for (const { cells, marked } of rows)
+    expect({ cells, marked }).toEqual({
+      cells,
+      marked: new Set(cells).size > 1,
+    });
+  expect(new Set(rows.map(({ marked }) => marked))).toEqual(
+    new Set([true, false]),
+  );
 });
 
 test("a shared link opens as it was sent, over the choices already saved", async ({
@@ -112,17 +146,26 @@ test("a shared link opens as it was sent, over the choices already saved", async
     .click();
   // The address carries the chosen schedule only after the click has been handled.
   await expect(page).toHaveURL(/s=semana/);
-  await page.goto(page.url().replace(/s=\w+/, "s=pronta"));
+  // A fresh load: after a click, Next's router may write the old address back over a new "#".
+  const ready = page.url().replace(/s=\w+/, "s=pronta");
+  await page.goto("about:blank");
+  await page.goto(ready);
   const sent = await codes(page);
   const link = page.url();
 
   const friend = await browser.newContext();
-  const other = await friend.newPage();
-  await other.goto("/#d=FGA0108&s=disciplinas");
-  // Saved in this browser before the link arrives.
-  await expect(other.getByRole("searchbox")).toBeVisible();
-  await other.goto("about:blank");
-  await other.goto(link);
-  expect(await codes(other)).toEqual(sent);
-  await friend.close();
+  try {
+    const other = await friend.newPage();
+    await other.goto("/#s=disciplinas");
+    await other.getByRole("searchbox").fill("FGA0108");
+    await other.getByRole("button", { name: /^FGA0108/ }).click();
+    await expect
+      .poll(() => other.evaluate(() => localStorage.getItem("gradear.choices")))
+      .toContain("d=FGA0108");
+    await other.goto("about:blank");
+    await other.goto(link);
+    expect(await codes(other)).toEqual(sent);
+  } finally {
+    await friend.close();
+  }
 });
