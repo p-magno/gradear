@@ -118,3 +118,6 @@ _Avoid_: comment, quote
 
 **Pass rate**:
 The share of students who passed a **Course** or a **Professor**'s **Sections**, either official or provisional. The official one of a whole **Course** counts in one **Criterion**, the difficulty balance; the others are shown for information only (UI: *taxa de aprovação*).
+
+**Term percentage**:
+The percentage of students who passed or who failed a **Course** in one **Term**, as UnB sent it without the number of students. It is never averaged, turned into a **Pass rate** or used in the **Score**.
