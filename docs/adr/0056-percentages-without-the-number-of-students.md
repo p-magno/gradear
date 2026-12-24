@@ -1,8 +1,8 @@
-# 0054. Percentages without the number of students
+# 0056. Percentages without the number of students
 
 - **Date:** 2026-12-24
 - **Status:** Accepted
-- **Relates to:** ADR 0035, ADR 0043, ADR 0049, and ADR 0040 of `gradear-dados`
+- **Relates to:** ADR 0035, ADR 0043, ADR 0049, and ADR 0041 of `gradear-dados`
 
 UnB answered two requests by the Lei de Acesso à Informação with percentages by term and no number of students: the failure of CCA0015 and CCA0077, and the approval of Cálculo 1 (MAT0025). A pass rate on the screen always comes with how many students are behind it, so these have no place in `rates`.
 
@@ -21,7 +21,7 @@ The rest is delegated by the owner, reversible.
 - "2024.0" is written "verão de 2024 (2024.0)".
 - The percentages are rounded on the screen, like every other rate. The data keep the decimals of the document.
 - The rate of 2022.1, with its number of students, stays above them.
-- They do not affect the score, like the rates.
+- They do not affect the score: nobody knows how many students are behind them.
 
 ## Consequences
 

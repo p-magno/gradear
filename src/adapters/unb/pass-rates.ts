@@ -20,7 +20,7 @@ export interface TermPercentage {
   readonly percent: number;
 }
 
-/** What UnB sent by term without the number of students: it is never a rate (ADR 0054). */
+/** What UnB sent by term without the number of students: it is never a rate (ADR 0056). */
 export interface CoursePercentages {
   readonly course: string;
   /** Which of the two UnB sent. One is never worked out from the other. */

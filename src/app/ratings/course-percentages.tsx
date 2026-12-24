@@ -4,7 +4,7 @@ import {
   describeTerm,
 } from "../../adapters/unb/pass-rates";
 
-/** The newest term in sight and the others closed: eight terms would fill a phone (ADR 0054). */
+/** The newest term in sight and the others closed: eight terms would fill a phone (ADR 0056). */
 export function CoursePercentages({
   course,
   passRates,
