@@ -93,6 +93,25 @@ describe("readPassRates", () => {
     expect(readPassRates(file(row)).of(course, professor)).toBeUndefined();
   });
 
+  it("keeps the withdrawals of a source that counts them", () => {
+    const row = { ...official, professor: null, students: 40, passed: 20 };
+    const withdrawals = (withdrawn?: unknown) =>
+      readPassRates(file({ ...row, withdrawn })).ofCourse(course);
+    expect(withdrawals(5)?.withdrawn).toBe(5);
+    expect(withdrawals(0)?.withdrawn).toBe(0);
+    expect(withdrawals(20)?.withdrawn).toBe(20);
+    expect(withdrawals()).toEqual({
+      rate: 0.5,
+      students: 40,
+      passed: 20,
+      provisional: false,
+      source: "UnB",
+    });
+    for (const broken of [21, -1, 1.5, "5", null]) {
+      expect(withdrawals(broken)).toBeUndefined();
+    }
+  });
+
   it.each([
     { students: 0 },
     { students: 1.5 },
@@ -124,6 +143,28 @@ describe("pass rate labels", () => {
     );
     expect(describePassRate({ ...rate, provisional: false })).toBe(
       "Aprovação 78% · 9 alunos · oficial · UnB",
+    );
+  });
+  it("counts enrollments and says that the withdrawals are among them", () => {
+    const six = {
+      rate: 44 / 138,
+      students: 138,
+      passed: 44,
+      withdrawn: 19,
+      provisional: false,
+      source: "2023.1 a 2025.2",
+    };
+    expect(describeCoursePassRate(six)).toBe(
+      "Aprovação na disciplina: 32% · 44 de 138 matrículas, incluindo 19 trancamentos · oficial · UnB · 2023.1 a 2025.2",
+    );
+    expect(describeCoursePassRate({ ...six, withdrawn: 1 })).toContain(
+      "matrículas, incluindo 1 trancamento ·",
+    );
+    expect(describeCoursePassRate({ ...six, withdrawn: 0 })).toContain(
+      "matrículas, incluindo 0 trancamentos ·",
+    );
+    expect(describePassRate(six)).toBe(
+      "Aprovação 32% · 44 de 138 matrículas, incluindo 19 trancamentos · oficial · UnB · 2023.1 a 2025.2",
     );
   });
   it("credits UnB once and preserves extra attribution", () => {
