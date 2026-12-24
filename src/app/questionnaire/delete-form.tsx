@@ -1,12 +1,14 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Website, primary } from "./questionnaire";
+import { Website, limitReason, primary } from "./questionnaire";
 export function DeleteForm() {
   const [status, setStatus] = useState<number>();
+  const [reason, setReason] = useState<string>();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setStatus(0);
+    setReason(undefined);
     try {
       const response = await fetch("/api/questionnaire/delete", {
         method: "POST",
@@ -16,6 +18,7 @@ export function DeleteForm() {
           website: data.get("website"),
         }),
       });
+      setReason(await limitReason(response));
       setStatus(response.status);
     } catch {
       setStatus(502);
@@ -54,7 +57,8 @@ export function DeleteForm() {
           <p role="alert">
             {status === 400
               ? "Confira o código da resposta."
-              : "Não foi possível registrar o pedido. Tente novamente mais tarde."}
+              : (reason ??
+                "Não foi possível registrar o pedido. Tente novamente mais tarde.")}
           </p>
         )}
       </form>

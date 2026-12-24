@@ -365,6 +365,28 @@ it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
     website: "",
   });
 });
+it("says why a deletion was refused by a limit, and keeps the code", async () => {
+  vi.useRealTimers();
+  const wait = "Muitos pedidos desta conexão. Tente de novo em até 1 hora.";
+  const unknown =
+    "Não foi possível registrar o pedido. Tente novamente mais tarde.";
+  render(<DeleteForm />);
+  const field = screen.getByLabelText(/Código/);
+  fireEvent.change(field, { target: { value: "CODIGOINVENTADO123" } });
+  for (const [reply, says] of [
+    [Response.json({ error: wait }, { status: 429 }), wait],
+    [new Response("Too Many Requests", { status: 429 }), unknown],
+    [Response.json({ error: wait }, { status: 429 }), wait],
+    [new Error("offline"), unknown],
+    [Response.json({ error: "x" }, { status: 502 }), unknown],
+  ] as const) {
+    if (reply instanceof Error) request.mockRejectedValueOnce(reply);
+    else request.mockResolvedValueOnce(reply);
+    click("Apagar minha resposta");
+    expect((await screen.findByRole("alert")).textContent).toBe(says);
+    expect(field).toHaveProperty("value", "CODIGOINVENTADO123");
+  }
+});
 
 it("drops malformed courses in a stored transcript", () => {
   localStorage.setItem(
