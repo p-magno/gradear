@@ -138,14 +138,14 @@ describe("fetch-data from a local clone", () => {
     expect(status).not.toBe(0);
   });
 
-  it("fails above 300 KB compressed, saying so", () => {
+  it("fails above 350 KB compressed, saying so", () => {
     const big = offering("2026-12-19", "A1", "01");
-    big.courses[0].name = randomBytes(300_000).toString("hex");
+    big.courses[0].name = randomBytes(400_000).toString("hex");
     const { status, stderr } = run({
       GRADEAR_DATA_DIR: clone({ "fcte.json": big }),
     });
     expect(status).not.toBe(0);
-    expect(stderr).toMatch(/300 KB/);
+    expect(stderr).toMatch(/350 KB/);
   });
 });
 

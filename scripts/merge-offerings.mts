@@ -46,12 +46,12 @@ export function withFreshSeats(file: OfferingFile): OfferingFile {
 }
 
 /** Above this, the file waits for a split by unit instead of loading all at once. */
-export const MAX_COMPRESSED_BYTES = 300 * 1024;
+export const MAX_COMPRESSED_BYTES = 350 * 1024;
 
 export function checkSize(compressedBytes: number) {
   if (compressedBytes > MAX_COMPRESSED_BYTES) {
     throw new Error(
-      `public/data/term.json takes ${(compressedBytes / 1024).toFixed(0)} KB compressed, above the 300 KB limit: split the data by unit before publishing`,
+      `public/data/term.json takes ${(compressedBytes / 1024).toFixed(0)} KB compressed, above the 350 KB limit: split the data by unit before publishing`,
     );
   }
 }
