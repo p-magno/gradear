@@ -19,6 +19,7 @@ import {
 } from "../../../../src/app/sound/notes";
 import {
   play,
+  playMusic,
   playNotes,
   setSound,
   soundOn,
@@ -33,6 +34,7 @@ const stopped = vi.fn();
 const opened = vi.fn();
 const closed = vi.fn();
 const hissed = vi.fn();
+const voices: { onended?: () => void }[] = [];
 const param = () => ({
   value: 0,
   setValueAtTime: vi.fn(),
@@ -65,15 +67,18 @@ class FakeAudio {
   createBufferSource = () => node({ start: hissed, stop: stopped });
   createOscillator = () => {
     const frequency = param();
-    return node({
+    const voice = node({
       frequency,
       start: () => started(frequency.value),
       stop: stopped,
     });
+    voices.push(voice);
+    return voice;
   };
 }
 
 beforeEach(() => {
+  voices.length = 0;
   localStorage.clear();
   vi.stubGlobal("AudioContext", FakeAudio);
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
@@ -161,6 +166,62 @@ describe("the sound of the site", () => {
     expect(soundOn()).toBe(false);
     full.mockRestore();
     setSound(false);
+  });
+});
+
+describe("an iPhone in silent mode", () => {
+  const types: string[] = [];
+  beforeEach(() => {
+    types.length = 0;
+    setSound(true);
+    vi.stubGlobal("navigator", {
+      audioSession: {
+        set type(type: string) {
+          types.push(type);
+        },
+      },
+    });
+  });
+  const note = { pitch: 440, at: 0, length: 1 };
+
+  it("plays the week, and gives the phone back when it is paused", () => {
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    expect(types).toEqual(["playback"]);
+    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(types).toEqual(["playback", "auto"]);
+  });
+
+  it("gives the phone back when the music ends or the sound is turned off", () => {
+    playMusic([note]);
+    voices.forEach((voice) => voice.onended?.());
+    expect(types).toEqual(["playback", "auto"]);
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    act(() => setSound(false));
+    expect(types.at(-1)).toBe("auto");
+  });
+
+  it("does not let the end of one music silence the next", () => {
+    const stop = playMusic([note]);
+    const first = voices[0];
+    stop();
+    playMusic([note]);
+    first.onended?.();
+    expect(types.at(-1)).toBe("playback");
+  });
+
+  it("stays mute for the clicks and when there is nothing to play", () => {
+    play("click");
+    expect(types).toEqual([]);
+    playMusic([])();
+    expect(types.at(-1)).not.toBe("playback");
+  });
+
+  it("plays as before where the phone cannot be asked", () => {
+    vi.stubGlobal("navigator", {});
+    playMusic([note])();
+    expect(started).toHaveBeenCalled();
   });
 });
 
