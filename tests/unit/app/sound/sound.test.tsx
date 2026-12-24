@@ -34,7 +34,10 @@ const stopped = vi.fn();
 const opened = vi.fn();
 const closed = vi.fn();
 const hissed = vi.fn();
-const voices: { onended?: () => void }[] = [];
+interface Voice {
+  onended?: () => void;
+}
+const voices: Voice[] = [];
 const param = () => ({
   value: 0,
   setValueAtTime: vi.fn(),
@@ -72,7 +75,7 @@ class FakeAudio {
       start: () => started(frequency.value),
       stop: stopped,
     });
-    voices.push(voice);
+    voices.push(voice as Voice);
     return voice;
   };
 }

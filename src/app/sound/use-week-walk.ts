@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { Section } from "../../engine/section";
 import { DAY_LENGTH, TAIL, dayNotes } from "./notes";
-import { playNotes } from "./play";
+import { playMusic } from "./play";
 import { useSound } from "./use-sound";
 
 const LAST_DAY = 5;
@@ -56,7 +56,7 @@ export function useWeekWalk(
         at: note.at + i * DAY_LENGTH,
       })),
     );
-    return playNotes(days.flat());
+    return playMusic(days.flat());
   }, [walked, from, playing, on]);
   useEffect(() => {
     if (!playing || day === null) return;
