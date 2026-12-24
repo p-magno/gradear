@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { funnelPoints, halfHeight } from "../../../src/guide/funnel";
+
+/** The drawing is 100 wide and 40 high, with its axis at 20. */
+const MIDDLE = 20;
+const points = (polygon: string) =>
+  polygon.split(" ").map((pair) => pair.split(",").map(Number));
+/** A closed funnel: each point has its mirror on the other side of the axis. */
+function expectMirrored(polygon: string) {
+  const all = points(polygon);
+  const top = all.slice(0, all.length / 2);
+  const bottom = all.slice(all.length / 2).reverse();
+  top.forEach(([x, y], i) => {
+    expect(y).toBeLessThan(MIDDLE);
+    expect(bottom[i][0]).toBe(x);
+    expect(bottom[i][1]).toBeCloseTo(2 * MIDDLE - y);
+  });
+}
+
+describe("the shape of the funnel", () => {
+  const { solid, ghost } = funnelPoints([336, 36, 4, null, null], 2, 336);
+
+  it("is symmetric, from left to right, and narrows with the count", () => {
+    expectMirrored(solid);
+    const top = points(solid).slice(0, 4);
+    expect(top[0]).toEqual([0, MIDDLE - halfHeight(336, 336)]);
+    expect(top.map(([x]) => x)).toEqual([0, 10, 30, 50]);
+    expect(top[2][1]).toBeCloseTo(MIDDLE - halfHeight(36, 336));
+    expect(top[3][1]).toBeCloseTo(MIDDLE - halfHeight(4, 336));
+  });
+
+  it("shows the road ahead from where it stopped to a thin end", () => {
+    expectMirrored(ghost);
+    const [from, end] = points(ghost);
+    expect(from).toEqual(points(solid)[3]);
+    expect(end).toEqual([100, MIDDLE - halfHeight(1, 336)]);
+  });
+});
