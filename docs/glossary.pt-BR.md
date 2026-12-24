@@ -111,4 +111,4 @@ Uma frase curta sobre o ensino de um **Professor** ou sobre uma **Course**, rees
 _Evitar_: comment, quote
 
 **Pass rate** (taxa de aprovação):
-A parcela dos estudantes que passaram em uma **Course** ou nas **Sections** de um **Professor**, oficial ou provisória, mostrada nos detalhes da turma só como informação, sem afetar a **Score**.
+A parcela dos estudantes que passaram em uma **Course** ou nas **Sections** de um **Professor**, oficial ou provisória. A oficial de uma **Course** inteira conta em um **Criterion**, o da dificuldade equilibrada; as outras aparecem só como informação.

@@ -4,6 +4,15 @@ import type { DayMeeting, Facts } from "./facts";
 
 export type Shift = "morning" | "afternoon" | "evening";
 
+/** How many took a Course and how many passed, as the university published it. */
+export interface OfficialCount {
+  /** Absent when the source gives only a percentage. */
+  readonly students?: number;
+  readonly passed?: number;
+  /** Withdrawals inside `students`. Absent when the source does not count them. */
+  readonly withdrawn?: number;
+}
+
 /** What the Criteria need to know besides the Schedule itself. */
 export interface Context {
   readonly shift: Shift | null;
@@ -11,6 +20,8 @@ export interface Context {
   readonly ratings: ReadonlyMap<string, { value: number; reviews: number }>;
   /** By Course: from 0 (easy) to 1 (hard). */
   readonly difficulty: ReadonlyMap<string, number>;
+  /** By Course: the official count of the whole Course, never of a Professor. */
+  readonly passRates: ReadonlyMap<string, OfficialCount>;
   /**
    * The Pending courses that cannot be taken yet: for each one, the alternatives of
    * Courses still missing.
@@ -26,6 +37,7 @@ export const NO_CONTEXT: Context = {
   shift: null,
   ratings: new Map(),
   difficulty: new Map(),
+  passRates: new Map(),
   locked: [],
   seatsKnown: false,
   avoid: EMPTY_WEEK,
@@ -48,6 +60,8 @@ const ENOUGH_FREE_DAYS = 3;
 const TOO_MUCH_WAITING = 10 * 60;
 const LONGEST_GOOD_RUN = 4;
 const HARD = 0.6;
+const LOW_PASS_RATE = 0.6;
+const ENOUGH_STUDENTS = 30;
 const AFTERNOON = "12:55";
 const EVENING = "18:00";
 
@@ -151,11 +165,35 @@ function ratings({ picks }: Facts, { ratings }: Context) {
   });
 }
 
-/** 0 for a hard Course, 1 for any other, null when its difficulty is unknown. */
-function notHard({ picks }: Facts, { difficulty }: Context) {
+/**
+ * The share who passed, without the withdrawals: most sources do not count them. Null when the
+ * students are unknown or too few (ADR 0054).
+ */
+function passShare({ students = 0, passed, withdrawn = 0 }: OfficialCount) {
+  const stayed = students - withdrawn;
+  if (passed === undefined || stayed < ENOUGH_STUDENTS) return null;
+  return passed / stayed;
+}
+
+/** Whether the opinions or the official Pass rates tell how hard any Course is. */
+export function knowsDifficulty({ difficulty, passRates }: Context): boolean {
+  return (
+    difficulty.size > 0 ||
+    [...passRates.values()].some((count) => passShare(count) !== null)
+  );
+}
+
+/**
+ * 0 for a hard Course, 1 for any other, null when its difficulty is unknown. The opinions or the
+ * official Pass rate are enough to call it hard, each one alone.
+ */
+function notHard({ picks }: Facts, { difficulty, passRates }: Context) {
   return picks.map(({ course }) => {
-    const value = difficulty.get(course);
-    return value === undefined ? null : Number(value <= HARD);
+    const opinion = difficulty.get(course) ?? null;
+    const count = passRates.get(course);
+    const passed = count ? passShare(count) : null;
+    if (opinion === null && passed === null) return null;
+    return Number((opinion ?? 0) <= HARD && (passed ?? 1) >= LOW_PASS_RATE);
   });
 }
 
