@@ -106,3 +106,12 @@ describe("CourseIcon", () => {
     expect(container.innerHTML).toBe("");
   });
 });
+
+describe("a course the atlas does not list", () => {
+  it.each(["", "123", "1MAT0001"])(
+    "has no drawing when its code %j does not start with a unit",
+    (code) => {
+      expect(drawingOf(code)).toBeUndefined();
+    },
+  );
+});

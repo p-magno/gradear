@@ -114,6 +114,12 @@ it.each([
   { course: "abc123" },
   { course: ["ABC123"] },
   { term: "2026.3" },
+  { term: ["2026.2"] },
+  { term: "x2026.2" },
+  { term: "2026.21" },
+  { course: "xx-ABC123" },
+  { course: "ABC12345" },
+  { professor: 5 },
   { professor: "  " },
   { professor: "a".repeat(121) },
   { answers: {} },
@@ -235,4 +241,26 @@ it("cancels a stream when cumulative bytes exceed the limit", async () => {
   expect((await POST(new Request(origin, init))).status).toBe(413);
   expect(cancel).toHaveBeenCalledOnce();
   expect(github).not.toHaveBeenCalled();
+});
+
+it.each(["SS", "MS", "MM", "MI", "II", "SR"])(
+  "accepts the mention %s of a failed course, and a name of 120 letters",
+  async (mention) => {
+    github
+      .mockResolvedValueOnce(listing(0))
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    const response = await submit(
+      {
+        ...valid,
+        professor: "a".repeat(120),
+        result: { status: "failed", mention },
+      },
+      { "x-forwarded-for": "203.0.113.9" },
+    );
+    expect(response.status).toBe(201);
+  },
+);
+
+it("allows only POST", () => {
+  expect(GET().headers.get("Allow")).toBe("POST");
 });

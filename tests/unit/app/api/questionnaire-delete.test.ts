@@ -181,3 +181,10 @@ it("allows only POST", () => {
   expect(response.status).toBe(405);
   expect(response.headers.get("Allow")).toBe("POST");
 });
+
+it("accepts a code pasted with spaces around it", async () => {
+  github
+    .mockResolvedValueOnce(Response.json({ truncated: false, tree: [] }))
+    .mockResolvedValueOnce(new Response(null, { status: 201 }));
+  expect((await submit({ code: `  ${code}\n` })).status).toBe(202);
+});
