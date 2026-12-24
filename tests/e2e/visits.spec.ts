@@ -171,8 +171,8 @@ async function visit({ forgotCache = false } = {}) {
 
 const times = (asked: string[], path: string) =>
   asked.filter((one) => one === path).length;
-const neverChanging = (asked: string[]) =>
-  asked.filter((path) => /^\/(_next\/static|scenery|brand)\//.test(path));
+const hashed = (asked: string[]) =>
+  asked.filter((path) => path.startsWith(HASHED));
 
 /** The date of the sections as the page reads them. */
 const dataOf = (page: Page) =>
@@ -194,28 +194,35 @@ async function plansOffline(context: BrowserContext, page: Page, day: string) {
   await context.setOffline(false);
 }
 
-test("nothing is downloaded twice, and the second visit asks only for what can change", async () => {
-  const first = await visit();
-  const files = neverChanging(first.asked);
-  expect(files).toEqual([...new Set(files)]);
-  expect(times(first.asked, "/")).toBe(1);
-  expect(times(first.asked, "/data/term.json")).toBe(1);
+test("no file with a hash is asked for twice, and in time only what can change is", async () => {
+  const first = (await visit()).asked;
+  console.log(`first visit: ${first.length} requests`);
+  expect(hashed(first)).toEqual([...new Set(hashed(first))]);
+  // The page itself and, as it may have come from another page, once more by the install.
+  expect(times(first, "/")).toBe(2);
+  expect(times(first, "/data/term.json")).toBe(2);
 
-  const { asked } = await visit();
-  console.log(`first visit: ${first.asked.length} requests, second visit:`);
-  console.log(asked);
-  expect(neverChanging(asked)).toEqual([]);
-  for (const path of ["/", "/data/term.json", "/sw.js"]) {
-    expect(times(asked, path)).toBe(1);
-  }
-  expect(asked.length).toBeLessThanOrEqual(6);
+  // The pictures of the first visit came before the worker, which keeps them now.
+  const second = (await visit()).asked;
+  console.log(`second visit: ${second.length} requests`, second);
+  expect(hashed(second)).toEqual([]);
+  expect(second.length).toBeLessThanOrEqual(7);
+
+  const third = (await visit()).asked;
+  console.log(`third visit: ${third.length} requests`, third);
+  expect(third.toSorted()).toEqual([
+    "/",
+    "/data/term.json",
+    "/manifest.webmanifest",
+    "/sw.js",
+  ]);
 });
 
 test("a phone that dropped its cache does not download the files again", async () => {
   await visit();
   const { asked } = await visit({ forgotCache: true });
   console.log(`second visit without the browser cache: ${asked.length}`);
-  expect(neverChanging(asked)).toEqual([]);
+  expect(hashed(asked)).toEqual([]);
 });
 
 test("a new release shows its data at once, works offline and can be taken back", async () => {
@@ -224,7 +231,7 @@ test("a new release shows its data at once, works offline and can be taken back"
   site.release = { build: "v2", collectedAt: "2031-01-02" };
   const updated = await visit();
   console.log(`visit that updates: ${updated.asked.length} requests`);
-  expect(neverChanging(updated.asked)).toEqual([]);
+  expect(hashed(updated.asked)).toEqual([]);
   expect(await dataOf(updated.page)).toBe("2031-01-02");
   await plansOffline(updated.context, updated.page, "02/01/2031");
 

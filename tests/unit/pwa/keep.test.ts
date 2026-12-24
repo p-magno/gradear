@@ -9,7 +9,7 @@ import {
 const ORIGIN = "https://gradear.test";
 
 describe("loadedFiles", () => {
-  it("keeps only this site's hashed files, fonts, pictures and term data", () => {
+  it("keeps only this site's hashed files, fonts and term data", () => {
     const names = [
       `${ORIGIN}/_next/static/chunks/a.js`,
       `${ORIGIN}/_next/static/media/f.woff2`,
@@ -36,9 +36,6 @@ describe("loadedFiles", () => {
       `${ORIGIN}/data/term.json`,
       `${ORIGIN}/data/term.json?x=1`,
       `${ORIGIN}/data/curricula.json`,
-      `${ORIGIN}/scenery/cerrado-day.webp`,
-      `${ORIGIN}/icons/icon-192.png`,
-      `${ORIGIN}/brand/calendar.png`,
     ]);
   });
 

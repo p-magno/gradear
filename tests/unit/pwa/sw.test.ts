@@ -32,6 +32,8 @@ function lookup(
 let stores: Map<string, Store>;
 let handlers: Record<string, Handler>;
 let network: Map<string, Response | "down">;
+/** What the browser itself holds and gives when nobody asks it to check. */
+let browserCache: Map<string, Response>;
 let requested: string[];
 let modes: Record<string, string | undefined>;
 let claimed: boolean;
@@ -79,6 +81,8 @@ function boot(build = BUILD) {
     init?: { cache?: string },
   ) => {
     const path = new URL(key(input)).pathname;
+    const held = browserCache.get(path);
+    if (held && !init?.cache) return held.clone();
     requested.push(path);
     modes[path] = init?.cache;
     const answer = network.get(path);
@@ -135,6 +139,11 @@ async function ask(
 }
 
 const text = (body: string) => new Response(body, { status: 200 });
+/** An error page that a server answers as if it were the file. */
+const wrong = () =>
+  new Response("<p>error</p>", {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
 const SHELL_HTML =
   '<link href="/_next/static/css/a1.css"><script src="/_next/static/chunks/b2.js?dpl=x"></script>' +
   '<script src="/_next/static/chunks/old-browsers.js" noModule=""></script>' +
@@ -151,6 +160,7 @@ beforeEach(() => {
   stores = new Map();
   requested = [];
   modes = {};
+  browserCache = new Map();
   writesFail = false;
   network = new Map<string, Response | "down">([
     ["/", text(SHELL_HTML)],
@@ -180,22 +190,20 @@ describe("service worker install", () => {
     expect(requested).not.toContain("/_next/static/chunks/old-browsers.js");
   });
 
-  it("takes from the browser what the page of the first visit has just downloaded", async () => {
-    await lifecycle("install");
-    expect(modes).toMatchObject({
-      "/": "force-cache",
-      "/data/term.json": "force-cache",
-    });
-  });
-
-  it("asks the network for the page and the data of an update", async () => {
-    stores.set("gradear-old", new Map());
-    await lifecycle("install");
-    expect(modes).toMatchObject({
-      "/": "reload",
-      "/data/term.json": undefined,
-    });
-  });
+  it.each([
+    ["on the first visit, which may come by another page", false],
+    ["in an update", true],
+  ])(
+    "checks the page and the data with the server %s",
+    async (_n, updating) => {
+      if (updating) stores.set("gradear-old", new Map());
+      await lifecycle("install");
+      expect(modes).toMatchObject({
+        "/": "no-cache",
+        "/data/term.json": "no-cache",
+      });
+    },
+  );
 
   it("does not download again a hashed file the build before already kept", async () => {
     stores.set(
@@ -229,6 +237,22 @@ describe("service worker install", () => {
       expect(await body("gradear-old", "/")).toBe("old page");
     },
   );
+
+  it("does not switch when a named file is answered as a page", async () => {
+    stores.set("gradear-old", new Map([[key("/"), text("old page")]]));
+    network.set("/_next/static/chunks/c3.js", wrong());
+    await expect(lifecycle("install")).rejects.toThrow();
+    expect(skipped).toBe(false);
+    expect(await body("gradear-old", "/")).toBe("old page");
+  });
+
+  it("asks again for a wrong file that the build before and the browser hold", async () => {
+    const css = "/_next/static/css/a1.css";
+    stores.set("gradear-old", new Map([[key(css), wrong()]]));
+    browserCache.set(css, wrong());
+    await lifecycle("install");
+    expect(await body(CURRENT, css)).toBe("css");
+  });
 
   it.each([404, 500])("never keeps a %s as the page", async (status) => {
     network.set("/", new Response("error", { status }));
@@ -384,6 +408,46 @@ describe("service worker requests", () => {
     },
   );
 
+  it.each([
+    ["a hashed file", "/_next/static/chunks/c3.js", CURRENT],
+    ["a picture", "/scenery/day.webp", PICTURES],
+    ["the term data", "/data/term.json", CURRENT],
+  ])("never keeps a page in the place of %s", async (_name, path, store) => {
+    network.set(path, wrong());
+    expect((await ask(path)).response?.status).toBe(200);
+    expect(await body(store, path)).toBeUndefined();
+    network.set(path, text("right"));
+    expect(await (await ask(path)).response?.text()).toBe("right");
+    expect(await body(store, path)).toBe("right");
+  });
+
+  it.each([
+    ["hashed file", "/_next/static/chunks/c3.js", CURRENT],
+    ["picture", "/scenery/day.webp", PICTURES],
+  ])(
+    "asks again for a wrong %s already kept, which the browser holds too",
+    async (_name, path, store) => {
+      stores.set(store, new Map([[key(path), wrong()]]));
+      browserCache.set(path, wrong());
+      network.set(path, text("right"));
+      expect(await (await ask(path)).response?.text()).toBe("right");
+      expect(await body(store, path)).toBe("right");
+    },
+  );
+
+  it("asks once for a file that does not exist, whose answer is also a page", async () => {
+    const path = "/_next/static/chunks/gone.js";
+    network.set(
+      path,
+      new Response("<p>404</p>", {
+        status: 404,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+    expect((await ask(path)).response?.status).toBe(404);
+    expect(requested).toEqual([path]);
+  });
+
   it("fetches and keeps a hashed file it has never seen", async () => {
     expect(
       await (await ask("/_next/static/chunks/c3.js")).response?.text(),
@@ -440,7 +504,6 @@ describe("service worker keeping what the page loaded", () => {
   it("keeps the listed files of this site, only the kinds it serves", async () => {
     network.set("/_next/static/media/f.woff2", text("font"));
     network.set("/api/health", text("{}"));
-    network.set("/scenery/day.webp", text("picture"));
     await keep([
       `${ORIGIN}/_next/static/media/f.woff2`,
       `${ORIGIN}/scenery/day.webp`,
@@ -449,7 +512,7 @@ describe("service worker keeping what the page loaded", () => {
       "https://other.test/_next/static/chunks/x.js",
     ]);
     expect(kept()).toEqual(["/_next/static/media/f.woff2", "/data/term.json"]);
-    expect(kept(PICTURES)).toEqual(["/scenery/day.webp"]);
+    expect(requested).not.toContain("/scenery/day.webp");
     expect(requested).not.toContain("/api/health");
   });
 
@@ -464,16 +527,12 @@ describe("service worker keeping what the page loaded", () => {
     expect(requested).toEqual(["/_next/static/media/gone.woff2"]);
   });
 
-  it.each([
-    ["from the browser on the first visit", false, "force-cache"],
-    ["with a question to the network after an update", true, undefined],
-  ])("takes a picture %s", async (_name, updating, mode) => {
-    if (updating) stores.set("gradear-old", new Map());
-    network.set("/scenery/day.webp", text("picture"));
-    await lifecycle("install");
-    await keep([`${ORIGIN}/scenery/day.webp`]);
-    expect(modes["/scenery/day.webp"]).toBe(mode);
-    expect(kept(PICTURES)).toEqual(["/scenery/day.webp"]);
+  it("replaces a wrong file it already has", async () => {
+    const font = "/_next/static/media/f.woff2";
+    stores.set(CURRENT, new Map([[key(font), wrong()]]));
+    network.set(font, text("font"));
+    await keep([ORIGIN + font]);
+    expect(await body(CURRENT, font)).toBe("font");
   });
 
   it("ignores other messages", () => {
