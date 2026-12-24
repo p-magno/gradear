@@ -101,7 +101,9 @@ export async function writeInbox(submission: Submission) {
   try {
     const count = await countFiles(headers, submission.folder, prefix);
     if (count >= hourlyCap[submission.folder])
-      return tooMany("Muitas respostas agora. Tente de novo mais tarde.");
+      return tooMany(
+        `${deletion ? "Muitos pedidos" : "Muitas respostas"} agora. Tente de novo mais tarde.`,
+      );
     const json = JSON.stringify(
       deletion
         ? { schemaVersion: 1, deleteHash: submission.deleteHash }
