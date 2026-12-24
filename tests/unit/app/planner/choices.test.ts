@@ -137,3 +137,29 @@ describe("the curriculum picked by hand in the address", () => {
     });
   });
 });
+
+describe("a shared address with more than one of each thing", () => {
+  it("brings back several pinned Sections, ratings and grouped alternatives", () => {
+    const many: Choices = {
+      ...NO_CHOICES,
+      pinned: { FGA0146: "02", MAT0026: "14" },
+      prefer: { FGA0146: 80, MAT0026: 70 },
+      alternatives: ["CIC0094+CIC0095", "EST0023"],
+    };
+    expect(fromHash(toHash(many))).toStrictEqual({
+      ...fromHash(""),
+      ...many,
+    });
+  });
+  it("leaves out a group of alternatives with a code nobody can read", () => {
+    expect(fromHash("#q=CIC0094.bad,EST0023").alternatives).toEqual([
+      "EST0023",
+    ]);
+  });
+  it("leaves out pinned Sections, favourites and ratings written wrong", () => {
+    const read = fromHash("#f=junk&g=junk&n=junk,FGA0146-75");
+    expect(read.pinned).toStrictEqual({});
+    expect(read.favourites).toStrictEqual([]);
+    expect(read.prefer).toStrictEqual({});
+  });
+});
