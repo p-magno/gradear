@@ -6,7 +6,8 @@ import { loadCurricula } from "../../../../src/app/planner/use-curricula";
 import { usePlan } from "../../../../src/app/planner/use-plan";
 import { useTerm } from "../../../../src/app/planner/use-term";
 import type { Plan, PlanRequest } from "../../../../src/planner/plan";
-import { request } from "../../planner/plan.test";
+import { NO_CONTEXT } from "../../../../src/criteria/criteria";
+import { weightsFromPoints } from "../../../../src/scoring/weights";
 
 afterEach(() => {
   cleanup();
@@ -52,18 +53,27 @@ describe("loading the term", () => {
   });
 });
 
+const request: PlanRequest = {
+  candidates: [],
+  credits: { min: 0, max: 24 },
+  required: [],
+  keep: 1,
+  weights: weightsFromPoints({}),
+  context: NO_CONTEXT,
+};
+
 function fakeWorkers() {
   const workers: {
     onmessage: ((event: { data: Plan }) => void) | null;
     onerror: (() => void) | null;
-    postMessage: () => void;
+    postMessage: ReturnType<typeof vi.fn>;
     terminate: ReturnType<typeof vi.fn>;
   }[] = [];
   const spawn = () => {
     const worker = {
       onmessage: null,
       onerror: null,
-      postMessage: () => undefined,
+      postMessage: vi.fn(),
       terminate: vi.fn(),
     };
     workers.push(worker);
@@ -91,6 +101,7 @@ describe("the search for schedules", () => {
       searching: true,
       failed: false,
     });
+    expect(workers[0].postMessage).toHaveBeenCalledExactlyOnceWith(request);
     act(() => workers[0].onmessage?.({ data: found }));
     expect(result.current).toEqual({
       plan: found,

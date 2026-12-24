@@ -97,10 +97,22 @@ describe("the record read back from the browser", () => {
       createElement("p", null, `passed:${useRecord()[0].passed.length}`);
     expect(renderToString(createElement(Passed))).toContain("passed:0");
   });
-  it("shows a saved record to whoever is reading it", () => {
+  it("shows what one screen saved to another one that is reading", () => {
+    const writer = renderHook(() => useRecord());
+    const reader = renderHook(() => useRecord());
+    act(() => writer.result.current[1]({ ...NO_RECORD, passed: ["TST0002"] }));
+    expect(reader.result.current[0].passed).toEqual(["TST0002"]);
+  });
+  it("keeps on screen what it showed when the browser refuses to save", () => {
+    localStorage.setItem("gradear.transcript", '{"passed":["TST0001"]}');
     const { result } = renderHook(() => useRecord());
+    // Another tab changes the record; this screen has not read it again.
+    localStorage.setItem("gradear.transcript", '{"passed":["TST0003"]}');
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
     act(() => result.current[1]({ ...NO_RECORD, passed: ["TST0002"] }));
-    expect(result.current[0].passed).toEqual(["TST0002"]);
+    expect(result.current[0].passed).toEqual(["TST0001"]);
   });
 });
 

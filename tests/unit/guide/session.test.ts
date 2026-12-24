@@ -38,15 +38,13 @@ describe("a saved path that was edited", () => {
     expect(read({ screen: "nowhere" }).screen).toBe("start");
   });
   it("keeps at most two known answers of each kind", () => {
-    const answers = ["nonsense", "freeSaturday", "freeSaturday", "extra"];
+    const answers = ["nonsense", "freeSaturday", "lunchEveryDay", "aFreeDay"];
     const known = read({ want: answers, avoid: answers });
-    expect(known.want).toEqual(["freeSaturday", "freeSaturday"]);
-    expect(known.avoid).toEqual(["freeSaturday", "freeSaturday"]);
-    const many = Array(3).fill("freeSaturday");
-    expect(read({ want: many }).want).toHaveLength(2);
+    expect(known.want).toEqual(["freeSaturday", "lunchEveryDay"]);
+    expect(known.avoid).toEqual(["freeSaturday", "lunchEveryDay"]);
     expect(read({ want: "freeSaturday" }).want).toEqual([]);
   });
-  it("keeps the earlier priorities only when they are a set of them", () => {
+  it("drops earlier priorities that are not an object", () => {
     expect(read({ base: { freeDays: "S" } }).base).toEqual({ freeDays: "S" });
     for (const base of ["S", 3, null, undefined]) {
       expect(read({ base }).base).toBeNull();
