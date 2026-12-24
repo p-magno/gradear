@@ -99,6 +99,7 @@ function Professor({
             type="button"
             aria-pressed={stance === value}
             onClick={() => {
+              if (stance === value) return;
               choose({ professors: marked(professors, course, name, value) });
               dealAgain();
             }}
@@ -145,7 +146,9 @@ function Course({ code, sections }: Pick<Candidate, "code" | "sections">) {
       ))}
     </ul>
   );
-  const choose = canChoose({ sections });
+  // Whoever was marked can be unmarked, even when nobody else is left.
+  const choose =
+    canChoose({ sections }) || everyone.some((name) => stances[name]);
   return (
     <section
       aria-label={names.get(code) ?? code}
@@ -188,7 +191,7 @@ function Course({ code, sections }: Pick<Candidate, "code" | "sections">) {
         everyone.every((name) => stances[name] === "avoid") && (
           <p className="rounded-control bg-mid-soft p-3 text-sm text-mid">
             Você evitou todos os docentes desta disciplina. As grades com ela
-            continuam aparecendo, com um aviso.
+            ficam por último, com um aviso.
           </p>
         )}
     </section>
@@ -236,9 +239,7 @@ export function ProfessorsPanel() {
   const [want, avoid] = [count("want"), count("avoid")];
   const high = shown.filter(({ name, stance }) => {
     const rating = reviews.ratings.get(name);
-    return (
-      stance !== "avoid" && rating && Math.round(rating.value * 100) >= HIGH
-    );
+    return !stance && rating && Math.round(rating.value * 100) >= HIGH;
   });
   function change(next: ProfessorChoices) {
     choose({ professors: next });
@@ -260,7 +261,7 @@ export function ProfessorsPanel() {
         {heading}
         <p className="mt-1 text-sm text-ink-muted">
           Opcional. Quem você quer vem primeiro, e quem você evita fica por
-          último. Nenhuma grade some, e a nota não muda.
+          último. A nota não muda.
         </p>
         <LinkNotice professors={professors} />
       </div>
@@ -270,7 +271,7 @@ export function ProfessorsPanel() {
             Marcar “Quero” em quem tem nota {HIGH}% ou mais
           </button>
         )}
-        {chosen && (
+        {Object.keys(professors).length > 0 && (
           <button type="button" className={quiet} onClick={() => change({})}>
             Limpar escolhas
           </button>

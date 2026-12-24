@@ -15,7 +15,7 @@ An optional step of the main flow to choose the professors, like the times to av
 An optional step between "Quero pegar" and "Achar a grade", left with one touch. For each course, each professor has three states: **quero**, **tanto faz** and **evitar**.
 
 - **Avoiding does not cut.** A schedule with someone avoided goes after all the others, with a notice. One avoided professor is enough, even in a section shared with someone wanted. The score does not change: ADR 0002 keeps the cuts for what is impossible.
-- **Everyone avoided.** The step says that the schedules will still appear, and they do.
+- **Everyone avoided.** The step says that the schedules with that course go last, and the site forbids nothing.
 - **A section without a professor** counts as "tanto faz". When the university names someone, the next update of the offering applies the choice already made.
 - **The rating becomes a shortcut** inside the step: it marks **quero** for who has a high rating.
 - **Plan B** offers someone avoided only when there is no other section.
@@ -31,7 +31,8 @@ Delegated by the owner, reversible:
 
 ## Consequences
 
-- With an optional course, the schedules without it come before the ones with someone avoided in it.
+- With an optional course, the schedules without it come before the ones with someone avoided in it. The screen shows the 20 best, so with many schedules without the course, none with it may be seen.
+- Taking a course off the list forgets the choices about its professors, so that the link does not carry names the student no longer sees.
 - When the search runs out of time, it orders only what it saw, and the screen already says that there may be more. An optional course where everyone is avoided is the worst case, because its sections are tried before leaving it out.
 - The choice is by course: avoiding a professor in one says nothing about the others.
 - The names are written in the address (`o=`), after the "#": the browser does not send them to any server, and they stay in the history and wherever the link is pasted.
