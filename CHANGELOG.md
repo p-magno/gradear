@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Mutation testing asks for more: the floors go from 70% to 85% in the domain and from 50% to 80% in the rest, after new tests took the scores of `main` from 88.27% to 93.53% and from 83.19% to 92.34% (#203).
 - The build reads gradear-dados in one request instead of more than 400, all from the same commit (#220).
 - The page of the opinions and the privacy page name the sources without the note about permission.
 - The site is now at <https://gradear.com.br>. The old address takes to the same page, with the choices saved on the device; the transcript has to be read again (ADR 0048).
