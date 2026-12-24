@@ -19,7 +19,8 @@ const choices: Choices = {
   shift: "morning",
   pinned: { FGA0146: "02" },
   favourites: ["FGA0146-02+MAT0026-14", "FGA0146-01"],
-  prefer: { FGA0146: 80 },
+  professors: { FGA0146: { "OTTO BRAGA": "avoid" } },
+
   campuses: ["gama", "darcy-ribeiro"],
   alternatives: ["CIC0094"],
   curriculum: "6360/2",
@@ -131,19 +132,42 @@ describe("the curriculum picked by hand in the address", () => {
     expect(fromHash("#s=curso").panel).toBe("degree");
   });
 
-  it("ignores a priority by rating that the screen does not offer", () => {
-    expect(fromHash("#n=FGA0146-75,FGA0147-80").prefer).toEqual({
-      FGA0147: 80,
-    });
+  it("opens an address with the old choice by rating, without it", () => {
+    const read = fromHash("#d=FGA0146&n=FGA0146-80");
+    expect(read.wanted).toEqual([{ code: "FGA0146", required: true }]);
+    expect(toHash(read)).toBe("#d=FGA0146");
+  });
+
+  it("has a panel for the professors", () => {
+    expect(toHash({ ...NO_CHOICES, panel: "professors" })).toBe("#s=docentes");
+    expect(fromHash("#s=docentes").panel).toBe("professors");
+  });
+
+  it("carries who the student wants and avoids, with accents and hyphens", () => {
+    const professors = {
+      MAT0025: { "INÊS D'ÁVILA": "avoid", "ANA-LIA SÁ": "want" },
+      FGA0146: { "OTTO BRAGA": "want" },
+    } as const;
+    const hash = toHash({ ...NO_CHOICES, professors });
+    expect(hash).toMatch(/^#o=MAT0025-e-/);
+    expect(hash).toContain("FGA0146-q-OTTO+BRAGA");
+    expect(fromHash(hash).professors).toEqual(professors);
+  });
+
+  it("leaves out a professor written wrong", () => {
+    expect(
+      fromHash(
+        "#o=junk,MAT0025-x-ANA,MAT0025-q-,MAT0025-e-<b>x</b>,MAT0025-e-BIA",
+      ).professors,
+    ).toEqual({ MAT0025: { BIA: "avoid" } });
   });
 });
 
 describe("a shared address with more than one of each thing", () => {
-  it("brings back several pinned Sections, ratings and grouped alternatives", () => {
+  it("brings back several pinned Sections and grouped alternatives", () => {
     const many: Choices = {
       ...NO_CHOICES,
       pinned: { FGA0146: "02", MAT0026: "14" },
-      prefer: { FGA0146: 80, MAT0026: 70 },
       alternatives: ["CIC0094+CIC0095", "EST0023"],
     };
     expect(fromHash(toHash(many))).toStrictEqual({
@@ -156,10 +180,9 @@ describe("a shared address with more than one of each thing", () => {
       "EST0023",
     ]);
   });
-  it("leaves out pinned Sections, favourites and ratings written wrong", () => {
-    const read = fromHash("#f=junk&g=junk&n=junk,FGA0146-75");
+  it("leaves out pinned Sections and favourites written wrong", () => {
+    const read = fromHash("#f=junk&g=junk");
     expect(read.pinned).toStrictEqual({});
     expect(read.favourites).toStrictEqual([]);
-    expect(read.prefer).toStrictEqual({});
   });
 });
