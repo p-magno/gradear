@@ -44,8 +44,14 @@ describe("mutation gate", () => {
   });
 
   it("fails a group just under its floor", () => {
-    const results = evaluate(report({ "src/engine/a.ts": mutants(84, 16) }));
+    const results = evaluate(
+      report({
+        "src/engine/a.ts": mutants(84, 16),
+        "src/health.ts": mutants(79, 21),
+      }),
+    );
     expect(domain(results).passed).toBe(false);
+    expect(rest(results).passed).toBe(false);
   });
 
   it("holds the domain to 85% while the rest only needs 80%", () => {
