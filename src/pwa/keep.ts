@@ -2,7 +2,8 @@ import { NO_CONTEXT } from "../criteria/criteria";
 import { NO_WEIGHTS } from "../scoring/weights";
 import type { PlanRequest } from "../planner/plan";
 
-const KEPT = /^\/(_next\/static\/|data\/(term|curricula)\.json$)/;
+const KEPT =
+  /^\/((_next\/static|brand|icons|scenery)\/|data\/(term|curricula)\.json$)/;
 
 /** What the page loaded from this site that the service worker keeps for offline use. */
 export function loadedFiles(
@@ -48,18 +49,17 @@ export interface Warmth {
 const MARK = "/sw-warmed";
 
 export function warmthIn(cacheStorage: CacheStorage): Warmth {
-  const current = async () => {
-    const name = (await cacheStorage.keys()).find((n) =>
-      n.startsWith("gradear-"),
-    );
+  // Opened once: an update may take over while the planner of the build before is warming up.
+  const current = cacheStorage.keys().then((names) => {
+    const name = names.find((n) => n.startsWith("gradear-"));
     return name ? cacheStorage.open(name) : undefined;
-  };
+  });
   return {
     async warmed() {
-      return !!(await (await current())?.match(MARK));
+      return !!(await (await current)?.match(MARK));
     },
     async markWarmed() {
-      await (await current())?.put(MARK, new Response("1"));
+      await (await current)?.put(MARK, new Response("1"));
     },
   };
 }
