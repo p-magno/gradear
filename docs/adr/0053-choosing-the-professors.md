@@ -30,6 +30,7 @@ Delegated by the owner, reversible:
 ## Consequences
 
 - With an optional course, the schedules without it come before the ones with someone avoided in it.
+- When the search runs out of time, it orders only what it saw, and the screen already says that there may be more. An optional course where everyone is avoided is the worst case, because its sections are tried before leaving it out.
 - The choice is by course: avoiding a professor in one says nothing about the others.
 - Another device starts without the choices.
 
