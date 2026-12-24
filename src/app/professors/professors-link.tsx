@@ -11,7 +11,7 @@ export function ProfessorsLink() {
       onClick={() => go("professors")}
       className="min-h-11 w-full rounded-card border border-line bg-surface px-3 text-left text-sm font-semibold hover:bg-tint"
     >
-      Escolher docentes →
+      Preferir ou evitar docentes →
     </button>
   );
 }
