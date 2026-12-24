@@ -35,5 +35,6 @@ describe("completedCodes", () => {
   });
   it("is null without a transcript", () => {
     expect(completedCodes(null)).toBeNull();
+    expect(directCodes(null)).toBeNull();
   });
 });

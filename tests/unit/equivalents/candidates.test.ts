@@ -199,6 +199,20 @@ describe("candidatesWith", () => {
     expect(given).toEqual(copy);
   });
 
+  it("takes out the wanted course when a wanted alternative to it is pinned", () => {
+    const { candidates } = build(["Y1"], ["X1", "Y1"], {
+      pinned: { Y1: "Y1-1" },
+    });
+    expect(candidates.map(({ code }) => code)).toEqual(["Y1"]);
+  });
+
+  it("takes out another alternative that shares a course with the pinned one", () => {
+    const { candidates } = build(["Y1", "Y2"], ["X1", "X2"], {
+      pinned: { Y2: "Y2-1" },
+    });
+    expect(candidates.map(({ code }) => code)).toEqual(["X1", "Y2"]);
+  });
+
   it("takes out the wanted course when its accepted alternative is pinned", () => {
     const { candidates, required } = build(["Y1"], ["X1", "X3"], {
       pinned: { Y1: "Y1-1" },

@@ -18,6 +18,30 @@ describe("shortName", () => {
     expect(shortName(name)).toBe(expected);
   });
 
+  it.each(["Direito em Saúde", "Banco de Dados 1", "Arte em Cena"])(
+    "leaves whole a name that already fits: %s",
+    (name) => {
+      expect(shortName(name)).toBe(name);
+    },
+  );
+
+  it.each([
+    ["Higiene Ocupacional", "Higiene Ocupac."],
+    ["Física Industrial", "Física Industr."],
+  ])(
+    "abbreviates only the longest word when that is enough: %s",
+    (name, to) => {
+      expect(shortName(name)).toBe(to);
+    },
+  );
+
+  it.each([
+    ["Teatro e Cultura Negra", "Teatro e Cultur…"],
+    ["Insights e Ética 1", "Insights e Étic…"],
+  ])("never dots a word it could not abbreviate: %s", (name, to) => {
+    expect(shortName(name)).toBe(to);
+  });
+
   it("keeps every result within about 16 characters before the marker", () => {
     const names = [
       "Introdução à Engenharia de Software",
@@ -46,6 +70,25 @@ describe("shortNames", () => {
     expect(new Set(result).size).toBe(3);
   });
 
+  it("shows more of a name each time it repeats, then numbers it", () => {
+    const name = "Probabilidade e Estatística Aplicado a Engenharia";
+    expect(shortNames([name, name, name, name])).toEqual([
+      "Probab. e Estat.",
+      "Probab. e Estat…",
+      name,
+      "Probab. e Estat. 2",
+    ]);
+  });
+
+  it("numbers a short name that has nothing more to show", () => {
+    const name = "Cálculo 1";
+    expect(shortNames([name, name, name])).toEqual([
+      name,
+      "Cálculo 1 2",
+      "Cálculo 1 3",
+    ]);
+  });
+
   it("keeps order and the plain result when nothing repeats", () => {
     expect(shortNames(["Cálculo 1", "Estruturas de Dados 1"])).toEqual([
       "Cálculo 1",
@@ -70,6 +113,8 @@ describe("narrowNames", () => {
     ["Matem. Discreta 2", "Mat. Discr. 2"],
     ["Física Geral 1 …", "Física Geral 1"],
     ["Psiquiatria", "Psiq."],
+    ["Administração", "Admin."],
+    ["Redes e Dad…", "Redes e Dad."],
     ["Prática (Teórica) XVIII", "Prática (Teórica) XVIII"],
   ])("cuts long words where they can be read: %s -> %s", (name, expected) => {
     expect(narrowNames([name]).get(name)).toBe(expected);
@@ -81,6 +126,30 @@ describe("narrowNames", () => {
     expect(a).not.toBe(b);
     expect([a, b].every((name) => name?.startsWith("Farmac"))).toBe(true);
     expect(names.get("Cálculo 1")).toBe("Cálculo 1");
+  });
+
+  it.each([
+    [
+      ["Farmacognosia", "Farmacotécnica"],
+      ["Farmacog.", "Farmacot."],
+    ],
+    [
+      ["Administração", "Administrativo"],
+      ["Administraç.", "Administrat."],
+    ],
+    [
+      ["Comunicação 1", "Comunicacionais 1"],
+      ["Comunicação 1", "Comunicac. 1"],
+    ],
+  ])("shows no more than it takes to tell %j apart", (names, cuts) => {
+    expect([...narrowNames(names).values()]).toEqual(cuts);
+  });
+
+  it("leaves the other courses of the week cut as usual", () => {
+    const names = narrowNames(["Museologia", "Cálculo 1"]);
+    expect(names.get("Museologia")).toBe(
+      narrowNames(["Museologia"]).get("Museologia"),
+    );
   });
 
   it("tells apart in the first place two names that only differ in an accent", () => {
