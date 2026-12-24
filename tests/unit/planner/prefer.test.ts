@@ -64,11 +64,11 @@ describe("preferred professors", () => {
       code: "MAT0137",
       fulfils: ["MAT0025"],
       credits: 6,
-      sections: [section("05", "6T12", "ANA")],
+      sections: [{ ...section("05", "6T12", "ANA"), course: "MAT0137" }],
     };
-    expect(
-      preferredSections([alternative], ratings, { MAT0025: 80 }),
-    ).toHaveLength(1);
+    expect(preferredSections([alternative], ratings, { MAT0025: 80 })).toEqual([
+      "MAT0137-05",
+    ]);
   });
 
   it("brings a preferred schedule ahead of one that scores more", () => {

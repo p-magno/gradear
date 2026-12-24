@@ -70,7 +70,7 @@ describe("shortNames", () => {
     expect(new Set(result).size).toBe(3);
   });
 
-  it("shows more of a name each time it repeats, then numbers it", () => {
+  it("never shows two repeated names the same way", () => {
     const name = "Probabilidade e Estatística Aplicado a Engenharia";
     expect(shortNames([name, name, name, name])).toEqual([
       "Probab. e Estat.",
@@ -148,7 +148,9 @@ describe("narrowNames", () => {
       ["Comunicabil.", "Comunicac.", "Comunicação"],
     ],
   ])("shows no more than it takes to tell %j apart", (names, cuts) => {
-    expect([...narrowNames(names).values()]).toEqual(cuts);
+    expect([...narrowNames(names)]).toEqual(
+      names.map((name, i) => [name, cuts[i]]),
+    );
   });
 
   it("leaves the other courses of the week cut as usual", () => {

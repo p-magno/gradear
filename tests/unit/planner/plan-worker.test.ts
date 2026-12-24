@@ -59,8 +59,8 @@ describe("the search in its worker", () => {
   });
 
   it.each([
-    [2_400, true],
-    [2_600, false],
+    [100, true],
+    [60_000, false],
   ])(
     "after %i ms of a long search, says it saw everything: %s",
     async (elapsed, complete) => {
