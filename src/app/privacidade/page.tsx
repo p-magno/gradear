@@ -26,7 +26,7 @@ const SECTIONS = [
     title: "De onde vêm os dados",
     items: [
       "Turmas, horários, salas, vagas e professores: a consulta pública de turmas do SIGAA da UnB.",
-      "Avaliações de professores: o UnDb e a planilha de avaliações do @UnBGeral, com autorização de quem os mantém, as páginas públicas do AvaliaUnB (avaliaunb.com.br) e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
+      "Avaliações de professores: o UnDb, a planilha de avaliações do @UnBGeral, as páginas públicas do AvaliaUnB (avaliaunb.com.br) e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
       "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com o mês mais recente e, quando mais de uma pessoa disse o mesmo, com quantas foram.",
       "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve. Cada frase é aprovada antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
     ],

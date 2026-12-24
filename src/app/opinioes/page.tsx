@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const SOURCES: readonly { name: string; text: string; href?: string }[] = [
   {
     name: "UnDb",
-    text: "Site de avaliação de disciplinas e docentes da UnB. Usamos as notas com autorização de quem o mantém.",
+    text: "Site de avaliação de disciplinas e docentes da UnB.",
   },
   {
     name: AVALIAUNB,
@@ -20,7 +20,7 @@ const SOURCES: readonly { name: string; text: string; href?: string }[] = [
   },
   {
     name: "Planilha de avaliações do @UnBGeral",
-    text: "Respostas de estudantes sobre as aulas, também com autorização de quem a organiza.",
+    text: "Respostas de estudantes sobre as aulas.",
   },
   {
     name: "Grupos de WhatsApp de estudantes",
