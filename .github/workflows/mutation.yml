@@ -21,7 +21,8 @@ jobs:
   stryker:
     name: Mutation score (StrykerJS)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # A full run took 92 minutes on a 10 core laptop (6 workers, 6,393 mutants).
+    timeout-minutes: 240
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
