@@ -16,7 +16,7 @@ const quiet =
  * and works: the student may try what the step says before going on.
  */
 export function Tour() {
-  const { on, step, borrowed, move, end } = useTour();
+  const { on, step, borrowed, move, renew, end } = useTour();
   const { panel, open } = useWorkspace();
   const title = useRef<HTMLHeadingElement>(null);
   const { title: name, text, lent, mark, panel: home } = STEPS[step];
@@ -50,6 +50,9 @@ export function Tour() {
       target?.removeAttribute("data-tour-on");
     };
   }, [on, mark, panel, home, ready]);
+
+  // After any change: it only acts when a campus of the example was turned away.
+  useEffect(renew);
 
   if (!on) return null;
   const last = step === STEPS.length - 1;

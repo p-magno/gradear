@@ -17,34 +17,47 @@ export function useTour() {
     request,
     choices,
     choose,
+    chooseWanted,
     go,
     title,
   } = useWorkspace();
   const now = useTourState();
+  const { campuses } = choices;
+  /** Whether the courses on the list are still the ones of the example. */
+  const borrowed = !!now?.before && codesOf(choices) === now.lent;
 
+  /** The courses of an example week at the campuses accepted now; none when no week fits. */
+  function example() {
+    const told = reviewsPublished ? mostTold(offering, campuses, reviews) : [];
+    const week = exampleWeek(offering, campuses, told);
+    return (week?.picks ?? []).map(({ course }) => ({
+      code: course,
+      required: true,
+    }));
+  }
   function start() {
     // Asked for again on the way: the example is already in.
     if (now) return move(0);
-    const example =
-      choices.wanted.length === 0
-        ? exampleWeek(
-            offering,
-            choices.campuses,
-            reviewsPublished
-              ? mostTold(offering, choices.campuses, reviews)
-              : [],
-          )
-        : null;
-    const wanted =
-      example?.picks.map(({ course }) => ({ code: course, required: true })) ??
-      [];
-    if (example) choose({ wanted });
+    const wanted = choices.wanted.length === 0 ? example() : [];
+    if (wanted.length > 0) choose({ wanted });
     setTour({
       step: 0,
-      before: example ? choices : null,
+      before: wanted.length > 0 ? choices : null,
       lent: codesOf({ wanted }),
     });
     go(STEPS[0].panel);
+  }
+  /** Who turns away a campus of the example gets another, or the next steps would be empty. */
+  function renew() {
+    if (!now?.before || !borrowed) return;
+    if (now.before.campuses.every((c) => campuses.includes(c))) return;
+    const wanted = example();
+    if (wanted.length > 0) chooseWanted(wanted);
+    setTour({
+      ...now,
+      before: { ...now.before, campuses },
+      lent: wanted.length > 0 ? codesOf({ wanted }) : now.lent,
+    });
   }
   function move(step: number) {
     if (!now || !STEPS[step]) return;
@@ -52,8 +65,6 @@ export function useTour() {
     if (STEPS[step].deck) openOnDeck(offerOf(offering, request?.candidates));
     go(STEPS[step].panel);
   }
-  /** Whether the courses on the list are still the ones of the example. */
-  const borrowed = !!now?.before && codesOf(choices) === now.lent;
   /**
    * Ends it. The example leaves with it, unless the student changed the list or chose to keep it.
    * "done" goes on to the guided path; "leave" stays where the student is.
@@ -69,5 +80,13 @@ export function useTour() {
     } else if (how !== "leave") go("guide");
     title.current?.focus({ preventScroll: true });
   }
-  return { on: now !== null, step: now?.step ?? 0, borrowed, start, move, end };
+  return {
+    on: now !== null,
+    step: now?.step ?? 0,
+    borrowed,
+    start,
+    move,
+    renew,
+    end,
+  };
 }

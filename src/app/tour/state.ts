@@ -3,7 +3,10 @@ import type { Choices } from "../planner/choices";
 
 export interface TourState {
   readonly step: number;
-  /** What the student had before the example courses came in; null when they were not needed. */
+  /**
+   * What the student had before the example courses came in, with the campuses the example was
+   * made for; null when it was not needed.
+   */
   readonly before: Choices | null;
   /** The example courses, to know if the student changed them on the way. */
   readonly lent: string;
