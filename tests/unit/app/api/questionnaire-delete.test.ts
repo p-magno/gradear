@@ -20,17 +20,21 @@ const methods = [
   "table",
 ] as const;
 
+// The count of a connection outlives a test, so each test is another connection.
+let connection = 0;
+
 function submit(body: unknown = { code }, source = origin) {
   return POST(
     new Request(origin + "/api/questionnaire/delete", {
       method: "POST",
-      headers: { Origin: source, "x-forwarded-for": "192.0.2.1" },
+      headers: { Origin: source, "x-forwarded-for": "192.0.2." + connection },
       body: JSON.stringify(body),
     }),
   );
 }
 
 beforeEach(() => {
+  connection += 1;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-01-10T14:58:32Z"));
   vi.stubEnv("GRADEAR_INBOX_TOKEN", "test-only");
@@ -121,7 +125,9 @@ it("stops at 60 deletions this UTC hour", async () => {
   );
   const response = await submit();
   expect(response.status).toBe(429);
-  expect(await response.text()).toContain("Tente de novo mais tarde.");
+  expect(await response.json()).toEqual({
+    error: "Muitos pedidos agora. Tente de novo mais tarde.",
+  });
   expect(github).toHaveBeenCalledExactlyOnceWith(
     tree,
     expect.objectContaining({ method: "GET" }),
@@ -194,4 +200,38 @@ it("asks GitHub the same for a code pasted with spaces as for a clean one", asyn
     .filter(([, init]) => init?.method === "PUT")
     .map(([, init]) => String(init?.body));
   expect(pasted).toBe(clean);
+});
+
+it("stops one connection at twenty without contacting GitHub or showing its address", async () => {
+  github.mockImplementation(async (_url, init) =>
+    init?.method === "PUT"
+      ? new Response(null, { status: 201 })
+      : Response.json({ truncated: false, tree: [] }),
+  );
+  for (let i = 0; i < 20; i += 1) expect((await submit()).status).toBe(202);
+  expect(github).toHaveBeenCalledTimes(40);
+  const refused = await submit();
+  expect(refused.status).toBe(429);
+  expect(await refused.json()).toEqual({
+    error: "Muitos pedidos desta conexão. Tente de novo em até 1 hora.",
+  });
+  expect(github).toHaveBeenCalledTimes(40);
+  expect(JSON.stringify(github.mock.calls)).not.toContain(
+    "192.0.2." + connection,
+  );
+  connection += 1;
+  expect((await submit()).status).toBe(202);
+});
+
+it("does not spend the limit on a code in the wrong format", async () => {
+  github.mockImplementation(async (_url, init) =>
+    init?.method === "PUT"
+      ? new Response(null, { status: 201 })
+      : Response.json({ truncated: false, tree: [] }),
+  );
+  for (let i = 0; i < 25; i += 1)
+    expect((await submit({ code: code + "!" })).status).toBe(400);
+  expect(github).not.toHaveBeenCalled();
+  for (let i = 0; i < 20; i += 1) expect((await submit()).status).toBe(202);
+  expect((await submit()).status).toBe(429);
 });
