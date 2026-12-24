@@ -32,6 +32,13 @@ const context = fc.record({
   shift: fc.constantFrom(null, "morning", "afternoon", "evening"),
   ratings: fc.constant(new Map([["ANA", { value: 0.9, reviews: 4 }]])),
   difficulty: fc.constant(new Map([["A", 0.9]])),
+  passRates: fc
+    .record({
+      students: fc.nat(60),
+      passed: fc.nat(60),
+      withdrawn: fc.option(fc.nat(60), { nil: undefined }),
+    })
+    .map((rate) => new Map([["B", rate]])),
   seatsKnown: fc.boolean(),
   locked: fc.constant([[["B"]], [["A", "C"], ["D"]]]),
   avoid: code.map((c) => parseMeetingTimes(c).week),

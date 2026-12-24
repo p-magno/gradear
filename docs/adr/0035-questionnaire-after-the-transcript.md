@@ -48,7 +48,7 @@
 ## Publication decisions
 
 - **Decision 4 A (owner, 2026-12-21).** Publish pass rates separately in `data/reviews/pass-rates.json` under `schemas/pass-rates.schema.json`. Version 1 contains `schemaVersion`, `collectedAt` and `rates`. Each entry includes `course`, `professor`, `students`, `passed` and `provisional`, with optional `source`. Require `usualSeats` for provisional rates to check the participation threshold.
-- **Decision 5 A (delegated by the owner, reversible).** Show rates on screen only. They do not affect schedule scores.
+- **Decision 5 A (delegated by the owner, reversible).** Show rates on screen only. They do not affect schedule scores. Changed by ADR 0054: the official rate of a whole course counts in the difficulty balance.
 - **Q23 A (owner, 2026-12-21).** Use the official 2024–2025 course rates UnB released in response to Tamburetei's LAI request. Read the public data only, credit the request and label these entries "oficial · UnB" (`professor: null`, `provisional: false`). Professor-specific rates remain provisional until Gradear obtains official figures through its own LAI request.
 - **Decision 6 C (owner, 2026-12-21).** Preserve all three answer counts in `questionnaire.json`. For `fairExams` and `attendance`, use `{ yes, partly, no }` with `partly` meaning "Em parte" and "Às vezes" respectively. For `classEnd`, use `{ onTime, early, late }`. Require at least three answers in total per trait. Publish `material` and `tutor` as `{ yes, of }` when `of >= 3`, even with zero affirmative answers. The spreadsheet and groups retain their existing binary format and publication rules.
 - **Decision 7 (delegated by the owner, reversible).** Label the optional `data/reviews/questionnaire.json` source "Questionário do Gradear".
