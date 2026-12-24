@@ -19,6 +19,8 @@ export interface PlanRequest {
   readonly context: Context;
   /** Sections, as `sectionKey` writes them, whose Schedules come first; the score stays. */
   readonly preferred?: readonly string[];
+  /** Sections whose Schedules come after all the others, whatever they score. */
+  readonly avoided?: readonly string[];
   /** The answers of the guided path, as the mask of `maskFor`; absent outside it. */
   readonly guide?: { readonly must: number };
 }
@@ -64,6 +66,9 @@ export function scheduleOf(
   };
 }
 
+/** More than any Score with every Section preferred: one avoided Section is enough to go last. */
+const LAST = 1_000_000;
+
 export function plan(
   request: PlanRequest,
   travelMinutes: TravelMinutes,
@@ -75,10 +80,12 @@ export function plan(
     context,
     guide,
     preferred,
+    avoided,
     ...rules
   } = request;
   const first = new Set(preferred);
-  const candidates = groupSameTimes(all, { context, weights }, first);
+  const last = new Set(avoided);
+  const candidates = groupSameTimes(all, { context, weights }, first, last);
   // Only masks actually seen need entries, even as more optional filters are added.
   const tally: number[] = [];
   const sections: Record<string, number> = {};
@@ -97,9 +104,14 @@ export function plan(
       }
     }
     let ahead = 0;
-    for (const pick of picks) if (first.has(sectionKey(pick))) ahead += 1;
+    let behind = 0;
+    for (const pick of picks) {
+      const key = sectionKey(pick);
+      if (first.has(key)) ahead += 1;
+      if (last.has(key)) behind += 1;
+    }
     // The score goes up to 100: one preferred Section weighs more than any difference in it.
-    return scoreOf(facts, context, weights) + 1000 * ahead;
+    return scoreOf(facts, context, weights) + 1000 * ahead - LAST * behind;
   };
   const { schedules, found, complete } = generateSchedules(
     candidates,
