@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Plan, PlanRequest } from "../../../src/planner/plan";
 import { NO_CONTEXT } from "../../../src/criteria/criteria";
+import { weekOf } from "../../../src/engine/week-mask";
 import { weightsFromPoints } from "../../../src/scoring/weights";
 
 /** One Course a day, each with six sections at different times: 7^5 schedules. */
@@ -8,18 +9,21 @@ const request: PlanRequest = {
   candidates: Array.from({ length: 5 }, (_, day) => ({
     code: `C${day}`,
     credits: 2,
-    sections: Array.from({ length: 6 }, (_, block) => ({
-      course: `C${day}`,
-      id: `${block}`,
-      campus: "gama",
-      professors: [],
-      room: null,
-      seats: null,
-      meetings: [],
-      week: [0, 0, 0, 0, 0, 0].map((_, i) =>
-        i === day ? 1 << block : 0,
-      ) as unknown as PlanRequest["context"]["avoid"],
-    })),
+    sections: Array.from({ length: 6 }, (_, block) => {
+      const meetings = [
+        { day, block, starts: `1${block}:00`, ends: `1${block}:55` },
+      ];
+      return {
+        course: `C${day}`,
+        id: `${block}`,
+        campus: "gama",
+        professors: [],
+        room: null,
+        seats: null,
+        meetings,
+        week: weekOf(meetings),
+      };
+    }),
   })),
   credits: { min: 2, max: 24 },
   required: [],
