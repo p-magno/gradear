@@ -112,3 +112,6 @@ _Evitar_: comment, quote
 
 **Pass rate** (taxa de aprovação):
 A parcela dos estudantes que passaram em uma **Course** ou nas **Sections** de um **Professor**, oficial ou provisória. A oficial de uma **Course** inteira conta em um **Criterion**, o da dificuldade equilibrada; as outras aparecem só como informação.
+
+**Term percentage** (porcentagem por período):
+A porcentagem de quem passou ou de quem reprovou em uma **Course** em um **Term**, como a UnB mandou, sem o número de estudantes. Nunca vira média nem **Pass rate**, e não entra no **Score**.
