@@ -347,11 +347,15 @@ describe("SectionDetails reviews", () => {
 });
 
 describe("SectionDetails seats", () => {
-  const showSeats = (instant: string, seats: Section["seats"]) => {
+  const showSeats = (
+    instant: string,
+    seats: Section["seats"],
+    campuses = ["gama", "darcy-ribeiro", "unknown"],
+  ) => {
     vi.useFakeTimers({ now: new Date(instant) });
     render(
       <SectionDetails
-        picks={["gama", "darcy-ribeiro", "unknown"].map((campus, i) => ({
+        picks={campuses.map((campus, i) => ({
           ...section(campus),
           course: `MAT002${i}`,
           seats,
@@ -369,6 +373,10 @@ describe("SectionDetails seats", () => {
     showSeats("2027-03-06T10:00:00-03:00", seats);
     expect(screen.getAllByText(/30 de 40 vagas livres/)).toHaveLength(3);
     expect(screen.getAllByText(/reservada/)).toHaveLength(1);
+  });
+  it("warns of reserved seats in the second round also when every section is at Gama", () => {
+    showSeats("2027-03-06T10:00:00-03:00", seats, ["gama", "gama"]);
+    expect(screen.getAllByText(/podem ser reservadas/)).toHaveLength(1);
   });
   it("speaks of no reservation in the extraordinary enrollment", () => {
     showSeats("2027-03-12T10:00:00-03:00", seats);

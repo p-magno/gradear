@@ -99,6 +99,19 @@ describe("Codes", () => {
     expect(screen.getAllByText(/reservada/)).toHaveLength(1);
   });
 
+  it("warns of reserved seats in the second round also when every Section is at Gama", () => {
+    vi.useFakeTimers({ now: new Date("2027-03-06T10:00:00-03:00") });
+    const seats = { offered: 40, taken: 10 };
+    render(
+      <Codes
+        picks={[section("A", "01", { seats }), section("B", "03", { seats })]}
+        names={names}
+        term="2027.1"
+      />,
+    );
+    expect(screen.getAllByText(/podem ser reservadas/)).toHaveLength(1);
+  });
+
   it("speaks of no reservation in the extraordinary enrollment, not even for another campus", () => {
     vi.useFakeTimers({ now: new Date("2027-03-12T10:00:00-03:00") });
     render(
