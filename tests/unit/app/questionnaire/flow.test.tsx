@@ -362,6 +362,28 @@ it.each([
     expect(second).toBe(first);
   },
 );
+it("says that the answer may have been saved, and does not ask for it again", async () => {
+  request.mockResolvedValueOnce(
+    Response.json({ code: "CODIGOINVENTADO123" }, { status: 202 }),
+  );
+  await show({ ...course, status: "failed" });
+  click("Claro, vamos lá!");
+  answer();
+  click("Enviar");
+  await wait(0);
+  expect(
+    talking("Sua resposta pode ter sido salva. Não precisa enviar de novo."),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(
+      "O serviço que guarda as respostas não confirmou a tempo. Guarde este código: se ela foi salva, é com ele que você pede para apagar, em Privacidade.",
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText("CODIGOINVENTADO123")).toBeTruthy();
+  expect(screen.queryByText(/Não foi possível enviar/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
+  expect(loadAsked().answered).toEqual([key]);
+});
 it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
   vi.useRealTimers();
   request.mockResolvedValue(new Response(null, { status }));

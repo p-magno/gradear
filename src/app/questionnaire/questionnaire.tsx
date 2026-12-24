@@ -114,6 +114,7 @@ export function Questionnaire({
   const [comment, setComment] = useState("");
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
+  const [unsure, setUnsure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const who = personName(item.professor);
@@ -143,12 +144,14 @@ export function Questionnaire({
           result: consent && mayTell ? { status, mention } : undefined,
         }),
       });
-      if (response.status !== 201) {
+      // 202: the answer may have been saved, so it must not be sent again (ADR 0046).
+      if (response.status !== 201 && response.status !== 202) {
         setError(`${(await limitReason(response)) ?? FAILED} ${KEPT}`);
         return;
       }
       const receipt = await response.json();
       if (typeof receipt.code !== "string" || !receipt.code) throw new Error();
+      setUnsure(response.status === 202);
       setCode(receipt.code);
       onSent();
     } catch {
@@ -161,8 +164,16 @@ export function Questionnaire({
   if (code) {
     return (
       <Talk
-        says="Valeu! Quem vier depois vai escolher melhor."
-        hint="Guarde este código. Com ele você pede para apagar esta resposta em Privacidade."
+        says={
+          unsure
+            ? "Sua resposta pode ter sido salva. Não precisa enviar de novo."
+            : "Valeu! Quem vier depois vai escolher melhor."
+        }
+        hint={
+          unsure
+            ? "O serviço que guarda as respostas não confirmou a tempo. Guarde este código: se ela foi salva, é com ele que você pede para apagar, em Privacidade."
+            : "Guarde este código. Com ele você pede para apagar esta resposta em Privacidade."
+        }
         onClose={onEnd}
       >
         <Receipt code={code} />
