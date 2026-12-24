@@ -91,6 +91,7 @@ function Conversation({ taken, reviewCount, termEnd, calm }: Props) {
           setScene("choose");
         }}
         onBack={() => {
+          setAsked(loadAsked());
           setSelected(undefined);
           setScene("choose");
         }}

@@ -127,17 +127,17 @@ function Choice({
 }) {
   const [asked, setAsked] = useState(loadAsked);
   const [terms] = useState(() => openTerms(new Date(), termEnd));
-  const [{ course, professor }, setPair] = useState(() => {
-    const { course, professor } = fromAddress(courses);
-    const again =
-      course &&
-      asked.answered.includes(pairOf({ course: course.code, professor }));
-    return { course, professor: again ? "" : professor };
-  });
+  const [{ course, professor: picked }, setPair] = useState(() =>
+    fromAddress(courses),
+  );
   const [term, setTerm] = useState("");
   const [talking, setTalking] = useState<Subject>();
   const [arrived, setArrived] = useState(false);
   const id = useId();
+  const answered = (name: string) =>
+    !!course &&
+    asked.answered.includes(pairOf({ course: course.code, professor: name }));
+  const professor = answered(picked) ? "" : picked;
 
   function pick(next?: OfferedCourse) {
     setPair({ course: next, professor: "" });
@@ -145,6 +145,7 @@ function Choice({
   }
   if (talking) {
     const stop = () => {
+      setAsked(loadAsked());
       setTalking(undefined);
       setArrived(true);
     };
@@ -214,9 +215,7 @@ function Choice({
       >
         <option value="">Escolha</option>
         {professorsOf(course).map((name) => {
-          const again = asked.answered.includes(
-            pairOf({ course: course.code, professor: name }),
-          );
+          const again = answered(name);
           return (
             <option key={name} value={name} disabled={again}>
               {personName(name)}

@@ -1,5 +1,10 @@
 import { useState } from "react";
-import type { Invitation, Subject } from "../../questionnaire/eligible";
+import {
+  type Invitation,
+  type Subject,
+  pairOf,
+} from "../../questionnaire/eligible";
+import { loadAsked } from "../../questionnaire/state";
 import {
   type Answers,
   COMMENT_HINT,
@@ -75,6 +80,10 @@ export async function limitReason(
 }
 
 const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
+const KEPT =
+  "As suas respostas continuam aqui enquanto esta janela estiver aberta.";
+const AGAIN =
+  "Este docente já foi avaliado nesta disciplina neste aparelho, talvez em outra aba. Esta resposta não foi enviada.";
 
 interface Props {
   item: Subject & Partial<Pick<Invitation, "status" | "mention">>;
@@ -112,6 +121,11 @@ export function Questionnaire({
   const mayTell = !!status && status !== "enrolled" && !!mention;
 
   async function submit(form: HTMLFormElement) {
+    // Another tab may have sent it since this one was opened.
+    if (loadAsked().answered.includes(pairOf(item))) {
+      setError(AGAIN);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -130,7 +144,7 @@ export function Questionnaire({
         }),
       });
       if (response.status !== 201) {
-        setError((await limitReason(response)) ?? FAILED);
+        setError(`${(await limitReason(response)) ?? FAILED} ${KEPT}`);
         return;
       }
       const receipt = await response.json();
@@ -138,7 +152,7 @@ export function Questionnaire({
       setCode(receipt.code);
       onSent();
     } catch {
-      setError(FAILED);
+      setError(`${FAILED} ${KEPT}`);
     } finally {
       setBusy(false);
     }
@@ -248,8 +262,7 @@ export function Questionnaire({
         </p>
         {error && (
           <p role="alert" className="text-bad">
-            {error} As suas respostas continuam aqui enquanto esta janela
-            estiver aberta.
+            {error}
           </p>
         )}
         <div className="flex flex-wrap gap-2">

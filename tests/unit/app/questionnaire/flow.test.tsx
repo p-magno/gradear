@@ -300,7 +300,7 @@ it("sends nothing when another tab already told of the same class", async () => 
   expect(screen.getByRole("alert").textContent).toBe(
     "Este docente já foi avaliado nesta disciplina neste aparelho, talvez em outra aba. Esta resposta não foi enviada.",
   );
-  for (const _ of QUESTIONS) click("Voltar uma pergunta");
+  QUESTIONS.forEach(() => click("Voltar uma pergunta"));
   click("Escolher outra disciplina");
   expect(talking(WHICH)).toBeTruthy();
   expect(
