@@ -86,17 +86,20 @@ test("after the result, the granted section stays in every new schedule", async 
   await expect(found).not.toHaveText(everySchedule);
   const list = page.getByRole("list", { name: "Melhores grades" });
   const schedules = list.getByRole("listitem").getByRole("button");
-  const total = await schedules.count();
-  expect(total).toBeGreaterThan(1);
-  for (let i = 0; i < total; i++) {
-    await expect(schedules.nth(i).getByTitle(name)).toHaveText(
-      new RegExp(` ${id}$`),
-    );
+  async function expectGrantedInAll() {
+    const total = await schedules.count();
+    expect(total).toBeGreaterThan(1);
+    for (let i = 0; i < total; i++) {
+      await expect(schedules.nth(i).getByTitle(name)).toHaveText(
+        new RegExp(` ${id}$`),
+      );
+    }
   }
+  const pinnedCount = await found.innerText();
+  await expectGrantedInAll();
   await page.reload();
-  await expect(schedules.first().getByTitle(name)).toHaveText(
-    new RegExp(` ${id}$`),
-  );
+  await expect(found).toHaveText(pinnedCount);
+  await expectGrantedInAll();
 });
 
 test("compares two schedules side by side and marks what differs", async ({
