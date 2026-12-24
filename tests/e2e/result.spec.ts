@@ -31,7 +31,10 @@ test("the ready screen opens again on the view picked last", async ({
   page,
 }) => {
   await page.goto("/#d=FGA0146,FGA0157,FGA0313&s=pronta");
-  const week = page.getByRole("button", { name: "Semana", exact: true }).last();
+  // The menu has a "Semana" of its own.
+  const week = page
+    .getByRole("main")
+    .getByRole("button", { name: "Semana", exact: true });
   await expect(page.getByText("de 100", { exact: true })).toBeVisible();
   await week.click();
   await expect(page.getByText("de 100", { exact: true })).toHaveCount(0);
