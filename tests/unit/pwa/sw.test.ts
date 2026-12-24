@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Handler = (event: Record<string, unknown>) => void;
 type Store = Map<string, Response>;
 
-const source = readFileSync("public/sw.js", "utf8");
+const source = readFileSync("scripts/sw.js", "utf8");
 const ORIGIN = "https://gradear.test";
 const BUILD = "b1";
 const CURRENT = `gradear-${BUILD}`;
+const PICTURES = "pictures-p1";
 const key = (input: string | { url: string }, ignoreSearch = false) => {
   const url = new URL(typeof input === "string" ? input : input.url, ORIGIN);
   return ignoreSearch ? url.origin + url.pathname : url.href;
@@ -32,6 +33,7 @@ let stores: Map<string, Store>;
 let handlers: Record<string, Handler>;
 let network: Map<string, Response | "down">;
 let requested: string[];
+let modes: Record<string, string | undefined>;
 let claimed: boolean;
 let skipped: boolean;
 let writesFail: boolean;
@@ -61,6 +63,10 @@ function fakeCaches(load: (input: string) => Promise<Response>) {
     open: async (name: string) => open(name),
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
+    match: async (request: string | { url: string }) =>
+      [...stores.values()]
+        .map((store) => lookup(store, request))
+        .find((response) => response),
   };
 }
 
@@ -68,9 +74,13 @@ function boot(build = BUILD) {
   handlers = {};
   claimed = false;
   skipped = false;
-  const fetchFake = async (input: string | { url: string }) => {
+  const fetchFake = async (
+    input: string | { url: string },
+    init?: { cache?: string },
+  ) => {
     const path = new URL(key(input)).pathname;
     requested.push(path);
+    modes[path] = init?.cache;
     const answer = network.get(path);
     if (!answer || answer === "down") throw new TypeError("offline");
     return answer.clone();
@@ -78,7 +88,8 @@ function boot(build = BUILD) {
   const context = {
     self: {
       location: { origin: ORIGIN },
-      GRADEAR_BUILD: undefined as string | undefined,
+      GRADEAR_BUILD: build,
+      GRADEAR_PICTURES: "p1",
       addEventListener: (name: string, run: Handler) => {
         handlers[name] = run;
       },
@@ -90,10 +101,6 @@ function boot(build = BUILD) {
           claimed = true;
         },
       },
-    },
-    importScripts: (file: string) => {
-      expect(file).toBe("/sw-version.js");
-      context.self.GRADEAR_BUILD = build;
     },
     caches: fakeCaches(fetchFake),
     fetch: fetchFake,
@@ -130,6 +137,7 @@ async function ask(
 const text = (body: string) => new Response(body, { status: 200 });
 const SHELL_HTML =
   '<link href="/_next/static/css/a1.css"><script src="/_next/static/chunks/b2.js?dpl=x"></script>' +
+  '<script src="/_next/static/chunks/old-browsers.js" noModule=""></script>' +
   'self.__next_f.push(["/_next/static/chunks/c3.js"])';
 const kept = (name = CURRENT) =>
   [...(stores.get(name)?.keys() ?? [])]
@@ -142,6 +150,7 @@ const navigate = { mode: "navigate" };
 beforeEach(() => {
   stores = new Map();
   requested = [];
+  modes = {};
   writesFail = false;
   network = new Map<string, Response | "down">([
     ["/", text(SHELL_HTML)],
@@ -164,6 +173,47 @@ describe("service worker install", () => {
       "/_next/static/css/a1.css",
       "/data/term.json",
     ]);
+  });
+
+  it("leaves out the script that only browsers without modules run", async () => {
+    await lifecycle("install");
+    expect(requested).not.toContain("/_next/static/chunks/old-browsers.js");
+  });
+
+  it("takes from the browser what the page of the first visit has just downloaded", async () => {
+    await lifecycle("install");
+    expect(modes).toMatchObject({
+      "/": "force-cache",
+      "/data/term.json": "force-cache",
+    });
+  });
+
+  it("asks the network for the page and the data of an update", async () => {
+    stores.set("gradear-old", new Map());
+    await lifecycle("install");
+    expect(modes).toMatchObject({
+      "/": "reload",
+      "/data/term.json": undefined,
+    });
+  });
+
+  it("does not download again a hashed file the build before already kept", async () => {
+    stores.set(
+      "gradear-old",
+      new Map([
+        [key("/_next/static/css/a1.css"), text("css")],
+        [key("/data/term.json"), text('{"v":0}')],
+      ]),
+    );
+    await lifecycle("install");
+    expect(requested.sort()).toEqual([
+      "/",
+      "/_next/static/chunks/b2.js",
+      "/_next/static/chunks/c3.js",
+      "/data/term.json",
+    ]);
+    expect(await body(CURRENT, "/_next/static/css/a1.css")).toBe("css");
+    expect(await body(CURRENT, "/data/term.json")).toBe('{"v":1}');
   });
 
   it.each([
@@ -196,8 +246,14 @@ describe("service worker install", () => {
     stores.set("gradear-old", new Map());
     stores.set(CURRENT, new Map());
     stores.set("somebody-else", new Map());
+    stores.set("pictures-p0", new Map());
+    stores.set(PICTURES, new Map());
     await lifecycle("activate");
-    expect([...stores.keys()].sort()).toEqual([CURRENT, "somebody-else"]);
+    expect([...stores.keys()].sort()).toEqual([
+      CURRENT,
+      PICTURES,
+      "somebody-else",
+    ]);
     expect(claimed).toBe(true);
   });
 
@@ -305,17 +361,28 @@ describe("service worker requests", () => {
     },
   );
 
-  it("answers hashed files from the cache and refreshes them behind the scenes", async () => {
+  it("answers a kept hashed file without asking the network, since it never changes", async () => {
     await lifecycle("install");
     requested.length = 0;
-    network.set("/_next/static/chunks/b2.js", text("b2 new"));
-    const { response } = await ask("/_next/static/chunks/b2.js?dpl=x");
+    const { response, background } = await ask(
+      "/_next/static/chunks/b2.js?dpl=x",
+    );
     expect(await response?.text()).toBe("b2");
-    expect(requested).toEqual(["/_next/static/chunks/b2.js"]);
-    expect(
-      await (await ask("/_next/static/chunks/b2.js?dpl=x")).response?.text(),
-    ).toBe("b2 new");
+    expect(background).toEqual([]);
+    expect(requested).toEqual([]);
   });
+
+  it.each(["/scenery/day.webp", "/icons/icon-192.png", "/brand/calendar.png"])(
+    "asks for the picture %s once, and keeps it apart from the build",
+    async (path) => {
+      network.set(path, text("picture"));
+      for (let visit = 0; visit < 2; visit += 1)
+        expect(await (await ask(path)).response?.text()).toBe("picture");
+      expect(requested).toEqual([path]);
+      expect(kept(PICTURES)).toEqual([path]);
+      expect(kept()).toEqual([]);
+    },
+  );
 
   it("fetches and keeps a hashed file it has never seen", async () => {
     expect(
@@ -345,6 +412,7 @@ describe("service worker requests", () => {
     for (const [path, extra] of [
       ["/api/health", {}],
       ["/manifest.webmanifest", {}],
+      ["/opinioes/scenery/day.webp", {}],
       ["/data/term.json", { method: "POST" }],
     ] as const) {
       expect((await ask(path, extra)).response).toBeUndefined();
@@ -372,13 +440,16 @@ describe("service worker keeping what the page loaded", () => {
   it("keeps the listed files of this site, only the kinds it serves", async () => {
     network.set("/_next/static/media/f.woff2", text("font"));
     network.set("/api/health", text("{}"));
+    network.set("/scenery/day.webp", text("picture"));
     await keep([
       `${ORIGIN}/_next/static/media/f.woff2`,
+      `${ORIGIN}/scenery/day.webp`,
       `${ORIGIN}/data/term.json`,
       `${ORIGIN}/api/health`,
       "https://other.test/_next/static/chunks/x.js",
     ]);
     expect(kept()).toEqual(["/_next/static/media/f.woff2", "/data/term.json"]);
+    expect(kept(PICTURES)).toEqual(["/scenery/day.webp"]);
     expect(requested).not.toContain("/api/health");
   });
 
@@ -391,6 +462,18 @@ describe("service worker keeping what the page loaded", () => {
       `${ORIGIN}/_next/static/media/gone.woff2`,
     ]);
     expect(requested).toEqual(["/_next/static/media/gone.woff2"]);
+  });
+
+  it.each([
+    ["from the browser on the first visit", false, "force-cache"],
+    ["with a question to the network after an update", true, undefined],
+  ])("takes a picture %s", async (_name, updating, mode) => {
+    if (updating) stores.set("gradear-old", new Map());
+    network.set("/scenery/day.webp", text("picture"));
+    await lifecycle("install");
+    await keep([`${ORIGIN}/scenery/day.webp`]);
+    expect(modes["/scenery/day.webp"]).toBe(mode);
+    expect(kept(PICTURES)).toEqual(["/scenery/day.webp"]);
   });
 
   it("ignores other messages", () => {

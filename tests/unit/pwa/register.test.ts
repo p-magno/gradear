@@ -92,6 +92,18 @@ describe("registerServiceWorker", () => {
     worker.controllerchange();
     await vi.waitFor(() => expect(onControlled).toHaveBeenCalledWith(late));
   });
+
+  it("tells the worker of an update too, so the new build also works offline", async () => {
+    const { win, nav, worker } = page(true);
+    const onControlled = vi.fn();
+    registerServiceWorker(nav, win, true, onControlled);
+    await vi.waitFor(() => expect(onControlled).toHaveBeenCalledTimes(1));
+    const updated = { id: "updated", postMessage() {} };
+    (nav.serviceWorker as { controller: unknown }).controller = updated;
+    worker.controllerchange();
+    expect(onControlled).toHaveBeenCalledTimes(2);
+    expect(onControlled).toHaveBeenLastCalledWith(updated);
+  });
 });
 
 describe("shouldRegister", () => {
