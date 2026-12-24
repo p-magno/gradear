@@ -26,6 +26,7 @@ test("marks the first semester as passed, and chooses what to take on another sc
     .getByRole("button", { name: "Quero pegar Estruturas de Dados 1" })
     .click();
   await page.getByRole("button", { name: "Achar minha grade" }).click();
+  await page.getByRole("button", { name: /^Pular este passo/ }).click();
   await expect(page).toHaveURL(/s=caminho/);
   await expect(page.getByText(/grades? sem choque/)).toBeVisible();
 });

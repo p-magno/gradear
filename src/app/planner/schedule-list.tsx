@@ -4,6 +4,8 @@ import {
   describeWait,
   waitMinutes,
 } from "../../text/week-summary";
+import { type ProfessorChoices, avoidedIn } from "../../planner/professors";
+import { AvoidedNotice } from "../professors/avoided-notice";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { describeTeachers } from "../ratings/describe";
 import { listOf } from "../../text/format";
@@ -39,6 +41,7 @@ export function ScheduleList({
   liked,
   comparing,
   reviews,
+  professors = {},
   onSelect,
   onCompare,
 }: {
@@ -52,6 +55,8 @@ export function ScheduleList({
   comparing: readonly string[];
   /** Only when the ratings may be shown (ADR 0028). */
   reviews?: Reviews;
+  /** Who the student avoids: a schedule with one of them says so. */
+  professors?: ProfessorChoices;
   onSelect: (key: string) => void;
   onCompare: (key: string) => void;
 }) {
@@ -118,6 +123,7 @@ export function ScheduleList({
                     {describeTeachers(schedule.picks, reviews)}
                   </span>
                 )}
+                <AvoidedNotice names={avoidedIn(schedule.picks, professors)} />
               </span>
               <span className="order-last col-span-3 flex flex-wrap gap-1.5 md:order-none md:col-span-1 md:col-start-2 md:row-start-2">
                 {schedule.picks.map((section) => {

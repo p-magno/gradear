@@ -16,7 +16,8 @@ import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
-import { RatingPreference } from "../ratings/rating-preference";
+import { avoidedIn } from "../../planner/professors";
+import { ProfessorsLink } from "../professors/professors-link";
 import { play } from "../sound/play";
 import { WeekNotes, countTold } from "../ratings/week-notes";
 import { toTop } from "../planner/to-top";
@@ -83,6 +84,7 @@ export function Guide() {
     title,
     spawn,
   } = useWorkspace();
+  const { professors } = choices;
   const { keys: keptKeys, keep, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
   const offer = offerOf(offering, request?.candidates);
@@ -225,15 +227,7 @@ export function Guide() {
       }}
     />
   );
-  const preference = (
-    <RatingPreference
-      onChange={() => {
-        // Another order: the deck is dealt again from the first card.
-        setReweighed(true);
-        update({ deck: NO_DECK });
-      }}
-    />
-  );
+  const preference = <ProfessorsLink />;
   const guideCounts = active.plan?.guide;
   const question =
     third && guideCounts && !active.searching
@@ -388,6 +382,7 @@ export function Guide() {
             />
           )}
           told={(picks) => (reviewsPublished ? countTold(picks, reviews) : 0)}
+          avoided={(picks) => avoidedIn(picks, professors)}
           preference={preference}
           onKeep={() => {
             const card = pool[deck.index];
@@ -444,6 +439,7 @@ export function Guide() {
           names={names}
           looks={looks}
           reviews={reviewsPublished ? reviews : undefined}
+          professors={professors}
           onDrop={drop}
           onPick={(id) => {
             setShowKept(false);

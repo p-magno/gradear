@@ -13,6 +13,7 @@ import {
   listOf,
   personName,
 } from "../../text/format";
+import { CoursePercentages } from "../ratings/course-percentages";
 import { OpinionSources, ProfessorReviews } from "../ratings/professor-reviews";
 import { SeatsNotice } from "../result/seats-notice";
 import { useWorkspace } from "./workspace";
@@ -85,6 +86,12 @@ export function SectionDetails({
                 <p className="text-xs text-ink-muted tabular-nums">
                   {describeCoursePassRate(coursePassRate)}
                 </p>
+              )}
+              {reviewsPublished && (
+                <CoursePercentages
+                  course={section.course}
+                  passRates={passRates}
+                />
               )}
               {section.professors.length === 0 && (
                 <p className="text-sm text-ink-muted">Docente a definir</p>

@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CORRECTION_URL } from "../../../../src/app/footer";
 import Opinions, { metadata } from "../../../../src/app/opinioes/page";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe("the page of the opinions", () => {
   it("names the five sources", () => {
@@ -33,6 +36,19 @@ describe("the page of the opinions", () => {
     expect(screen.getByText(/reescritos por IA/)).toBeTruthy();
   });
 
+  it("says when a course is hard, and which pass rates stay out of the score", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/^Em “Dificuldade equilibrada”/).textContent;
+    expect(rule).toMatch(/opinião média passa de 60%/);
+    expect(rule).toMatch(/menos de 60% passaram/);
+    expect(rule).toMatch(/pelo menos 30 estudantes/);
+    expect(rule).toMatch(/Basta uma das duas/);
+    expect(rule).toMatch(/sem contar os trancamentos/);
+    expect(
+      screen.getByText(/taxa de um docente e a provisória/).textContent,
+    ).toMatch(/não mudam a nota da grade/);
+  });
+
   it("says what the count of a comment means, without promising different people", () => {
     render(<Opinions />);
     const rule = screen.getByText(/quantos relatos/);
@@ -59,6 +75,28 @@ describe("the page of the opinions", () => {
     expect(rule.textContent).toMatch(
       /No UnDb, no AvaliaUnB e nas perguntas do Gradear, ela fica só na disciplina avaliada\.$/,
     );
+  });
+
+  it("says who may answer the questions of Gradear, and that nobody checks it", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/qualquer pessoa pode responder/);
+    expect(rule.textContent).toBe(
+      "Nas perguntas do Gradear, qualquer pessoa pode responder, com ou sem abrir o histórico, e cada resposta vale o mesmo. O site diz quantas vieram sem histórico e não tem como conferir quem cursou a disciplina.",
+    );
+    expect(document.body.textContent).not.toMatch(
+      /Respostas de quem abriu o histórico aqui e quis/,
+    );
+  });
+
+  it("leads to the open page only while the questionnaire is on", () => {
+    const link = () => screen.queryByRole("link", { name: "Avalie aqui" });
+    render(<Opinions />);
+    expect(link()).toBeNull();
+    cleanup();
+    vi.stubEnv("NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE", "1");
+    render(<Opinions />);
+    expect(link()?.getAttribute("href")).toBe("/avaliar");
+    expect(screen.getByRole("link", { name: /UnDb/ })).toBeTruthy();
   });
 
   it("leads back, to review on the source and to ask for a correction", () => {

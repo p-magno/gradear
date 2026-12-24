@@ -9,6 +9,10 @@ import { ExportButtons } from "../planner/export-buttons";
 import { scheduleKey } from "../planner/schedule-list";
 import { useWorkspace } from "../planner/workspace";
 import { Week } from "../planner/week";
+import { avoidedIn } from "../../planner/professors";
+import { AvoidedNotice } from "../professors/avoided-notice";
+import { LinkNotice } from "../professors/link-notice";
+import { NamedNotice } from "../professors/named-notice";
 import { Backups } from "./backups";
 import { Codes } from "./codes";
 import { Granted } from "./granted";
@@ -59,6 +63,7 @@ export function Ready() {
     passRates,
     reviewsPublished,
   } = useWorkspace();
+  const { professors } = choices;
   const { keys, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
   const [picked, setPicked] = useState<View | null>(null);
@@ -81,6 +86,7 @@ export function Ready() {
           names={names}
           looks={looks}
           reviews={reviewsPublished ? reviews : undefined}
+          professors={professors}
           onDrop={drop}
           onPick={(selected) => {
             choose({ selected });
@@ -150,6 +156,8 @@ export function Ready() {
           ))}
         </div>
       </div>
+      <NamedNotice picks={picks} names={names} term={offering.term} />
+      <AvoidedNotice names={avoidedIn(picks, professors)} />
       {view === "week" ? (
         <Week
           picks={picks}
@@ -196,6 +204,7 @@ export function Ready() {
         term={offering.term}
         disabled={false}
       />
+      <LinkNotice professors={professors} />
       <button
         type="button"
         onClick={() => go("guide")}

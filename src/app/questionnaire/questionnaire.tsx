@@ -1,5 +1,10 @@
 import { useState } from "react";
-import type { Invitation } from "../../questionnaire/eligible";
+import {
+  type Invitation,
+  type Subject,
+  pairOf,
+} from "../../questionnaire/eligible";
+import { loadAsked } from "../../questionnaire/state";
 import {
   type Answers,
   COMMENT_HINT,
@@ -65,10 +70,25 @@ function Receipt({ code }: { code: string }) {
   );
 }
 
+/** Only a refusal by a limit has a reason the student can act on. */
+export async function limitReason(
+  response: Response,
+): Promise<string | undefined> {
+  if (response.status !== 429) return undefined;
+  const refusal = await response.json().catch(() => null);
+  return typeof refusal?.error === "string" ? refusal.error : undefined;
+}
+
 const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
+const KEPT =
+  "As suas respostas continuam aqui enquanto esta janela estiver aberta.";
+const AGAIN =
+  "Este docente já foi avaliado nesta disciplina neste aparelho, talvez em outra aba. Esta resposta não foi enviada.";
 
 interface Props {
-  item: Invitation;
+  item: Subject & Partial<Pick<Invitation, "status" | "mention">>;
+  /** The open page says so in the answer: there is no transcript behind it (ADR 0055). */
+  origin?: "open";
   /** How many other classes may still be told. */
   others: number;
   onSent: () => void;
@@ -82,6 +102,7 @@ interface Props {
 /** One question at a time, and only the last screen sends anything (ADRs 0035 and 0044). */
 export function Questionnaire({
   item,
+  origin,
   others,
   onSent,
   onNext,
@@ -93,13 +114,19 @@ export function Questionnaire({
   const [comment, setComment] = useState("");
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
+  const [unsure, setUnsure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const who = personName(item.professor);
   const { status, mention } = item;
-  const mayTell = status !== "enrolled" && !!mention;
+  const mayTell = !!status && status !== "enrolled" && !!mention;
 
   async function submit(form: HTMLFormElement) {
+    // Another tab may have sent it since this one was opened.
+    if (loadAsked().answered.includes(pairOf(item))) {
+      setError(AGAIN);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -110,25 +137,25 @@ export function Questionnaire({
           course: item.course,
           professor: item.professor,
           term: item.term,
+          origin,
           answers,
           comment: validateComment(comment),
           website: new FormData(form).get("website"),
           result: consent && mayTell ? { status, mention } : undefined,
         }),
       });
-      if (response.status !== 201) {
-        // Only a refusal by a limit has a reason the student can act on.
-        const refusal =
-          response.status === 429 && (await response.json().catch(() => null));
-        setError(typeof refusal?.error === "string" ? refusal.error : FAILED);
+      // 202: the answer may have been saved, so it must not be sent again (ADR 0046).
+      if (response.status !== 201 && response.status !== 202) {
+        setError(`${(await limitReason(response)) ?? FAILED} ${KEPT}`);
         return;
       }
       const receipt = await response.json();
       if (typeof receipt.code !== "string" || !receipt.code) throw new Error();
+      setUnsure(response.status === 202);
       setCode(receipt.code);
       onSent();
     } catch {
-      setError(FAILED);
+      setError(`${FAILED} ${KEPT}`);
     } finally {
       setBusy(false);
     }
@@ -137,8 +164,16 @@ export function Questionnaire({
   if (code) {
     return (
       <Talk
-        says="Valeu! Quem vier depois vai escolher melhor."
-        hint="Guarde este código. Com ele você pede para apagar esta resposta em Privacidade."
+        says={
+          unsure
+            ? "Sua resposta pode ter sido salva. Não precisa enviar de novo."
+            : "Valeu! Quem vier depois vai escolher melhor."
+        }
+        hint={
+          unsure
+            ? "O serviço que guarda as respostas não confirmou a tempo. Guarde este código: se ela foi salva, é com ele que você pede para apagar, em Privacidade."
+            : "Guarde este código. Com ele você pede para apagar esta resposta em Privacidade."
+        }
         onClose={onEnd}
       >
         <Receipt code={code} />
@@ -229,14 +264,16 @@ export function Questionnaire({
         )}
         <p className="text-ink-muted">
           Vai para o Gradear: professor, disciplina, período, as suas respostas
-          e o comentário. Não vai: nome, matrícula nem o histórico. O IP não é
-          guardado: só limita envios repetidos (veja Privacidade). O comentário
-          é reescrito e revisado antes de aparecer.
+          {origin
+            ? ", o comentário e o aviso “sem histórico”"
+            : " e o comentário"}
+          . Não vai: nome, matrícula nem o histórico. O IP não é guardado: só
+          limita envios repetidos (veja Privacidade). O comentário é reescrito e
+          revisado antes de aparecer.
         </p>
         {error && (
           <p role="alert" className="text-bad">
-            {error} As suas respostas continuam aqui enquanto esta janela
-            estiver aberta.
+            {error}
           </p>
         )}
         <div className="flex flex-wrap gap-2">

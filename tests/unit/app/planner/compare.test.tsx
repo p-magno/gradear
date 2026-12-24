@@ -39,6 +39,26 @@ describe("Compare", () => {
       "Matemática Discreta 2turma 01 · ter e qui 16:00–17:50turma 01 · ter e qui 16:00–17:50",
     ]);
   });
+  it("says who was avoided, in the schedule that has them", () => {
+    const [first, second] = schedules;
+    const taught = {
+      ...first,
+      picks: first.picks.map((pick) => ({ ...pick, professors: ["ANA LIMA"] })),
+    };
+    render(
+      <Compare
+        schedules={[taught, second]}
+        names={names}
+        professors={{ [first.picks[0].course]: { "ANA LIMA": "avoid" } }}
+        onClose={() => {}}
+      />,
+    );
+    const [one, other] = within(
+      screen.getByRole("list", { name: "Semanas lado a lado" }),
+    ).getAllByRole("listitem");
+    expect(one.textContent).toContain("Com quem você evitou: Ana Lima");
+    expect(other.textContent).not.toContain("evitou");
+  });
   it("says what is told of each professor only when the ratings may be shown", () => {
     const [first, second] = schedules;
     const taught = {

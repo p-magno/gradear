@@ -13,6 +13,8 @@ interface ReviewsFile {
     readonly count: number;
     /** Groups and questionnaire: the people behind each number; `count` is the biggest of them. */
     readonly counts?: Counts;
+    /** Questionnaire: how many of the answers came from the open page (ADR 0055). */
+    readonly withoutTranscript?: number;
     readonly teaching: number | null;
     readonly recommend: number | null;
     readonly difficulty: number | null;
@@ -96,6 +98,8 @@ export interface Review {
   /** Groups and questionnaire: the people behind each number, and the difficulty they told. */
   readonly counts?: Counts;
   readonly difficulty?: number | null;
+  /** Questionnaire: how many of the answers came from the open page (ADR 0055). */
+  readonly withoutTranscript?: number;
 }
 
 /** What an opinion sentence is about, in the order the screen shows. */

@@ -10,7 +10,8 @@ const SECTIONS = [
   {
     title: "O que fica no seu aparelho",
     items: [
-      "As disciplinas, prioridades, turmas fixadas, grades favoritas e a matriz do curso que você escolher à mão ficam no endereço da página, depois do #, e na memória deste navegador. O navegador nunca envia a parte depois do # a nenhum servidor.",
+      "As disciplinas, prioridades, turmas fixadas, grades favoritas, os docentes que você quer ou evita e a matriz do curso que você escolher à mão ficam no endereço da página, depois do #, e na memória deste navegador. O navegador nunca envia a parte depois do # a nenhum servidor. Quem recebe o seu link vê todas essas escolhas, também quem você evitou.",
+      "As turmas da sua grade que ainda estavam sem docente ficam anotadas neste navegador, para o site avisar quando a UnB definir alguém.",
       "O PDF do histórico é lido no seu aparelho e nunca é enviado. Do histórico, o Gradear guarda os códigos e nomes das disciplinas cursadas e pendentes, o código da matriz do curso e, para o questionário, professores, períodos, situações e menções, neste navegador; a matriz lida do histórico não vai para o endereço. O botão “Apagar o histórico deste navegador” remove esses dados. As preferências do convite e os pares de professor e disciplina já respondidos ficam separados.",
       "Não há conta, login, cookie de rastreamento nem ferramenta de análise de visitas.",
     ],
@@ -33,15 +34,16 @@ const SECTIONS = [
     ],
   },
   {
-    title: "Questionário depois do histórico",
+    title: "Questionário sobre as aulas",
     items: [
       "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
+      "Também dá para responder sem histórico, na página “Avaliar um docente”: você escolhe a disciplina, o docente e o período, e nenhum histórico é lido. Essa resposta leva o aviso “sem histórico”, e o site mostra só quantas vieram assim.",
       "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
-      "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
+      "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 respostas em 10 minutos e, à parte, até 20 pedidos de apagar em 1 hora. O código fica só na memória do servidor e é apagado quando esse tempo acaba; se o servidor estiver pausado nesse momento, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essas contagens.",
       "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",
       "As respostas ficam num repositório privado até a rodada semanal, que as passa para um banco no computador do mantenedor e apaga o arquivo.",
       "O comentário é reescrito sem nomes e só aparece depois de aprovado.",
-      "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade.",
+      "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade. A frase que só ela contava sai do site; a que outras respostas também contam fica, sem contar a sua. As cópias de segurança cifradas ainda guardam a resposta apagada por algumas semanas, até serem trocadas por cópias mais novas.",
     ],
   },
 ];

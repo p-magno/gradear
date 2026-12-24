@@ -49,9 +49,13 @@ test("the open schedule goes to a calendar file and to a picture", async ({
   expect((await calendar).suggestedFilename()).toBe("gradear-2027.1.ics");
   const picture = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar imagem" }).click();
+  await page.getByRole("radio", { name: "Em pé, para story" }).check();
+  await page.getByRole("button", { name: "Baixar esta imagem" }).click();
   const path = await (await picture).path();
   const { readFileSync } = await import("node:fs");
-  expect(readFileSync(path).subarray(1, 4).toString()).toBe("PNG");
+  const file = readFileSync(path);
+  expect(file.subarray(1, 4).toString()).toBe("PNG");
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1080, 1920]);
 });
 
 test("the phone keeps the score in the header and explains it on demand", async ({
@@ -216,6 +220,7 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
     await page.getByRole("button", { name: new RegExp(`^${code}`) }).click();
   }
   await page.getByRole("button", { name: "Achar minha grade" }).click();
+  await page.getByRole("button", { name: /^Pular este passo/ }).click();
   await page.getByRole("button", { name: /Começar/ }).click();
   await expect(
     page.getByRole("heading", { name: /não pode faltar/ }),

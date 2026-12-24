@@ -16,7 +16,7 @@ describe("privacy page", () => {
       "O que fica no seu aparelho",
       "O que chega ao servidor",
       "De onde vêm os dados",
-      "Questionário depois do histórico",
+      "Questionário sobre as aulas",
       "Pedir correção ou retirada",
     ]);
     expect(document.body.textContent).not.toMatch(/autoriza|permiss/i);
@@ -47,12 +47,17 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
+        "Também dá para responder sem histórico, na página “Avaliar um docente”: você escolhe a disciplina, o docente e o período, e nenhum histórico é lido. Essa resposta leva o aviso “sem histórico”, e o site mostra só quantas vieram assim.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
       ),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
+        "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 respostas em 10 minutos e, à parte, até 20 pedidos de apagar em 1 hora. O código fica só na memória do servidor e é apagado quando esse tempo acaba; se o servidor estiver pausado nesse momento, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essas contagens.",
       ),
     ).toBeTruthy();
     expect(
@@ -72,7 +77,7 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade.",
+        "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade. A frase que só ela contava sai do site; a que outras respostas também contam fica, sem contar a sua. As cópias de segurança cifradas ainda guardam a resposta apagada por algumas semanas, até serem trocadas por cópias mais novas.",
       ),
     ).toBeTruthy();
     expect(screen.getByText(/nunca é enviado/)).toBeTruthy();
