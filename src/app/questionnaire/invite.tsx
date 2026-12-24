@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   invitations,
-  normalizeName,
+  pairOf,
   type Invitation,
   type Taken,
 } from "../../questionnaire/eligible";
@@ -25,9 +25,6 @@ interface Props {
 }
 type Scene = "hello" | "privacy" | "choose";
 
-function pair({ course, professor }: Invitation) {
-  return course + "|" + normalizeName(professor);
-}
 export function Invite(props: Props) {
   return process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE === "1" ? (
     <Conversation {...props} />
@@ -67,7 +64,7 @@ function Conversation({ taken, reviewCount, termEnd, calm }: Props) {
         ? { ...current, never: true }
         : {
             ...current,
-            snoozed: [...new Set([...current.snoozed, ...items.map(pair)])],
+            snoozed: [...new Set([...current.snoozed, ...items.map(pairOf)])],
           },
     );
   }
@@ -76,17 +73,17 @@ function Conversation({ taken, reviewCount, termEnd, calm }: Props) {
   if (started && !calm && !selected) setStarted(false);
   if (!started || (!calm && !selected)) return null;
   if (selected) {
-    const others = items.filter((item) => pair(item) !== pair(selected));
+    const others = items.filter((item) => pairOf(item) !== pairOf(selected));
     return (
       <Questionnaire
-        key={pair(selected)}
+        key={pairOf(selected)}
         item={selected}
         others={others.length}
         onSent={() => {
           const current = loadAsked();
           remember({
             ...current,
-            answered: [...current.answered, pair(selected)],
+            answered: [...current.answered, pairOf(selected)],
           });
         }}
         onNext={() => {
@@ -94,6 +91,7 @@ function Conversation({ taken, reviewCount, termEnd, calm }: Props) {
           setScene("choose");
         }}
         onBack={() => {
+          setAsked(loadAsked());
           setSelected(undefined);
           setScene("choose");
         }}
