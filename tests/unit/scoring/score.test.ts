@@ -128,7 +128,7 @@ describe("weights", () => {
 
   it.each([
     ["too few students", { students: 29, passed: 1 }],
-    ["only a percentage", { rate: 0.1, students: undefined }],
+    ["an unknown number of students", { passed: 0, students: undefined }],
   ])("does not count the difficulty by a pass rate of %s", (_, rate) => {
     const weights = only({ noWeekend: 2, difficultyBalance: 1 });
     expect(

@@ -102,7 +102,6 @@ it.each([
     { professor: "DOCENTE", provisional: true, usualSeats: 100 },
   ],
   ["of the course, but provisional", { provisional: true, usualSeats: 100 }],
-  ["with only a percentage", { students: undefined, passed: undefined }],
 ])("leaves out of the criterion a rate %s", async (_, changes) => {
   await open([{ ...official, ...changes }], "/#d=FGA0108&s=prioridades");
   expect(requests.at(-1)?.weights.difficultyBalance).toBe(0);

@@ -237,12 +237,23 @@ describe("difficulty balance", () => {
       }),
     ).toEqual([1, "Nenhuma disciplina difícil"]);
   });
-  it("keeps a course without data neutral next to an easy one", () => {
+  it("keeps a course without data neutral next to an easy one, and says so", () => {
     expect(
       judge("difficultyBalance", [section("B", "2M1"), section("C", "3M1")], {
         difficulty,
       }),
-    ).toEqual([0.75, "Nenhuma disciplina difícil"]);
+    ).toEqual([0.75, "Nenhuma disciplina difícil (1 sem dados)"]);
+  });
+  it("says how many courses have no data next to a hard one", () => {
+    const picks = [
+      section("A", "2M1"),
+      section("C", "3M1"),
+      section("D", "4M1"),
+    ];
+    expect(judge("difficultyBalance", picks, { difficulty })).toEqual([
+      0.333,
+      "1 de 3 disciplinas é difícil (2 sem dados)",
+    ]);
   });
   it("is neutral when no difficulty is known", () => {
     expect(judge("difficultyBalance", [section("C", "2M1")])).toEqual([
@@ -261,7 +272,7 @@ describe("difficulty balance", () => {
     ["30 students", { students: 30, passed: 17 }, HARD],
     ["29 students", { students: 29, passed: 0 }, NEUTRAL],
     ["nobody", { students: 0, passed: 0 }, NEUTRAL],
-    ["only a percentage", { rate: 0.1, students: undefined }, NEUTRAL],
+    ["no count of students", { passed: 0, students: undefined }, NEUTRAL],
     ["no count of who passed", { students: 100 }, NEUTRAL],
   ])("reads the official pass rate: %s", (_, rate, expected) => {
     expect(
