@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { travelMinutes } from "../../src/adapters/unb/campus";
 import { parseMeetingTimes } from "../../src/adapters/unb/meeting-time";
