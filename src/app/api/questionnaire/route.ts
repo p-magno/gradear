@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   const comment = validateComment(input.comment);
   const result = validateResult(input.result);
   if (!answers || comment === null || result === null) return invalid();
-  if (!allowSender(request))
+  if (!allowSender(request, "questionnaire"))
     return tooMany(
       "Muitas respostas desta conexão. Tente de novo em até 10 minutos.",
     );

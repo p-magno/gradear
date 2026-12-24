@@ -37,11 +37,11 @@ const SECTIONS = [
     items: [
       "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
       "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
-      "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 envios em 10 minutos. O código fica só na memória do servidor e é apagado quando os 10 minutos acabam; se o servidor estiver pausado nessa hora, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essa contagem.",
+      "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 respostas em 10 minutos e, à parte, até 20 pedidos de apagar em 1 hora. O código fica só na memória do servidor e é apagado quando esse tempo acaba; se o servidor estiver pausado nesse momento, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essas contagens.",
       "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",
       "As respostas ficam num repositório privado até a rodada semanal, que as passa para um banco no computador do mantenedor e apaga o arquivo.",
       "O comentário é reescrito sem nomes e só aparece depois de aprovado.",
-      "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade.",
+      "Com o código que aparece depois do envio, você pede para apagar a sua resposta. Use a seção “Apagar minha resposta” nesta página de Privacidade. A frase que só ela contava sai do site; a que outras respostas também contam fica, sem contar a sua. As cópias de segurança cifradas ainda guardam a resposta apagada por algumas semanas, até serem trocadas por cópias mais novas.",
     ],
   },
 ];

@@ -25,7 +25,10 @@ export function tooMany(error: string) {
   return errorResponse(429, error);
 }
 
-const busy = () => tooMany("Muitas respostas agora. Tente de novo mais tarde.");
+const busy = (folder: Submission["folder"]) =>
+  tooMany(
+    `${folder === "deletions" ? "Muitos pedidos" : "Muitas respostas"} agora. Tente de novo mais tarde.`,
+  );
 
 export function invalid() {
   return errorResponse(400, "Resposta inválida.");
@@ -136,7 +139,7 @@ export async function writeInbox(submission: Submission) {
   const deletion = submission.folder === "deletions";
   const token = process.env.GRADEAR_INBOX_TOKEN;
   if (!token) return errorResponse(503, "Serviço indisponível.");
-  if (Date.now() < pausedUntil) return busy();
+  if (Date.now() < pausedUntil) return busy(submission.folder);
   const headers = new Headers({
     Authorization: "Bearer " + token,
     "Content-Type": "application/json",
@@ -145,7 +148,7 @@ export async function writeInbox(submission: Submission) {
   const prefix = receivedAt.replaceAll(/[-T]/g, "");
   try {
     const count = await countFiles(headers, submission.folder, prefix);
-    if (count >= hourlyCap[submission.folder]) return busy();
+    if (count >= hourlyCap[submission.folder]) return busy(submission.folder);
     const json = JSON.stringify(
       deletion
         ? { schemaVersion: 1, deleteHash: submission.deleteHash }
@@ -170,6 +173,6 @@ export async function writeInbox(submission: Submission) {
   } catch {
     // Never expose GitHub errors or request details.
   }
-  if (Date.now() < pausedUntil) return busy();
+  if (Date.now() < pausedUntil) return busy(submission.folder);
   return errorResponse(502, "Não foi possível salvar a resposta.");
 }

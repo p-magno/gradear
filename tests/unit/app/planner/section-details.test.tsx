@@ -457,6 +457,51 @@ describe("SectionDetails pass rates", () => {
     ).toBeTruthy();
   });
 
+  it.each([true, false])(
+    "shows the percentages beside the rate only while published (%s)",
+    (published) => {
+      render(
+        <SectionDetails
+          picks={[section("gama")]}
+          names={new Map([["MAT0025", "Cálculo 1"]])}
+          reviews={readReviews([])}
+          passRates={readPassRates({
+            schemaVersion: 1,
+            collectedAt: "2026-12-24",
+            rates: [
+              {
+                course: "MAT0025",
+                professor: null,
+                students: 1470,
+                passed: 717,
+                provisional: false,
+                source: "2022.1",
+              },
+            ],
+            percentages: [
+              {
+                course: "MAT0025",
+                measure: "passed",
+                source: "pedido 1",
+                terms: [{ term: "2025.2", percent: 44 }],
+              },
+            ],
+          })}
+          reviewsPublished={published}
+          pinned={{}}
+          onPin={() => undefined}
+        />,
+      );
+      const shown = (text: RegExp) => screen.queryAllByText(text).length;
+      expect(shown(/^Aprovação na disciplina: 49% · 1470 alunos/)).toBe(
+        Number(published),
+      );
+      expect(shown(/^Aprovação na disciplina em 2025.2: 44%/)).toBe(
+        Number(published),
+      );
+    },
+  );
+
   it("shows official professor pass rate when available", () => {
     renderWithRates([
       {
