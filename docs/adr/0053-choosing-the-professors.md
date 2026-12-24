@@ -25,6 +25,7 @@ An optional step between "Quero pegar" and "Achar a grade", left with one touch.
 Delegated by the owner, reversible:
 
 - One line, which stops nobody, says that the link carries these choices. There is no share button, as the link is the address of the page: the line is in the step and under the buttons that take the schedule away, only for who chose someone.
+- When a section of the schedule in "É esta" was seen there without a professor and a later offering names one, the screen says who it is, until the student reads it. Which sections were waiting stays on the device (`gradear.unnamed`), and the names always come from the offering.
 - The shortcut has one threshold, 80%, instead of four. In the offering of 2027.1, 60%, 70% and 80% mark someone in 67, 64 and 63 courses.
 - An address with the old choice by rating (`n=`) still opens, and that piece is ignored.
 - The path keeps its four stops (ADR 0043): the step belongs to "Quero pegar".
