@@ -200,9 +200,10 @@ describe("an iPhone in silent mode", () => {
     voices.forEach((voice) => voice.onended?.());
     expect(types).toEqual(["playback", "auto"]);
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    types.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
     act(() => setSound(false));
-    expect(types.at(-1)).toBe("auto");
+    expect(types).toEqual(["playback", "auto"]);
   });
 
   it("does not let the end of one music silence the next", () => {
@@ -211,7 +212,17 @@ describe("an iPhone in silent mode", () => {
     stop();
     playMusic([note]);
     first.onended?.();
-    expect(types.at(-1)).toBe("playback");
+    expect(types).toEqual(["playback", "auto", "playback"]);
+  });
+
+  it("leaves the short effects out while the music lasts", () => {
+    const stop = playMusic([note]);
+    started.mockClear();
+    play("keep");
+    expect(started).not.toHaveBeenCalled();
+    stop();
+    play("keep");
+    expect(started).toHaveBeenCalled();
   });
 
   it("stays mute for the clicks and when there is nothing to play", () => {
@@ -223,7 +234,9 @@ describe("an iPhone in silent mode", () => {
 
   it("plays as before where the phone cannot be asked", () => {
     vi.stubGlobal("navigator", {});
-    playMusic([note])();
+    playMusic([note]);
+    started.mockClear();
+    play("keep");
     expect(started).toHaveBeenCalled();
   });
 });
