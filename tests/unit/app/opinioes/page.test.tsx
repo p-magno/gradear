@@ -40,6 +40,18 @@ describe("the page of the opinions", () => {
     expect(document.body.textContent).not.toMatch(/sem número/);
   });
 
+  it("says which sentence is made of closed answers, with no AI and no approval", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/só aparecem depois de aprovados/);
+    expect(rule.textContent).toMatch(
+      /Quando não há nenhum, uma frase de palavras fixas conta as respostas fechadas da planilha, sem IA e sem aprovação uma a uma\.$/,
+    );
+    expect(document.body.textContent).toContain(
+      "Com menos, o site diz só quantas avaliações há.",
+    );
+    expect(document.body.textContent).not.toMatch(/ainda é pouco/);
+  });
+
   it("says which opinions follow the professor to other courses, and which do not", () => {
     render(<Opinions />);
     const rule = screen.getByText(/pode ter vindo de outra matéria/);

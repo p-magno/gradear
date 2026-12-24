@@ -32,6 +32,11 @@ describe("privacy page", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
+        "Quando há respostas na planilha e nenhuma frase aprovada, o site monta uma só com as respostas fechadas: se recomenda, didática de 0 a 10, dificuldade, presença, monitor, forma de avaliação e quanto aprendeu. As palavras são fixas, sem IA e sem aprovação uma a uma. O que a pessoa escreveu não entra.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         "Frases do AvaliaUnB: os comentários de lá já são públicos. Um modelo de IA de um serviço externo lê o texto inteiro e reescreve. Cada frase é aprovada antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo. Quando um comentário é apagado lá, a frase sai daqui na atualização seguinte.",
       ),
     ).toBeTruthy();

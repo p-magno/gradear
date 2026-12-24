@@ -64,7 +64,7 @@ describe("SectionDetails reviews", () => {
     );
 
   const notice =
-    "Comentários de estudantes, reescritos por IA para não identificar ninguém.";
+    "Comentários de estudantes, reescritos por IA ou montados das respostas de um formulário, sem identificar ninguém.";
   const line = {
     course: review.course,
     professor: review.professor,
@@ -295,7 +295,7 @@ describe("SectionDetails reviews", () => {
     cleanup();
     reviewed("groups", { count: 2, teaching: null, recommend: null });
     expect(
-      screen.getByText("2 avaliações, ainda é pouco para dar nota"),
+      screen.getByText("2 avaliações · a nota exige 3 da mesma fonte"),
     ).toBeTruthy();
     expect(screen.queryByText(/didática/)).toBeNull();
   });
