@@ -11,7 +11,7 @@ const STOPS: readonly {
   {
     label: "Quero pegar",
     to: "courses",
-    panels: ["courses", "campus", "equivalents"],
+    panels: ["courses", "campus", "equivalents", "professors"],
   },
   { label: "Achar a grade", to: "guide", panels: ["guide", "schedules"] },
   { label: "Levar ao SIGAA", to: "ready", panels: ["ready"] },

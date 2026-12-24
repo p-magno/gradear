@@ -10,7 +10,7 @@ const SECTIONS = [
   {
     title: "O que fica no seu aparelho",
     items: [
-      "As disciplinas, prioridades, turmas fixadas, grades favoritas e a matriz do curso que você escolher à mão ficam no endereço da página, depois do #, e na memória deste navegador. O navegador nunca envia a parte depois do # a nenhum servidor.",
+      "As disciplinas, prioridades, turmas fixadas, grades favoritas, os docentes que você quer ou evita e a matriz do curso que você escolher à mão ficam no endereço da página, depois do #, e na memória deste navegador. O navegador nunca envia a parte depois do # a nenhum servidor. Quem recebe o seu link vê todas essas escolhas, também quem você evitou.",
       "O PDF do histórico é lido no seu aparelho e nunca é enviado. Do histórico, o Gradear guarda os códigos e nomes das disciplinas cursadas e pendentes, o código da matriz do curso e, para o questionário, professores, períodos, situações e menções, neste navegador; a matriz lida do histórico não vai para o endereço. O botão “Apagar o histórico deste navegador” remove esses dados. As preferências do convite e os pares de professor e disciplina já respondidos ficam separados.",
       "Não há conta, login, cookie de rastreamento nem ferramenta de análise de visitas.",
     ],

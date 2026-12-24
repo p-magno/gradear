@@ -6,6 +6,8 @@ import {
   describeWait,
   waitMinutes,
 } from "../../text/week-summary";
+import { type ProfessorChoices, avoidedIn } from "../../planner/professors";
+import { AvoidedNotice } from "../professors/avoided-notice";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { Dialog } from "../dialog";
 import { Compare } from "../planner/compare";
@@ -28,6 +30,7 @@ export function KeptWeeks({
   names,
   looks,
   reviews,
+  professors = {},
   onDrop,
   onPick,
   onClose,
@@ -39,6 +42,7 @@ export function KeptWeeks({
   looks: ReadonlyMap<string, Look>;
   /** Only when the ratings may be shown (ADR 0028). */
   reviews?: Reviews;
+  professors?: ProfessorChoices;
   onDrop: (key: string) => void;
   onPick: (key: string) => void;
   onClose: () => void;
@@ -93,6 +97,7 @@ export function KeptWeeks({
                       {describeWait(waitMinutes(week.picks))} ·{" "}
                       {describeFreeDays(week.picks)}
                     </p>
+                    <AvoidedNotice names={avoidedIn(week.picks, professors)} />
                     <ul>
                       {week.picks.map((s) => (
                         <li key={s.course}>

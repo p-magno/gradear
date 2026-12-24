@@ -8,6 +8,7 @@ import {
 import type { PlannedSchedule } from "../../planner/plan";
 import { listOf, plural } from "../../text/format";
 import { scheduleKey } from "../planner/schedule-list";
+import { AvoidedNotice } from "../professors/avoided-notice";
 import type { Deck as DeckState } from "./session";
 import { weekEnd } from "../../guide/path";
 import {
@@ -67,6 +68,7 @@ export function DeckView({
   switcher,
   opinions,
   told,
+  avoided,
   preference,
   busy,
   dealing,
@@ -98,7 +100,9 @@ export function DeckView({
   ) => ReactNode;
   /** How many Professors of a week somebody has told something about. */
   told: (picks: PlannedSchedule["picks"]) => number;
-  /** The choice to see the best rated Professors first. */
+  /** Who the student avoids and is in the week. */
+  avoided: (picks: PlannedSchedule["picks"]) => readonly string[];
+  /** The way to the step that chooses the Professors. */
   preference: ReactNode;
   busy: boolean;
   /** A new weight is being applied: the old cards stay, and cannot be judged. */
@@ -395,6 +399,7 @@ export function DeckView({
               </span>
               <small className="text-ink-muted">{stats(card)}</small>
             </div>
+            <AvoidedNotice names={avoided(card.picks)} />
             {told(card.picks) > 0 && (
               <button
                 type="button"

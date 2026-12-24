@@ -11,7 +11,11 @@ import { EquivalentsPanel } from "../entry/equivalents-panel";
 import { Start } from "../entry/start";
 import { StillToTake } from "../entry/still-to-take";
 import { Stepper } from "../path/stepper";
-import { RatingPreference } from "../ratings/rating-preference";
+import { avoidedIn } from "../../planner/professors";
+import { AvoidedNotice } from "../professors/avoided-notice";
+import { LinkNotice } from "../professors/link-notice";
+import { ProfessorsLink } from "../professors/professors-link";
+import { ProfessorsPanel, hasChoice } from "../professors/professors-panel";
 import { Guide } from "../guide/guide";
 import { OfflineNotice } from "../offline-notice";
 import { Ready } from "../result/ready";
@@ -71,10 +75,17 @@ const OWN_PANELS: Partial<Record<Panel, ComponentType>> = {
   campus: CampusPanel,
   equivalents: EquivalentsPanel,
   degree: DegreePanel,
+  professors: ProfessorsPanel,
 };
 
 /** The guided path has a funnel of its own, so the stops are not said twice there. */
-const STEPPED: readonly Panel[] = ["start", "degree", "courses", "ready"];
+const STEPPED: readonly Panel[] = [
+  "start",
+  "degree",
+  "courses",
+  "professors",
+  "ready",
+];
 
 /** What keeps schedules from appearing, and the way out; the guided path shows it too. */
 function Notices() {
@@ -244,6 +255,7 @@ function Panels() {
     locked,
   } = useWorkspace();
   const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
+  const { professors } = choices;
   const Own = OWN_PANELS[panel];
   const titles: Partial<Record<Panel, string>> = {
     courses: `O que você quer pegar em ${offering.term}?`,
@@ -305,8 +317,8 @@ function Panels() {
                   : "Escolha ao menos uma disciplina para ver as grades.")}
             {request && searching && "Procurando as melhores grades…"}
             {request && !searching && plan && summary(plan, schedules.length)}
-            {request?.preferred?.length
-              ? " As com docentes da sua pré-seleção vêm primeiro; a nota não muda."
+            {request?.preferred?.length || request?.avoided?.length
+              ? " Quem você quer vem primeiro, quem você evita fica por último, e a nota não muda."
               : ""}
           </p>
           {!Own && <Notices />}
@@ -353,7 +365,9 @@ function Panels() {
               <button
                 type="button"
                 className="primary"
-                onClick={() => go("guide")}
+                onClick={() =>
+                  go(hasChoice(request?.candidates) ? "professors" : "guide")
+                }
               >
                 Achar minha grade →
               </button>
@@ -408,7 +422,7 @@ function Panels() {
               onShift={(next) => choose({ shift: next })}
             />
           </div>
-          <RatingPreference />
+          <ProfessorsLink />
         </div>
         {open && (
           <div hidden={panel !== "schedules"}>
@@ -443,6 +457,7 @@ function Panels() {
                 liked={liked}
                 comparing={compared.map(scheduleKey)}
                 reviews={reviewsPublished ? reviews : undefined}
+                professors={professors}
                 onSelect={(key) => go("week", key)}
                 onCompare={(key) => setComparing(toggled(comparing, key))}
               />
@@ -486,6 +501,7 @@ function Panels() {
             aria-label="Grade aberta"
             className="space-y-4"
           >
+            <AvoidedNotice names={avoidedIn(open.picks, professors)} />
             <div className="rounded-card border border-line p-2 md:p-4">
               <Week
                 picks={open.picks}
@@ -508,6 +524,7 @@ function Panels() {
               names={names}
               term={offering.term}
             />
+            <LinkNotice professors={professors} />
             <div
               data-tour="details"
               className="rounded-card border border-line bg-surface p-4"

@@ -35,7 +35,7 @@ import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { play } from "../sound/play";
-import { preferredSections } from "../../planner/prefer";
+import { sectionsByChoice } from "../../planner/professors";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Panel } from "./choices";
@@ -149,7 +149,7 @@ function useWorkspaceState(
     shift,
     pinned,
     favourites,
-    prefer,
+    professors,
     campuses,
     alternatives,
     selected,
@@ -250,10 +250,10 @@ function useWorkspaceState(
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
-      preferred: preferredSections(candidates, reviews.ratings, prefer),
+      ...sectionsByChoice(candidates, professors),
     };
   }, [
-    prefer,
+    professors,
     offering,
     catalog,
     reviews,

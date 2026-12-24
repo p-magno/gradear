@@ -9,6 +9,25 @@ export type ProfessorChoices = Readonly<
   Record<string, Readonly<Record<string, Stance>>>
 >;
 
+/** The choices with one more, or one less: null is "tanto faz". */
+export function marked(
+  choices: ProfessorChoices,
+  course: string,
+  professor: string,
+  stance: Stance | null,
+): ProfessorChoices {
+  const others = Object.entries(choices[course] ?? {}).filter(
+    ([name]) => name !== professor,
+  );
+  const stances = stance ? [...others, [professor, stance] as const] : others;
+  const courses = Object.entries(choices).filter(([code]) => code !== course);
+  return Object.fromEntries(
+    stances.length > 0
+      ? [...courses, [course, Object.fromEntries(stances)]]
+      : courses,
+  );
+}
+
 /**
  * The Sections the student asked to see first and last (ADR 0053). It only orders the Schedules:
  * none leaves the search (ADR 0002). One Professor avoided is enough, whoever else teaches it.

@@ -119,6 +119,17 @@ export function openOnDeck(offer: string) {
   }
 }
 
+/** Another order of the weeks: the deck starts again from the first card, the answers stay. */
+export function dealAgain() {
+  try {
+    const session = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+    if (!session) return;
+    sessionStorage.setItem(KEY, JSON.stringify({ ...session, deck: NO_DECK }));
+  } catch {
+    // Blocked storage: the path starts again by itself.
+  }
+}
+
 /** `offer` names the data the path is walked on; `changed` says the saved path was dropped. */
 export function useSession(
   offer: string,
