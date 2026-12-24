@@ -1,17 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Inbox = typeof import("../../../src/questionnaire/inbox");
-type Reply = (signal?: AbortSignal | null) => Response | Promise<Response>;
+type Reply = (
+  signal: AbortSignal | null | undefined,
+  url: string,
+) => Response | Promise<Response>;
+type Sent = { url: string; init?: RequestInit };
 
 const NOW = new Date("2027-01-10T14:10:00Z");
 const TREE = "/git/trees/inbox";
+const LOGS = ["log", "info", "warn", "error", "debug"] as const;
 let inbox: Inbox;
 let saved: string[];
 let writes: number;
 let calls: number;
+let requests: Sent[];
 /** What GitHub answers to a write, or null to behave as a branch. */
 let onWrite: Reply | null;
 let onList: Reply;
+/** The same for the question whether a file is there. */
+let onCheck: Reply | null;
 let writeMs: number;
 
 /** GitHub takes the request and says nothing until the other side gives up. */
@@ -20,22 +28,45 @@ const silence: Reply = (signal) =>
     signal?.addEventListener("abort", () => reject(signal.reason)),
   );
 
+/** Only the first write goes unanswered; `lands` is when its file appears, if it does. */
+function silentOnce(lands?: number) {
+  onWrite = (signal, url) => {
+    onWrite = null;
+    if (lands !== undefined) setTimeout(() => saved.push(url), lands - writeMs);
+    return silence(signal, url);
+  };
+}
+
 /** One branch: a write that began before another one ended finds it moved, and is refused. */
-async function github(url: string | URL | Request, init?: RequestInit) {
+async function github(input: string | URL | Request, init?: RequestInit) {
+  const url = String(input);
   calls += 1;
-  if (String(url).includes(TREE)) return onList(init?.signal);
+  requests.push({ url, init });
+  if (url.includes(TREE)) return onList(init?.signal, url);
+  if (init?.method !== "PUT") {
+    const [file, query] = url.split("?");
+    expect(query).toBe("ref=inbox");
+    if (onCheck) return onCheck(init?.signal, url);
+    return new Response(null, { status: saved.includes(file) ? 200 : 404 });
+  }
   writes += 1;
   const head = saved.length;
   await new Promise((done) => setTimeout(done, writeMs));
-  if (onWrite) return onWrite(init?.signal);
+  if (onWrite) return onWrite(init.signal, url);
+  if (saved.includes(url)) return new Response(null, { status: 422 });
   if (head !== saved.length) return new Response(null, { status: 409 });
-  saved.push(String(url));
-  expect(init?.method).toBe("PUT");
+  saved.push(url);
   return new Response(null, { status: 201 });
 }
 
+const codeOf = (id: string) => `code-of-${id}`;
 const send = (id = "one") =>
-  inbox.writeInbox({ folder: "questionnaire", id, answer: {}, code: id });
+  inbox.writeInbox({
+    folder: "questionnaire",
+    id,
+    answer: {},
+    code: codeOf(id),
+  });
 
 /** Lets half a minute go by, and tells the answer and how long it took. */
 async function answerOf(sending: Promise<Response>) {
@@ -63,16 +94,24 @@ beforeEach(async () => {
   saved = [];
   writes = 0;
   calls = 0;
+  requests = [];
   onWrite = null;
+  onCheck = null;
   onList = () => Response.json({ truncated: false, tree: [] });
   writeMs = 700;
+  for (const method of LOGS)
+    vi.spyOn(console, method).mockImplementation(() => {});
   vi.resetModules();
   inbox = await import("../../../src/questionnaire/inbox");
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.restoreAllMocks();
+  try {
+    for (const method of LOGS) expect(console[method]).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+  }
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -82,7 +121,9 @@ describe("answers sent at the same time", () => {
     const ids = ["a", "b", "c", "d", "e"];
     const answers = await Promise.all(ids.map((id) => answerOf(send(id))));
     expect(answers.map(({ status }) => status)).toEqual(ids.map(() => 201));
-    expect(answers.map(({ text }) => JSON.parse(text).code)).toEqual(ids);
+    expect(answers.map(({ text }) => JSON.parse(text).code)).toEqual(
+      ids.map(codeOf),
+    );
     expect(new Set(saved).size).toBe(5);
     expect(saved).toHaveLength(5);
   });
@@ -118,20 +159,114 @@ describe("a GitHub that does not answer", () => {
     expect(writes).toBe(0);
   });
 
-  it("to the write does not either, and the write is not repeated", async () => {
-    onWrite = silence;
-    const { status, took } = await answerOf(send());
-    expect(status).toBe(502);
-    expect(took).toBe(5000);
-    expect(writes).toBe(1);
-  });
-
   it("gets the whole time again in each try", async () => {
     writeMs = 4000;
     const refusals = [409, 201];
     onWrite = () => new Response(null, { status: refusals.shift() });
     expect((await answerOf(send())).status).toBe(201);
     expect(writes).toBe(2);
+  });
+});
+
+describe("a write without an answer in time", () => {
+  const sure = JSON.stringify({ code: codeOf("one") });
+
+  it("that GitHub did save is a success, with the code of that answer", async () => {
+    silentOnce(4000);
+    const { status, text } = await answerOf(send());
+    expect(status).toBe(201);
+    expect(text).toBe(sure);
+    expect(writes).toBe(1);
+    expect(saved).toHaveLength(1);
+  });
+
+  it("that GitHub did not save is tried again in the same place", async () => {
+    silentOnce();
+    const { status, text } = await answerOf(send());
+    expect(status).toBe(201);
+    expect(text).toBe(sure);
+    const places = requests
+      .filter(({ init }) => init?.method === "PUT")
+      .map(({ url }) => url);
+    expect(places).toHaveLength(2);
+    expect(new Set(places)).toEqual(new Set(saved));
+  });
+
+  it.each([5200, 5900])(
+    "that GitHub saves late, after %i ms, is not saved twice",
+    async (lands) => {
+      silentOnce(lands);
+      const { status, text } = await answerOf(send());
+      expect(status).toBe(201);
+      expect(text).toBe(sure);
+      expect(saved).toHaveLength(1);
+    },
+  );
+
+  it.each<[string, Reply]>([
+    ["does not answer", silence],
+    ["fails", () => new Response(null, { status: 500 })],
+    ["is refused", () => new Response(null, { status: 403 })],
+  ])(
+    "may have been saved when the question about it %s, and is not repeated",
+    async (_name, reply) => {
+      silentOnce();
+      onCheck = reply;
+      const { status, text, took } = await answerOf(send());
+      expect(status).toBe(202);
+      expect(text).toBe(sure);
+      expect(writes).toBe(1);
+      expect(took).toBeLessThanOrEqual(10_000);
+    },
+  );
+
+  it("may have been saved when no try is answered, and the wait has an end", async () => {
+    onWrite = silence;
+    const { status, took } = await answerOf(send());
+    expect(status).toBe(202);
+    expect(writes).toBe(2);
+    expect(took).toBeLessThan(15_000);
+  });
+
+  it("asks nothing more once GitHub says its limit was reached", async () => {
+    silentOnce();
+    onCheck = () => new Response(null, { status: 429 });
+    expect((await answerOf(send())).status).toBe(202);
+    calls = 0;
+    expect((await answerOf(send("two"))).status).toBe(429);
+    expect(calls).toBe(0);
+  });
+
+  it("may have been saved even when the next try meets the limit", async () => {
+    const replies: Reply[] = [
+      silence,
+      () => new Response(null, { status: 429 }),
+    ];
+    onWrite = (...asked) => replies.shift()!(...asked);
+    expect((await answerOf(send())).status).toBe(202);
+    expect(writes).toBe(2);
+  });
+
+  it("of a deletion can simply be asked again, since it erases the same answer", async () => {
+    onWrite = silence;
+    const deletion = {
+      folder: "deletions",
+      id: "one",
+      deleteHash: "h",
+    } as const;
+    expect((await answerOf(inbox.writeInbox(deletion))).status).toBe(502);
+  });
+
+  it("never takes the code of the person to GitHub", async () => {
+    silentOnce();
+    await answerOf(send());
+    for (const { url, init } of requests) {
+      expect(url).not.toContain(codeOf("one"));
+      const { content = "" } = init?.body ? JSON.parse(String(init.body)) : {};
+      expect(Buffer.from(content, "base64").toString()).not.toContain(
+        codeOf("one"),
+      );
+    }
   });
 });
 
