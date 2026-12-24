@@ -8,7 +8,9 @@ import { type PlanRequest, plan } from "../../../src/planner/plan";
 import {
   type ProfessorChoices,
   avoidedIn,
+  marked,
   sectionsByChoice,
+  withoutCourses,
 } from "../../../src/planner/professors";
 import { weightsFromTiers } from "../../../src/scoring/weights";
 
@@ -162,5 +164,29 @@ describe("the professors the student wants and avoids", () => {
     expect(avoidedIn(picks, { MAT0025: { ANA: "avoid" } })).toEqual(["ANA"]);
     expect(avoidedIn(picks, { MAT0025: { ANA: "want" } })).toEqual([]);
     expect(avoidedIn(picks, { FGA0001: { ANA: "avoid" } })).toEqual([]);
+  });
+
+  it("lets go of a course that left the list, and of that one only", () => {
+    const both = {
+      MAT0025: { ANA: "avoid" },
+      FGA0001: { ANA: "want" },
+    } as const;
+    expect(withoutCourses(both, ["MAT0025"])).toEqual({
+      FGA0001: { ANA: "want" },
+    });
+    expect(withoutCourses(both, [])).toEqual(both);
+  });
+
+  it("marks one at a time, and forgets the course with nobody left", () => {
+    const one = marked({}, "MAT0025", "ANA", "avoid");
+    const two = marked(one, "MAT0025", "BIA", "want");
+    expect(two).toEqual({ MAT0025: { ANA: "avoid", BIA: "want" } });
+    expect(marked(two, "MAT0025", "ANA", "want")).toEqual({
+      MAT0025: { ANA: "want", BIA: "want" },
+    });
+    const three = marked(two, "FGA0001", "ANA", "want");
+    expect(
+      marked(marked(three, "MAT0025", "ANA", null), "MAT0025", "BIA", null),
+    ).toEqual({ FGA0001: { ANA: "want" } });
   });
 });

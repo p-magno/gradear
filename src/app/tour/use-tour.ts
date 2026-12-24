@@ -83,8 +83,8 @@ export function useTour() {
     setTour(null);
     if (borrowed && before && how !== "keep") {
       // Only what is about the example goes back; weights, campus and the rest stay as they are.
-      const { wanted, pinned, favourites, prefer, alternatives } = before;
-      choose({ wanted, pinned, favourites, prefer, alternatives });
+      const { wanted, pinned, favourites, professors, alternatives } = before;
+      choose({ wanted, pinned, favourites, professors, alternatives });
       go("start", before.selected);
     } else if (how !== "leave") go("guide");
     title.current?.focus({ preventScroll: true });

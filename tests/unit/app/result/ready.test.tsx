@@ -49,6 +49,7 @@ function setup(open: unknown) {
       campuses: ["gama"],
       selected: null,
       pinned: {},
+      professors: {},
     },
     schedules: [],
   };

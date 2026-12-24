@@ -35,7 +35,7 @@ import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { play } from "../sound/play";
-import { preferredSections } from "../../planner/prefer";
+import { sectionsByChoice, withoutCourses } from "../../planner/professors";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Panel } from "./choices";
@@ -156,7 +156,7 @@ function useWorkspaceState(
     shift,
     pinned,
     favourites,
-    prefer,
+    professors,
     campuses,
     alternatives,
     selected,
@@ -257,10 +257,10 @@ function useWorkspaceState(
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
-      preferred: preferredSections(candidates, reviews.ratings, prefer),
+      ...sectionsByChoice(candidates, professors),
     };
   }, [
-    prefer,
+    professors,
     offering,
     catalog,
     reviews,
@@ -469,7 +469,7 @@ function useWorkspaceState(
       ),
     });
   }
-  /** Taking a course off the list lets go of the accepted alternatives that count for no one. */
+  /** Taking a course off the list lets go of its professors and of the alternatives left for no one. */
   function chooseWanted(next: Wanted[]) {
     const counts = (key: string) =>
       next.some(({ code }) =>
@@ -477,7 +477,18 @@ function useWorkspaceState(
           .get(code)
           ?.equivalents?.some((list) => keyOf(list) === key),
       );
-    choose({ wanted: next, alternatives: alternatives.filter(counts) });
+    const gone = wanted.filter(
+      ({ code }) => !next.some((w) => w.code === code),
+    );
+    choose({
+      wanted: next,
+      alternatives: alternatives.filter(counts),
+      // Out of sight in the step, they would still go in the link.
+      professors: withoutCourses(
+        professors,
+        gone.map(({ code }) => code),
+      ),
+    });
   }
   function reject(alternative: Alternative) {
     choose({ alternatives: alternatives.filter((k) => k !== alternative.key) });
