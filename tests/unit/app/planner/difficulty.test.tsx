@@ -37,7 +37,11 @@ const official = {
   passed: 40,
   provisional: false,
 };
-async function open(rates: readonly object[], hash: string) {
+async function open(
+  rates: readonly object[],
+  hash: string,
+  percentages: readonly object[] = [],
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({
@@ -47,7 +51,12 @@ async function open(rates: readonly object[], hash: string) {
         sample: true,
         offering: withUnits,
         reviews: [],
-        passRates: { schemaVersion: 1, collectedAt: "2026-12-24", rates },
+        passRates: {
+          schemaVersion: 1,
+          collectedAt: "2026-12-24",
+          rates,
+          percentages,
+        },
       }),
     })),
   );
@@ -105,4 +114,17 @@ it.each([
 ])("leaves out of the criterion a rate %s", async (_, changes) => {
   await open([{ ...official, ...changes }], "/#d=FGA0108&s=prioridades");
   expect(requests.at(-1)?.weights.difficultyBalance).toBe(0);
+});
+
+it("leaves out of the criterion the percentages without the number of students", async () => {
+  const failed = {
+    course: "FGA0108",
+    measure: "failed",
+    source: "pedido 1",
+    terms: [{ term: "2025.1", percent: 90 }],
+  };
+  await open([], "/#d=FGA0108&s=prioridades", [failed]);
+  const { context, weights } = requests.at(-1)!;
+  expect(context.passRates.size).toBe(0);
+  expect(weights.difficultyBalance).toBe(0);
 });
