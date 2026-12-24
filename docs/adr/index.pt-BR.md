@@ -10,6 +10,7 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0040. Kept weeks at hand, opinions where the choice is made, and sound](0040-kept-weeks-opinions-and-sound.md)
 - [0039. The deck is explained by the priorities, and courses have icons](0039-deck-explained-by-the-priorities-and-course-icons.md)
 - [0038. Build the rest of the schedule around the granted sections](0038-build-the-rest-around-the-granted-sections.md)
+- [0053. Choosing the professors](0053-choosing-the-professors.md)
 - [0051. What the free seats mean at each stage of the enrollment](0051-what-the-free-seats-mean-at-each-stage.md)
 - [0048. The address is gradear.com.br](0048-the-address-is-gradear-com-br.md)
 - [0047. AvaliaUnB with its name, link and count](0047-avaliaunb-with-name-link-and-count.md)
