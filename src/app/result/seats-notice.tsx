@@ -5,7 +5,7 @@ import { type SeatRule, seatRule } from "../../adapters/unb/enrollment";
 
 const NOTICES: Readonly<Record<SeatRule, string>> = {
   reserved:
-    "Algumas das vagas livres, ou até todas, podem ser reservadas para outros cursos. A lista pública não informa quantas: confira, com o seu login, na tela de matrícula do SIGAA, onde um símbolo marca as turmas com reserva para o seu curso.",
+    "Algumas vagas livres, ou todas, podem ser reservadas para outros cursos, e a lista pública não informa quantas. Na tela de matrícula do SIGAA, com login, um símbolo marca as turmas com reserva para o seu curso.",
   "first-come":
     "Na matrícula extraordinária, a reserva por curso deixa de valer, e as vagas livres são preenchidas por ordem de chegada.",
 };

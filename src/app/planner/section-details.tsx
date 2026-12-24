@@ -46,7 +46,11 @@ export function SectionDetails({
   return (
     <div>
       <h3 className="font-semibold">Turmas e docentes</h3>
-      {picks.some(({ seats }) => seats) && <SeatsNotice term={offering.term} />}
+      {picks.some(({ seats }) => seats) && (
+        <div className="mt-2">
+          <SeatsNotice term={offering.term} />
+        </div>
+      )}
       <ul className="divide-y divide-line">
         {picks.map((section) => {
           const coursePassRate = reviewsPublished

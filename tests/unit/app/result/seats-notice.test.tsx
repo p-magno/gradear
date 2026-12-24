@@ -19,9 +19,7 @@ describe("SeatsNotice", () => {
     at("2027-03-06T10:00:00-03:00");
     render(<SeatsNotice term="2027.1" />);
     const text = screen.getByText(/vagas livres/).textContent;
-    expect(text).toContain(
-      "ou até todas, podem ser reservadas para outros cursos",
-    );
+    expect(text).toContain("ou todas, podem ser reservadas para outros cursos");
     expect(text).toContain("não informa quantas");
     expect(text).toContain("tela de matrícula do SIGAA");
   });
