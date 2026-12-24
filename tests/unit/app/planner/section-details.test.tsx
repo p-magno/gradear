@@ -298,7 +298,7 @@ describe("SectionDetails reviews", () => {
     cleanup();
     reviewed("groups", { count: 2, teaching: null, recommend: null });
     expect(
-      screen.getByText("2 avaliações · a nota sai com 3 da mesma fonte"),
+      screen.getByText("2 avaliações · a nota exige 3 da mesma fonte"),
     ).toBeTruthy();
     expect(screen.queryByText(/didática/)).toBeNull();
   });
