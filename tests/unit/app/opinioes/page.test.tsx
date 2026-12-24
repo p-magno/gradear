@@ -33,6 +33,13 @@ describe("the page of the opinions", () => {
     expect(screen.getByText(/reescritos por IA/)).toBeTruthy();
   });
 
+  it("says what the count of a comment means, without promising different people", () => {
+    render(<Opinions />);
+    const rule = screen.getByText(/quantos relatos/);
+    expect(rule.textContent).toMatch(/podem ser da mesma pessoa/);
+    expect(document.body.textContent).not.toMatch(/sem número/);
+  });
+
   it("says which opinions follow the professor to other courses, and which do not", () => {
     render(<Opinions />);
     const rule = screen.getByText(/pode ter vindo de outra matéria/);

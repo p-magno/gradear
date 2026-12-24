@@ -90,11 +90,13 @@ describe("SectionDetails reviews", () => {
 
   it("tells how many back a sentence and how new it is, and keeps the rewriting notice", () => {
     reviewed("undb", {}, true, [{ ...line, count: 1, latest: "2019-11" }]);
-    expect(sentences()).toEqual(["Carga de trabalho · nov/2019Há exercícios."]);
+    expect(sentences()).toEqual([
+      "Carga de trabalho · Relato de uma pessoa · nov/2019Há exercícios.",
+    ]);
     cleanup();
     reviewed("undb", {}, true, [line]);
     expect(sentences()).toEqual([
-      "Carga de trabalho · 2 pessoas · mar/2026Há exercícios.",
+      "Carga de trabalho · 2 relatos · mar/2026Há exercícios.",
     ]);
     expect(screen.getByText(notice, { exact: false })).toBeTruthy();
     expect(
@@ -121,7 +123,7 @@ describe("SectionDetails reviews", () => {
       { ...line, count: 1, latest: "2026-11", source: "avaliaunb" },
     ]);
     expect(sentences()).toEqual([
-      "Carga de trabalho · 1 pessoa · nov/2026 · AvaliaUnBHá exercícios.",
+      "Carga de trabalho · Relato de uma pessoa · nov/2026 · AvaliaUnBHá exercícios.",
     ]);
     expect(card().textContent).toContain("4 avaliações do AvaliaUnB");
     const links = screen.getAllByRole("link", { name: "AvaliaUnB" });
@@ -203,16 +205,25 @@ describe("SectionDetails reviews", () => {
       { ...line, aspect: "teaching", stance: "positive", text: "Explica bem." },
     ]);
     expect(sentences()).toEqual([
-      "Provas e menção · 4 pessoas · mar/2026É difícil.",
-      "Aulas · 2 pessoas · mar/2026Explica bem.",
-      "Horário · 2 pessoas · mar/2026Acaba cedo.",
-      "Geral · 2 pessoas · mar/2026Turma tranquila.",
-      "Provas e menção · mar/2026É fácil.",
+      "Provas e menção · 4 relatos · mar/2026É difícil.",
+      "Aulas · 2 relatos · mar/2026Explica bem.",
+      "Horário · 2 relatos · mar/2026Acaba cedo.",
+      "Geral · 2 relatos · mar/2026Turma tranquila.",
+      "Provas e menção · Relato de uma pessoa · mar/2026É fácil.",
     ]);
     const more = screen.getByText("Ver mais 1").closest("details")!;
     expect(more.open).toBe(false);
     expect(more.textContent).toContain("É fácil.");
     expect(screen.getAllByText(notice, { exact: false })).toHaveLength(1);
+  });
+  it("never says that two reports are of two people, not even those of AvaliaUnB", () => {
+    reviewed("avaliaunb", {}, true, [
+      { ...line, count: 3, source: "avaliaunb" },
+    ]);
+    expect(sentences()).toEqual([
+      "Carga de trabalho · 3 relatos · mar/2026 · AvaliaUnBHá exercícios.",
+    ]);
+    expect(card().textContent).not.toMatch(/pessoas/);
   });
   it("adds up what the sources count of the classes, without naming them", () => {
     const traits = { attendance: { yes: 3, of: 4 } };
