@@ -38,3 +38,7 @@ Delegated by the owner, reversible.
 - The sources behind a touch on each professor: one more button on every professor, for something few people look for.
 - A minimum rating as a filter: refused by the owner, as the weight already exists.
 - The comments inside the card, under the week: tried first; on a computer they fell below the fold.
+
+## Update on 2026-12-24
+
+Every sentence now tells its count, "Relato de uma pessoa" or "N relatos", never "N pessoas", as the data do not tell who wrote each one (delegated by the owner, reversible); this replaces the rule that a sentence without a number comes from one person.
