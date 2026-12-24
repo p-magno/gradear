@@ -62,6 +62,11 @@ function siteLead(
   return count < (rated || people) && "Entre elas, ";
 }
 
+/** The data do not tell who wrote each report, so two of them may come from the same person. */
+function describeReports(count: number) {
+  return count === 1 ? "Relato de uma pessoa" : `${count} relatos`;
+}
+
 function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
   return (
     <ul className="divide-y divide-line">
@@ -70,8 +75,10 @@ function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
           <li key={`${aspect}|${stance}|${index}`} className="py-1.5">
             <span className="block text-xs text-ink-muted">
               <b className="font-semibold">{ASPECT_LABELS[aspect]}</b>
-              {(count > 1 || source) &&
-                ` · ${plural(count, "pessoa", "pessoas")}`}
+              {" · "}
+              <span className="whitespace-nowrap">
+                {describeReports(count)}
+              </span>
               {shortMonth(latest) && ` · ${shortMonth(latest)}`}
               {source && (
                 <>

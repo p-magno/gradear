@@ -36,7 +36,8 @@ const RULES = [
   "A nota de didática junta as cinco fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
   "Uma fonte só entra na nota de um docente numa disciplina a partir de três respostas. Com menos, o site diz que ainda é pouco.",
   "Docente sem avaliação conta como neutro na nota da grade: nunca perde pontos por isso.",
-  "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados. Um comentário sem número é de uma pessoa só.",
+  "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados.",
+  "Cada comentário diz de quantos relatos veio. Os dados do site não dizem quem escreveu, então dois relatos podem ser da mesma pessoa.",
   "Na planilha e nos grupos, a opinião sobre um docente pode aparecer também em outras disciplinas dele. Por isso, uma frase sobre prova ou lista pode ter vindo de outra matéria. No UnDb, no AvaliaUnB e nas perguntas do Gradear, ela fica só na disciplina avaliada.",
   "Quando estudantes discordam, o baralho mostra um comentário de cada lado.",
 ];
