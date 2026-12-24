@@ -21,6 +21,7 @@ import {
   isWithdrawn,
   type PassRateRow,
   type PassRatesFile,
+  percentagesIn,
 } from "../src/adapters/unb/pass-rates.ts";
 import { normalizeName } from "../src/questionnaire/eligible.ts";
 import {
@@ -509,6 +510,9 @@ function loadPassRates(): PassRatesFile | undefined {
   ) {
     return undefined;
   }
+  const percentages = percentagesIn(file).filter(({ course }) =>
+    offeredCourses.has(course),
+  );
   return {
     schemaVersion: 1,
     collectedAt: file.collectedAt,
@@ -516,6 +520,7 @@ function loadPassRates(): PassRatesFile | undefined {
       const clean = publishPassRate(row);
       return clean ? [clean] : [];
     }),
+    ...(percentages.length > 0 && { percentages }),
   };
 }
 

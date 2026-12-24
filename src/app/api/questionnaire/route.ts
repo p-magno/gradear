@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   if (!answers || comment === null || result === null) return invalid();
   // Only the open page says where it comes from, and it has no result to tell (ADR 0055).
   if (origin !== undefined && (origin !== "open" || result)) return invalid();
-  if (!allowSender(request))
+  if (!allowSender(request, "questionnaire"))
     return tooMany(
       "Muitas respostas desta conexão. Tente de novo em até 10 minutos.",
     );

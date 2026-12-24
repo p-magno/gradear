@@ -65,6 +65,15 @@ function Receipt({ code }: { code: string }) {
   );
 }
 
+/** Only a refusal by a limit has a reason the student can act on. */
+export async function limitReason(
+  response: Response,
+): Promise<string | undefined> {
+  if (response.status !== 429) return undefined;
+  const refusal = await response.json().catch(() => null);
+  return typeof refusal?.error === "string" ? refusal.error : undefined;
+}
+
 const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
 
 interface Props {
@@ -121,10 +130,7 @@ export function Questionnaire({
         }),
       });
       if (response.status !== 201) {
-        // Only a refusal by a limit has a reason the student can act on.
-        const refusal =
-          response.status === 429 && (await response.json().catch(() => null));
-        setError(typeof refusal?.error === "string" ? refusal.error : FAILED);
+        setError((await limitReason(response)) ?? FAILED);
         return;
       }
       const receipt = await response.json();
