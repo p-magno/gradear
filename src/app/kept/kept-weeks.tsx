@@ -61,6 +61,7 @@ export function KeptWeeks({
           reviews={reviews}
           names={names}
           looks={looks}
+          professors={professors}
           onClose={() => setComparing(false)}
         />
       ) : (

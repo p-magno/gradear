@@ -28,6 +28,16 @@ export function marked(
   );
 }
 
+/** The choices left when these courses go. */
+export function withoutCourses(
+  choices: ProfessorChoices,
+  gone: readonly string[],
+): ProfessorChoices {
+  return Object.fromEntries(
+    Object.entries(choices).filter(([course]) => !gone.includes(course)),
+  );
+}
+
 /**
  * The Sections the student asked to see first and last (ADR 0053). It only orders the Schedules:
  * none leaves the search (ADR 0002). One Professor avoided is enough, whoever else teaches it.

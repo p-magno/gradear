@@ -111,8 +111,6 @@ describe("the step of the professors", () => {
     expect(choose).toHaveBeenLastCalledWith({
       professors: { MAT0025: { "ANA LIMA": "avoid" } },
     });
-    fireEvent.click(ana.getByRole("button", { name: "Tanto faz" }));
-    expect(choose).toHaveBeenLastCalledWith({ professors: {} });
     expect(screen.queryByText(/O link desta página/)).toBeNull();
   });
 
@@ -212,6 +210,26 @@ describe("the step of the professors", () => {
       hasChoice([course("FGA0001", ...one.sections, section("FGA0001", "02"))]),
     ).toBe(true);
     expect(hasChoice(undefined)).toBe(false);
+  });
+
+  it("lets go of who was marked even when nobody else is left", () => {
+    const one = course("FGA0001", section("FGA0001", "01", "DORA DIAS"));
+    const { choose } = setup([one], { FGA0001: { "DORA DIAS": "avoid" } });
+    fireEvent.click(of("Dora Dias").getByRole("button", { name: "Tanto faz" }));
+    expect(choose).toHaveBeenCalledWith({ professors: {} });
+  });
+
+  it("clears choices of a course that is not on the screen", () => {
+    const { choose } = setup([maths], { FGA0001: { "DORA DIAS": "avoid" } });
+    fireEvent.click(screen.getByRole("button", { name: "Limpar escolhas" }));
+    expect(choose).toHaveBeenCalledWith({ professors: {} });
+  });
+
+  it("changes nothing when the choice is the same, and the shortcut leaves when done", () => {
+    const { choose } = setup([maths], { MAT0025: { "ANA LIMA": "want" } });
+    fireEvent.click(of("Ana Lima").getByRole("button", { name: "Quero" }));
+    expect(choose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /80%/ })).toBeNull();
   });
 
   it("asks for a course first", () => {

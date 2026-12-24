@@ -473,6 +473,7 @@ function Panels() {
               names={names}
               looks={looks}
               reviews={reviewsPublished ? reviews : undefined}
+              professors={professors}
               onClose={() => {
                 setComparing([]);
                 go("schedules");
