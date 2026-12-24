@@ -368,7 +368,7 @@ describe("the limit of GitHub", () => {
         ),
       () => new Response(null, { status: 429 }),
     ];
-    onList = () => lists.shift()!();
+    onList = (...asked) => lists.shift()!(...asked);
     const [slow, refused] = await Promise.all(
       [send("one"), send("two")].map(answerOf),
     );
