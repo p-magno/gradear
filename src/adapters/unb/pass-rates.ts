@@ -6,6 +6,8 @@ export interface PassRateRow {
   readonly professor: string | null;
   readonly students: number;
   readonly passed: number;
+  /** Withdrawals inside `students`. Absent when the source does not count them. */
+  readonly withdrawn?: number;
   /** Required for provisional figures. */
   readonly usualSeats?: number;
   readonly provisional: boolean;
@@ -22,6 +24,7 @@ export interface PassRate {
   readonly rate: number;
   readonly students: number;
   readonly passed: number;
+  readonly withdrawn?: number;
   readonly provisional: boolean;
   readonly source?: string;
 }
@@ -41,6 +44,20 @@ function rowsOf(input: unknown): readonly unknown[] {
     : [];
 }
 
+/** Absent, or a count that fits beside those who passed. */
+export function isWithdrawn(
+  withdrawn: unknown,
+  students: number,
+  passed: number,
+): withdrawn is number | undefined {
+  return (
+    withdrawn === undefined ||
+    (Number.isSafeInteger(withdrawn) &&
+      Number(withdrawn) >= 0 &&
+      Number(withdrawn) <= students - passed)
+  );
+}
+
 function isPublishable(input: unknown): input is PassRateRow {
   const row = input as Partial<PassRateRow> | null;
   if (typeof row?.course !== "string" || !row.course.trim()) return false;
@@ -55,6 +72,7 @@ function isPublishable(input: unknown): input is PassRateRow {
     passed > students
   )
     return false;
+  if (!isWithdrawn(row.withdrawn, students, passed)) return false;
   if (source !== undefined && typeof source !== "string") return false;
   if (professor === null) return provisional === false;
   if (typeof professor !== "string" || !normalizeName(professor)) return false;
@@ -78,11 +96,13 @@ export function readPassRates(file: unknown): PassRates {
   const professors = new Map<string, PassRate>();
   for (const row of rowsOf(file)) {
     if (!isPublishable(row)) continue;
-    const { course, professor, students, passed, provisional, source } = row;
+    const { course, professor, provisional, source } = row;
+    const { students, passed, withdrawn } = row;
     const rate = {
       rate: passed / students,
       students,
       passed,
+      ...(withdrawn !== undefined && { withdrawn }),
       provisional,
       ...(source && { source }),
     };
@@ -105,7 +125,12 @@ function credit(source?: string) {
   return /^UnB\b/.test(label) ? label : `UnB · ${label}`;
 }
 
-function sample({ students }: PassRate) {
+/** With withdrawals the source counts enrollments: who repeats the course is there again. */
+function sample({ students, passed, withdrawn }: PassRate) {
+  if (withdrawn !== undefined) {
+    const withdrawals = withdrawn === 1 ? "trancamento" : "trancamentos";
+    return `${passed} de ${students} matrículas, incluindo ${withdrawn} ${withdrawals}`;
+  }
   return students === 1 ? "1 aluno" : `${students} alunos`;
 }
 
