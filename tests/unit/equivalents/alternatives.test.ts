@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   alternativesFor,
+  missingOf,
   passedWithEquivalents,
 } from "../../../src/equivalents/alternatives";
 import { worldOf } from "./world";
@@ -250,5 +251,70 @@ describe("a course counted as fulfilled but not taken (one step, ADR 0031)", () 
 
   it("is passed when it was taken", () => {
     expect(found(["CIC0094"], ["CIC0094"]).passed).toBe(true);
+  });
+});
+
+describe("an equivalent the catalogue does not describe", () => {
+  const ghost = worldOf({ code: "ASKED", equivalents: [["GHOST"]] });
+
+  it("is shown by its code, with everything else unknown", () => {
+    const [alternative] = alternativesFor("ASKED", {
+      ...ghost,
+      wanted: ["ASKED", "NOWHERE1"],
+    }).alternatives;
+    expect(alternative.countsFor).toEqual(["ASKED"]);
+    expect(alternative.courses[0]).toMatchObject({
+      name: "GHOST",
+      unit: null,
+      prerequisites: null,
+    });
+  });
+});
+
+describe("a pair of courses", () => {
+  const pair = worldOf(
+    { code: "ASKED", equivalents: [["B2", "A1"]] },
+    { code: "A1", sections: ["gama"] },
+    { code: "B2" },
+  );
+  const asked = (completed: string[], direct = completed) =>
+    alternativesFor("ASKED", {
+      ...pair,
+      wanted: ["ASKED"],
+      completed: new Set(completed),
+      direct: new Set(direct),
+    }).alternatives[0];
+
+  it("has the same key and order however the catalogue lists it", () => {
+    expect(asked([]).key).toBe("A1+B2");
+    expect(asked([]).courses.map(({ code }) => code)).toEqual(["A1", "B2"]);
+  });
+  it("has no sections when one of the two has none", () => {
+    expect(asked([]).state).toBe("no-sections");
+  });
+  it("is neither passed nor counted with only one of the two", () => {
+    expect(asked(["A1"])).toMatchObject({
+      passed: false,
+      state: "no-sections",
+    });
+  });
+});
+
+it("says the campus is unknown when only some sections lack it", () => {
+  const mixed = worldOf(
+    { code: "ASKED", equivalents: [["MIXED"]] },
+    { code: "MIXED", sections: ["gama", "unknown"] },
+  );
+  const [alternative] = alternativesFor("ASKED", {
+    ...mixed,
+    wanted: ["ASKED"],
+  }).alternatives;
+  expect(alternative.state).toBe("unknown-campus");
+});
+
+describe("missingOf", () => {
+  it("misses nothing when there are no prerequisites or they are unknown", () => {
+    expect(missingOf([], new Set())).toEqual([]);
+    expect(missingOf(null, new Set())).toEqual([]);
   });
 });

@@ -61,7 +61,31 @@ describe("groupSameTimes", () => {
   });
 });
 
+describe("the order of the sections of a course", () => {
+  const grouped = (...sections: Section[]) =>
+    groupSameTimes(
+      [{ code: "A", credits: 4, sections }],
+      request,
+    )[0].sections.map((s) => s.id);
+
+  it("puts the best one first, however the university lists them", () => {
+    const saturdayFull = section("A", "05", "7T12", full);
+    expect(grouped(saturdayFull, a4, a1)).toEqual(["01", "04", "05"]);
+  });
+  it("lets a worse section at the same times never replace a better one", () => {
+    expect(grouped(a2, a1)).toEqual(["02"]);
+  });
+});
+
 describe("twinsOf", () => {
+  it("never takes a section of another course for a twin", () => {
+    expect(twinsOf(a1, [a1, b1, section("B", "02", "24M12")])).toEqual([]);
+  });
+  it("tells apart timetables whose days merely look alike", () => {
+    const one = section("A", "01", "2M1 3M124");
+    const other = section("A", "02", "2M124 3M1");
+    expect(twinsOf(one, [one, other])).toEqual([]);
+  });
   it("finds the other sections at the same times on the same campus", () => {
     expect(twinsOf(a2, [a1, a2, a3, a4])).toEqual([a1]);
     expect(twinsOf(a4, [a1, a2, a3, a4])).toEqual([]);
@@ -81,6 +105,7 @@ describe("withSections", () => {
       withSections([a2, b1], new Set(["A-04", "B-01"]), offered),
     ).toBeNull();
     expect(withSections([a2, b1], new Set(["A-02"]), offered)).toBeNull();
+    expect(withSections([a2], new Set(["A-02", "B-01"]), offered)).toBeNull();
   });
 });
 
