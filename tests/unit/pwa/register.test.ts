@@ -4,7 +4,14 @@ import {
   shouldRegister,
 } from "../../../src/pwa/register";
 
-const activated = (id = "sw") => ({
+interface FakeController {
+  id: string;
+  state: string;
+  postMessage(): void;
+  addEventListener(name: string, run: () => void): void;
+}
+
+const activated = (id = "sw"): FakeController => ({
   id,
   state: "activated",
   postMessage() {},
@@ -13,7 +20,7 @@ const activated = (id = "sw") => ({
 
 function page(
   loaded: boolean,
-  controller: ReturnType<typeof activated> | null = activated(),
+  controller: FakeController | null = activated(),
 ) {
   const register = vi.fn().mockResolvedValue({});
   const listeners: Record<string, () => void> = {};
