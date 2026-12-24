@@ -4,9 +4,16 @@ import {
   shouldRegister,
 } from "../../../src/pwa/register";
 
+const activated = (id = "sw") => ({
+  id,
+  state: "activated",
+  postMessage() {},
+  addEventListener() {},
+});
+
 function page(
   loaded: boolean,
-  controller: { postMessage(): void } | null = { postMessage() {} },
+  controller: ReturnType<typeof activated> | null = activated(),
 ) {
   const register = vi.fn().mockResolvedValue({});
   const listeners: Record<string, () => void> = {};
@@ -72,7 +79,7 @@ describe("registerServiceWorker", () => {
   });
 
   it("hands the controlling worker to the callback once the page is controlled", async () => {
-    const controller = { id: "sw", postMessage() {} };
+    const controller = activated();
     const { win, nav } = page(true, controller);
     const onControlled = vi.fn();
     registerServiceWorker(nav, win, true, onControlled);
@@ -83,7 +90,7 @@ describe("registerServiceWorker", () => {
 
   it("waits for the first claim when the page was not controlled yet", async () => {
     const { win, nav, worker } = page(true, null);
-    const late = { id: "late", postMessage() {} };
+    const late = activated("late");
     const onControlled = vi.fn();
     registerServiceWorker(nav, win, true, onControlled);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -98,11 +105,51 @@ describe("registerServiceWorker", () => {
     const onControlled = vi.fn();
     registerServiceWorker(nav, win, true, onControlled);
     await vi.waitFor(() => expect(onControlled).toHaveBeenCalledTimes(1));
-    const updated = { id: "updated", postMessage() {} };
+    const updated = activated("updated");
     (nav.serviceWorker as { controller: unknown }).controller = updated;
     worker.controllerchange();
     expect(onControlled).toHaveBeenCalledTimes(2);
     expect(onControlled).toHaveBeenLastCalledWith(updated);
+  });
+
+  it("waits for the worker of an update to drop the caches of the build before", async () => {
+    const { win, nav, worker } = page(true);
+    const onControlled = vi.fn();
+    registerServiceWorker(nav, win, true, onControlled);
+    await vi.waitFor(() => expect(onControlled).toHaveBeenCalledTimes(1));
+    let changed = () => {};
+    const updated = {
+      ...activated("updated"),
+      state: "activating",
+      addEventListener: (_name: string, run: () => void) => {
+        changed = run;
+      },
+    };
+    (nav.serviceWorker as { controller: unknown }).controller = updated;
+    worker.controllerchange();
+    expect(onControlled).toHaveBeenCalledTimes(1);
+    updated.state = "activated";
+    changed();
+    expect(onControlled).toHaveBeenCalledTimes(2);
+    expect(onControlled).toHaveBeenLastCalledWith(updated);
+  });
+
+  it("does not tell a worker that was replaced before it was ready", async () => {
+    let changed = () => {};
+    const replaced = {
+      ...activated("replaced"),
+      state: "activating",
+      addEventListener: (_name: string, run: () => void) => {
+        changed = run;
+      },
+    };
+    const { win, nav } = page(true, replaced);
+    const onControlled = vi.fn();
+    registerServiceWorker(nav, win, true, onControlled);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    replaced.state = "redundant";
+    changed();
+    expect(onControlled).not.toHaveBeenCalled();
   });
 });
 

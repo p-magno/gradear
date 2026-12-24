@@ -134,11 +134,14 @@ const keptBuild = (page: Page) =>
     const builds = (await caches.keys()).filter((n) =>
       n.startsWith("gradear-"),
     );
-    if (builds.length !== 1) return builds;
-    const cache = await caches.open(builds[0]);
-    const shell = await (await cache.match("/"))?.text();
-    const warmed = await cache.match("/sw-warmed");
-    return warmed && [builds[0], shell?.match(/<!-- (\w+) -->$/)?.[1]];
+    const [cacheName] = builds;
+    const shell = await (await caches.match("/", { cacheName }))?.text();
+    const warmed = await caches.match("/sw-warmed", { cacheName });
+    return {
+      builds,
+      page: shell?.match(/<!-- (\w+) -->$/)?.[1],
+      planner: !!warmed,
+    };
   });
 
 /**
@@ -157,7 +160,7 @@ async function visit({ forgotCache = false } = {}) {
   await page.goto(site.url);
   await expect
     .poll(() => keptBuild(page), { timeout: 20_000 })
-    .toEqual([`gradear-${build}`, build]);
+    .toEqual({ builds: [`gradear-${build}`], page: build, planner: true });
   let seen = -1;
   while (seen !== site.asked.length) {
     seen = site.asked.length;
@@ -211,6 +214,7 @@ test("nothing is downloaded twice, and the second visit asks only for what can c
 test("a phone that dropped its cache does not download the files again", async () => {
   await visit();
   const { asked } = await visit({ forgotCache: true });
+  console.log(`second visit without the browser cache: ${asked.length}`);
   expect(neverChanging(asked)).toEqual([]);
 });
 
@@ -237,6 +241,7 @@ test("a phone with the worker of before moves to the new one, and back", async (
 
   site.release = { build: "v2", collectedAt: "2031-01-02" };
   const updated = await visit();
+  console.log(`visit that leaves the old worker: ${updated.asked.length}`);
   expect(await dataOf(updated.page)).toBe("2031-01-02");
   await plansOffline(updated.context, updated.page, "02/01/2031");
 
