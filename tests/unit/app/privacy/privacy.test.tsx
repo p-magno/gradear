@@ -19,6 +19,7 @@ describe("privacy page", () => {
       "Questionário depois do histórico",
       "Pedir correção ou retirada",
     ]);
+    expect(document.body.textContent).not.toMatch(/autoriza|permiss/i);
     expect(
       screen.getByText(
         "Avaliações de professores: o UnDb, a planilha de avaliações do @UnBGeral, as páginas públicas do AvaliaUnB (avaliaunb.com.br) e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
