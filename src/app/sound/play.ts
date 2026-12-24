@@ -134,6 +134,11 @@ function sound(
  * student did (a click, a key, a drag, "Tocar a grade"), never the opening of a page.
  */
 export function playNotes(notes: readonly Note[]): () => void {
+  // In silent mode it would be heard with the music.
+  return overSilentMode ? SILENT : start(notes, SILENT);
+}
+
+function start(notes: readonly Note[], ended: () => void): () => void {
   if (notes.length === 0 || !soundOn() || typeof AudioContext === "undefined")
     return SILENT;
   try {
@@ -148,7 +153,9 @@ export function playNotes(notes: readonly Note[]): () => void {
     let sounding = voices.length;
     for (const voice of voices)
       voice.onended = () => {
-        if (--sounding === 0) gain.disconnect();
+        if (--sounding > 0) return;
+        gain.disconnect();
+        ended();
       };
     last = performance.now();
     return () => {
@@ -159,6 +166,37 @@ export function playNotes(notes: readonly Note[]): () => void {
     // No audio device, or too many contexts: the site works the same in silence.
     return SILENT;
   }
+}
+
+/** While an iPhone was asked to play a music in silent mode too. */
+let overSilentMode = false;
+/** Only Safari lets a page say what its sound is for. */
+function audioSession(type: "auto" | "playback") {
+  const { audioSession: session } = navigator as Navigator & {
+    audioSession?: { type: string };
+  };
+  if (!session) return;
+  session.type = type;
+  overSilentMode = type === "playback";
+}
+
+let music = 0;
+/**
+ * Notes the student asked to hear, so an iPhone plays them in silent mode too. The short effects
+ * stay mute there, and out of the music. The phone gets its own rule back as soon as the last music ends.
+ */
+export function playMusic(notes: readonly Note[]): () => void {
+  const own = ++music;
+  const release = () => {
+    if (own === music) audioSession("auto");
+  };
+  audioSession("playback");
+  const stop = start(notes, release);
+  if (stop === SILENT) release();
+  return () => {
+    stop();
+    release();
+  };
 }
 
 export function play(name: SoundName) {
