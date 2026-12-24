@@ -193,6 +193,11 @@ function enoughAnswers(...counts: number[]) {
   );
 }
 
+/** Some of the answers, at least one. */
+function isShareOf(part: unknown, count: number): part is number {
+  return Number.isInteger(part) && Number(part) >= 1 && Number(part) <= count;
+}
+
 type RawTrait = Record<string, number>;
 
 function publishTrait(
@@ -243,7 +248,7 @@ type Review = Partial<
     | "latest",
     unknown
   >
-> & { counts?: Counts } & {
+> & { counts?: Counts; withoutTranscript?: unknown } & {
   traits?: Record<string, RawTrait>;
 };
 type ReviewsFile = {
@@ -316,6 +321,7 @@ const reviews = reviewFiles.map(
           professor,
           count,
           counts,
+          withoutTranscript,
           teaching,
           recommend,
           difficulty,
@@ -339,6 +345,11 @@ const reviews = reviewFiles.map(
             difficulty: enough("difficulty") ? difficulty : null,
             latest,
             traits: publishTraits(traits, source),
+            withoutTranscript:
+              source === "questionnaire" &&
+              isShareOf(withoutTranscript, Number(count))
+                ? withoutTranscript
+                : undefined,
           };
         },
       ),

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Invitation } from "../../questionnaire/eligible";
+import type { Invitation, Subject } from "../../questionnaire/eligible";
 import {
   type Answers,
   COMMENT_HINT,
@@ -68,7 +68,9 @@ function Receipt({ code }: { code: string }) {
 const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
 
 interface Props {
-  item: Invitation;
+  item: Subject & Partial<Pick<Invitation, "status" | "mention">>;
+  /** The open page says so in the answer: there is no transcript behind it (ADR 0054). */
+  origin?: "open";
   /** How many other classes may still be told. */
   others: number;
   onSent: () => void;
@@ -82,6 +84,7 @@ interface Props {
 /** One question at a time, and only the last screen sends anything (ADRs 0035 and 0044). */
 export function Questionnaire({
   item,
+  origin,
   others,
   onSent,
   onNext,
@@ -97,7 +100,7 @@ export function Questionnaire({
   const [error, setError] = useState("");
   const who = personName(item.professor);
   const { status, mention } = item;
-  const mayTell = status !== "enrolled" && !!mention;
+  const mayTell = !!status && status !== "enrolled" && !!mention;
 
   async function submit(form: HTMLFormElement) {
     setBusy(true);
@@ -110,6 +113,7 @@ export function Questionnaire({
           course: item.course,
           professor: item.professor,
           term: item.term,
+          origin,
           answers,
           comment: validateComment(comment),
           website: new FormData(form).get("website"),
@@ -229,9 +233,12 @@ export function Questionnaire({
         )}
         <p className="text-ink-muted">
           Vai para o Gradear: professor, disciplina, período, as suas respostas
-          e o comentário. Não vai: nome, matrícula nem o histórico. O IP não é
-          guardado: só limita envios repetidos (veja Privacidade). O comentário
-          é reescrito e revisado antes de aparecer.
+          {origin
+            ? ", o comentário e o aviso “sem histórico”"
+            : " e o comentário"}
+          . Não vai: nome, matrícula nem o histórico. O IP não é guardado: só
+          limita envios repetidos (veja Privacidade). O comentário é reescrito e
+          revisado antes de aparecer.
         </p>
         {error && (
           <p role="alert" className="text-bad">
