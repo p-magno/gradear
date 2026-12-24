@@ -125,6 +125,14 @@ function credit(source?: string) {
   return /^UnB\b/.test(label) ? label : `UnB · ${label}`;
 }
 
+/** Just below 60% it keeps one decimal place: that course is hard, and one at 60% is not (ADR 0054). */
+function percent(rate: number) {
+  const rounded = Math.round(rate * 100);
+  if (rate >= 0.6 || rounded < 60) return `${rounded}%`;
+  const below = Math.min(rate * 100, 59.9);
+  return `${below.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+}
+
 /** With withdrawals the source counts enrollments: who repeats the course is there again. */
 function sample({ students, passed, withdrawn }: PassRate) {
   if (withdrawn !== undefined) {
@@ -135,12 +143,12 @@ function sample({ students, passed, withdrawn }: PassRate) {
 }
 
 export function describePassRate(rate: PassRate): string {
-  const approval = `Aprovação ${Math.round(rate.rate * 100)}%`;
+  const approval = `Aprovação ${percent(rate.rate)}`;
   return rate.provisional
     ? `${approval} · provisório · ${sample(rate)}`
     : `${approval} · ${sample(rate)} · oficial · ${credit(rate.source)}`;
 }
 
 export function describeCoursePassRate(rate: PassRate): string {
-  return `Aprovação na disciplina: ${Math.round(rate.rate * 100)}% · ${sample(rate)} · oficial · ${credit(rate.source)}`;
+  return `Aprovação na disciplina: ${percent(rate.rate)} · ${sample(rate)} · oficial · ${credit(rate.source)}`;
 }

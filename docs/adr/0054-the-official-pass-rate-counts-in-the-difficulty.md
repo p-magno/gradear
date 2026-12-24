@@ -17,7 +17,8 @@ A course is hard when its official pass rate is below 60%, with at least 30 stud
 - **A rate of 60% or more says that the course is not hard**, unless the opinions disagree. An opinion of 0.6 or less already worked like this. Without it, a course with 95% passing would count the same as one nobody knows about.
 - **The withdrawals stay out of the count**, of the share and of the 30 students. The list of 2022.1, the source of every other rate, does not bring them, so one cut for all needs the same count. Only FGA0092 has them: 44 of 138 is 32%, 44 of the 119 left is 37%, hard in both ways. The details of the section keep showing the 32% with the withdrawals, as the owner decided.
 - **A rate without the number of students does not count**, since nothing says whether they were 30.
-- **Nothing is rounded before comparing.** Exactly 60% is not hard, and 30 students are enough.
+- **Nothing is rounded before comparing.** Exactly 60% is not hard, and 30 students are enough. On the screen, a rate that would round up to 60% keeps one decimal place: DAP0084, with 28 of 47, shows 59.6% and is hard.
+- **The explanation says how many courses have no data**, because each of them counts half: "Nenhuma disciplina difícil (1 sem dados)".
 
 The two limits are constants beside the others, in `src/criteria/criteria.ts`.
 

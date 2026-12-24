@@ -303,11 +303,14 @@ export const CRITERIA = {
     label: "Dificuldade equilibrada",
     measure: (facts, context) => averageWithUnknown(notHard(facts, context)),
     explain: (facts, context) => {
+      const all = facts.picks.length;
       const judged = known(notHard(facts, context));
       if (judged.length === 0) return "Sem dados de dificuldade: neutro";
+      const unknown = all - judged.length;
+      const rest = unknown === 0 ? "" : ` (${unknown} sem dados)`;
       const hard = judged.filter((value) => value === 0).length;
-      if (hard === 0) return "Nenhuma disciplina difícil";
-      return `${hard} de ${count(facts.picks.length, "disciplina", "disciplinas")} ${hard === 1 ? "é difícil" : "são difíceis"}`;
+      if (hard === 0) return `Nenhuma disciplina difícil${rest}`;
+      return `${hard} de ${count(all, "disciplina", "disciplinas")} ${hard === 1 ? "é difícil" : "são difíceis"}${rest}`;
     },
   },
   unlocks: {
