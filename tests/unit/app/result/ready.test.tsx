@@ -107,6 +107,15 @@ describe("Ready", () => {
     expect(pressed("Semana")).toBe("true");
   });
 
+  it("opens on the week without a groove even when the record was picked before", () => {
+    localStorage.setItem("gradear.view", "record");
+    setup({ picks: [pick], score: 0, parts: [] });
+    render(<Ready />);
+    expect(pressed("Semana")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Disco" }));
+    expect(screen.getByText(/Ative um critério/)).toBeTruthy();
+  });
+
   it("still switches when the browser refuses to save", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
