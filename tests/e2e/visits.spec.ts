@@ -1,0 +1,234 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+
+const OLD_WORKER = readFileSync("tests/fixtures/sw-before-240.js", "utf8");
+const HASHED = "/_next/static/";
+
+// The full browser also asks for the manifest and its icon, as a phone does.
+test.use({
+  channel: "chromium",
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+  deviceScaleFactor: 2,
+});
+
+interface Release {
+  build: string;
+  collectedAt: string;
+  oldWorker?: boolean;
+}
+
+/**
+ * The built site behind a server that writes down every request that arrives, sends the cache
+ * headers Vercel sends and can publish another release.
+ */
+class CountedSite {
+  asked: string[] = [];
+  /** The browser never keeps the hashed files on its own, as a phone short of space. */
+  forgetful = false;
+  release: Release = { build: "v1", collectedAt: "2031-01-01" };
+  private readonly server: Server;
+
+  constructor(private readonly upstream: string) {
+    this.server = createServer(async (request, response) => {
+      const { pathname } = new URL(request.url ?? "/", upstream);
+      this.asked.push(pathname);
+      if (request.method !== "GET") {
+        response.writeHead(204).end();
+        return;
+      }
+      const { status, headers, body } = await this.answer(request, pathname);
+      const etag = `"${createHash("sha256").update(body).digest("hex")}"`;
+      const same = request.headers["if-none-match"] === etag;
+      response.writeHead(same ? 304 : status, { ...headers, etag });
+      response.end(same ? undefined : body);
+    });
+  }
+
+  async open() {
+    await new Promise<void>((done) => this.server.listen(0, done));
+  }
+
+  close() {
+    this.server.closeAllConnections();
+    this.server.close();
+  }
+
+  get url() {
+    return `http://localhost:${(this.server.address() as AddressInfo).port}/`;
+  }
+
+  private async answer(request: IncomingMessage, pathname: string) {
+    const { build, oldWorker } = this.release;
+    const script = { "content-type": "application/javascript" };
+    if (oldWorker && pathname === "/sw-version.js") {
+      const body = Buffer.from(`self.GRADEAR_BUILD = "${build}";\n`);
+      return { status: 200, headers: script, body };
+    }
+    const answer = await fetch(new URL(request.url ?? "/", this.upstream));
+    const bytes = Buffer.from(await answer.arrayBuffer());
+    return {
+      status: answer.status,
+      headers: {
+        "content-type": answer.headers.get("content-type") ?? "",
+        vary: answer.headers.get("vary") ?? "",
+        "cache-control": this.cacheControl(pathname),
+      },
+      body: this.published(pathname, bytes),
+    };
+  }
+
+  private cacheControl(pathname: string) {
+    if (!pathname.startsWith(HASHED)) {
+      return "public, max-age=0, must-revalidate";
+    }
+    return this.forgetful ? "no-store" : "public, max-age=31536000, immutable";
+  }
+
+  private published(pathname: string, bytes: Buffer): Buffer {
+    const { build, collectedAt, oldWorker } = this.release;
+    const text = String(bytes);
+    if (pathname === "/") return Buffer.from(`${text}<!-- ${build} -->`);
+    if (pathname === "/data/term.json") {
+      const data = JSON.parse(text);
+      data.offering.collectedAt = collectedAt;
+      return Buffer.from(JSON.stringify(data));
+    }
+    if (pathname !== "/sw.js") return bytes;
+    const name = `GRADEAR_BUILD = "${build}"`;
+    return Buffer.from(
+      oldWorker ? OLD_WORKER : text.replace(/GRADEAR_BUILD = "[^"]*"/, name),
+    );
+  }
+}
+
+let site: CountedSite;
+test.beforeEach(async ({ baseURL }) => {
+  site = new CountedSite(baseURL ?? "");
+  await site.open();
+});
+test.afterEach(() => site.close());
+
+/** The only build kept, once the planner of that build is ready to work offline. */
+const keptBuild = (page: Page) =>
+  page.evaluate(async () => {
+    const builds = (await caches.keys()).filter((n) =>
+      n.startsWith("gradear-"),
+    );
+    if (builds.length !== 1) return builds;
+    const cache = await caches.open(builds[0]);
+    const shell = await (await cache.match("/"))?.text();
+    const warmed = await cache.match("/sw-warmed");
+    return warmed && [builds[0], shell?.match(/<!-- (\w+) -->$/)?.[1]];
+  });
+
+/** Opens the site as one more visit and answers what arrived at the server. */
+async function visit(context: BrowserContext) {
+  const { build } = site.release;
+  site.asked = [];
+  const page = await context.newPage();
+  await page.goto(site.url);
+  await expect.poll(() => keptBuild(page)).toEqual([`gradear-${build}`, build]);
+  let seen = -1;
+  while (seen !== site.asked.length) {
+    seen = site.asked.length;
+    await page.waitForTimeout(1500);
+  }
+  return { page, asked: [...site.asked] };
+}
+
+const times = (asked: string[], path: string) =>
+  asked.filter((one) => one === path).length;
+const neverChanging = (asked: string[]) =>
+  asked.filter((path) => /^\/(_next\/static|scenery|brand)\//.test(path));
+
+/** The date of the sections as the page reads them. */
+const dataOf = (page: Page) =>
+  page.evaluate(async () => {
+    const data = await (await fetch("/data/term.json")).json();
+    return data.offering.collectedAt;
+  });
+
+async function plansOffline(context: BrowserContext, page: Page, day: string) {
+  await context.setOffline(true);
+  await page.goto(`${site.url}#s=disciplinas`);
+  await page.reload();
+  await expect(
+    page.getByText(`Sem internet: usando as turmas de ${day}`),
+  ).toBeVisible();
+  await page.getByRole("searchbox").fill("FGA0157");
+  await page.getByRole("button", { name: /^FGA0157/ }).click();
+  await expect(page.getByText(/grades? possíve/)).toBeVisible();
+  await context.setOffline(false);
+}
+
+test("nothing is downloaded twice, and the second visit asks only for what can change", async ({
+  context,
+}) => {
+  const first = await visit(context);
+  const files = neverChanging(first.asked);
+  expect(files).toEqual([...new Set(files)]);
+  expect(times(first.asked, "/")).toBe(1);
+  expect(times(first.asked, "/data/term.json")).toBe(1);
+  await first.page.close();
+
+  const { asked } = await visit(context);
+  console.log(`first visit: ${first.asked.length} requests, second visit:`);
+  console.log(asked);
+  expect(neverChanging(asked)).toEqual([]);
+  for (const path of ["/", "/data/term.json", "/sw.js"]) {
+    expect(times(asked, path)).toBe(1);
+  }
+  expect(asked.length).toBeLessThanOrEqual(6);
+});
+
+test("a phone that dropped its cache does not download the files again", async ({
+  context,
+}) => {
+  site.forgetful = true;
+  await (await visit(context)).page.close();
+  expect(neverChanging((await visit(context)).asked)).toEqual([]);
+});
+
+test("a new release shows its data at once, works offline and can be taken back", async ({
+  context,
+}) => {
+  await (await visit(context)).page.close();
+
+  site.release = { build: "v2", collectedAt: "2031-01-02" };
+  const updated = await visit(context);
+  console.log(`visit that updates: ${updated.asked.length} requests`);
+  expect(neverChanging(updated.asked)).toEqual([]);
+  expect(await dataOf(updated.page)).toBe("2031-01-02");
+  await plansOffline(context, updated.page, "02/01/2031");
+  await updated.page.close();
+
+  site.release = { build: "v1", collectedAt: "2031-01-01" };
+  const back = await visit(context);
+  expect(await dataOf(back.page)).toBe("2031-01-01");
+  await plansOffline(context, back.page, "01/01/2031");
+});
+
+test("a phone with the worker of before moves to the new one, and back", async ({
+  context,
+}) => {
+  site.release = { build: "v1", collectedAt: "2031-01-01", oldWorker: true };
+  const before = await visit(context);
+  console.log(`first visit, old worker: ${before.asked.length} requests`);
+  await before.page.close();
+
+  site.release = { build: "v2", collectedAt: "2031-01-02" };
+  const updated = await visit(context);
+  expect(await dataOf(updated.page)).toBe("2031-01-02");
+  await plansOffline(context, updated.page, "02/01/2031");
+  await updated.page.close();
+
+  site.release = { build: "v3", collectedAt: "2031-01-03", oldWorker: true };
+  const back = await visit(context);
+  expect(await dataOf(back.page)).toBe("2031-01-03");
+  await plansOffline(context, back.page, "03/01/2031");
+});
