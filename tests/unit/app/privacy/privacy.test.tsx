@@ -21,6 +21,11 @@ describe("privacy page", () => {
     ]);
     expect(
       screen.getByText(
+        "Avaliações de professores: o UnDb, a planilha de avaliações do @UnBGeral, as páginas públicas do AvaliaUnB (avaliaunb.com.br) e grupos de WhatsApp de estudantes. As médias saem a partir de três respostas, com o número de avaliações. Sem avaliação é neutro, nunca negativo.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         "Frases curtas sobre as aulas, da planilha e dos grupos: reescritas sem o nome de quem escreveu e aprovadas antes de publicar pelo mantenedor ou, a pedido dele, por um modelo de IA de um serviço externo, que também pode corrigir o texto e lê só trechos com os nomes trocados por marcadores. Comentários do questionário nunca vão para esse modelo. Cada uma sai com o mês mais recente e, quando mais de uma pessoa disse o mesmo, com quantas foram.",
       ),
     ).toBeTruthy();

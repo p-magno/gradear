@@ -21,6 +21,11 @@ describe("the page of the opinions", () => {
     expect(metadata.title).toMatch(/De onde vêm as opiniões/);
   });
 
+  it("says what each source is, and nothing about who authorised it", () => {
+    render(<Opinions />);
+    expect(document.body.textContent).not.toMatch(/autoriza|permiss/i);
+  });
+
   it("says how they become a rating, and that no rating counts against nobody", () => {
     render(<Opinions />);
     expect(screen.getByText(/a partir de três respostas/)).toBeTruthy();
