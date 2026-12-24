@@ -24,3 +24,4 @@ and follows the numbering of the files in `docs/adr/`.
 - [0043. Four stops, the past apart from the plan, and comments first](0043-four-stops-and-comments-first.md)
 - [0042. A tour over the real screens](0042-a-tour-over-the-real-screens.md)
 - [0041. Warn about prerequisites, and cut nothing](0041-warn-about-prerequisites.md)
+- [0057. A picture of the week in two looks](0057-a-picture-of-the-week-in-two-looks.md)
