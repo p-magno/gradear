@@ -11,7 +11,7 @@ the reason behind every point, and helps them compare and choose. It covers the 
 
 **Documentation:** <https://p-magno.github.io/gradear/> (the specs, the glossary, the decisions and the changelog).
 
-**Open it:** <https://gradear.com.br>, with the 2027.1 undergraduate offering of 59 units of UnB, on its four campuses: 3,098 courses and 5,663 sections, read from SIGAA between 2026-12-19 and 21. Music and Tourism are still missing.
+**Open it:** <https://gradear.com.br>, with the 2027.1 undergraduate offering of 63 units of UnB, on its four campuses: 3,366 courses and 6,091 sections, read from SIGAA between 2026-12-19 and 23.
 
 > **v0.1.0** (2026-12-19): the whole first version works for one student. Since then: a guided path of three questions, a new
 > look, the codes ready for SIGAA and a plan B for each section. Next: five classmates test it (v1).

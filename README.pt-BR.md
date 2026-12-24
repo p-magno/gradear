@@ -12,8 +12,8 @@ nota de 0 a 100 com o motivo de cada ponto e ajuda a comparar e escolher. Atende
 **Documentação:** <https://p-magno.github.io/gradear/pt-BR/> (as especificações, o glossário, as decisões e o histórico
 de mudanças).
 
-**Abra:** <https://gradear.com.br>, com a oferta de graduação de 2027.1 de 59 unidades da UnB, nos quatro campi:
-3.098 disciplinas e 5.663 turmas, lidas do SIGAA entre 19 e 21/12/2026. Ainda faltam Música e Turismo.
+**Abra:** <https://gradear.com.br>, com a oferta de graduação de 2027.1 de 63 unidades da UnB, nos quatro campi:
+3.366 disciplinas e 6.091 turmas, lidas do SIGAA entre 19 e 23/12/2026.
 
 > **v0.1.0** (19/12/2026): a primeira versão inteira funciona para um estudante. Desde então: um caminho guiado de três
 > perguntas, um visual novo, os códigos prontos para o SIGAA e um plano B para cada turma. A seguir: cinco colegas vão
