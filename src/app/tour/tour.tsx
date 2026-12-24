@@ -19,6 +19,7 @@ export function Tour() {
   const { on, step, borrowed, move, renew, end } = useTour();
   const { panel, open } = useWorkspace();
   const title = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement>(null);
   const { title: name, text, lent, mark, panel: home } = STEPS[step];
   const ready = !!open;
 
@@ -44,6 +45,10 @@ export function Tour() {
       // A long list is shown from its beginning; anything else, away from the card.
       const tall = (target?.getBoundingClientRect().height ?? 0) > 300;
       target?.scrollIntoView?.({ block: tall ? "start" : "center" });
+      // On a small phone the card takes the middle too.
+      const foot = card.current?.getBoundingClientRect().top ?? Infinity;
+      if (target && target.getBoundingClientRect().bottom > foot)
+        target.scrollIntoView?.({ block: "start" });
     }, 50);
     return () => {
       clearInterval(wait);
@@ -58,8 +63,9 @@ export function Tour() {
   const last = step === STEPS.length - 1;
   return (
     <section
+      ref={card}
       aria-labelledby="tour-title"
-      className="sticky bottom-0 z-20 mx-auto mt-6 max-w-[560px] rounded-card border-2 border-accent bg-surface p-4 shadow-(--shadow-window)"
+      className="sticky bottom-0 z-20 mx-auto mt-6 max-w-[560px] rounded-card border-2 border-accent bg-surface p-3 shadow-(--shadow-window) md:p-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -84,11 +90,11 @@ export function Tour() {
           Sair
         </button>
       </div>
-      <p id="tour-text" className="mt-1 text-sm text-ink-muted">
+      <p id="tour-text" className="text-sm text-ink-muted md:mt-1">
         {text}
         {borrowed && lent && ` ${lent}`}
       </p>
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <div className="mt-2 flex flex-wrap justify-end gap-2 md:mt-3">
         {step > 0 && (
           <button
             type="button"
