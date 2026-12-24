@@ -152,6 +152,16 @@ describe("the limit of GitHub", () => {
     },
   );
 
+  it("also stops the answer that was still trying", async () => {
+    onWrite = () => new Response(null, { status: 409 });
+    const trying = answerOf(send());
+    await vi.advanceTimersByTimeAsync(0);
+    onList = () => new Response(null, { status: 429 });
+    expect((await send("two")).status).toBe(429);
+    expect((await trying).status).toBe(429);
+    expect(writes).toBe(1);
+  });
+
   it("is not blamed for a 403 of a refused token", async () => {
     onWrite = () =>
       Response.json({ message: "Resource not accessible" }, { status: 403 });
