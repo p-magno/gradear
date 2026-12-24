@@ -122,7 +122,7 @@ describe("a GitHub that does not answer", () => {
     onWrite = silence;
     const { status, took } = await answerOf(send());
     expect(status).toBe(502);
-    expect(took).toBe(writeMs + 5000);
+    expect(took).toBe(5000);
     expect(writes).toBe(1);
   });
 

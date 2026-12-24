@@ -10,6 +10,7 @@ const maxBytes = 4096;
 // GitHub takes one write at a time on a branch and answers 409 to the others (ADR 0046).
 const conflict = { tries: 5, firstWaitMs: 300, totalMs: 8000 };
 const leastPauseMs = 60_000;
+const answerMs = 5000;
 /** Until when GitHub asked us to stop. Each copy of the server has its own. */
 let pausedUntil = 0;
 
@@ -65,6 +66,10 @@ export async function readSubmission(request: Request) {
   return readBody(request.body).catch(invalid);
 }
 
+/** Gives up on a GitHub that does not answer, so that the person is told. */
+const askGitHub = (url: string, init: RequestInit) =>
+  fetch(url, { ...init, signal: AbortSignal.timeout(answerMs) });
+
 /** The limit of GitHub comes as 429 or 403, but a 403 may also be a refused token. */
 async function noteLimit(response: Response) {
   const { status, headers } = response;
@@ -79,6 +84,7 @@ async function noteLimit(response: Response) {
   if (!limited) return;
   const reset = Number(headers.get("x-ratelimit-reset")) || 0;
   pausedUntil = Math.max(
+    pausedUntil,
     Date.now() + Math.max(retryAfter * 1000, leastPauseMs),
     usedUp ? reset * 1000 : 0,
   );
@@ -89,7 +95,7 @@ async function putFile(url: string, init: RequestInit) {
   const endsAt = Date.now() + conflict.totalMs;
   let longestWait = conflict.firstWaitMs;
   for (let left = conflict.tries - 1; ; left -= 1) {
-    const response = await fetch(url, init);
+    const response = await askGitHub(url, init);
     if (response.status !== 409 || left === 0) return response;
     const wait = randomInt(conflict.firstWaitMs / 2, longestWait + 1);
     if (Date.now() + wait > endsAt) return response;
@@ -104,7 +110,7 @@ async function countFiles(
   folder: Submission["folder"],
   prefix: string,
 ) {
-  const response = await fetch(inboxTree, {
+  const response = await askGitHub(inboxTree, {
     method: "GET",
     headers,
     cache: "no-store",
@@ -149,6 +155,8 @@ export async function writeInbox(submission: Submission) {
   try {
     const count = await countFiles(headers, submission.folder, prefix);
     if (count >= hourlyCap[submission.folder]) return busy(submission.folder);
+    // Another answer may have reached the limit during the count.
+    if (Date.now() < pausedUntil) return busy(submission.folder);
     const json = JSON.stringify(
       deletion
         ? { schemaVersion: 1, deleteHash: submission.deleteHash }
