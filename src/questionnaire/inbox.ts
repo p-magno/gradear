@@ -1,3 +1,5 @@
+import { randomInt } from "node:crypto";
+
 const repository = "https://api.github.com/repos/p-magno/gradear-dados/";
 const inbox = repository + "contents/inbox/";
 // The contents endpoint stops at 1,000 files; the tree goes to 100,000 and says when it was cut.
@@ -5,6 +7,11 @@ const inboxTree = repository + "git/trees/inbox?recursive=1";
 // One file is one write, and GitHub takes about 500 an hour from the account (ADR 0046).
 const hourlyCap = { questionnaire: 400, deletions: 60 };
 const maxBytes = 4096;
+// GitHub takes one write at a time on a branch and answers 409 to the others (ADR 0046).
+const conflict = { tries: 5, firstWaitMs: 300, totalMs: 8000 };
+const leastPauseMs = 60_000;
+/** Until when GitHub asked us to stop. Each copy of the server has its own. */
+let pausedUntil = 0;
 
 function errorResponse(status: number, error: string) {
   return Response.json({ error }, { status });
@@ -17,6 +24,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function tooMany(error: string) {
   return errorResponse(429, error);
 }
+
+const busy = () => tooMany("Muitas respostas agora. Tente de novo mais tarde.");
 
 export function invalid() {
   return errorResponse(400, "Resposta inválida.");
@@ -53,6 +62,40 @@ export async function readSubmission(request: Request) {
   return readBody(request.body).catch(invalid);
 }
 
+/** The limit of GitHub comes as 429 or 403, but a 403 may also be a refused token. */
+async function noteLimit(response: Response) {
+  const { status, headers } = response;
+  if (status !== 403 && status !== 429) return;
+  const retryAfter = Number(headers.get("retry-after")) || 0;
+  const usedUp = headers.get("x-ratelimit-remaining") === "0";
+  const limited =
+    status === 429 ||
+    retryAfter > 0 ||
+    usedUp ||
+    /rate limit/i.test(await response.text());
+  if (!limited) return;
+  const reset = Number(headers.get("x-ratelimit-reset")) || 0;
+  pausedUntil = Math.max(
+    Date.now() + Math.max(retryAfter * 1000, leastPauseMs),
+    usedUp ? reset * 1000 : 0,
+  );
+}
+
+/** Tries again only when another answer was being written at the same time. */
+async function putFile(url: string, init: RequestInit) {
+  const endsAt = Date.now() + conflict.totalMs;
+  let longestWait = conflict.firstWaitMs;
+  for (let left = conflict.tries - 1; ; left -= 1) {
+    const response = await fetch(url, init);
+    if (response.status !== 409 || left === 0) return response;
+    const wait = randomInt(conflict.firstWaitMs / 2, longestWait + 1);
+    if (Date.now() + wait > endsAt) return response;
+    await new Promise((done) => setTimeout(done, wait));
+    if (Date.now() < pausedUntil) return response;
+    longestWait *= 2;
+  }
+}
+
 async function countFiles(
   headers: Headers,
   folder: Submission["folder"],
@@ -64,6 +107,7 @@ async function countFiles(
     cache: "no-store",
   });
   if (response.status === 404) return 0;
+  await noteLimit(response);
   if (!response.ok) throw new Error("Cannot list inbox");
   const listing: {
     truncated: boolean;
@@ -92,6 +136,7 @@ export async function writeInbox(submission: Submission) {
   const deletion = submission.folder === "deletions";
   const token = process.env.GRADEAR_INBOX_TOKEN;
   if (!token) return errorResponse(503, "Serviço indisponível.");
+  if (Date.now() < pausedUntil) return busy();
   const headers = new Headers({
     Authorization: "Bearer " + token,
     "Content-Type": "application/json",
@@ -100,14 +145,13 @@ export async function writeInbox(submission: Submission) {
   const prefix = receivedAt.replaceAll(/[-T]/g, "");
   try {
     const count = await countFiles(headers, submission.folder, prefix);
-    if (count >= hourlyCap[submission.folder])
-      return tooMany("Muitas respostas agora. Tente de novo mais tarde.");
+    if (count >= hourlyCap[submission.folder]) return busy();
     const json = JSON.stringify(
       deletion
         ? { schemaVersion: 1, deleteHash: submission.deleteHash }
         : { schemaVersion: 1, id, receivedAt, ...submission.answer },
     );
-    const response = await fetch(folder + "/" + prefix + "-" + id + ".json", {
+    const response = await putFile(folder + "/" + prefix + "-" + id + ".json", {
       method: "PUT",
       headers,
       body: JSON.stringify({
@@ -122,8 +166,10 @@ export async function writeInbox(submission: Submission) {
       return deletion
         ? new Response(null, { status: 202 })
         : Response.json({ code: submission.code }, { status: 201 });
+    await noteLimit(response);
   } catch {
     // Never expose GitHub errors or request details.
   }
+  if (Date.now() < pausedUntil) return busy();
   return errorResponse(502, "Não foi possível salvar a resposta.");
 }
