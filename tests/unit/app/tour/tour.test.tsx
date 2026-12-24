@@ -17,6 +17,13 @@ import { Planner } from "../../../../src/app/planner/planner";
 import { STEPS } from "../../../../src/app/tour/steps";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
+/** The real one, counted: it takes up to 300 ms, so it must not run at every render. */
+vi.mock("../../../../src/app/entry/example-week", async (original) => {
+  const real =
+    await original<typeof import("../../../../src/app/entry/example-week")>();
+  return { ...real, exampleWeek: vi.fn(real.exampleWeek) };
+});
+
 const sample = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
 
@@ -267,6 +274,42 @@ describe("the tour", () => {
     await click("Sair");
     expect(location.hash).not.toContain("d=");
     expect(location.hash).toContain("c=darcy-ribeiro");
+  });
+
+  it("keeps a course of the example that became optional when the campus changes", async () => {
+    await site();
+    await click(/Primeira vez aqui/);
+    await click("Próximo");
+    await click(/: obrigatória$/);
+    const changed = wanted();
+    expect(changed).toContain("~");
+    await click("Próximo");
+    await click(/^Darcy Ribeiro/);
+    await click(/^Gama/);
+    expect(location.hash).toContain("c=darcy-ribeiro");
+    expect(wanted()).toBe(changed);
+    await click("Sair");
+    expect(wanted()).toBe(changed);
+  });
+
+  it("tries another example at each change of campus until one fits, and only then", async () => {
+    // Nothing in the sample is at Planaltina.
+    await site("/#c=gama.planaltina");
+    const press = await campusStep();
+    const first = wanted();
+    await press(/Gama/);
+    expect(wanted()).toBe(first);
+    vi.mocked(exampleWeek).mockClear();
+    await click("Próximo");
+    await click("Voltar");
+    expect(exampleWeek).not.toHaveBeenCalled();
+    await click(/^Darcy Ribeiro/);
+    expect(exampleWeek).toHaveBeenCalledTimes(1);
+    expect(wanted()).toBeTruthy();
+    expect(wanted()).not.toBe(first);
+    await click("Próximo");
+    await click("Próximo");
+    expect(await deckShown()).toBeTruthy();
   });
 
   it("never changes the student's own courses when the campus changes", async () => {

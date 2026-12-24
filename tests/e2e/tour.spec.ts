@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { readOffering } from "../../src/adapters/unb/offering";
 import { STEPS } from "../../src/app/tour/steps";
+import { shortName } from "../../src/text/short-name";
 
 test("someone new goes through the site and starts with an empty list", async ({
   page,
@@ -87,6 +89,32 @@ test("who leaves the campus of the example still gets a deck, and an equivalent 
   await next.click();
   await next.click();
   await expect(page.getByLabel("Baralho de semanas")).toBeVisible();
+  // Every class of the card, and of the week that opens next, is at the only campus accepted.
+  const { offering } = await (await page.request.get("/data/term.json")).json();
+  const atDarcy = readOffering(offering).courses.flatMap(({ name, sections }) =>
+    sections
+      .filter(({ campus }) => campus === "darcy-ribeiro")
+      .map(({ id }) => `${shortName(name)}, turma ${id}`),
+  );
+  const card = await page
+    .getByRole("group", { name: /^Semana da grade/ })
+    .getByRole("img")
+    .evaluateAll((blocks) =>
+      blocks.map((block) =>
+        block.getAttribute("aria-label")!.replace(/, .*(?=, turma)/, ""),
+      ),
+    );
+  expect(card.length).toBeGreaterThan(0);
+  expect(card.filter((block) => !atDarcy.includes(block))).toEqual([]);
+  await next.click();
+  const places = page
+    .getByRole("region", { name: "Grade aberta" })
+    .getByRole("listitem")
+    .filter({ hasText: /, sala / });
+  await expect(places.first()).toBeVisible();
+  await expect(
+    places.filter({ hasNotText: "Darcy Ribeiro, sala" }),
+  ).toHaveCount(0);
 
   // In the invented sample, CIC0094 (Darcy Ribeiro) counts for FGA0073 (Gama).
   await page.goto("/#d=FGA0073&s=disciplinas");
