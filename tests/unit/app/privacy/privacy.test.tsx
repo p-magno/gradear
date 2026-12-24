@@ -16,7 +16,7 @@ describe("privacy page", () => {
       "O que fica no seu aparelho",
       "O que chega ao servidor",
       "De onde vêm os dados",
-      "Questionário depois do histórico",
+      "Questionário sobre as aulas",
       "Pedir correção ou retirada",
     ]);
     expect(document.body.textContent).not.toMatch(/autoriza|permiss/i);
@@ -43,6 +43,11 @@ describe("privacy page", () => {
     expect(
       screen.getByText(
         "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Também dá para responder sem histórico, na página “Avaliar um docente”: você escolhe a disciplina, o docente e o período, e nenhum histórico é lido. Essa resposta leva o aviso “sem histórico”, e o site mostra só quantas vieram assim.",
       ),
     ).toBeTruthy();
     expect(

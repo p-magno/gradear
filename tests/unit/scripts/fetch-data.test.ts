@@ -572,6 +572,43 @@ describe("fetch-data and the ratings", () => {
     expect(build("0").reviews).toEqual([]);
   });
 
+  it("tells how many answered without a transcript, only for the questionnaire", () => {
+    const dir = clone({ "fcte.json": taught });
+    const told = [2, 5, 6, 0, -1, 1.5, "2", undefined];
+    const rows = told.map((withoutTranscript) => ({
+      ...review,
+      count: 5,
+      counts: { teaching: 5, recommend: 5, difficulty: 5 },
+      withoutTranscript,
+    }));
+    for (const source of ["questionnaire", "groups"])
+      writeFileSync(
+        join(dir, `data/reviews/${source}.json`),
+        JSON.stringify({
+          schemaVersion: 1,
+          source,
+          collectedAt: "2026-12-24",
+          reviews: rows,
+        }),
+      );
+    const { reviews } = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    }).term;
+    const counts = (name: string) =>
+      reviews
+        .find(({ source }: { source: string }) => source === name)
+        .reviews.map(
+          (row: { withoutTranscript?: number }) => row.withoutTranscript,
+        );
+    expect(counts("questionnaire")).toEqual([
+      2,
+      5,
+      ...Array.from({ length: 6 }, () => undefined),
+    ]);
+    expect(counts("groups")).toEqual(told.map(() => undefined));
+  });
+
   it("asks three people of each number of the groups, one by one", () => {
     const dir = clone({ "fcte.json": taught });
     const groups = {

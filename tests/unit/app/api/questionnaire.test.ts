@@ -60,6 +60,7 @@ afterEach(() => {
 it.each([
   {},
   { comment: "Ótimo", result: { status: "approved", mention: "MS" } },
+  { comment: "Ótimo", origin: "open" },
 ])("writes only allowed fields %j", async (optional) => {
   github
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
@@ -127,6 +128,9 @@ it.each([
   { result: { status: "other", mention: "SS" } },
   { result: { status: "failed", mention: "X" } },
   { result: null },
+  { origin: "transcript" },
+  { origin: null },
+  { origin: "open", result: { status: "approved", mention: "MS" } },
 ])("rejects invalid field %#", async (patch) => {
   expect((await submit({ ...valid, ...patch })).status).toBe(400);
   expect(github).not.toHaveBeenCalled();
