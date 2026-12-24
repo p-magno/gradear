@@ -285,8 +285,9 @@ describe("a pair of courses", () => {
       direct: new Set(direct),
     }).alternatives[0];
 
-  it("has the same key however the catalogue lists it", () => {
+  it("has the same key and order however the catalogue lists it", () => {
     expect(asked([]).key).toBe("A1+B2");
+    expect(asked([]).courses.map(({ code }) => code)).toEqual(["A1", "B2"]);
   });
   it("has no sections when one of the two has none", () => {
     expect(asked([]).state).toBe("no-sections");

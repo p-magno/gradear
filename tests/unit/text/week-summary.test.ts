@@ -76,6 +76,14 @@ describe("miniWeek", () => {
     expect(bands).toHaveLength(6);
     expect(bands[5][1]).toBe("B");
   });
+  it("shows a class that starts at 18h in the night band", () => {
+    const { bands } = miniWeek([section("A", "2T6")]);
+    expect(bands).toHaveLength(6);
+    expect(bands[5][0]).toBe("A");
+  });
+  it("adds the night band for a section that also meets by day", () => {
+    expect(miniWeek([section("A", "2M1 3N1")]).bands).toHaveLength(6);
+  });
   it("adds a band for the night only when there is a class in it", () => {
     expect(miniWeek([section("A", "2N12")]).bands).toHaveLength(6);
     expect(miniWeek([section("A", "2M12")]).bands).toHaveLength(5);

@@ -115,6 +115,8 @@ describe("narrowNames", () => {
     ["Psiquiatria", "Psiq."],
     ["Administração", "Admin."],
     ["Redes e Dad…", "Redes e Dad."],
+    ["Elétrica", "Elétr."],
+    ["Filosofia", "Filos."],
     ["Prática (Teórica) XVIII", "Prática (Teórica) XVIII"],
   ])("cuts long words where they can be read: %s -> %s", (name, expected) => {
     expect(narrowNames([name]).get(name)).toBe(expected);
@@ -140,6 +142,10 @@ describe("narrowNames", () => {
     [
       ["Comunicação 1", "Comunicacionais 1"],
       ["Comunicação 1", "Comunicac. 1"],
+    ],
+    [
+      ["Comunicabilidade", "Comunicacionais", "Comunicação"],
+      ["Comunicabil.", "Comunicac.", "Comunicação"],
     ],
   ])("shows no more than it takes to tell %j apart", (names, cuts) => {
     expect([...narrowNames(names).values()]).toEqual(cuts);

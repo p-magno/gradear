@@ -36,6 +36,14 @@ describe("loadedFiles", () => {
     ]);
   });
 
+  it("keeps nothing whose path only resembles one of those", () => {
+    const entries = [
+      { name: `${ORIGIN}/old/data/term.json` },
+      { name: `${ORIGIN}/data/term.json.map` },
+    ];
+    expect(loadedFiles(entries, ORIGIN)).toEqual([]);
+  });
+
   it("lists a file once", () => {
     const entry = { name: `${ORIGIN}/_next/static/chunks/a.js` };
     expect(loadedFiles([entry, entry], ORIGIN)).toHaveLength(1);

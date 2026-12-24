@@ -26,7 +26,7 @@ describe("completedCodes", () => {
   });
   it("keeps apart what was taken from what an equivalence fulfilled", () => {
     const transcript: Transcript = {
-      courses: [course("A1", true)],
+      courses: [course("A1", true), course("B2", false)],
       pending: [],
       equivalences: [{ fulfilled: "C3", by: "A1" }],
       warnings: [],

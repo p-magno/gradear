@@ -83,6 +83,9 @@ describe("plan", () => {
         { course: "C", found: 1 },
       ]);
     });
+    it("suggests no course to let go when something fits", () => {
+      expect(drops([only("A", "2M12"), only("B", "3M12")])).toEqual([]);
+    });
     it("leaves out a course whose release would not help", () => {
       expect(
         drops([only("A", "2M12"), only("B", "2M12"), only("C", "2M12")]),
