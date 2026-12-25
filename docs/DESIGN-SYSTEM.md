@@ -54,7 +54,7 @@ Calculado como no protótipo: `c / 12,92` até 0,04045 e `((c + 0,055) / 1,055) 
 
 | Componente | Computador | Celular (390×844) |
 |---|---|---|
-| Janela `.window` | até 1256×836, 93vw × 90dvh, raio 25, sombra `--shadow-window`; só o conteúdo rola | largura total, margens de 8, raio 19 |
+| Janela `.window` | até 1256×836, 93vw × 90dvh, raio 25, sombra `--shadow-window`; só o conteúdo rola | largura total, margens de 8, raio 19; o conteúdo fica a 14 px das bordas (`--pad`) |
 | Trilho `nav[aria-label=Principal]` | 72 de largura, botões de 52, marca de 44; Matérias, Grades, Semana, Comparar, Pesos (e Guia com o caminho ligado) | barra de 62 embaixo, mesmas ações; tema e marca saem do trilho |
 | Painel esquerdo `aside[aria-label=Menu]` | 232 (204 até 1160 px): minha matrícula, grade aberta com as turmas, atalhos, cartão da paisagem e rodapé | vira o diálogo "Menu" |
 | Cabeçalho | 64: caminho e botão da nota | 55: menu, marca, nota e tema |
