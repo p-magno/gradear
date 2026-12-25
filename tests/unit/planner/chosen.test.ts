@@ -42,6 +42,7 @@ describe("chosenSchedule", () => {
   });
   it.each([
     ["a section that is not offered", "A-09+B-02"],
+    ["one unknown name beside a good one", "A-02+Z-01"],
     ["sections that clash", "A-01+B-01"],
     ["the same course twice", "A-01+A-02"],
     ["a required course missing", "B-02"],

@@ -47,8 +47,8 @@ export function withSections(
 }
 
 /**
- * Leaves one Section for each time and Campus, a preferred one first, then the one that scores
- * the most by itself: at the same times, only what belongs to the Section (seats, Professors)
+ * Leaves one Section for each time and Campus, a preferred one first, an avoided one last,
+ * then the one that scores the most by itself: at the same times, only what belongs to the Section (seats, Professors)
  * can tell them apart. It says how many it stands for, so that the counts stay true. The best
  * ones come first, which matters when the search has to stop halfway.
  */
@@ -56,6 +56,7 @@ export function groupSameTimes(
   candidates: readonly Candidate[],
   { context, weights }: { context: Context; weights: Weights },
   preferred: ReadonlySet<string> = new Set(),
+  avoided: ReadonlySet<string> = new Set(),
 ): Candidate[] {
   return candidates.map((candidate) => {
     const groups = new Map<
@@ -66,7 +67,8 @@ export function groupSameTimes(
       const key = weekKey(section);
       const score =
         scoreOf(factsOf([section]), context, weights) +
-        (preferred.has(sectionKey(section)) ? 1000 : 0);
+        (preferred.has(sectionKey(section)) ? 1000 : 0) -
+        (avoided.has(sectionKey(section)) ? 1000 : 0);
       const group = groups.get(key);
       if (!group) groups.set(key, { best: section, score, ways: 1 });
       else {

@@ -35,7 +35,7 @@ import { candidatesWith } from "../../equivalents/candidates";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
 import { play } from "../sound/play";
-import { preferredSections } from "../../planner/prefer";
+import { sectionsByChoice, withoutCourses } from "../../planner/professors";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Panel } from "./choices";
@@ -93,6 +93,7 @@ function withSeat(sections: readonly Section[]): readonly Section[] {
 function contextFor(
   candidates: readonly Candidate[],
   { ratings, difficulty }: Reviews,
+  passRates: PassRates,
   about: Pick<Context, "avoid" | "shift" | "locked">,
 ): Context {
   const professors = new Set(
@@ -107,6 +108,12 @@ function contextFor(
     ),
     ratings: new Map([...ratings].filter(([name]) => professors.has(name))),
     difficulty: new Map([...difficulty].filter(([code]) => codes.has(code))),
+    passRates: new Map(
+      [...codes].flatMap((code) => {
+        const rate = passRates.ofCourse(code);
+        return rate ? [[code, rate] as const] : [];
+      }),
+    ),
   };
 }
 
@@ -149,7 +156,7 @@ function useWorkspaceState(
     shift,
     pinned,
     favourites,
-    prefer,
+    professors,
     campuses,
     alternatives,
     selected,
@@ -234,7 +241,7 @@ function useWorkspaceState(
     });
     if (candidates.length === 0) return null;
     const counted = new Set(candidates.flatMap((c) => c.fulfils ?? [c.code]));
-    const context = contextFor(candidates, reviews, {
+    const context = contextFor(candidates, reviews, passRates, {
       avoid,
       shift,
       locked: waysToOpen,
@@ -250,13 +257,14 @@ function useWorkspaceState(
       keep: KEPT,
       weights: relevantWeights(weightsFromTiers(tiers), context),
       context,
-      preferred: preferredSections(candidates, reviews.ratings, prefer),
+      ...sectionsByChoice(candidates, professors),
     };
   }, [
-    prefer,
+    professors,
     offering,
     catalog,
     reviews,
+    passRates,
     avoid,
     shift,
     wanted,
@@ -461,7 +469,7 @@ function useWorkspaceState(
       ),
     });
   }
-  /** Taking a course off the list lets go of the accepted alternatives that count for no one. */
+  /** Taking a course off the list lets go of its professors and of the alternatives left for no one. */
   function chooseWanted(next: Wanted[]) {
     const counts = (key: string) =>
       next.some(({ code }) =>
@@ -469,7 +477,18 @@ function useWorkspaceState(
           .get(code)
           ?.equivalents?.some((list) => keyOf(list) === key),
       );
-    choose({ wanted: next, alternatives: alternatives.filter(counts) });
+    const gone = wanted.filter(
+      ({ code }) => !next.some((w) => w.code === code),
+    );
+    choose({
+      wanted: next,
+      alternatives: alternatives.filter(counts),
+      // Out of sight in the step, they would still go in the link.
+      professors: withoutCourses(
+        professors,
+        gone.map(({ code }) => code),
+      ),
+    });
   }
   function reject(alternative: Alternative) {
     choose({ alternatives: alternatives.filter((k) => k !== alternative.key) });

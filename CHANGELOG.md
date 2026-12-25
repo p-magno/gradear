@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Anyone can rate a professor at `/avaliar`, without a transcript; the site says how many answers came that way, and they count like the others (#238, ADR 0055).
+- "Dificuldade equilibrada" also reads the official pass rate: a course is hard when less than 60% of at least 30 students passed, or when the opinions say so. The hard courses go from 9 to 59 (#234, ADR 0054).
+- Section details show the approval of Cálculo 1 and the failure of CCA0015 and CCA0077 by term, as UnB sent them, saying that the number of students is missing (#235, ADR 0056).
+- What the free seats mean at each stage of the enrollment: until the second round closes, some or all may be reserved for other degrees; in the extraordinary enrollment, first come, first served (#206, ADR 0051).
+- The tour has a step for the choice of campus and shows where an equivalent at another campus appears: seven steps in all (#205).
+- Every sentence about a professor tells how many reports are behind it: "Relato de uma pessoa" or "N relatos" (#204).
+- An official pass rate that counts withdrawals says so, with the number of enrollments (#215).
+- Where a professor has only a count of reviews, the site says what the rating needs. The page of the opinions and the privacy page tell which sentences are made from closed answers, with no AI and no approval one by one (#218).
 - Official pass rates of the term 2022.1, released by UnB under the Access to Information Law, by course and by professor, each with the term and the number of students; they stay out of the score. The public data file may now take 350 KB compressed (ADR 0049).
 - AvaliaUnB as a source of ratings and of rewritten comments, with its name, a link and the number of ratings (ADR 0047).
 - "Quero pegar" shows how many mandatory courses wait for each one, the whole chain included, and a touch names what opens now and what comes later (ADR 0045).
@@ -63,6 +71,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A visit asks the network only for what can change: from 9 requests to 4 from the third visit on. The planner works offline right after an update (#240).
+- Mutation testing asks for more: the floors go from 70% to 85% in the domain and from 50% to 80% in the rest, after new tests took the scores of `main` from 88.27% to 93.53% and from 83.19% to 92.34% (#203).
+- The build reads gradear-dados in one request instead of more than 400, all from the same commit (#220).
+- The page of the opinions and the privacy page name the sources without the note about permission.
 - The site is now at <https://gradear.com.br>. The old address takes to the same page, with the choices saved on the device; the transcript has to be read again (ADR 0048).
 - One connection can send up to 30 questionnaire answers in ten minutes, and the whole site up to 400 an hour (it was 60). The count no longer loses files when the inbox has more than 1,000. The IP address is not kept, and the privacy page says how it is used. When a limit is reached, the screen says why and keeps what was answered (ADR 0046).
 - The opinions show the comments first, with one rating and the total. The name of each source left the screens (ADR 0043).
@@ -80,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- One connection can ask for 20 deletions of answers in an hour, counted apart from the answers it sends, and the screen says when that limit is reached (#236, ADR 0046).
+- Answers sent at the same time are tried again instead of lost. When the site cannot tell whether an answer was saved, the screen says so and asks not to send it again (#241, ADR 0046).
 - The names of the courses no longer break in the middle of a word on the card of the deck: a long word is cut where it can be read, and the card is wider on a laptop 1280 px wide.
 - No missing course is called "not loaded yet" because the offering does not name its unit: the units come from the curricula.
 - On wide screens the deck shows three whole cards again: the one in front covered the other two.

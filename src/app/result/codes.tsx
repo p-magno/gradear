@@ -3,12 +3,8 @@
 import { useState } from "react";
 import type { Section } from "../../engine/section";
 import { sigaaLine, sigaaText } from "../../export/sigaa";
-import {
-  campusName,
-  describePlace,
-  describeTimes,
-  listOf,
-} from "../../text/format";
+import { describePlace, describeTimes } from "../../text/format";
+import { SeatsNotice } from "./seats-notice";
 
 const BUTTON =
   "min-h-11 shrink-0 rounded-control border border-line-strong px-3 text-sm font-medium whitespace-nowrap hover:bg-surface-2 md:min-h-9";
@@ -19,12 +15,11 @@ const keyOf = ({ course, id }: Section) => `${course}-${id}`;
 export function Codes({
   picks,
   names,
-  home,
+  term,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
-  /** The campus the student studies at; a Section elsewhere may have reserved seats. */
-  home: string;
+  term: string;
 }) {
   const [message, setMessage] = useState("");
   /** What to copy by hand: one section ("course-id") or all. The text follows the schedule. */
@@ -46,13 +41,6 @@ export function Codes({
       setManual(what);
     }
   }
-  const elsewhere = [
-    ...new Set(
-      picks
-        .map(({ campus }) => campus)
-        .filter((c) => c !== home && c !== "unknown"),
-    ),
-  ];
   return (
     <section
       aria-labelledby="codes-title"
@@ -73,13 +61,7 @@ export function Codes({
           Copiar os {picks.length} códigos
         </button>
       </div>
-      {elsewhere.length > 0 && (
-        <p className="rounded-card bg-mid-soft p-3 text-sm text-mid">
-          Confira as vagas reservadas: há turma de outro campus (
-          {listOf(elsewhere.map(campusName))}), e o SIGAA pode reservar vagas
-          para os alunos de lá.
-        </p>
-      )}
+      <SeatsNotice term={term} />
       <ul className="grid gap-2 md:grid-cols-2">
         {picks.map((section) => (
           <li

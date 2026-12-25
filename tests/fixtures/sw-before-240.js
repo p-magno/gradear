@@ -1,3 +1,4 @@
+// The worker the site had until December 2026 (public/sw.js before #240): phones out there still hold it.
 importScripts("/sw-version.js");
 
 const CACHE = `gradear-${self.GRADEAR_BUILD}`;

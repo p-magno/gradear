@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -192,115 +193,118 @@ describe("fetch-data and the catalogue", () => {
 });
 
 describe("fetch-data from the private repository", () => {
-  const mock = (listing: unknown, failing = "", curricula: unknown = null) => {
-    const dir = mkdtempSync(join(tmpdir(), "fetch-mock-"));
-    const file = join(dir, "mock.mjs");
+  const TOKEN = "secret-token";
+  const TARBALL = "https://api.github.com/repos/p-magno/gradear-dados/tarball";
+  const repository = () => {
+    const dir = cloneWithCurricula({
+      "6360-2.json": curriculum("6360/2"),
+      "6360-10.json": curriculum("6360/10"),
+      "6360-2.rejected.json": "not even json",
+    });
     writeFileSync(
-      file,
-      `const files = ${JSON.stringify({
-        "fcte.json": offering("2026-12-19", "A1", "01"),
-        "ic.json": offering("2026-12-18", "B2", "01"),
-        "components.json": JSON.parse(
-          readFileSync(join(sample, "catalog.json"), "utf8"),
-        ),
-        "undb.json": JSON.parse(
-          readFileSync(join(sample, "reviews-undb.json"), "utf8"),
-        ),
-        "spreadsheet.json": JSON.parse(
-          readFileSync(join(sample, "reviews-spreadsheet.json"), "utf8"),
-        ),
-        "6360-2.json": curriculum("6360/2"),
-      })};
-globalThis.fetch = async (url) => {
-  const name = String(url).split("/").pop();
-  console.error("GET " + String(url).replace("https://api.github.com/repos/p-magno/gradear-dados/contents/", ""));
-  if (${JSON.stringify(failing)} && name === ${JSON.stringify(failing)}) return new Response("no", { status: 500 });
-  if (name === "verified.json" || name === "lines.json" || name === "groups.json" || name === "questionnaire.json" || name === "avaliaunb.json" || name === "pass-rates.json") return new Response(null, { status: 404 });
-  if (name === "2027.1") return Response.json(${JSON.stringify(listing)});
-  if (name === "curriculum") {
-    return ${JSON.stringify(curricula)} === null ? new Response("no", { status: 404 }) : Response.json(${JSON.stringify(curricula)});
-  }
-  return new Response(JSON.stringify(files[name]));
+      join(dir, OFFERING, "ic.json"),
+      JSON.stringify(offering("2026-12-18", "B2", "01")),
+    );
+    return dir;
+  };
+  /** Runs with a token, against a GitHub that answers with the body of the given expression. */
+  const download = (dir: string, answer = "new Response(tarball)") => {
+    const root = "p-magno-gradear-dados-7b848aa";
+    const served = mkdtempSync(join(tmpdir(), "fetch-mock-"));
+    cpSync(dir, join(served, root), { recursive: true });
+    const tarball = join(served, "data.tar.gz");
+    spawnSync("tar", ["-czf", tarball, "-C", served, root]);
+    const mock = join(served, "mock.mjs");
+    writeFileSync(
+      mock,
+      `import { readFileSync } from "node:fs";
+const tarball = readFileSync(${JSON.stringify(tarball)});
+globalThis.fetch = async (url, { headers }) => {
+  console.error("GET " + url);
+  return ${answer};
 };
 `,
     );
-    return ["--import", file];
+    const temporary = mkdtempSync(join(tmpdir(), "fetch-tmp-"));
+    const result = run(
+      {
+        GRADEAR_DATA_TOKEN: TOKEN,
+        GRADEAR_PUBLISH_REVIEWS: "1",
+        TMPDIR: temporary,
+      },
+      ["--import", mock],
+    );
+    return { ...result, left: readdirSync(temporary) };
   };
-  const listing = [
-    { name: "fcte.json", type: "file" },
-    { name: "fcte.rejected.json", type: "file" },
-    { name: "ic.json", type: "file" },
-  ];
 
-  it("lists the folder and reads each file, one after the other", () => {
-    const { status, stderr, term, curricula } = run(
-      { GRADEAR_DATA_TOKEN: "t", GRADEAR_PUBLISH_REVIEWS: "1" },
-      mock(listing),
-    );
+  it("gives in a single request what a local clone gives", () => {
+    const dir = repository();
+    const local = run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: "1" });
+    const { status, stderr, term, curricula } = download(dir);
     expect(status).toBe(0);
-    expect(term.offering.courses.map((c: { code: string }) => c.code)).toEqual([
-      "A1",
-      "B2",
-    ]);
-    expect(stderr.match(/GET .*/g)).toEqual([
-      "GET data/offering/2027.1",
-      "GET data/offering/2027.1/fcte.json",
-      "GET data/offering/2027.1/ic.json",
-      "GET data/catalog/components.json",
-      "GET data/catalog/verified.json",
-      "GET data/reviews/undb.json",
-      "GET data/reviews/spreadsheet.json",
-      "GET data/reviews/groups.json",
-      "GET data/reviews/questionnaire.json",
-      "GET data/reviews/avaliaunb.json",
-      "GET data/reviews/pass-rates.json",
-      "GET data/reviews/lines.json",
-      "GET data/curriculum",
-    ]);
-    expect(curricula).toBeNull();
+    expect(stderr.match(/GET .*/g)).toEqual([`GET ${TARBALL}`]);
+    expect(term.sample).toBe(false);
+    expect(term.offering.courses).toHaveLength(2);
+    expect(curricula.curricula).toHaveLength(2);
+    expect(JSON.stringify(term)).toBe(JSON.stringify(local.term));
+    expect(JSON.stringify(curricula)).toBe(JSON.stringify(local.curricula));
   });
 
-  it("reads the curricula of the private repository when the folder is there", () => {
-    const { status, stderr, curricula } = run(
-      { GRADEAR_DATA_TOKEN: "t" },
-      mock(listing, "", [
-        { name: "6360-2.json", type: "file" },
-        { name: "6360-2.rejected.json", type: "file" },
-      ]),
-    );
-    expect(status).toBe(0);
-    expect(curricula.curricula.map((c: { code: string }) => c.code)).toEqual([
-      "6360/2",
-    ]);
-    expect(stderr).toContain("GET data/curriculum/6360-2.json");
-    expect(stderr).not.toContain("rejected");
-  });
-
-  it("fails when the list leaves out fcte.json", () => {
-    const { status, stderr } = run(
-      { GRADEAR_DATA_TOKEN: "t" },
-      mock([{ name: "ic.json", type: "file" }]),
+  it("says when the GitHub limit ends, and never falls back to the sample", () => {
+    const { status, stderr, term } = download(
+      repository(),
+      `new Response("no", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1798088280" } })`,
     );
     expect(status).not.toBe(0);
-    expect(stderr).toMatch(/fcte\.json/);
-  });
-
-  it("fails the build when one file cannot be read", () => {
-    const { status, term } = run(
-      { GRADEAR_DATA_TOKEN: "t" },
-      mock(listing, "ic.json"),
-    );
-    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/HTTP 403.*limit.*2026-12-24T04:58:00/);
     expect(term).toBeNull();
   });
 
-  it("fails the build when the catalogue cannot be read", () => {
-    const { status, stderr, term } = run(
-      { GRADEAR_DATA_TOKEN: "t" },
-      mock(listing, "components.json"),
+  it("fails on any other refusal, with its status", () => {
+    const { status, stderr, term } = download(
+      repository(),
+      `new Response("no", { status: 404, headers: { "x-ratelimit-remaining": "12" } })`,
     );
     expect(status).not.toBe(0);
-    expect(stderr).toMatch(/components\.json/);
+    expect(stderr).toMatch(/gradear-dados: HTTP 404/);
+    expect(stderr).not.toMatch(/limit is used/);
+    expect(term).toBeNull();
+  });
+
+  it("fails when the network does, without printing the token", () => {
+    const { status, stderr, term } = download(
+      repository(),
+      `Promise.reject(new TypeError(headers.Authorization, { cause: { code: "ENOTFOUND" } }))`,
+    );
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/gradear-dados: ENOTFOUND/);
+    expect(stderr).not.toContain(TOKEN);
+    expect(term).toBeNull();
+  });
+
+  it("fails when the package arrives cut short, and keeps no copy of it", () => {
+    const { status, stderr, term, left } = download(
+      repository(),
+      "new Response(tarball.subarray(0, tarball.length / 2))",
+    );
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/Could not unpack gradear-dados/);
+    expect(term).toBeNull();
+    expect(left).toEqual([]);
+  });
+
+  it("keeps no copy of the private data after a build", () => {
+    const { status, left } = download(repository());
+    expect(status).toBe(0);
+    expect(left).toEqual([]);
+  });
+
+  it("fails when the repository leaves out fcte.json", () => {
+    const dir = repository();
+    rmSync(join(dir, OFFERING, "fcte.json"));
+    const { status, stderr, term } = download(dir);
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/fcte\.json/);
     expect(term).toBeNull();
   });
 });
@@ -568,6 +572,43 @@ describe("fetch-data and the ratings", () => {
     expect(build("0").reviews).toEqual([]);
   });
 
+  it("tells how many answered without a transcript, only for the questionnaire", () => {
+    const dir = clone({ "fcte.json": taught });
+    const told = [2, 5, 6, 0, -1, 1.5, "2", undefined];
+    const rows = told.map((withoutTranscript) => ({
+      ...review,
+      count: 5,
+      counts: { teaching: 5, recommend: 5, difficulty: 5 },
+      withoutTranscript,
+    }));
+    for (const source of ["questionnaire", "groups"])
+      writeFileSync(
+        join(dir, `data/reviews/${source}.json`),
+        JSON.stringify({
+          schemaVersion: 1,
+          source,
+          collectedAt: "2026-12-24",
+          reviews: rows,
+        }),
+      );
+    const { reviews } = run({
+      GRADEAR_DATA_DIR: dir,
+      GRADEAR_PUBLISH_REVIEWS: "1",
+    }).term;
+    const counts = (name: string) =>
+      reviews
+        .find(({ source }: { source: string }) => source === name)
+        .reviews.map(
+          (row: { withoutTranscript?: number }) => row.withoutTranscript,
+        );
+    expect(counts("questionnaire")).toEqual([
+      2,
+      5,
+      ...Array.from({ length: 6 }, () => undefined),
+    ]);
+    expect(counts("groups")).toEqual(told.map(() => undefined));
+  });
+
   it("asks three people of each number of the groups, one by one", () => {
     const dir = clone({ "fcte.json": taught });
     const groups = {
@@ -663,6 +704,23 @@ describe("fetch-data and the ratings", () => {
           },
           {
             course: "A1",
+            professor: null,
+            students: 138,
+            passed: 44,
+            withdrawn: 19,
+            provisional: false,
+            source: "2023.1 a 2025.2",
+          },
+          {
+            course: "A1",
+            professor: null,
+            students: 138,
+            passed: 44,
+            withdrawn: 95,
+            provisional: false,
+          },
+          {
+            course: "A1",
             professor: "ANA",
             students: 120,
             passed: 96,
@@ -753,6 +811,15 @@ describe("fetch-data and the ratings", () => {
         },
         {
           course: "A1",
+          professor: null,
+          students: 138,
+          passed: 44,
+          withdrawn: 19,
+          provisional: false,
+          source: "2023.1 a 2025.2",
+        },
+        {
+          course: "A1",
           professor: "ANA",
           students: 120,
           passed: 96,
@@ -775,6 +842,52 @@ describe("fetch-data and the ratings", () => {
     });
     expect(hidden.status).toBe(0);
     expect(hidden.term.passRates).toBeUndefined();
+  });
+
+  it("publishes the valid percentages of offered courses, apart from the rates", () => {
+    const failed = {
+      course: "A1",
+      measure: "failed",
+      source: "pedido 1",
+      note: "Sem campus.",
+      terms: [
+        { term: "2025.1", percent: 49.77 },
+        { term: "2024.2", percent: 44.59 },
+      ],
+    };
+    const dir = clone({ "fcte.json": taught });
+    const publish = (percentages: unknown) => {
+      writeFileSync(
+        join(dir, "data/reviews/pass-rates.json"),
+        JSON.stringify({
+          schemaVersion: 1,
+          collectedAt: "2026-12-24",
+          rates: [],
+          percentages,
+        }),
+      );
+      return run({ GRADEAR_DATA_DIR: dir, GRADEAR_PUBLISH_REVIEWS: "1" }).term
+        .passRates;
+    };
+    expect(
+      publish([
+        {
+          ...failed,
+          extra: "discard",
+          terms: failed.terms.map((term) => ({ ...term, extra: "discard" })),
+        },
+        { ...failed, course: "Z9" },
+        { ...failed, measure: "approved" },
+      ]),
+    ).toEqual({
+      schemaVersion: 1,
+      collectedAt: "2026-12-24",
+      rates: [],
+      percentages: [failed],
+    });
+    expect(publish([{ ...failed, course: "Z9" }])).not.toHaveProperty(
+      "percentages",
+    );
   });
 
   it("omits passRates when pass-rates.json is absent or has an unknown schema", () => {

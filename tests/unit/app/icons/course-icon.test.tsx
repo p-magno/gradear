@@ -78,7 +78,10 @@ describe("CourseIcon", () => {
   });
 
   it("has every drawing the units and the rules ask for, and uses all of them", () => {
-    const source = readFileSync("src/app/icons/subjects.ts", "utf8");
+    // Only the tables: the code below them holds no drawing name, and a mutation run rewrites it.
+    const [source] = readFileSync("src/app/icons/subjects.ts", "utf8").split(
+      "const plain",
+    );
     const asked = new Set(
       [...source.matchAll(/"(\p{Lu}\p{Ll}[^"]+)"/gu)].map(([, name]) => name),
     );
@@ -102,4 +105,13 @@ describe("CourseIcon", () => {
     const { container } = render(<CourseIcon code="XYZ0001" />);
     expect(container.innerHTML).toBe("");
   });
+});
+
+describe("a course the atlas does not list", () => {
+  it.each(["", "123", "1MAT0001"])(
+    "has no drawing when its code %j does not start with a unit",
+    (code) => {
+      expect(drawingOf(code)).toBeUndefined();
+    },
+  );
 });

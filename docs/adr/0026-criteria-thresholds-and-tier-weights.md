@@ -3,6 +3,7 @@
 - **Date:** 2026-12-19
 - **Status:** Accepted
 - **Relates to:** ADR 0003, ADR 0010
+- **Changed by:** ADR 0054 (difficulty balance)
 
 Each criterion gives a value from 0 to 1. The limits below are first values, kept as named constants in `src/criteria/criteria.ts`:
 
@@ -16,7 +17,7 @@ Each criterion gives a value from 0 to 1. The limits below are first values, kep
 | Short runs | full up to 4 classes in a row, 0 from 8 on |
 | Preferred shift | share of classes in the shift; evening starts at 18:00 |
 | Professor rating | mean of the professors, then of the sections |
-| Difficulty balance | share of courses up to 0.6 of difficulty |
+| Difficulty balance | share of courses up to 0.6 of difficulty and, since ADR 0054, with an official pass rate of 60% or more |
 | Unlocks | share of the locked courses whose missing prerequisites are all in the schedule |
 | Seats left | mean free share of the sections |
 | Slots to avoid | share of the marked slots left free |

@@ -26,7 +26,7 @@ import {
   QUESTIONS,
   COMMENT_HINT,
 } from "../../../../src/questionnaire/questions";
-import { loadAsked } from "../../../../src/questionnaire/state";
+import { loadAsked, saveAsked } from "../../../../src/questionnaire/state";
 
 const course: Taken = {
   code: "TST0001",
@@ -288,6 +288,25 @@ it.each([false, true])(
     });
   },
 );
+it("sends nothing when another tab already told of the same class", async () => {
+  await show(course, [other]);
+  click("Claro, vamos lá!");
+  click("Teste · Fulano Inventado");
+  answer();
+  saveAsked({ never: false, snoozed: [], answered: [key] });
+  click("Enviar");
+  await wait(0);
+  expect(request).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Este docente já foi avaliado nesta disciplina neste aparelho, talvez em outra aba. Esta resposta não foi enviada.",
+  );
+  QUESTIONS.forEach(() => click("Voltar uma pergunta"));
+  click("Escolher outra disciplina");
+  expect(talking(WHICH)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Teste · Fulano Inventado" }),
+  ).toBeNull();
+});
 it("offers another class after one was told", async () => {
   request.mockResolvedValue(
     Response.json({ code: "CODIGOINVENTADO123" }, { status: 201 }),
@@ -343,6 +362,28 @@ it.each([
     expect(second).toBe(first);
   },
 );
+it("says that the answer may have been saved, and does not ask for it again", async () => {
+  request.mockResolvedValueOnce(
+    Response.json({ code: "CODIGOINVENTADO123" }, { status: 202 }),
+  );
+  await show({ ...course, status: "failed" });
+  click("Claro, vamos lá!");
+  answer();
+  click("Enviar");
+  await wait(0);
+  expect(
+    talking("Sua resposta pode ter sido salva. Não precisa enviar de novo."),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(
+      "O serviço que guarda as respostas não confirmou a tempo. Guarde este código: se ela foi salva, é com ele que você pede para apagar, em Privacidade.",
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText("CODIGOINVENTADO123")).toBeTruthy();
+  expect(screen.queryByText(/Não foi possível enviar/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
+  expect(loadAsked().answered).toEqual([key]);
+});
 it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
   vi.useRealTimers();
   request.mockResolvedValue(new Response(null, { status }));
@@ -364,6 +405,28 @@ it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
     code: "CODIGOINVENTADO123",
     website: "",
   });
+});
+it("says why a deletion was refused by a limit, and keeps the code", async () => {
+  vi.useRealTimers();
+  const wait = "Muitos pedidos desta conexão. Tente de novo em até 1 hora.";
+  const unknown =
+    "Não foi possível registrar o pedido. Tente novamente mais tarde.";
+  render(<DeleteForm />);
+  const field = screen.getByLabelText(/Código/);
+  fireEvent.change(field, { target: { value: "CODIGOINVENTADO123" } });
+  for (const [reply, says] of [
+    [Response.json({ error: wait }, { status: 429 }), wait],
+    [new Response("Too Many Requests", { status: 429 }), unknown],
+    [Response.json({ error: wait }, { status: 429 }), wait],
+    [new Error("offline"), unknown],
+    [Response.json({ error: "x" }, { status: 502 }), unknown],
+  ] as const) {
+    if (reply instanceof Error) request.mockRejectedValueOnce(reply);
+    else request.mockResolvedValueOnce(reply);
+    click("Apagar minha resposta");
+    expect((await screen.findByRole("alert")).textContent).toBe(says);
+    expect(field).toHaveProperty("value", "CODIGOINVENTADO123");
+  }
 });
 
 it("drops malformed courses in a stored transcript", () => {

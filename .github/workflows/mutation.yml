@@ -1,7 +1,7 @@
 name: Mutation
 
 # Quality pipeline piece 6 (issue #7): weekly and on demand, never on a pull request (StrykerJS
-# re-runs the tests once per mutant). Floors: >= 70% in src/engine and src/criteria, >= 50% in the
+# re-runs the tests once per mutant). Floors: >= 85% in src/engine and src/criteria, >= 80% in the
 # rest of src, enforced by scripts/mutation-gate.mts. Surviving mutants are listed in the job summary
 # and in the report artifact so each one becomes a test or a documented note.
 
@@ -21,7 +21,8 @@ jobs:
   stryker:
     name: Mutation score (StrykerJS)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # A full run took 127 minutes on the GitHub runner (6,393 mutants, 23/12).
+    timeout-minutes: 240
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

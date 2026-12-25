@@ -157,6 +157,8 @@ describe("Planner", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /Achar minha grade/ }),
     );
+    expect(window.location.hash).toBe("#d=FGA0157&s=docentes");
+    fireEvent.click(screen.getByRole("button", { name: /^Pular/ }));
     expect(window.location.hash).toBe("#d=FGA0157&s=caminho");
     navigate("Grades");
     expect(screen.getByRole("main", { name: "Melhores grades" })).toBeTruthy();
@@ -373,6 +375,43 @@ describe("Planner", () => {
     navigate("Grades");
     expect(screen.getByText(/Escolha ao menos uma disciplina/)).toBeTruthy();
   });
+  it("leaves who the student avoids for last, says so, and carries it in the link", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0146&s=docentes");
+    render(<Planner spawn={spawn} />);
+    await opened();
+    const lia = within(screen.getByRole("group", { name: "Lia Nogueira" }));
+    fireEvent.click(lia.getByRole("button", { name: "Evitar" }));
+    navigate("Grades");
+    const list = within(
+      await screen.findByRole("list", { name: "Melhores grades" }),
+    );
+    await waitFor(() => {
+      const rows = list.getAllByRole("button", { name: /Grade #/ });
+      expect(rows).toHaveLength(2);
+      expect(rows[0].textContent).not.toMatch(/evitou/);
+      expect(rows[1].textContent).toMatch(/Com quem você evitou: Lia Nogueira/);
+    });
+    expect(window.location.hash).toContain("o=FGA0146-e-LIA+NOGUEIRA");
+    fireEvent.click(list.getAllByRole("button", { name: /Grade #/ })[1]);
+    const week = within(screen.getByRole("region", { name: "Grade aberta" }));
+    expect(week.getByText(/Com quem você evitou: Lia Nogueira/)).toBeTruthy();
+    expect(week.getByText(/O link desta página leva também/)).toBeTruthy();
+  });
+
+  it("goes straight to the path when there is no professor to choose", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=CIC0135&c=gama.darcy-ribeiro&s=disciplinas",
+    );
+    render(<Planner spawn={spawn} />);
+    await opened();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Achar minha grade/ }),
+    );
+    expect(window.location.hash).toMatch(/s=caminho/);
+  });
+
   it("offers the way to the path only once a course is chosen", async () => {
     window.history.replaceState(null, "", "/#s=disciplinas");
     render(<Planner spawn={spawn} />);

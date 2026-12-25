@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { termDates } from "../../adapters/unb/terms";
 import type { Section } from "../../engine/section";
 import { scheduleToIcs } from "../../export/ics";
-import { weekSvg } from "../../export/week-image";
+import { PictureDialog } from "./picture-dialog";
 
 function download(blob: Blob, name: string) {
   const link = document.createElement("a");
@@ -9,19 +10,6 @@ function download(blob: Blob, name: string) {
   link.download = name;
   link.click();
   URL.revokeObjectURL(link.href);
-}
-
-async function toPng(svg: string): Promise<Blob> {
-  const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth * 2;
-  canvas.height = image.naturalHeight * 2;
-  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject()), "image/png"),
-  );
 }
 
 const STYLE =
@@ -39,6 +27,7 @@ export function ExportButtons({
   term: string;
 }) {
   const dates = termDates(term);
+  const [choosing, setChoosing] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
       {dates && (
@@ -62,15 +51,19 @@ export function ExportButtons({
         type="button"
         disabled={disabled}
         className={STYLE}
-        onClick={async () =>
-          download(
-            await toPng(weekSvg(picks, names, `Minha grade ${term} · Gradear`)),
-            `gradear-${term}.png`,
-          )
-        }
+        onClick={() => setChoosing(true)}
       >
         Baixar imagem
       </button>
+      {choosing && (
+        <PictureDialog
+          picks={picks}
+          names={names}
+          term={term}
+          onClose={() => setChoosing(false)}
+          onDownload={(picture) => download(picture, `gradear-${term}.png`)}
+        />
+      )}
     </div>
   );
 }

@@ -28,6 +28,13 @@ export const STEPS: readonly TourStep[] = [
     lent: "Deixamos algumas de exemplo.",
   },
   {
+    // The frame stays on the campuses: the panel of equivalents is empty when no course has one.
+    panel: "campus",
+    mark: "campus",
+    title: "Decida onde estudar",
+    text: "Marque os campi em que aceita aulas. Equivalente em outro campus aparece em “Quero pegar”: você decide se aceita.",
+  },
+  {
     panel: "priorities",
     mark: "priorities",
     title: "Diga o que importa para você",

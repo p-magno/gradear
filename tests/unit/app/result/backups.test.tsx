@@ -48,9 +48,7 @@ const props = { picks: [a1, b1], request, names, score: 100 };
 describe("Backups", () => {
   it("shows what comes in, what leaves and how the score changes, and swaps nothing yet", () => {
     const onSwap = vi.fn();
-    render(
-      <Backups home="gama" {...props} onSwap={onSwap} onList={() => {}} />,
-    );
+    render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Cálculo" }),
     );
@@ -62,10 +60,33 @@ describe("Backups", () => {
     expect(onSwap).not.toHaveBeenCalled();
   });
 
+  it("leaves the reserved seats to the one notice of the screen", () => {
+    const elsewhere = { ...a2, campus: "darcy-ribeiro" };
+    render(
+      <Backups
+        {...props}
+        request={{
+          ...request,
+          candidates: [
+            { code: "A", credits: 4, sections: [a1, elsewhere] },
+            request.candidates[1],
+          ],
+        }}
+        onSwap={() => {}}
+        onList={() => {}}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Plano B para Cálculo" }),
+    );
+    const panel = screen.getByRole("dialog");
+    expect(panel.textContent).toContain("Darcy Ribeiro");
+    expect(panel.textContent).not.toContain("reservada");
+  });
+
   it("offers no plan B for a pinned section, and still does for the others", () => {
     render(
       <Backups
-        home="gama"
         {...props}
         pinned={{ A: "01", B: "02" }}
         onSwap={() => {}}
@@ -83,9 +104,7 @@ describe("Backups", () => {
 
   it("swaps only after the student confirms", () => {
     const onSwap = vi.fn();
-    render(
-      <Backups home="gama" {...props} onSwap={onSwap} onList={() => {}} />,
-    );
+    render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Cálculo" }),
     );
@@ -97,9 +116,7 @@ describe("Backups", () => {
 
   it("says there is no direct swap and leads to the list", () => {
     const onList = vi.fn();
-    render(
-      <Backups home="gama" {...props} onSwap={() => {}} onList={onList} />,
-    );
+    render(<Backups {...props} onSwap={() => {}} onList={onList} />);
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Física" }),
     );
@@ -112,9 +129,7 @@ describe("Backups", () => {
 
   it("closes without changing anything", () => {
     const onSwap = vi.fn();
-    render(
-      <Backups home="gama" {...props} onSwap={onSwap} onList={() => {}} />,
-    );
+    render(<Backups {...props} onSwap={onSwap} onList={() => {}} />);
     fireEvent.click(
       screen.getByRole("button", { name: "Plano B para Cálculo" }),
     );

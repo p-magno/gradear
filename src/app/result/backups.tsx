@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { travelMinutes } from "../../adapters/unb/campus";
 import type { Section } from "../../engine/section";
 import { backupsFor } from "../../planner/backups";
+import { sectionKey } from "../../guide/next-question";
 import type { PlanRequest } from "../../planner/plan";
 import {
   describePlace,
@@ -21,7 +22,6 @@ export function Backups({
   request,
   names,
   score,
-  home,
   pinned = {},
   onSwap,
   onList,
@@ -30,8 +30,6 @@ export function Backups({
   request: PlanRequest;
   names: ReadonlyMap<string, string>;
   score: number;
-  /** The campus the student studies at; a Section elsewhere may have reserved seats. */
-  home: string;
   /** By Course, the Section that stays, granted or chosen: it has no plan B. */
   pinned?: Readonly<Record<string, string>>;
   onSwap: (picks: Section[]) => void;
@@ -124,11 +122,13 @@ export function Backups({
                       "vagas livres",
                     )}${describeSeatsDay(chosen.backup.seats.at)} · `}
                   {describePlace(chosen.backup)}
-                  {chosen.backup.campus !== home &&
-                    chosen.backup.campus !== "unknown" &&
-                    ". Pode haver vagas reservadas: confira no SIGAA"}
                 </small>
               </p>
+              {request.avoided?.includes(sectionKey(chosen.backup)) && (
+                <p className="text-mid">
+                  É com docente que você evitou: não há outra turma que caiba.
+                </p>
+              )}
               <p>
                 Nota {Math.round(score)} → {Math.round(chosen.score ?? 0)}.{" "}
                 {describeTimes(chosen.backup) === describeTimes(chosen.section)

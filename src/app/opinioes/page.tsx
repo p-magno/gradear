@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const SOURCES: readonly { name: string; text: string; href?: string }[] = [
   {
     name: "UnDb",
-    text: "Site de avaliação de disciplinas e docentes da UnB. Usamos as notas com autorização de quem o mantém.",
+    text: "Site de avaliação de disciplinas e docentes da UnB.",
   },
   {
     name: AVALIAUNB,
@@ -20,7 +20,7 @@ const SOURCES: readonly { name: string; text: string; href?: string }[] = [
   },
   {
     name: "Planilha de avaliações do @UnBGeral",
-    text: "Respostas de estudantes sobre as aulas, também com autorização de quem a organiza.",
+    text: "Respostas de estudantes sobre as aulas.",
   },
   {
     name: "Grupos de WhatsApp de estudantes",
@@ -28,15 +28,19 @@ const SOURCES: readonly { name: string; text: string; href?: string }[] = [
   },
   {
     name: "Perguntas do próprio Gradear",
-    text: "Respostas de quem abriu o histórico aqui e quis contar como foram as aulas.",
+    text: "Respostas de quem quis contar aqui como foram as aulas, depois de abrir o histórico ou na página “Avaliar um docente”.",
   },
 ];
 
 const RULES = [
   "A nota de didática junta as cinco fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
-  "Uma fonte só entra na nota de um docente numa disciplina a partir de três respostas. Com menos, o site diz que ainda é pouco.",
+  "Uma fonte só entra na nota de um docente numa disciplina a partir de três respostas. Com menos, o site diz só quantas avaliações há.",
+  "Nas perguntas do Gradear, qualquer pessoa pode responder, com ou sem abrir o histórico, e cada resposta vale o mesmo. O site diz quantas vieram sem histórico e não tem como conferir quem cursou a disciplina.",
   "Docente sem avaliação conta como neutro na nota da grade: nunca perde pontos por isso.",
-  "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados. Um comentário sem número é de uma pessoa só.",
+  "Em “Dificuldade equilibrada”, uma disciplina é difícil quando a opinião média passa de 60% de dificuldade ou quando menos de 60% passaram, nos números oficiais da UnB com pelo menos 30 estudantes, sem contar os trancamentos. Basta uma das duas; sem nenhuma, a disciplina é neutra.",
+  "A taxa de um docente e a provisória só aparecem para informar: não mudam a nota da grade.",
+  "Os comentários são reescritos por IA para não identificar ninguém e só aparecem depois de aprovados. Quando não há nenhum, uma frase de palavras fixas conta as respostas fechadas da planilha, sem IA e sem aprovação uma a uma.",
+  "Cada comentário diz de quantos relatos veio. Os dados do site não dizem quem escreveu, então dois relatos podem ser da mesma pessoa.",
   "Na planilha e nos grupos, a opinião sobre um docente pode aparecer também em outras disciplinas dele. Por isso, uma frase sobre prova ou lista pode ter vindo de outra matéria. No UnDb, no AvaliaUnB e nas perguntas do Gradear, ela fica só na disciplina avaliada.",
   "Quando estudantes discordam, o baralho mostra um comentário de cada lado.",
 ];
@@ -86,6 +90,18 @@ export default function Opinions() {
       </section>
       <section className="mt-6">
         <h2 className="text-lg font-semibold">Ajudar ou corrigir</h2>
+        {process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE === "1" && (
+          <p className="mt-2">
+            Já teve aula com um docente?{" "}
+            <Link
+              href="/avaliar"
+              className="font-semibold text-accent underline"
+            >
+              Avalie aqui
+            </Link>
+            , sem conta e sem abrir o histórico.
+          </p>
+        )}
         <p className="mt-2">
           Já fez a disciplina?{" "}
           <a

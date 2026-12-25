@@ -11,6 +11,7 @@ import {
   type Reviews,
 } from "../../adapters/unb/reviews";
 import { personName, plural } from "../../text/format";
+import { RateLink } from "../questionnaire/rate-link";
 import {
   ASPECT_LABELS,
   type Summary,
@@ -62,6 +63,11 @@ function siteLead(
   return count < (rated || people) && "Entre elas, ";
 }
 
+/** The data do not tell who wrote each report, so two of them may come from the same person. */
+function describeReports(count: number) {
+  return count === 1 ? "Relato de uma pessoa" : `${count} relatos`;
+}
+
 function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
   return (
     <ul className="divide-y divide-line">
@@ -70,8 +76,10 @@ function Sentences({ opinions }: { opinions: readonly Opinion[] }) {
           <li key={`${aspect}|${stance}|${index}`} className="py-1.5">
             <span className="block text-xs text-ink-muted">
               <b className="font-semibold">{ASPECT_LABELS[aspect]}</b>
-              {(count > 1 || source) &&
-                ` · ${plural(count, "pessoa", "pessoas")}`}
+              {" · "}
+              <span className="whitespace-nowrap">
+                {describeReports(count)}
+              </span>
               {shortMonth(latest) && ` · ${shortMonth(latest)}`}
               {source && (
                 <>
@@ -97,7 +105,8 @@ export function OpinionSources({
 }) {
   return (
     <p className="text-xs text-ink-muted">
-      Comentários de estudantes, reescritos por IA para não identificar ninguém.{" "}
+      Comentários de estudantes, reescritos por IA ou montados das respostas de
+      um formulário, sem identificar ninguém.{" "}
       {opinions.some(({ source }) => !source) &&
         "Alguns podem ser de outra disciplina do docente. "}
       <Link
@@ -161,6 +170,9 @@ export function ProfessorReviews({
           {siteLead(site.teaching !== null, site.count, summary)}
           {plural(site.count, "avaliação", "avaliações")} do <AvaliaUnB />
         </p>
+      )}
+      {summary.teaching === null && (
+        <RateLink course={course} professor={professor} />
       )}
       {passRate && (
         <p className="text-xs text-ink-muted tabular-nums">

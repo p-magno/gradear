@@ -13,7 +13,10 @@ import {
   listOf,
   personName,
 } from "../../text/format";
+import { CoursePercentages } from "../ratings/course-percentages";
 import { OpinionSources, ProfessorReviews } from "../ratings/professor-reviews";
+import { SeatsNotice } from "../result/seats-notice";
+import { useWorkspace } from "./workspace";
 
 const NO_PASS_RATES = readPassRates(null);
 
@@ -40,9 +43,15 @@ export function SectionDetails({
   twins?: (section: Section) => readonly Section[];
   onSwap?: (section: Section, twin: Section) => void;
 }) {
+  const { offering } = useWorkspace();
   return (
     <div>
       <h3 className="font-semibold">Turmas e docentes</h3>
+      {picks.some(({ seats }) => seats) && (
+        <div className="mt-2">
+          <SeatsNotice term={offering.term} />
+        </div>
+      )}
       <ul className="divide-y divide-line">
         {picks.map((section) => {
           const coursePassRate = reviewsPublished
@@ -72,14 +81,17 @@ export function SectionDetails({
                 {section.seats &&
                   ` · ${Math.max(0, section.seats.offered - section.seats.taken)} de ${section.seats.offered} vagas livres${describeSeatsDay(section.seats.at)}`}
                 {section.period && ` · ${describePeriod(section.period)}`}
-                {section.seats &&
-                  section.campus !== "gama" &&
-                  ". Pode haver vagas reservadas: confira no SIGAA"}
               </p>
               {coursePassRate && (
                 <p className="text-xs text-ink-muted tabular-nums">
                   {describeCoursePassRate(coursePassRate)}
                 </p>
+              )}
+              {reviewsPublished && (
+                <CoursePercentages
+                  course={section.course}
+                  passRates={passRates}
+                />
               )}
               {section.professors.length === 0 && (
                 <p className="text-sm text-ink-muted">Docente a definir</p>

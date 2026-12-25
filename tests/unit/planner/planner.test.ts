@@ -60,6 +60,16 @@ describe("createPlanner", () => {
     planner.stop();
     expect(workers[0].terminate).toHaveBeenCalledTimes(1);
   });
+  it("ignores a late failure of a search already replaced", () => {
+    const { workers, spawn } = fakeWorkers();
+    const onError = vi.fn();
+    const planner = createPlanner(spawn, { onPlan: vi.fn(), onError });
+    planner.run(request);
+    planner.run(request);
+    workers[0].onerror?.({ message: "too late" });
+    expect(onError).not.toHaveBeenCalled();
+    expect(workers[1].terminate).not.toHaveBeenCalled();
+  });
   it("reports a failure inside the worker", () => {
     const { workers, spawn } = fakeWorkers();
     const onError = vi.fn();

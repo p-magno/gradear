@@ -17,6 +17,7 @@ Delegated by the owner on 2026-12-22, reversible.
 - Sound is on from the start, and one button turns it off; the choice stays on the device. The owner decided it on 2026-12-22: the sounds are short effects, with no music in the background. The browser itself plays nothing before the first click. The notes are made with the Web Audio API, with no file and no library. They only follow something the student did, and whatever they say is also on the screen.
 - A groove sounds higher the more of its points were won, and longer the bigger its weight. The slider under the record does the same as the drag, and the record is brushed like a DJ's while it turns.
 - "Tocar a grade" is a short tune of 6.7 seconds, because the owner asked for livelier sounds after hearing single notes: a chord for each day, a bass, a beat, and each class climbing the chord from the hour it starts. A free day has no melody and the whole chord off the beat, so that a week with many free days, the best kind, is not half silent. It can be paused, and does not spin the record when the system asks for less motion.
+- On an iPhone in silent mode only "Tocar a grade" is heard, because the student asked for it; the short effects stay mute. The page asks Safari for it with `navigator.audioSession` while the music lasts and gives the phone its own rule back at the end. Asked for by the owner on 2026-12-24.
 
 ## Considered Options
 
