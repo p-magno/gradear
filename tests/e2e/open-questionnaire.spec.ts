@@ -82,8 +82,11 @@ test("goes from a professor with no rating to the page and back to the week", as
 test("answers with the keyboard alone", async ({ page }) => {
   const sent = await inbox(page);
   await page.goto("/avaliar#disciplina=FGA0146&docente=OTTO+BRAGA");
+  // Typing picks the first period on every system. The arrow key only changes a
+  // closed list on Linux and Windows; on macOS it opens the native menu.
   await page.getByLabel("Em que período?").focus();
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("2");
+  await expect(page.getByLabel("Em que período?")).not.toHaveValue("");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   const talk = page.getByRole("dialog");
