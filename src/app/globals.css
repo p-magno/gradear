@@ -551,10 +551,6 @@ body {
   }
 
   @media (width < 47.5rem) {
-    :root {
-      --pad: 14px;
-    }
-
     body:has(.window) {
       display: block;
       padding: calc(env(safe-area-inset-top) + 10px) 8px
@@ -562,6 +558,7 @@ body {
     }
 
     .window {
+      --pad: 14px;
       width: 100%;
       height: 100%;
       grid-template-columns: 100%;

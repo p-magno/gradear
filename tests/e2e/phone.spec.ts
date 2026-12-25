@@ -80,6 +80,18 @@ for (const width of [360, 390]) {
       );
     });
 
+    test("the content uses the width of the phone", async ({ page }) => {
+      await page.goto(`/#d=${COURSES}&s=grades`);
+      const padding = await page
+        .locator(".content")
+        .evaluate((el) => getComputedStyle(el).paddingInline);
+      expect(padding).toBe("14px");
+      const overflow = await page
+        .locator(".content")
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBe(0);
+    });
+
     test("the action bar is solid and does not hide the last option", async ({
       page,
     }) => {
