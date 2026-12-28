@@ -17,3 +17,9 @@ The relation comes from UnB's open data portal (CC BY), from the last file that 
 - Reading each course's page on SIGAA (the first choice of the owner; automatic access is blocked, and the open data come from the same system).
 - Equivalences seen in classmates' transcripts (strong evidence, but it would collect data that today never leave the device).
 - A list written by hand (one wrong pair enrols someone in the wrong course).
+
+## Update on 2026-12-28
+
+The public file now says, for each course checked on SIGAA (ADR 0036), when it was (`equivalencesCheckedAt`, optional). A suggestion shows that date when the course to be fulfilled, the X of "Y counts as X", was checked; a check of Y says nothing about X. The request to confirm on SIGAA stays only while some suggestion on the screen was not checked. The notices about prerequisites not published and unknown campus do not change.
+
+**Owner's question, which started it:** whether the equivalence could be guaranteed, without the notice asking the student to check it.

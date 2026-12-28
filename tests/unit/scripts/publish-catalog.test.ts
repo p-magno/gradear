@@ -250,6 +250,8 @@ describe("publishCatalog", () => {
       unit: "FACULDADE DO GAMA",
       equivalents: [],
       prerequisites: null,
+
+      equivalencesCheckedAt: "2026-12-21",
     });
   });
 

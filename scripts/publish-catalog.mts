@@ -155,6 +155,7 @@ function applyVerified(
  * taking Y fulfils X, never the other way round, and nothing is chained. A course the catalogue
  * does not have is unknown (null), not "without equivalents". An optional SIGAA verified overlay
  * replaces `equivalents` for the courses checked by hand, and `prerequisites` where they were read.
+ * Those courses, and only those, also say when: `equivalencesCheckedAt`.
  */
 export function publishCatalog<
   Course extends Offered,
@@ -176,6 +177,13 @@ export function publishCatalog<
   }
   const verifiedMeta = verified ? applyVerified(known, verified) : undefined;
   const offered = new Set(offering.courses.map(({ code }) => code));
+  const checkedAt = new Map(
+    verified?.components.map((item) => [item.code, item.checkedAt]),
+  );
+  const checked = (code: string) => {
+    const day = checkedAt.get(code);
+    return day ? { equivalencesCheckedAt: day } : {};
+  };
   const courses = offering.courses.map((course) => {
     const entry = known.get(course.code);
     return entry
@@ -184,6 +192,7 @@ export function publishCatalog<
           unit: entry.unit,
           equivalents: entry.equivalents,
           prerequisites: entry.prerequisites,
+          ...checked(course.code),
         }
       : { ...course, equivalents: null, prerequisites: null };
   });
@@ -220,7 +229,10 @@ export function publishCatalog<
   for (const item of verified?.components ?? []) {
     if (offered.has(item.code)) continue;
     name(item.code);
-    named[item.code].equivalents = item.equivalents;
+    Object.assign(named[item.code], {
+      equivalents: item.equivalents,
+      ...checked(item.code),
+    });
     for (const code of item.equivalents.flat()) name(code);
   }
   const source = verifiedMeta
