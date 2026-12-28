@@ -31,11 +31,18 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
+/** What changes, or how to tell it from the choices held at that moment. */
+type Change = Partial<Choices> | ((now: Choices) => Partial<Choices>);
+
 /** The choices live in the address of the page, and the last ones in this browser (ADR 0012). */
-export function useChoices(): [Choices, (change: Partial<Choices>) => void] {
+export function useChoices(): [Choices, (change: Change) => void] {
   const choices = useSyncExternalStore(subscribe, snapshot, () => NO_CHOICES);
-  const choose = useCallback((change: Partial<Choices>) => {
-    const next = { ...snapshot(), ...change };
+  const choose = useCallback((change: Change) => {
+    const now = snapshot();
+    const next = {
+      ...now,
+      ...(typeof change === "function" ? change(now) : change),
+    };
     const hash = toHash(next);
     try {
       localStorage.setItem(SAVED, hash);

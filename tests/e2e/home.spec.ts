@@ -83,7 +83,7 @@ test("the phone keeps the score in the header and explains it on demand", async 
   await score.click();
   await sheet.getByRole("button", { name: "Fechar" }).click();
   await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(address + "&s=prioridades");
+  await expect(page).toHaveURL(address + "&c=gama&s=prioridades");
 });
 
 test("the number keys change the screen and the arrows walk the schedules", async ({

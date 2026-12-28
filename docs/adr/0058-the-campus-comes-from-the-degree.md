@@ -24,7 +24,7 @@ Option 1. Delegated by the owner, reversible, as the default campus of ADR 0030 
 - UnB does not publish the campus of a degree. It is the campus with sections of the largest number of its mandatory courses; the optional ones are read only when the mandatory ones tell nothing. A course counts once, however many sections it has.
 - A campus with at least two thirds of the courses of the first one is accepted too: Gestão de Agronegócios has classes at Darcy Ribeiro and at Planaltina.
 - What the student or a shared link decided always wins. When the student corrects the degree, the campus follows only if it was the degree that had chosen it.
-- The campus is now always written in the address once it is decided, Gama too, so a shared link opens the same week for a student of another campus.
+- The campus is now written in the address once it is decided, Gama too, and with any list of courses, so a shared link opens the same week for a student of another campus. While the degree is still being read, it stays open.
 - With no degree known, it is still Gama.
 
 ## Consequences

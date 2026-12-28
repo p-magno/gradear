@@ -40,7 +40,7 @@ import { play } from "../sound/play";
 import { sectionsByChoice, withoutCourses } from "../../planner/professors";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
-import type { Panel } from "./choices";
+import type { Choices, Panel } from "./choices";
 import type { Wanted } from "./course-picker";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
@@ -150,7 +150,7 @@ function useWorkspaceState(
   }: Term,
   spawn?: () => Worker,
 ) {
-  const [decided, choose] = useChoices();
+  const [decided, save] = useChoices();
   const choices = useMemo(
     () =>
       decided.campuses.length > 0
@@ -159,6 +159,21 @@ function useWorkspaceState(
     [decided],
   );
   const [record, saveRecord] = useRecord();
+  /**
+   * A list of courses goes in the address with the campus it was made for, or it would open another
+   * week for a student of another campus. While the degree is being read the campus stays open.
+   */
+  const choose = useCallback(
+    (change: Partial<Choices>) =>
+      save((now) => {
+        const next = { ...now, ...change };
+        const open = next.campuses.length === 0 && next.wanted.length > 0;
+        return open && !(next.curriculum ?? record.curriculum)
+          ? { ...change, campuses: DEFAULT_CAMPUSES }
+          : change;
+      }),
+    [save, record.curriculum],
+  );
   const [comparing, setComparing] = useState<readonly string[]>([]);
   const [curricula, setCurricula] = useState<CurriculaState>({
     status: "loading",
@@ -231,18 +246,24 @@ function useWorkspaceState(
    * again. It is written in the address, so a shared link opens the same week for anyone.
    */
   const lastHome = useRef("");
+  const markedByStudent = useRef(false);
   useEffect(() => {
-    if (home.length === 0) return;
+    if (home.length === 0) {
+      // No degree told yet: Gama is only where the site starts.
+      if (!chosenDegree) lastHome.current ||= DEFAULT_CAMPUSES.join();
+      return;
+    }
     const before = lastHome.current;
     lastHome.current = home.join();
     const held = decided.campuses.join();
-    const byDegree = held === "" || held === before;
+    const byDegree =
+      held === "" || (held === before && !markedByStudent.current);
     if (!byDegree || held === home.join()) return;
     choose({
       campuses: home,
       pinned: pinnedWithin(home, decided.pinned, offering),
     });
-  }, [home, decided, choose, offering]);
+  }, [home, chosenDegree, decided, choose, offering]);
   /** What the degree still has locked, for the criterion and for "Quero pegar" (ADR 0045). */
   const locked = useMemo(
     () =>
@@ -489,6 +510,7 @@ function useWorkspaceState(
   );
   /** Turning a campus away lets go of the sections pinned there. */
   function chooseCampuses(next: string[]) {
+    markedByStudent.current = true;
     choose({ campuses: next, pinned: pinnedWithin(next, pinned, offering) });
   }
   /** Accepting takes the campus of the alternative in, when no section is at an accepted one. */
@@ -507,10 +529,11 @@ function useWorkspaceState(
       )
         ? wanted
         : [...wanted, { code: alternative.countsFor[0], required: false }],
-      campuses: KNOWN_CAMPUSES.filter(
-        (campus) =>
-          campuses.includes(campus) || (!reachable && where.includes(campus)),
-      ),
+      ...(!reachable && {
+        campuses: KNOWN_CAMPUSES.filter(
+          (campus) => campuses.includes(campus) || where.includes(campus),
+        ),
+      }),
     });
   }
   /** Taking a course off the list lets go of its professors and of the alternatives left for no one. */
