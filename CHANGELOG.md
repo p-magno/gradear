@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Each suggestion in "Também dá em outro campus" says when its equivalence was checked on SIGAA, and the request to confirm it there stays only while some suggestion on the screen was not checked (ADR 0031).
 - Anyone can rate a professor at `/avaliar`, without a transcript; the site says how many answers came that way, and they count like the others (#238, ADR 0055).
 - "Dificuldade equilibrada" also reads the official pass rate: a course is hard when less than 60% of at least 30 students passed, or when the opinions say so. The hard courses go from 9 to 59 (#234, ADR 0054).
 - Section details show the approval of Cálculo 1 and the failure of CCA0015 and CCA0077 by term, as UnB sent them, saying that the number of students is missing (#235, ADR 0056).

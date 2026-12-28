@@ -346,7 +346,10 @@ describe("publishCatalog", () => {
   it("dates the equivalences of each course checked on SIGAA, and of no other", () => {
     const { offering: out, catalog } = publishCatalog(
       offering("FGA0085", "X1"),
-      file(component("X1", { equivalents: [["CIC0002"]] })),
+      file(
+        component("X1", { equivalents: [["CIC0002"]] }),
+        component("CIC0002", { equivalents: [["X1"]] }),
+      ),
       verifiedFile(
         verifiedComponent("FGA0085", { checkedAt: "2026-12-22" }),
         verifiedComponent("FGA0312", { equivalents: [["CIC0002"]] }),
@@ -359,6 +362,9 @@ describe("publishCatalog", () => {
     expect(catalog.courses.FGA0312).toMatchObject({
       equivalencesCheckedAt: "2026-12-21",
     });
+    // Cited, not offered and not checked: it is in the file, with no date.
+    expect(catalog.courses.CIC0002).toBeDefined();
+    expect(catalog.courses.CIC0002).not.toHaveProperty("equivalencesCheckedAt");
   });
 
   it("stays identical when verifiedFile is undefined", () => {
