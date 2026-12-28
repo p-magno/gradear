@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import {
+  DEFAULT_CAMPUSES,
   KNOWN_CAMPUSES,
   inCampuses,
   travelMinutes,
@@ -21,6 +22,7 @@ import { type PassRates, readPassRates } from "../../adapters/unb/pass-rates";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
+import { homeCampusesOf } from "../../curriculum/home-campus";
 import { findCurriculum } from "../../curriculum/read";
 import { lockedIn } from "../../curriculum/unlocks";
 import type { Candidate } from "../../engine/generate";
@@ -89,6 +91,22 @@ function withSeat(sections: readonly Section[]): readonly Section[] {
   return free.length > 0 ? free : sections;
 }
 
+/** The pins left when only these campuses are accepted. */
+function pinnedWithin(
+  campuses: readonly string[],
+  pinned: Readonly<Record<string, string>>,
+  offering: Offering,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(pinned).filter(([code, id]) => {
+      const held = offering.courses
+        .find((course) => course.code === code)
+        ?.sections.find((section) => section.id === id);
+      return !held || inCampuses([held], campuses).length > 0;
+    }),
+  );
+}
+
 /** The data the Criteria need, only about what the student is choosing from. */
 function contextFor(
   candidates: readonly Candidate[],
@@ -132,7 +150,14 @@ function useWorkspaceState(
   }: Term,
   spawn?: () => Worker,
 ) {
-  const [choices, choose] = useChoices();
+  const [decided, choose] = useChoices();
+  const choices = useMemo(
+    () =>
+      decided.campuses.length > 0
+        ? decided
+        : { ...decided, campuses: DEFAULT_CAMPUSES },
+    [decided],
+  );
   const [record, saveRecord] = useRecord();
   const [comparing, setComparing] = useState<readonly string[]>([]);
   const [curricula, setCurricula] = useState<CurriculaState>({
@@ -191,6 +216,33 @@ function useWorkspaceState(
       findCurriculum(curricula.curricula, code);
     return find(choices.curriculum) ?? find(record.curriculum);
   }, [curricula, choices.curriculum, record.curriculum]);
+  const home = useMemo(
+    () =>
+      degree
+        ? homeCampusesOf(
+            degree,
+            new Map(offering.courses.map((course) => [course.code, course])),
+          )
+        : [],
+    [degree, offering],
+  );
+  /**
+   * The degree decides the campus until the student does (ADR 0058), and another degree decides
+   * again. It is written in the address, so a shared link opens the same week for anyone.
+   */
+  const lastHome = useRef("");
+  useEffect(() => {
+    if (home.length === 0) return;
+    const before = lastHome.current;
+    lastHome.current = home.join();
+    const held = decided.campuses.join();
+    const byDegree = held === "" || held === before;
+    if (!byDegree || held === home.join()) return;
+    choose({
+      campuses: home,
+      pinned: pinnedWithin(home, decided.pinned, offering),
+    });
+  }, [home, decided, choose, offering]);
   /** What the degree still has locked, for the criterion and for "Quero pegar" (ADR 0045). */
   const locked = useMemo(
     () =>
@@ -437,15 +489,7 @@ function useWorkspaceState(
   );
   /** Turning a campus away lets go of the sections pinned there. */
   function chooseCampuses(next: string[]) {
-    const kept = Object.fromEntries(
-      Object.entries(pinned).filter(([code, id]) => {
-        const held = byCode
-          .get(code)
-          ?.sections.find((section) => section.id === id);
-        return !held || inCampuses([held], next).length > 0;
-      }),
-    );
-    choose({ campuses: next, pinned: kept });
+    choose({ campuses: next, pinned: pinnedWithin(next, pinned, offering) });
   }
   /** Accepting takes the campus of the alternative in, when no section is at an accepted one. */
   function accept(alternative: Alternative) {
@@ -567,6 +611,8 @@ function useWorkspaceState(
     askCurricula,
     /** The Curriculum the student is in, once it was read, and what it still has locked. */
     degree,
+    /** The campuses where the degree is given; empty when it is not known. */
+    home,
     locked,
     /** The panel on screen, and the way to another one. */
     panel,

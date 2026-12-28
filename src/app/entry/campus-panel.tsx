@@ -21,7 +21,7 @@ function Tick({ on }: { on: boolean }) {
 
 /** Which campuses the student accepts, and what each one costs in travel (#95). */
 export function CampusPanel() {
-  const { offering, sample, choices, chooseCampuses, go, title, open } =
+  const { offering, sample, choices, chooseCampuses, go, title, open, home } =
     useWorkspace();
   const accepted = choices.campuses;
   const sections = offering.courses.flatMap((course) => course.sections);
@@ -51,6 +51,9 @@ export function CampusPanel() {
           {shown.length > 1
             ? "A busca inclui apenas os campi marcados. Escolha pelo menos um."
             : `Neste período só há turmas em ${campusName(shown[0] ?? "gama")}.`}
+          {home.length > 0 &&
+            home.join() === accepted.join() &&
+            ` Já marcamos ${home.map(campusName).join(" e ")}, onde o seu curso tem mais disciplinas.`}
         </p>
       </div>
       <div data-tour="campus" className="grid gap-3 sm:grid-cols-2">

@@ -235,7 +235,7 @@ describe("StillToTake", () => {
 
   it("counts only the sections at the accepted campuses", async () => {
     only(["MAT0026", "CÁLCULO 2"]);
-    await open("/#m=4120-1");
+    await open("/#m=4120-1&c=gama");
     await list();
     const gama = term.offering.courses
       .find((c) => c.code === "MAT0026")!
@@ -243,6 +243,107 @@ describe("StillToTake", () => {
     expect(
       screen.getByText(new RegExp(`^MAT0026 · ${gama} turmas?$`)),
     ).toBeTruthy();
+  });
+
+  describe("the campus of the degree", () => {
+    /** The first course is only at Darcy, the second at Gama and at Darcy. */
+    const moved = {
+      ...term,
+      offering: {
+        ...term.offering,
+        courses: term.offering.courses.map((course) =>
+          course.code === "FGA0146" || course.code === "MAT0026"
+            ? {
+                ...course,
+                sections: course.sections.map((section, i) => ({
+                  ...section,
+                  campus:
+                    course.code === "MAT0026" && i === 0
+                      ? "gama"
+                      : "darcy-ribeiro",
+                })),
+              }
+            : course,
+        ),
+      },
+    };
+    async function openMoved(hash: string, record?: object) {
+      window.localStorage.clear();
+      if (record) {
+        window.localStorage.setItem(
+          "gradear.transcript",
+          JSON.stringify(record),
+        );
+      }
+      window.history.replaceState(null, "", hash);
+      render(
+        <WorkspaceProvider term={moved} spawn={spawn}>
+          <StillToTake />
+        </WorkspaceProvider>,
+      );
+      await list();
+    }
+    const letters = () =>
+      only(["FGA0146", "ESTRUTURAS DE DADOS 1"], ["MAT0026", "CÁLCULO 2"]);
+
+    it("shows the sections of a degree given at Darcy with nothing to accept", async () => {
+      letters();
+      await openMoved("/", {
+        passed: ["ZZZ0001"],
+        pending: ["FGA0146"],
+        names: {},
+        curriculum: "4120/1",
+      });
+      expect(want("Estruturas de Dados 1")).toBeTruthy();
+      expect(screen.queryByText(/turma só em/)).toBeNull();
+      expect(window.location.hash).toContain("c=darcy-ribeiro");
+    });
+
+    it("keeps the campuses the student or the link decided", async () => {
+      letters();
+      await openMoved("/#m=4120-1&c=gama");
+      expect(screen.getByText(/turma só em Darcy Ribeiro/)).toBeTruthy();
+      expect(window.location.hash).toContain("c=gama");
+    });
+
+    it("lets go of a section pinned where the degree is not", async () => {
+      letters();
+      const [first] = moved.offering.courses.find(
+        (c) => c.code === "MAT0026",
+      )!.sections;
+      await openMoved(`/#d=MAT0026&m=4120-1&f=MAT0026-${first.id}`);
+      expect(window.location.hash).toContain("c=darcy-ribeiro");
+      expect(window.location.hash).not.toContain("f=");
+    });
+
+    it("follows the degree when the student corrects it", async () => {
+      letters();
+      const both = await (await fetch("/data/curricula.json")).json();
+      both.curricula.push({
+        ...both.curricula[0],
+        degree: "ENGENHARIA",
+        code: "6360/2",
+        courses: [
+          { ...both.curricula[0].courses[0], code: "FGA0313", name: "REQ" },
+        ],
+      });
+      vi.stubGlobal("fetch", async () => ({
+        ok: true,
+        json: async () => both,
+      }));
+      await openMoved("/#m=4120-1");
+      expect(window.location.hash).toContain("c=darcy-ribeiro");
+      await act(async () => {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.hash.replace("m=4120-1", "m=6360-2"),
+        );
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+      expect(window.location.hash).toContain("c=gama");
+      expect(window.location.hash).not.toContain("darcy");
+    });
   });
 
   it("does not offer a pending course that only another campus has", async () => {
