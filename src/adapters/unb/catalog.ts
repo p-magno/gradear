@@ -10,6 +10,8 @@ export interface CatalogCourse {
   /** `[[Y]]` on X: taking Y fulfils X. Never the other way round, never chained (ADR 0031). */
   readonly equivalents: Alternatives;
   readonly prerequisites: Alternatives;
+  /** When `equivalents` was read on SIGAA, "2026-12-21"; absent when nobody did. */
+  readonly equivalencesCheckedAt?: string;
 }
 
 export interface CatalogVerified {
@@ -52,6 +54,13 @@ function alternatives(value: unknown): Alternatives {
         item.every((code) => typeof code === "string"),
     );
   return valid ? (value as string[][]) : null;
+}
+
+function checked(value: unknown): { equivalencesCheckedAt?: string } {
+  const day = text(value);
+  return day && /^\d{4}-\d{2}-\d{2}$/.test(day)
+    ? { equivalencesCheckedAt: day }
+    : {};
 }
 
 function readVerified(value: unknown): CatalogVerified | null {
@@ -117,6 +126,7 @@ export function readCatalog(data: unknown): Catalog {
         unit: text(entry?.unit),
         equivalents: alternatives(entry?.equivalents),
         prerequisites: alternatives(entry?.prerequisites),
+        ...checked(entry?.equivalencesCheckedAt),
       });
     }
   }
@@ -131,6 +141,7 @@ export function readCatalog(data: unknown): Catalog {
       unit: text(course.unit),
       equivalents: alternatives(course.equivalents),
       prerequisites: alternatives(course.prerequisites),
+      ...checked(course.equivalencesCheckedAt),
     });
   }
   return { source: readSource(record(record(data)?.catalog)?.source), courses };

@@ -174,6 +174,62 @@ describe("the panel", () => {
     expect(link.getAttribute("href")).toBe(url);
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
+  /** A verified file with each course given, counting CIC0094, checked on its day. */
+  const checkedOn = (days: Record<string, string>) => ({
+    schemaVersion: 1,
+    university: "unb",
+    source: {
+      title: "SIGAA",
+      publisher: "Universidade de Brasília",
+      url: "https://sigaa.unb.br/",
+    },
+    components: Object.entries(days).map(([code, checkedAt]) => ({
+      code,
+      name: code,
+      unit: "FACULDADE DO GAMA",
+      equivalents: [["CIC0094"]],
+      checkedAt,
+    })),
+  });
+  const warning = () =>
+    screen.queryByText(/confira no SIGAA antes de se matricular/i);
+  it("says when the equivalence was checked, and then does not ask to check it", async () => {
+    serve(
+      term({
+        verified: checkedOn({ FGA0073: "2026-12-22", FGA0071: "2026-12-21" }),
+      }),
+    );
+    await open(`#${both}&s=equivalentes`);
+    // The older of the two days: both were checked by then.
+    expect(screen.getByText("Conferida no SIGAA em 21/12/2026.")).toBeTruthy();
+    expect(warning()).toBeNull();
+  });
+  it("keeps asking when only one of the courses it counts for was checked", async () => {
+    serve(term({ verified: checkedOn({ FGA0073: "2026-12-21" }) }));
+    await open(`#${both}&s=equivalentes`);
+    expect(
+      screen.getByText(
+        "Conferida no SIGAA em 21/12/2026 só para Eletrônica Digital 1.",
+      ),
+    ).toBeTruthy();
+    expect(warning()).toBeTruthy();
+  });
+  it("does not take the check of the equivalent course for the other direction", async () => {
+    serve(term({ verified: checkedOn({ CIC0094: "2026-12-21" }) }));
+    await open(`#${both}&s=equivalentes`);
+    expect(screen.queryByText(/Conferida no SIGAA/)).toBeNull();
+    expect(warning()).toBeTruthy();
+  });
+  it("keeps asking while any item of the list was not checked", async () => {
+    serve(
+      term({
+        verified: checkedOn({ FGA0073: "2026-12-21", FGA0071: "2026-12-21" }),
+      }),
+    );
+    await open("#d=FGA0073,FGA0071,FGA0157&s=equivalentes");
+    expect(screen.getByText("Conferida no SIGAA em 21/12/2026.")).toBeTruthy();
+    expect(warning()).toBeTruthy();
+  });
   it("warns about the travel time, then accepts, adds the campus and can take it back", async () => {
     await open(`#${both}&s=equivalentes`);
     expect(screen.getByText(/90 minutos por deslocamento/)).toBeTruthy();

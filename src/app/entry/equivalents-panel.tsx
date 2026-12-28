@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { travelMinutes } from "../../adapters/unb/campus";
-import type { Alternatives } from "../../adapters/unb/catalog";
+import type { Alternatives, CatalogCourse } from "../../adapters/unb/catalog";
 import type { Alternative } from "../../equivalents/alternatives";
 import { coverageOf, loadedUnits } from "../../equivalents/units";
 import { campusName, listOf, plural } from "../../text/format";
@@ -13,6 +13,29 @@ const BETWEEN_CAMPUSES = travelMinutes("gama", "darcy-ribeiro");
 /** "2022-03-28" as "28/03/2022". */
 function dateOf(day: string): string {
   return day.split("-").reverse().join("/");
+}
+
+/**
+ * What was read on SIGAA of "it counts for these": the courses it counts for that were checked,
+ * never the ones it is made of, and the oldest day among them.
+ */
+function checkOf(
+  countsFor: readonly string[],
+  courses: ReadonlyMap<string, CatalogCourse>,
+) {
+  const codes: string[] = [];
+  const days: string[] = [];
+  for (const code of countsFor) {
+    const day = courses.get(code)?.equivalencesCheckedAt;
+    if (!day) continue;
+    codes.push(code);
+    days.push(day);
+  }
+  return {
+    codes,
+    day: days.sort((a, b) => a.localeCompare(b))[0],
+    all: codes.length === countsFor.length,
+  };
 }
 
 /** "MAT0025 e MAT0026, ou MAT0030": each list is required together, the lists are options. */
@@ -27,6 +50,7 @@ function describePrerequisites(
 
 function Item({
   alternative,
+  check,
   on,
   travel,
   haveTranscript,
@@ -36,6 +60,7 @@ function Item({
   onReject,
 }: {
   alternative: Alternative;
+  check: ReturnType<typeof checkOf>;
   on: boolean;
   /** The campuses that accepting would take into the search. */
   travel: readonly string[];
@@ -76,6 +101,12 @@ function Item({
         <p className="text-ink-muted">
           Vale por {listOf(countsFor.map(nameOf))}.
         </p>
+        {check.day && (
+          <p className="text-sm text-ink-muted">
+            Conferida no SIGAA em {dateOf(check.day)}
+            {!check.all && ` só para ${listOf(check.codes.map(nameOf))}`}.
+          </p>
+        )}
         {on && countsFor.some((code) => !listed.includes(code)) && (
           <p className="text-sm text-ink-muted">
             Também vale por{" "}
@@ -194,6 +225,13 @@ export function EquivalentsPanel() {
       Number(a.state === "no-sections") - Number(b.state === "no-sections") ||
       Number(!order.includes(a.state)) - Number(!order.includes(b.state)),
   );
+  const checks = new Map(
+    items.map(({ key, countsFor }) => [
+      key,
+      checkOf(countsFor, catalog.courses),
+    ]),
+  );
+  const unchecked = [...checks.values()].some(({ all }) => !all);
   return (
     <section className="space-y-4">
       <div>
@@ -255,6 +293,7 @@ export function EquivalentsPanel() {
               <Item
                 key={alternative.key}
                 alternative={alternative}
+                check={checks.get(alternative.key)!}
                 on={choices.alternatives.includes(alternative.key)}
                 travel={reachable ? [] : [...new Set(where)]}
                 haveTranscript={
@@ -314,7 +353,7 @@ export function EquivalentsPanel() {
         ) : (
           <p>A fonte do catálogo não veio com estes dados.</p>
         )}
-        <p>Confira no SIGAA antes de se matricular.</p>
+        {unchecked && <p>Confira no SIGAA antes de se matricular.</p>}
       </footer>
     </section>
   );

@@ -167,4 +167,25 @@ describe("readCatalog", () => {
       prerequisites: null,
     });
   });
+
+  it("reads when the equivalences of a course were checked, offered or only cited", () => {
+    const { courses } = readCatalog({
+      offering: {
+        courses: [
+          { code: "FGA0073", equivalencesCheckedAt: "2026-12-21" },
+          { code: "FGA0071", equivalencesCheckedAt: "yesterday" },
+          { code: "FGA0313" },
+        ],
+      },
+      catalog: {
+        courses: {
+          FGA0312: { name: "X", equivalencesCheckedAt: "2026-12-22" },
+        },
+      },
+    });
+    expect(courses.get("FGA0073")?.equivalencesCheckedAt).toBe("2026-12-21");
+    expect(courses.get("FGA0312")?.equivalencesCheckedAt).toBe("2026-12-22");
+    expect(courses.get("FGA0071")).not.toHaveProperty("equivalencesCheckedAt");
+    expect(courses.get("FGA0313")).not.toHaveProperty("equivalencesCheckedAt");
+  });
 });
