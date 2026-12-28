@@ -341,6 +341,24 @@ describe("publishCatalog", () => {
     });
   });
 
+  it("dates the equivalences of each course checked on SIGAA, and of no other", () => {
+    const { offering: out, catalog } = publishCatalog(
+      offering("FGA0085", "X1"),
+      file(component("X1", { equivalents: [["CIC0002"]] })),
+      verifiedFile(
+        verifiedComponent("FGA0085", { checkedAt: "2026-12-22" }),
+        verifiedComponent("FGA0312", { equivalents: [["CIC0002"]] }),
+      ),
+    );
+    expect(out.courses[0]).toMatchObject({
+      equivalencesCheckedAt: "2026-12-22",
+    });
+    expect(out.courses[1]).not.toHaveProperty("equivalencesCheckedAt");
+    expect(catalog.courses.FGA0312).toMatchObject({
+      equivalencesCheckedAt: "2026-12-21",
+    });
+  });
+
   it("stays identical when verifiedFile is undefined", () => {
     const base = file(
       component("X1", { equivalents: [["Y1"]] }),
