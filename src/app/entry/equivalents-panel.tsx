@@ -33,7 +33,7 @@ function checkOf(
   }
   return {
     codes,
-    day: days.sort()[0],
+    day: days.sort((a, b) => a.localeCompare(b))[0],
     all: codes.length === countsFor.length,
   };
 }
