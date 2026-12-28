@@ -292,6 +292,7 @@ describe("StillToTake", () => {
       render(
         <WorkspaceProvider term={moved} spawn={spawn}>
           <StillToTake />
+          <Touch change={{ curriculum: "6360/2" }} name="corrigir" />
         </WorkspaceProvider>,
       );
       await list();
@@ -329,7 +330,7 @@ describe("StillToTake", () => {
       expect(window.location.hash).not.toContain("f=");
     });
 
-    it("follows the degree when the student corrects it", async () => {
+    async function twoDegrees() {
       letters();
       const both = await (await fetch("/data/curricula.json")).json();
       both.curricula.push({
@@ -344,16 +345,12 @@ describe("StillToTake", () => {
         ok: true,
         json: async () => both,
       }));
+    }
+    it("follows the degree when the student corrects it", async () => {
+      await twoDegrees();
       await openMoved("/#m=4120-1");
       expect(window.location.hash).toContain("c=darcy-ribeiro");
-      await act(async () => {
-        window.history.replaceState(
-          null,
-          "",
-          window.location.hash.replace("m=4120-1", "m=6360-2"),
-        );
-        window.dispatchEvent(new HashChangeEvent("hashchange"));
-      });
+      fireEvent.click(screen.getByText("corrigir"));
       expect(window.location.hash).toContain("c=gama");
       expect(window.location.hash).not.toContain("darcy");
     });
@@ -380,17 +377,62 @@ describe("StillToTake", () => {
     it("follows the degree told after the first courses were chosen", async () => {
       letters();
       window.localStorage.clear();
-      window.history.replaceState(null, "", "/#d=MAT0026&c=gama");
-      render(
-        <WorkspaceProvider term={moved} spawn={spawn}>
-          <Touch change={{ curriculum: "4120/1" }} name="curso" />
-        </WorkspaceProvider>,
-      );
+      window.history.replaceState(null, "", "/");
+      renderCourseButtons();
+      fireEvent.click(screen.getByText("adicionar"));
+      expect(location.hash).toContain("c=gama");
       await act(async () => {
         fireEvent.click(screen.getByText("curso"));
       });
-      expect(window.location.hash).toContain("c=darcy-ribeiro");
+      expect(location.hash).toContain("c=darcy-ribeiro");
     });
+
+    function renderCourseButtons() {
+      render(
+        <WorkspaceProvider term={moved} spawn={spawn}>
+          <Touch
+            change={{ wanted: [{ code: "MAT0026", required: true }] }}
+            name="adicionar"
+          />
+          <Touch change={{ curriculum: "4120/1" }} name="curso" />
+        </WorkspaceProvider>,
+      );
+    }
+
+    it.each(["link", "storage"])(
+      "keeps Gama from %s when a degree is added",
+      async (source) => {
+        letters();
+        const hash = "#d=MAT0026&c=gama";
+        if (source === "storage") localStorage.setItem("gradear.choices", hash);
+        else history.replaceState(null, "", hash);
+        renderCourseButtons();
+        await act(async () => {
+          fireEvent.click(screen.getByText("curso"));
+        });
+        expect(location.hash).toContain("c=gama");
+      },
+    );
+
+    it("keeps a link campus even when it matched the first degree", async () => {
+      await twoDegrees();
+      await openMoved("/#m=4120-1&c=darcy-ribeiro");
+      fireEvent.click(screen.getByText("corrigir"));
+      expect(location.hash).toContain("c=darcy-ribeiro");
+    });
+
+    it.each(["missing", "no sections"])(
+      "writes Gama when the curriculum gives no campus (%s)",
+      async (reason) => {
+        if (reason === "missing") serve("missing");
+        else only(["ZZZ9999", "SEM OFERTA"]);
+        history.replaceState(null, "", "/#m=4120-1");
+        renderCourseButtons();
+        await act(async () => undefined);
+        fireEvent.click(screen.getByText("adicionar"));
+        expect(location.hash).toContain("c=gama");
+      },
+    );
 
     it("leaves the campus open while the degree is still being read", async () => {
       vi.stubGlobal("fetch", () => new Promise(() => undefined));

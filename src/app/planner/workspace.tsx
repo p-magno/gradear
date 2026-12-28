@@ -91,6 +91,21 @@ function withSeat(sections: readonly Section[]): readonly Section[] {
   return free.length > 0 ? free : sections;
 }
 
+/** Add another campus only if the alternative cannot be taken at an accepted one. */
+function includingAlternative(
+  campuses: readonly string[],
+  alternative: Alternative,
+) {
+  const where = alternative.courses.flatMap((course) =>
+    course.campuses.map(({ campus }) => campus),
+  );
+  if (where.some((campus) => campus === "unknown" || campuses.includes(campus)))
+    return campuses;
+  return KNOWN_CAMPUSES.filter(
+    (campus) => campuses.includes(campus) || where.includes(campus),
+  );
+}
+
 /** The pins left when only these campuses are accepted. */
 function pinnedWithin(
   campuses: readonly string[],
@@ -159,10 +174,7 @@ function useWorkspaceState(
     [decided],
   );
   const [record, saveRecord] = useRecord();
-  /**
-   * A list of courses goes in the address with the campus it was made for, or it would open another
-   * week for a student of another campus. While the degree is being read the campus stays open.
-   */
+  // Keep old links untouched until the first edit when there is no degree to read.
   const choose = useCallback(
     (change: Partial<Choices>) =>
       save((now) => {
@@ -241,29 +253,6 @@ function useWorkspaceState(
         : [],
     [degree, offering],
   );
-  /**
-   * The degree decides the campus until the student does (ADR 0058), and another degree decides
-   * again. It is written in the address, so a shared link opens the same week for anyone.
-   */
-  const lastHome = useRef("");
-  const markedByStudent = useRef(false);
-  useEffect(() => {
-    if (home.length === 0) {
-      // No degree told yet: Gama is only where the site starts.
-      if (!chosenDegree) lastHome.current ||= DEFAULT_CAMPUSES.join();
-      return;
-    }
-    const before = lastHome.current;
-    lastHome.current = home.join();
-    const held = decided.campuses.join();
-    const byDegree =
-      held === "" || (held === before && !markedByStudent.current);
-    if (!byDegree || held === home.join()) return;
-    choose({
-      campuses: home,
-      pinned: pinnedWithin(home, decided.pinned, offering),
-    });
-  }, [home, chosenDegree, decided, choose, offering]);
   /** What the degree still has locked, for the criterion and for "Quero pegar" (ADR 0045). */
   const locked = useMemo(
     () =>
@@ -418,6 +407,56 @@ function useWorkspaceState(
     return { byCourse, unknown, none, items: [...items.values()] };
   }, [catalog, offering, completed, direct, wanted, record.pending]);
 
+  // useChoices preserves the array on unrelated edits. A link, a previous visit or a
+  // manual choice supplies its own array, even when its values match the degree (ADR 0058).
+  const automatic = useRef<readonly string[] | null>(null);
+  const waitingForDegree = !!chosenDegree && curricula.status === "loading";
+  useEffect(() => {
+    const held = decided.campuses;
+    if (held.length && held !== automatic.current && held !== DEFAULT_CAMPUSES)
+      return;
+    if (!held.length && !chosenDegree) return;
+    if (waitingForDegree) {
+      if (held.length) choose({ campuses: [] });
+      return;
+    }
+    // Gama belongs in a shared week, but leaves with the last example course of the tour.
+    let next: readonly string[] = home.length
+      ? home
+      : wanted.length
+        ? DEFAULT_CAMPUSES
+        : [];
+    // An alternative may have been accepted before the degree was read.
+    for (const item of suggestions.items) {
+      if (alternatives.includes(item.key))
+        next = includingAlternative(next, item);
+    }
+    if (held.join() === next.join()) return;
+    automatic.current = next;
+    choose({
+      campuses: next,
+      pinned:
+        next === campuses
+          ? decided.pinned
+          : pinnedWithin(
+              next.length ? next : DEFAULT_CAMPUSES,
+              decided.pinned,
+              offering,
+            ),
+    });
+  }, [
+    decided,
+    campuses,
+    waitingForDegree,
+    chosenDegree,
+    home,
+    wanted,
+    alternatives,
+    suggestions,
+    choose,
+    offering,
+  ]);
+
   /** A short name and a colour for each course the student wants, the same on every screen. */
   const looks = useMemo(() => {
     const chosen = wanted.map(({ code }) => code);
@@ -510,17 +549,14 @@ function useWorkspaceState(
   );
   /** Turning a campus away lets go of the sections pinned there. */
   function chooseCampuses(next: string[]) {
-    markedByStudent.current = true;
     choose({ campuses: next, pinned: pinnedWithin(next, pinned, offering) });
   }
   /** Accepting takes the campus of the alternative in, when no section is at an accepted one. */
   function accept(alternative: Alternative) {
-    const where = alternative.courses.flatMap(({ campuses: held }) =>
-      held.map(({ campus }) => campus),
-    );
-    const reachable = where.some(
-      (campus) => campus === "unknown" || campuses.includes(campus),
-    );
+    const next =
+      waitingForDegree && !decided.campuses.length
+        ? campuses
+        : includingAlternative(campuses, alternative);
     choose({
       alternatives: [...new Set([...alternatives, alternative.key])],
       // Only the course the student touched joins the list; the others are told, not added.
@@ -529,11 +565,7 @@ function useWorkspaceState(
       )
         ? wanted
         : [...wanted, { code: alternative.countsFor[0], required: false }],
-      ...(!reachable && {
-        campuses: KNOWN_CAMPUSES.filter(
-          (campus) => campuses.includes(campus) || where.includes(campus),
-        ),
-      }),
+      ...(next !== campuses && { campuses: next }),
     });
   }
   /** Taking a course off the list lets go of its professors and of the alternatives left for no one. */
