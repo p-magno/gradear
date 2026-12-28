@@ -74,14 +74,14 @@ describe("DegreePanel", () => {
       .getAllByRole("option")
       .map((option) => option.textContent);
     expect(versions).toEqual(["6360/2 (atual)", "6360/1"]);
-    expect(window.location.hash).toBe("#m=6360-2");
+    expect(window.location.hash).toBe("#c=gama&m=6360-2");
   });
 
   it("does not ask for the version when the degree has only one", async () => {
     await open();
     pick("Curso", "Engenharia de Testes");
     expect(screen.queryByLabelText("Matriz")).toBeNull();
-    expect(window.location.hash).toMatch(/^#m=/);
+    expect(window.location.hash).toMatch(/^#c=darcy-ribeiro&m=9001-1$/);
   });
 
   it("finds the curriculum by itself from the transcript and keeps it out of the address", async () => {
@@ -118,7 +118,7 @@ describe("DegreePanel", () => {
     });
     await screen.findByLabelText("Matriz");
     pick("Matriz", "6360/2");
-    expect(window.location.hash).toBe("#m=6360-2");
+    expect(window.location.hash).toBe("#c=gama&m=6360-2");
     fireEvent.click(
       screen.getByRole("button", { name: "Usar a do histórico" }),
     );

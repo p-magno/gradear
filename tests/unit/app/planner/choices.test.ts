@@ -66,8 +66,9 @@ describe("the address of a set of choices", () => {
       expect(fromHash("#s=unknown&a=" + key)).toEqual(NO_CHOICES);
     }
   });
-  it("names the campuses only when they are not just Gama", () => {
+  it("names the campuses once they were decided, Gama alone too", () => {
     expect(toHash(NO_CHOICES)).not.toContain("c=");
+    expect(toHash({ ...NO_CHOICES, campuses: ["gama"] })).toBe("#c=gama");
     expect(toHash({ ...NO_CHOICES, campuses: ["gama", "ceilandia"] })).toBe(
       "#c=gama.ceilandia",
     );
@@ -75,15 +76,15 @@ describe("the address of a set of choices", () => {
       "#c=darcy-ribeiro",
     );
   });
-  it("opens old addresses, which have no campus, at Gama", () => {
-    expect(fromHash("#d=FGA0146&s=grades").campuses).toEqual(["gama"]);
+  it("reads an address with no campus as one where nobody decided it", () => {
+    expect(fromHash("#d=FGA0146&s=grades").campuses).toEqual([]);
   });
   it("reads campuses in a fixed order, without repeats or invented ones", () => {
     expect(fromHash("#c=ceilandia.gama.gama.mars.unknown").campuses).toEqual([
       "gama",
       "ceilandia",
     ]);
-    expect(fromHash("#c=mars").campuses).toEqual(["gama"]);
+    expect(fromHash("#c=mars").campuses).toEqual([]);
   });
   it("keeps a repeated course only once", () => {
     expect(fromHash("#d=FGA0146,FGA0146~").wanted).toEqual([

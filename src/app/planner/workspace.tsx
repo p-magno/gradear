@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import {
+  DEFAULT_CAMPUSES,
   KNOWN_CAMPUSES,
   inCampuses,
   travelMinutes,
@@ -21,6 +22,7 @@ import { type PassRates, readPassRates } from "../../adapters/unb/pass-rates";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
+import { homeCampusesOf } from "../../curriculum/home-campus";
 import { findCurriculum } from "../../curriculum/read";
 import { lockedIn } from "../../curriculum/unlocks";
 import type { Candidate } from "../../engine/generate";
@@ -38,7 +40,7 @@ import { play } from "../sound/play";
 import { sectionsByChoice, withoutCourses } from "../../planner/professors";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
-import type { Panel } from "./choices";
+import type { Choices, Panel } from "./choices";
 import type { Wanted } from "./course-picker";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
@@ -89,6 +91,37 @@ function withSeat(sections: readonly Section[]): readonly Section[] {
   return free.length > 0 ? free : sections;
 }
 
+/** Add another campus only if the alternative cannot be taken at an accepted one. */
+function includingAlternative(
+  campuses: readonly string[],
+  alternative: Alternative,
+) {
+  const where = alternative.courses.flatMap((course) =>
+    course.campuses.map(({ campus }) => campus),
+  );
+  if (where.some((campus) => campus === "unknown" || campuses.includes(campus)))
+    return campuses;
+  return KNOWN_CAMPUSES.filter(
+    (campus) => campuses.includes(campus) || where.includes(campus),
+  );
+}
+
+/** The pins left when only these campuses are accepted. */
+function pinnedWithin(
+  campuses: readonly string[],
+  pinned: Readonly<Record<string, string>>,
+  offering: Offering,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(pinned).filter(([code, id]) => {
+      const held = offering.courses
+        .find((course) => course.code === code)
+        ?.sections.find((section) => section.id === id);
+      return !held || inCampuses([held], campuses).length > 0;
+    }),
+  );
+}
+
 /** The data the Criteria need, only about what the student is choosing from. */
 function contextFor(
   candidates: readonly Candidate[],
@@ -132,8 +165,27 @@ function useWorkspaceState(
   }: Term,
   spawn?: () => Worker,
 ) {
-  const [choices, choose] = useChoices();
+  const [decided, save] = useChoices();
+  const choices = useMemo(
+    () =>
+      decided.campuses.length > 0
+        ? decided
+        : { ...decided, campuses: DEFAULT_CAMPUSES },
+    [decided],
+  );
   const [record, saveRecord] = useRecord();
+  // Keep old links untouched until the first edit when there is no degree to read.
+  const choose = useCallback(
+    (change: Partial<Choices>) =>
+      save((now) => {
+        const next = { ...now, ...change };
+        const open = next.campuses.length === 0 && next.wanted.length > 0;
+        return open && !(next.curriculum ?? record.curriculum)
+          ? { ...change, campuses: DEFAULT_CAMPUSES }
+          : change;
+      }),
+    [save, record.curriculum],
+  );
   const [comparing, setComparing] = useState<readonly string[]>([]);
   const [curricula, setCurricula] = useState<CurriculaState>({
     status: "loading",
@@ -191,6 +243,16 @@ function useWorkspaceState(
       findCurriculum(curricula.curricula, code);
     return find(choices.curriculum) ?? find(record.curriculum);
   }, [curricula, choices.curriculum, record.curriculum]);
+  const home = useMemo(
+    () =>
+      degree
+        ? homeCampusesOf(
+            degree,
+            new Map(offering.courses.map((course) => [course.code, course])),
+          )
+        : [],
+    [degree, offering],
+  );
   /** What the degree still has locked, for the criterion and for "Quero pegar" (ADR 0045). */
   const locked = useMemo(
     () =>
@@ -345,6 +407,56 @@ function useWorkspaceState(
     return { byCourse, unknown, none, items: [...items.values()] };
   }, [catalog, offering, completed, direct, wanted, record.pending]);
 
+  // useChoices preserves the array on unrelated edits. A link, a previous visit or a
+  // manual choice supplies its own array, even when its values match the degree (ADR 0058).
+  const automatic = useRef<readonly string[] | null>(null);
+  const waitingForDegree = !!chosenDegree && curricula.status === "loading";
+  useEffect(() => {
+    const held = decided.campuses;
+    if (held.length && held !== automatic.current && held !== DEFAULT_CAMPUSES)
+      return;
+    if (!held.length && !chosenDegree) return;
+    if (waitingForDegree) {
+      if (held.length) choose({ campuses: [] });
+      return;
+    }
+    // Gama belongs in a shared week, but leaves with the last example course of the tour.
+    let next: readonly string[] = home.length
+      ? home
+      : wanted.length
+        ? DEFAULT_CAMPUSES
+        : [];
+    // An alternative may have been accepted before the degree was read.
+    for (const item of suggestions.items) {
+      if (alternatives.includes(item.key))
+        next = includingAlternative(next, item);
+    }
+    if (held.join() === next.join()) return;
+    automatic.current = next;
+    choose({
+      campuses: next,
+      pinned:
+        next === campuses
+          ? decided.pinned
+          : pinnedWithin(
+              next.length ? next : DEFAULT_CAMPUSES,
+              decided.pinned,
+              offering,
+            ),
+    });
+  }, [
+    decided,
+    campuses,
+    waitingForDegree,
+    chosenDegree,
+    home,
+    wanted,
+    alternatives,
+    suggestions,
+    choose,
+    offering,
+  ]);
+
   /** A short name and a colour for each course the student wants, the same on every screen. */
   const looks = useMemo(() => {
     const chosen = wanted.map(({ code }) => code);
@@ -437,24 +549,14 @@ function useWorkspaceState(
   );
   /** Turning a campus away lets go of the sections pinned there. */
   function chooseCampuses(next: string[]) {
-    const kept = Object.fromEntries(
-      Object.entries(pinned).filter(([code, id]) => {
-        const held = byCode
-          .get(code)
-          ?.sections.find((section) => section.id === id);
-        return !held || inCampuses([held], next).length > 0;
-      }),
-    );
-    choose({ campuses: next, pinned: kept });
+    choose({ campuses: next, pinned: pinnedWithin(next, pinned, offering) });
   }
   /** Accepting takes the campus of the alternative in, when no section is at an accepted one. */
   function accept(alternative: Alternative) {
-    const where = alternative.courses.flatMap(({ campuses: held }) =>
-      held.map(({ campus }) => campus),
-    );
-    const reachable = where.some(
-      (campus) => campus === "unknown" || campuses.includes(campus),
-    );
+    const next =
+      waitingForDegree && !decided.campuses.length
+        ? campuses
+        : includingAlternative(campuses, alternative);
     choose({
       alternatives: [...new Set([...alternatives, alternative.key])],
       // Only the course the student touched joins the list; the others are told, not added.
@@ -463,10 +565,7 @@ function useWorkspaceState(
       )
         ? wanted
         : [...wanted, { code: alternative.countsFor[0], required: false }],
-      campuses: KNOWN_CAMPUSES.filter(
-        (campus) =>
-          campuses.includes(campus) || (!reachable && where.includes(campus)),
-      ),
+      ...(next !== campuses && { campuses: next }),
     });
   }
   /** Taking a course off the list lets go of its professors and of the alternatives left for no one. */
@@ -567,6 +666,8 @@ function useWorkspaceState(
     askCurricula,
     /** The Curriculum the student is in, once it was read, and what it still has locked. */
     degree,
+    /** The campuses where the degree is given; empty when it is not known. */
+    home,
     locked,
     /** The panel on screen, and the way to another one. */
     panel,

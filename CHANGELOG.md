@@ -93,6 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The site accepts the campus where the degree of the student is given, instead of Gama for everybody: a student of Letras saw 1 of the 14 sections of Organização da Educação Brasileira (ADR 0058). Shared links and saved choices keep their campus when the degree changes. Equivalents wait for the degree before adding another campus, and leaving the tour clears the example’s default campus (#91).
 - One connection can ask for 20 deletions of answers in an hour, counted apart from the answers it sends, and the screen says when that limit is reached (#236, ADR 0046).
 - Answers sent at the same time are tried again instead of lost. When the site cannot tell whether an answer was saved, the screen says so and asks not to send it again (#241, ADR 0046).
 - The names of the courses no longer break in the middle of a word on the card of the deck: a long word is cut where it can be read, and the card is wider on a laptop 1280 px wide.

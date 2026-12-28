@@ -1,6 +1,6 @@
 import type { ProfessorChoices, Stance } from "../../planner/professors";
 import type { CriterionId, Shift } from "../../criteria/criteria";
-import { DEFAULT_CAMPUSES, KNOWN_CAMPUSES } from "../../adapters/unb/campus";
+import { KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
 import { type Tier, CRITERION_IDS, TIERS } from "../../scoring/weights";
 import type { Wanted } from "./course-picker";
@@ -37,7 +37,10 @@ export interface Choices {
   readonly favourites: readonly string[];
   /** Who the student wants and avoids, by Course; a shared link carries it too (ADR 0053). */
   readonly professors: ProfessorChoices;
-  /** Campuses whose Sections may enter the Schedules, in the order of `KNOWN_CAMPUSES`. */
+  /**
+   * Campuses whose Sections may enter the Schedules, in the order of `KNOWN_CAMPUSES`. Empty while
+   * neither the degree nor the student decided them (ADR 0058); the workspace never gives it empty.
+   */
   readonly campuses: readonly string[];
   /** Keys of the equivalent alternatives accepted (ADR 0031), as `alternativesFor` writes them. */
   readonly alternatives: readonly string[];
@@ -68,7 +71,7 @@ export const NO_CHOICES: Choices = {
   pinned: {},
   favourites: [],
   professors: {},
-  campuses: DEFAULT_CAMPUSES,
+  campuses: [],
   alternatives: [],
   curriculum: null,
 };
@@ -135,12 +138,7 @@ export function toHash(choices: Choices): string {
         )
         .join(","),
     ],
-    [
-      "c",
-      campuses.join(".") === DEFAULT_CAMPUSES.join(".")
-        ? ""
-        : campuses.join("."),
-    ],
+    ["c", campuses.join(".")],
     ["q", alternatives.map((key) => key.replaceAll("+", ".")).join(",")],
     ["m", curriculum?.replace("/", "-") ?? ""],
     ["s", panel ? PANEL_SLUGS[panel] : ""],
@@ -213,7 +211,7 @@ export function fromHash(hash: string): Choices {
       .map(readSchedule)
       .filter((key) => key !== null),
     professors: readProfessors(list("o")),
-    campuses: accepted.length > 0 ? accepted : DEFAULT_CAMPUSES,
+    campuses: accepted,
     alternatives: [
       ...new Set(
         list("q")

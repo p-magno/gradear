@@ -143,7 +143,7 @@ describe("Planner", () => {
     expect(
       screen.getByRole("heading", { name: "Sua grade sem choque de horário." }),
     ).toBeTruthy();
-    expect(window.location.hash).toBe("#d=FGA0157&s=inicio");
+    expect(window.location.hash).toBe("#d=FGA0157&c=gama&s=inicio");
   });
 
   it("takes a student from an empty week to the list, then to priorities", async () => {
@@ -157,16 +157,16 @@ describe("Planner", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /Achar minha grade/ }),
     );
-    expect(window.location.hash).toBe("#d=FGA0157&s=docentes");
+    expect(window.location.hash).toBe("#d=FGA0157&c=gama&s=docentes");
     fireEvent.click(screen.getByRole("button", { name: /^Pular/ }));
-    expect(window.location.hash).toBe("#d=FGA0157&s=caminho");
+    expect(window.location.hash).toBe("#d=FGA0157&c=gama&s=caminho");
     navigate("Grades");
     expect(screen.getByRole("main", { name: "Melhores grades" })).toBeTruthy();
     fireEvent.click(
       openScore().getByRole("button", { name: "Ajustar prioridades" }),
     );
     expect(screen.getByRole("main", { name: "Suas prioridades" })).toBeTruthy();
-    expect(window.location.hash).toBe("#d=FGA0157&s=prioridades");
+    expect(window.location.hash).toBe("#d=FGA0157&c=gama&s=prioridades");
   });
 
   it("opens the screens with the number keys and walks the schedules with the arrows", async () => {
@@ -457,7 +457,9 @@ describe("Planner", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Subir Vagas sobrando" }),
     );
-    expect(window.location.hash).toBe("#d=FGA0146&p=seatsLeft.B&s=prioridades");
+    expect(window.location.hash).toBe(
+      "#d=FGA0146&p=seatsLeft.B&c=gama&s=prioridades",
+    );
     cleanup();
     localStorage.clear();
     window.history.replaceState(null, "", "/#d=FGA0313~&t=morning&s=semana");
@@ -552,7 +554,7 @@ describe("Planner", () => {
       name: "Deixar de evitar Terça 10:00",
     });
     fireEvent.click(chip);
-    expect(window.location.hash).toBe("#d=FGA0313&s=semana");
+    expect(window.location.hash).toBe("#d=FGA0313&c=gama&s=semana");
   });
   it("says that a course is already on the list", async () => {
     render(<Planner spawn={spawn} />);
@@ -585,7 +587,7 @@ describe("Planner", () => {
       screen.getByRole("button", { name: /Adicionar 1 pendente/ }),
     );
     expect(window.location.hash).toBe(
-      "#d=FGA0146,FGA0108,FGA0313~&s=historico",
+      "#d=FGA0146,FGA0108,FGA0313~&c=gama&s=historico",
     );
   });
 
@@ -1030,7 +1032,7 @@ describe("After the enrollment result", () => {
     );
     await waitFor(() =>
       expect(window.location.hash).toBe(
-        `#d=FGA0157&f=FGA0157-${ids[0]}&s=grades`,
+        `#d=FGA0157&f=FGA0157-${ids[0]}&c=gama&s=grades`,
       ),
     );
     expect(await screen.findByText(/^1 grade possível/)).toBeTruthy();

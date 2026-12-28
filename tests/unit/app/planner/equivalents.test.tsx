@@ -230,6 +230,55 @@ describe("the panel", () => {
     expect(screen.getByText("Conferida no SIGAA em 21/12/2026.")).toBeTruthy();
     expect(warning()).toBeTruthy();
   });
+  it.each([
+    ["CIC0094", "darcy-ribeiro"],
+    ["FGA0146", "gama.darcy-ribeiro"],
+  ])(
+    "waits for the degree with %s before adding an alternative campus",
+    async (code, expected) => {
+      const pending = Promise.withResolvers<Response>();
+      const body = term();
+      vi.stubGlobal("fetch", async (url: string) =>
+        url.includes("curricula")
+          ? pending.promise
+          : { ok: true, json: async () => body },
+      );
+      await open(`#${both}&s=equivalentes&m=4120-1`);
+      fireEvent.click(
+        screen.getByRole("button", { name: /^Aceitar Circuitos/ }),
+      );
+      expect(location.hash).toContain("q=CIC0094");
+      expect(location.hash).not.toContain("c=");
+      await act(async () => {
+        pending.resolve(
+          Response.json({
+            curricula: [
+              {
+                degree: "EXEMPLO",
+                code: "4120/1",
+                confidence: "official",
+                courses: [
+                  {
+                    code,
+                    name: "EXEMPLO",
+                    hours: 60,
+                    suggestedTerm: 1,
+                    mandatory: true,
+                    unit: "CIC",
+                    prerequisites: [],
+                    equivalents: [],
+                  },
+                ],
+              },
+            ],
+          }),
+        );
+      });
+      expect(new URLSearchParams(location.hash.slice(1)).get("c")).toBe(
+        expected,
+      );
+    },
+  );
   it("warns about the travel time, then accepts, adds the campus and can take it back", async () => {
     await open(`#${both}&s=equivalentes`);
     expect(screen.getByText(/90 minutos por deslocamento/)).toBeTruthy();

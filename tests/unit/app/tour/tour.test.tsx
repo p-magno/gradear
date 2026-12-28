@@ -108,6 +108,7 @@ describe("the tour", () => {
     expect(location.hash).toContain("d=");
     await click("Sair");
     expect(location.hash).not.toContain("d=");
+    expect(location.hash).not.toContain("c=");
     await click("Conhecer o site");
     for (let i = 1; i < STEPS.length; i++) await click("Próximo");
     await click("Ficar com o exemplo");
