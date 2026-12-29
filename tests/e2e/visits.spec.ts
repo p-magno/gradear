@@ -203,15 +203,17 @@ test("no file with a hash is asked for twice, and in time only what can change i
   expect(times(first, "/data/term.json")).toBe(2);
 
   // The pictures of the first visit came before the worker, which keeps them now.
+  // Includes /data/changes.json (ADR 0064), fetched alongside /data/term.json.
   const second = (await visit()).asked;
   console.log(`second visit: ${second.length} requests`, second);
   expect(hashed(second)).toEqual([]);
-  expect(second.length).toBeLessThanOrEqual(7);
+  expect(second.length).toBeLessThanOrEqual(8);
 
   const third = (await visit()).asked;
   console.log(`third visit: ${third.length} requests`, third);
   expect(third.toSorted()).toEqual([
     "/",
+    "/data/changes.json",
     "/data/term.json",
     "/manifest.webmanifest",
     "/sw.js",

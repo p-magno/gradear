@@ -44,7 +44,7 @@ describe("DegreePanel", () => {
     const fetch = serve("file");
     await open();
     const curriculaCalls = fetch.mock.calls.filter(
-      ([url]) => url === "/data/curricula.json",
+      (call) => (call as unknown[])[0] === "/data/curricula.json",
     );
     expect(curriculaCalls).toHaveLength(1);
   });
@@ -394,7 +394,7 @@ describe("the curricula, read once", () => {
     render(twice());
     await act(async () => undefined);
     const curriculaCalls = fetch.mock.calls.filter(
-      ([url]) => url === "/data/curricula.json",
+      (call) => (call as unknown[])[0] === "/data/curricula.json",
     );
     expect(curriculaCalls).toHaveLength(1);
   });

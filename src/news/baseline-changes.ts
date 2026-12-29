@@ -299,9 +299,11 @@ export function computeBaselineChanges(
 
   for (const { code, sections, placed } of news.opened) {
     const entry = entryOf(code);
-    const ids = sections.map(({ id }) => id).sort();
+    const ids = sections.map(({ id }) => id).sort((a, b) => a.localeCompare(b));
     if (ids.length > 0) entry.opened = ids;
-    if (placed.length > 0) entry.placed = [...placed].sort();
+    if (placed.length > 0) {
+      entry.placed = [...placed].sort((a, b) => a.localeCompare(b));
+    }
   }
 
   for (const { course, id, was, now } of news.changed) {
