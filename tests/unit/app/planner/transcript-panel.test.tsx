@@ -13,6 +13,7 @@ import {
   recordOf,
 } from "../../../../src/app/planner/transcript-panel";
 import { NO_RECORD } from "../../../../src/app/planner/use-transcript";
+import { loadDraft, saveDraft } from "../../../../src/questionnaire/draft";
 import type { Transcript } from "../../../../src/transcript/types";
 
 afterEach(cleanup);
@@ -334,8 +335,17 @@ describe("TranscriptPanel", () => {
       pending: [],
       names: {},
     });
+    saveDraft({
+      course: "TST0001",
+      professor: "ANA INVENTADA",
+      term: "2026.2",
+      answers: {},
+      comment: "Aulas inventadas.",
+    });
+    expect(loadDraft()).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Apagar o histórico/ }));
     expect(onRecord).toHaveBeenLastCalledWith(NO_RECORD);
+    expect(loadDraft()).toBeNull();
   });
 
   it("ignores an older reading that ends after a newer one", async () => {

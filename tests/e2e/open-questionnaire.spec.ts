@@ -22,7 +22,8 @@ test("rates a professor from the page of the opinions, on a phone", async ({
   await page.getByRole("searchbox").fill("calculo 2");
   await page.getByRole("button", { name: /Cálculo 2/ }).click();
   await expect(page.getByRole("heading", { name: /Cálculo 2/ })).toBeFocused();
-  // Nothing starts before the three choices are made.
+  // The newest term comes chosen; nothing starts before the professor is.
+  await expect(page.getByLabel("Em que período?")).not.toHaveValue("");
   const start = page.getByRole("button", { name: "Responder as 10 perguntas" });
   await start.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -66,7 +67,7 @@ test("goes from a professor with no rating to the page and back to the week", as
   const sent = await inbox(page);
   await page.goto("/#d=FGA0313&f=FGA0313-02&s=semana");
   const link = page
-    .getByRole("link", { name: "Já teve aula? Avalie Dora Lima" })
+    .getByRole("link", { name: "Seja a primeira pessoa a avaliar Dora Lima" })
     .first();
   await link.click();
   await expect(page.getByLabel("Quem deu a aula?")).toHaveValue("DORA LIMA");
@@ -76,6 +77,22 @@ test("goes from a professor with no rating to the page and back to the week", as
   await page.goBack();
   await expect(page).toHaveURL(/#d=FGA0313.*s=semana/);
   await expect(link).toBeVisible();
+  expect(sent).toHaveLength(0);
+});
+
+test("goes on from the draft after the page is loaded again", async ({
+  page,
+}) => {
+  const sent = await inbox(page);
+  await page.goto("/avaliar#disciplina=MAT0026&docente=SAULO+REIS");
+  await page.getByRole("button", { name: "Responder as 10 perguntas" }).click();
+  const talk = page.getByRole("dialog");
+  await talk.getByRole("button", { name: "5", exact: true }).click();
+  await expect(talk).toContainText("2 de 10");
+  await page.goto("/avaliar");
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar de onde parei" }).click();
+  await expect(talk).toContainText("2 de 10");
   expect(sent).toHaveLength(0);
 });
 

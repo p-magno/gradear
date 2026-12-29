@@ -178,7 +178,7 @@ describe("the open page", () => {
   it("opens on the class of the link, without taking the focus", async () => {
     await open("#disciplina=FGA0108&docente=IN%C3%8AS+PRADO");
     expect(who().value).toBe("INÊS PRADO");
-    expect(when().value).toBe("");
+    expect(when().value).toBe("2026.2");
     expect(document.activeElement).toBe(document.body);
   });
 
@@ -299,6 +299,74 @@ describe("the open page", () => {
   });
 });
 
+describe("the draft on the open page", () => {
+  const RESUME = "Continuar de onde parei";
+  const offer = () => screen.queryByRole("button", { name: RESUME });
+  async function leaveHalfway() {
+    await open("#disciplina=FGA0108");
+    start();
+    click(QUESTIONS[0].options[3].label);
+    click(QUESTIONS[1].options[1].label);
+    cleanup();
+  }
+
+  it("offers to go on after a reload, from the question that was left", async () => {
+    await leaveHalfway();
+    await open();
+    expect(document.body.textContent).toContain(
+      "Você começou a contar de Matemática Discreta 2, com Inês Prado, em 2026.1.",
+    );
+    click(RESUME);
+    expect(screen.getByRole("dialog").textContent).toContain("3 de 10");
+    for (const { options } of QUESTIONS.slice(2)) click(options[0].label);
+    click("Enviar");
+    await act(async () => undefined);
+    const { term, answers, origin } = JSON.parse(
+      String(send.mock.calls[0][0].body),
+    );
+    expect([term, origin]).toEqual(["2026.1", "open"]);
+    expect(answers).toMatchObject({ teaching: 4, recommend: "no" });
+    click("Terminar");
+    expect(offer()).toBeNull();
+    cleanup();
+    await open();
+    expect(offer()).toBeNull();
+  });
+
+  it("is erased when the student asks, and the search stays", async () => {
+    await leaveHalfway();
+    await open();
+    click("Apagar rascunho");
+    expect(offer()).toBeNull();
+    expect(search()).toBeTruthy();
+    cleanup();
+    await open();
+    expect(offer()).toBeNull();
+  });
+
+  it("is not offered once the class was rated on this device", async () => {
+    await leaveHalfway();
+    saveAsked({ never: false, snoozed: [], answered: ["FGA0108|INES PRADO"] });
+    await open();
+    expect(offer()).toBeNull();
+  });
+
+  it("is not offered for a class that is not in the data", async () => {
+    await leaveHalfway();
+    const [, ...others] = data.offering.courses.filter(
+      ({ code }: { code: string }) => code !== "FGA0108",
+    );
+    load.mockImplementation(async () =>
+      Response.json({
+        ...data,
+        offering: { ...data.offering, courses: others },
+      }),
+    );
+    await open();
+    expect(offer()).toBeNull();
+  });
+});
+
 describe("the link to the open page", () => {
   const link = () => screen.queryByRole("link");
   it("carries the class after the #, which never reaches the server", () => {
@@ -310,6 +378,12 @@ describe("the link to the open page", () => {
       ["disciplina", "FGA0108"],
       ["docente", "INÊS PRADO"],
     ]);
+  });
+  it("asks for the first one when nobody rated the professor", () => {
+    render(<RateLink course="FGA0108" professor="INÊS PRADO" first />);
+    expect(link()?.textContent).toBe(
+      "Seja a primeira pessoa a avaliar Inês Prado",
+    );
   });
   it("is not there while the questionnaire is off", () => {
     vi.stubEnv("NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE", undefined);

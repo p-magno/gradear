@@ -329,7 +329,7 @@ describe("Planner", () => {
     navigate("Grades");
     const list = screen.getByRole("list", { name: "Melhores grades" });
     fireEvent.click(within(list).getAllByRole("button")[1]);
-    expect(screen.getByText("Ainda sem avaliação")).toBeTruthy();
+    expect(screen.getByText("Ninguém avaliou ainda.")).toBeTruthy();
   });
   it("offers more schedules when a course becomes optional", async () => {
     render(<Planner spawn={spawn} />);

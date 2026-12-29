@@ -38,7 +38,15 @@ describe("the terms of the open page", () => {
 
 it("knows the end of a term up to the last minute of its last day in Brasília", () => {
   expect(termEnd("2027.1")).toEqual(new Date("2027-07-17T02:59:59Z"));
-  expect(termEnd("2026.2")).toBeNull();
+  expect(termEnd("2026.2")).toEqual(new Date("2026-12-15T02:59:59Z"));
+  expect(termEnd("2031.2")).toBeNull();
+});
+
+it("offers 2026.2 from the end of its last day of classes, 14/12/2026", () => {
+  const first = (now: string) => openTerms(new Date(now), termEnd)[0];
+  expect(first("2026-12-15T02:59:58Z")).toBe("2026.1");
+  expect(first("2026-12-15T02:59:59Z")).toBe("2026.2");
+  expect(first("2026-12-28T12:00:00Z")).toBe("2026.2");
 });
 
 it("writes a pair the same way with or without accents", () => {

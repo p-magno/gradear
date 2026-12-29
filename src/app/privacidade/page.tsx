@@ -38,6 +38,7 @@ const SECTIONS = [
     items: [
       "O convite aparece no seu aparelho; a lista das disciplinas sai do histórico lido aqui e não é enviada.",
       "Também dá para responder sem histórico, na página “Avaliar um docente”: você escolhe a disciplina, o docente e o período, e nenhum histórico é lido. Essa resposta leva o aviso “sem histórico”, e o site mostra só quantas vieram assim.",
+      "Enquanto você responde, o rascunho (disciplina, docente, período, respostas e comentário) fica só neste navegador. Ele é apagado quando você envia, apaga o rascunho ou apaga o histórico, ou na primeira visita à avaliação depois de 7 dias.",
       "Se você responder, vai: professor, disciplina, período, as respostas e o comentário. Nunca nome, matrícula nem o histórico.",
       "O seu endereço de internet (IP) não é guardado com a resposta nem em arquivo. Para limitar envios repetidos, o servidor transforma o IP num código, com uma chave sorteada quando ele liga, e conta até 30 respostas em 10 minutos e, à parte, até 20 pedidos de apagar em 1 hora. O código fica só na memória do servidor e é apagado quando esse tempo acaba; se o servidor estiver pausado nesse momento, é apagado depois que ele volta ou quando é desligado. Quem usa o mesmo Wi-Fi divide essas contagens.",
       "O resultado (situação e menção) só vai se você marcar a caixa própria; serve para uma taxa de aprovação marcada como provisória, mostrada só com 5 alunos ou mais e pelo menos 20% das vagas que o professor costuma abrir.",

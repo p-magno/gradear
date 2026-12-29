@@ -3,6 +3,7 @@ import { type ReactNode, useId, useState } from "react";
 import type { OfferedCourse } from "../../adapters/unb/offering";
 import { termEnd } from "../../adapters/unb/terms";
 import { type Subject, pairOf } from "../../questionnaire/eligible";
+import { clearDraft, loadDraft } from "../../questionnaire/draft";
 import { openTerms } from "../../questionnaire/open";
 import { loadAsked, saveAsked } from "../../questionnaire/state";
 import { personName } from "../../text/format";
@@ -118,6 +119,37 @@ function CourseSearch({
   );
 }
 
+/** An answer that was left before sending, kept on this device (ADR 0059). */
+function Unfinished({
+  subject: { name, professor, term },
+  onResume,
+  onErase,
+}: {
+  subject: Subject;
+  onResume: () => void;
+  onErase: () => void;
+}) {
+  return (
+    <section
+      aria-label="Rascunho"
+      className="mb-6 rounded-card border border-line-strong p-4"
+    >
+      <p>
+        Você começou a contar de {name}, com {personName(professor)}, em {term}.
+        O rascunho está só neste aparelho.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={onResume} className={primary}>
+          Continuar de onde parei
+        </button>
+        <button type="button" onClick={onErase} className={quiet}>
+          Apagar rascunho
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Choice({
   courses,
   upcoming,
@@ -130,7 +162,8 @@ function Choice({
   const [{ course, professor: picked }, setPair] = useState(() =>
     fromAddress(courses),
   );
-  const [term, setTerm] = useState("");
+  const [term, setTerm] = useState(terms[0]);
+  const [draft, setDraft] = useState(loadDraft);
   const [talking, setTalking] = useState<Subject>();
   const [arrived, setArrived] = useState(false);
   const id = useId();
@@ -139,6 +172,20 @@ function Choice({
     asked.answered.includes(pairOf({ course: course.code, professor: name }));
   const professor = answered(picked) ? "" : picked;
 
+  const left = draft && courses.find(({ code }) => code === draft.course);
+  const unfinished =
+    draft &&
+    left &&
+    professorsOf(left).includes(draft.professor) &&
+    terms.includes(draft.term)
+      ? { ...draft, name: left.name }
+      : null;
+
+  function resume({ professor, term, ...subject }: Subject) {
+    setPair({ course: left ?? undefined, professor });
+    setTerm(term);
+    setTalking({ ...subject, professor, term });
+  }
   function pick(next?: OfferedCourse) {
     setPair({ course: next, professor: "" });
     setArrived(true);
@@ -146,6 +193,7 @@ function Choice({
   if (talking) {
     const stop = () => {
       setAsked(loadAsked());
+      setDraft(loadDraft());
       setTalking(undefined);
       setArrived(true);
     };
@@ -178,12 +226,24 @@ function Choice({
   }
   if (!course) {
     return (
-      <CourseSearch
-        courses={courses}
-        upcoming={upcoming}
-        arrived={arrived}
-        onPick={pick}
-      />
+      <>
+        {unfinished && (
+          <Unfinished
+            subject={unfinished}
+            onResume={() => resume(unfinished)}
+            onErase={() => {
+              clearDraft();
+              setDraft(null);
+            }}
+          />
+        )}
+        <CourseSearch
+          courses={courses}
+          upcoming={upcoming}
+          arrived={arrived}
+          onPick={pick}
+        />
+      </>
     );
   }
   return (
