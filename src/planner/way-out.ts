@@ -264,7 +264,7 @@ export interface ClashGroup extends Omit<Clash, "courses"> {
 export function clashGroups(clashes: readonly Clash[]): ClashGroup[] {
   const kindOf = ({ meetings, trip }: Omit<Clash, "courses">) =>
     `${trip} ${meetings.map(({ day, block }) => `${day}.${block}`).join(" ")}`;
-  const pairKey = (a: string, b: string) => [a, b].sort().join("+");
+  const pairKey = (a: string, b: string) => (a < b ? `${a}+${b}` : `${b}+${a}`);
   const kinds = new Map(
     clashes.map((clash) => [pairKey(...clash.courses), kindOf(clash)]),
   );
