@@ -416,6 +416,25 @@ describe("no false alarm", () => {
     },
   );
 
+  it.each(["", "6N12"])(
+    "does not infer a new code for 01 from 02 when 01 is absent or moved (%s)",
+    (time) => {
+      const sections = { "02": "35T23", ...(time && { "01": time }) };
+      const { changed } = told(
+        { FGA0001: A2 },
+        { FGA0002: { sections } },
+        {
+          saved: ["FGA0001-01", "FGA0001-02"],
+          missing: { FGA0001: { equivalents: [["FGA0002"]] } },
+        },
+      );
+      expect(changed).toMatchObject([
+        { id: "01", now: { kind: "gone" } },
+        { id: "02", now: { kind: "renamed", code: "FGA0002" } },
+      ]);
+    },
+  );
+
   it("when the code changed and nothing tells the unit was read", () => {
     const course = { ...A, name: "CÁLCULO 1", unit: null };
     expect(told({ FGA0001: course }, { FGA0002: course }, both)).toEqual(
