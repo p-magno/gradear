@@ -26,6 +26,17 @@ All 46 mandatory courses of Software Engineering (`6360/2`) were checked by hand
 - Equivalences are still never reversed or chained (ADR 0031).
 - `catalog.source.verified` carries the SIGAA source title, publisher, URL, the latest `checkedAt` date (`YYYY-MM-DD`) and the count of verified courses; the equivalents panel shows the count, date and link in its footer.
 
+## Update on 2026-12-29: two courses written in the site for a few days
+
+SIGAA, read on 2026-12-29, no longer accepts two equivalences of the 2022 list that the site offered: `FAR0177` alone for `FCE0256`, and `FAR0004` alone for `FCE0370`. The right ones are in p-magno/gradear-dados#165, which only enters in January. Until then `readCatalog` holds the two expressions, exactly as that pull request brings them.
+
+- It is the exception to the last option below, and temporary: **delete `READ_ON_SIGAA` and its tests when p-magno/gradear-dados#165 is published.** Forgotten, it does nothing, because a course with `equivalencesCheckedAt` in the data keeps what the data says.
+- It acts where the site reads the data and not where the build writes it, so a file already kept on a phone is read right too, and the public file does not change.
+- The date on the screen is true: it is the day the two were read on SIGAA. The count of checked courses in the footer does not include them.
+- Who had accepted one of the two keeps it in the address and in the browser, where it no longer matches anything. It leaves the search, the course is again one without a section until the student accepts what SIGAA accepts, and a chosen week that had it gives way to the best one left, as with any section that disappears.
+
+Asked for by the coordinating agent, reversible. The owner's review is pending.
+
 ## Considered Options
 
 - **Overlay file `data/catalog/verified.json` in `gradear-dados` (chosen):** separates official open data from manual SIGAA checks, keeps provenance and dates per course, and requires no site code change to add future degree checks.
