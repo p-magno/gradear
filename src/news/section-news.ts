@@ -89,7 +89,7 @@ function timesOf(text: string): string {
     .split(".")
     .flatMap((mask, day) =>
       DAY_BLOCKS.flatMap((hours, block) =>
-        (parseInt(mask, 16) >> block) & 1 ? [{ day, block, ...hours }] : [],
+        (Number.parseInt(mask, 16) >> block) & 1 ? [{ day, block, ...hours }] : [],
       ),
     );
   return describeTimes({ meetings });
@@ -244,8 +244,9 @@ function changeOf(
   const sections = list.sectionsOf(course, known);
   if (!sections || wentBack(known, sections, list)) return null;
   const renamed = [...list.offered.values()].find((other) =>
-    other.sections.some((section) =>
-      isNewCodeOf(course, other, section, seen, following),
+    other.sections.some(
+      (section) =>
+        section.id === id && isNewCodeOf(course, other, section, seen, following),
     ),
   );
   if (renamed) return tell({ kind: "renamed", code: renamed.code });
