@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Who comes back on the same device is told what changed in the sections: first what left or changed its time in a saved schedule, then what opened for the courses of the list, for the ones that had none and for the equivalents. It stays until it is read, and nothing leaves the device (ADR 0063).
 - `/avaliar` takes 2026.2, whose classes ended on 2026-12-14, and the invitation after the transcript covers it too. The newest term comes chosen (ADR 0059).
 - An answer that was not sent stays on the device as a draft for up to seven days, to go on from the question that was left, and can be erased (ADR 0059).
 - After an answer is sent, the site says from which Sunday it may count (ADR 0059).
