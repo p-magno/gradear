@@ -110,18 +110,27 @@ function Replaceable({
   const nameOf = (c: string) => (c === code ? name : (names.get(c) ?? c));
   const checked = catalog.courses.get(code)?.equivalencesCheckedAt;
   const since = brazilianDay(catalog.source?.equivalencesAt ?? "");
-  /** What "Aceitar" put on the list leaves with it, unless something else still needs it. */
+  const listed = wanted.map((w) => w.code);
+  /** Undoes "Aceitar" of this row, without taking from another course what it lives off. */
   const takeBack = (alternative: Alternative) => {
-    const needed =
-      alternative.countsFor.some(
-        (c) => c !== code && wanted.some((w) => w.code === c),
-      ) ||
-      alternatives.some(
-        ({ key }) =>
-          key !== alternative.key && choices.alternatives.includes(key),
+    const { key, countsFor } = alternative;
+    const rest = choices.alternatives.filter((k) => k !== key);
+    if (alternatives.some((each) => rest.includes(each.key))) {
+      reject(alternative);
+      return;
+    }
+    const needed = countsFor.some((c) => {
+      const own = offering.courses.find((each) => each.code === c);
+      return (
+        c !== code &&
+        listed.includes(c) &&
+        inCampuses(own?.sections ?? [], campuses).length === 0
       );
-    if (needed) reject(alternative);
-    else chooseWanted(wanted.filter((w) => w.code !== code));
+    });
+    chooseWanted(
+      wanted.filter((w) => w.code !== code),
+      needed ? choices.alternatives : rest,
+    );
   };
   return (
     <li className="py-2">
@@ -146,7 +155,11 @@ function Replaceable({
               key={alternative.key}
               alternative={alternative}
               check={checkOf(alternative.countsFor, catalog.courses)}
-              on={choices.alternatives.includes(alternative.key)}
+              // Accepted in the row of another course, it was not touched for this one yet.
+              on={
+                listed.includes(code) &&
+                choices.alternatives.includes(alternative.key)
+              }
               travel={
                 inCampuses(where, campuses).length > 0
                   ? []
@@ -156,8 +169,9 @@ function Replaceable({
                 record.passed.length > 0 || record.pending.length > 0
               }
               nameOf={nameOf}
-              listed={wanted.map((w) => w.code)}
-              onAccept={() => accept(alternative)}
+              listed={listed}
+              heading="h4"
+              onAccept={() => accept(alternative, code)}
               onReject={() => takeBack(alternative)}
             />
           );
@@ -365,7 +379,9 @@ export function StillToTake() {
       offering,
       completed,
       direct,
-      wanted: [...wanted.map(({ code }) => code), ...record.pending],
+      wanted: [
+        ...new Set([...wanted.map(({ code }) => code), ...record.pending]),
+      ],
     };
     return new Map(
       [...codes].flatMap((code) => {
@@ -478,8 +494,12 @@ export function StillToTake() {
   const openCount = (courses: readonly CurriculumCourse[]) =>
     courses.filter((c) => offerAt(c) === "open").length;
   const replaceable = (courses: readonly CurriculumCourse[]) =>
-    courses.filter((c) => offerAt(c) === "none" && equivalents.has(c.code))
-      .length;
+    courses.filter(
+      (c) =>
+        offerAt(c) === "none" &&
+        // What was already taken fulfils the course: there is nothing to take for it.
+        equivalents.get(c.code)?.some(({ passed }) => !passed),
+    ).length;
   const wantedHere = (courses: readonly CurriculumCourse[]) =>
     courses.filter((c) => choices.wanted.some((w) => w.code === c.code)).length;
   const first = new Set(

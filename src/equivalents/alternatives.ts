@@ -207,26 +207,30 @@ export function alternativesFor(
 
 /**
  * The alternatives that take the place of a course nobody offers this term: the ones with
- * sections, and the ones already taken. The sections are the ones of the accepted campuses, like
- * those of any other course; a course given only somewhere else keeps all of them, to say where.
+ * sections or, when the student already took one, only that, since nothing is left to take. The
+ * sections are the ones of the accepted campuses, like those of any other course; a course given
+ * only somewhere else keeps all of them, to say where.
  */
 export function offeredAlternatives(
   code: string,
   context: AlternativesContext,
   accepted: readonly string[],
 ): Alternative[] {
-  return alternativesFor(code, context)
-    .alternatives.filter(
-      ({ passed, courses }) =>
-        passed || courses.every(({ sections }) => sections > 0),
-    )
-    .map((alternative) => ({
-      ...alternative,
-      courses: alternative.courses.map((course) => {
-        const campuses = inCampuses(course.campuses, accepted);
-        if (campuses.length === 0) return course;
-        const sections = campuses.reduce((sum, here) => sum + here.sections, 0);
-        return { ...course, campuses, sections };
-      }),
-    }));
+  const { alternatives } = alternativesFor(code, context);
+  const taken = alternatives.filter(({ passed }) => passed);
+  const shown =
+    taken.length > 0
+      ? taken
+      : alternatives.filter(({ courses }) =>
+          courses.every(({ sections }) => sections > 0),
+        );
+  return shown.map((alternative) => ({
+    ...alternative,
+    courses: alternative.courses.map((course) => {
+      const campuses = inCampuses(course.campuses, accepted);
+      if (campuses.length === 0) return course;
+      const sections = campuses.reduce((sum, here) => sum + here.sections, 0);
+      return { ...course, campuses, sections };
+    }),
+  }));
 }

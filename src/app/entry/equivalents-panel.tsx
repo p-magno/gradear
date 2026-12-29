@@ -57,6 +57,7 @@ export function EquivalentItem({
   haveTranscript,
   nameOf,
   listed,
+  heading: Heading = "h3",
   onAccept,
   onReject,
 }: {
@@ -69,11 +70,15 @@ export function EquivalentItem({
   nameOf: (code: string) => string;
   /** The courses on the student's list. */
   listed: readonly string[];
+  /** One level under the title it sits below. */
+  heading?: "h3" | "h4";
   onAccept: () => void;
   onReject: () => void;
 }) {
   const [confirmed, setConfirmed] = useState(false);
-  const { courses, countsFor, state, passed } = alternative;
+  const { courses, countsFor, passed } = alternative;
+  /** Of what was already taken there is nothing left to ask, nor to wait for. */
+  const state = passed ? null : alternative.state;
   const sections = courses.reduce((sum, c) => sum + c.sections, 0);
   const campuses = [
     ...new Set(courses.flatMap((c) => c.campuses.map((k) => k.campus))),
@@ -91,7 +96,7 @@ export function EquivalentItem({
   return (
     <li className="flex items-start gap-3 border-b border-line py-4 last:border-b-0">
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="font-bold [overflow-wrap:anywhere]">
+        <Heading className="font-bold [overflow-wrap:anywhere]">
           {[
             label === courses.map((c) => c.code).join(" + ") ? null : label,
             courses.map((c) => c.code).join(" + "),
@@ -99,7 +104,7 @@ export function EquivalentItem({
           ]
             .filter(Boolean)
             .join(" · ")}
-        </h3>
+        </Heading>
         <p className="text-ink-muted">
           Vale por {listOf(countsFor.map(nameOf))}.
         </p>
@@ -141,7 +146,7 @@ export function EquivalentItem({
             Antes, curse {listOf(missing.map((c) => `${c} · ${nameOf(c)}`))}.
           </p>
         )}
-        {state === "unknown-prerequisites" && !passed && (
+        {state === "unknown-prerequisites" && (
           <>
             <p className="text-sm font-semibold">
               Os pré-requisitos não foram publicados: confira no SIGAA.
