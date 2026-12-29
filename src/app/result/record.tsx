@@ -288,6 +288,7 @@ export function Record({
         <button
           type="button"
           onClick={walk.toggle}
+          aria-busy={walk.sound === "loading"}
           className="inline-flex min-h-11 items-center rounded-control bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
         >
           {walk.playing
@@ -305,7 +306,11 @@ export function Record({
             ? "Buscando os instrumentos…"
             : walk.sound === "failed"
               ? "Os instrumentos não chegaram. Confira a internet e toque de novo; a semana passa sem som."
-              : `Esta grade soa como ${band.name}: ${band.players}. Cada disciplina tem a sua melodia, que entra na hora da aula, e as notas do fim são só desta grade.`}
+              : walk.sound === "refused" &&
+                "O navegador não liberou o som. Toque de novo, ou desligue o som para ver a semana passar em silêncio."}
+        </p>
+        <p className="text-sm text-ink-muted">
+          {`Esta grade soa como ${band.name}: ${band.players}. Cada disciplina tem a sua melodia, que entra na hora da aula, e as notas do fim são só desta grade.`}
         </p>
       </div>
       <Wave picks={picks} playing={walk.day} />

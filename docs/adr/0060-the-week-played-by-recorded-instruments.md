@@ -23,7 +23,7 @@
 The owner chose option 1 on 2026-12-28. He had already decided, on 2026-12-24, that everything is recorded, that the music lasts 15 seconds, that it comes from the courses, the hours and the sections and closes with a signature, and that each schedule keeps the version of the rule.
 
 - **A melody for each course**: five notes, the same in every schedule. The section adds an ornament and an ending. The class starts the melody at its hour.
-- **A band for each area**, ten of them, chosen by the area with most hours of class. Every unit of the offering has one, and a test fails when a unit has none.
+- **A band for each area**, ten of them, chosen by the area with most hours of class. All the 77 units of the 2027.1 offering have one. The offering is not in this repository, so the test keeps a written list of them, and the build, which reads the real offering, warns about a unit that is not placed; until then it plays the band of Humanities.
 - **Two seconds for each day** in every area, and three for the signature, whose eight notes come from the courses and sections together.
 - **Only the recordings of that schedule are downloaded**, on the first touch, and stay on the device for the next time.
 - **The rule has a number.** Rule 1 is not written anywhere: an address or a kept week without a number is of rule 1. A test freezes its notes. Another music needs rule 2, and only then does the address carry the number.
@@ -34,7 +34,7 @@ The short effects of ADR 0040 do not change. The rule for an iPhone in silent mo
 
 ## The recordings
 
-65 files from the Versilian Community Sample Library and VSCO 2 Community Edition, both CC0 1.0. The commit and the path of each one are in `public/sounds/CREDITS.md`.
+65 files from the Versilian Community Sample Library and VSCO 2 Community Edition, both CC0 1.0. The commit and the path of each one are in `public/sounds/CREDITS.md`, and the text of the licence in `public/sounds/LICENSE.txt`.
 
 ## What was measured
 
@@ -57,10 +57,10 @@ Brightness is the centre of the spectrum; notes at once is the mean of the notes
 
 - **Difference between two areas** (0 is the same; median of the 45 pairs): in the spectrum 0.45, against 0.01 of the sound of today and 0.12 of the prototype; in the rhythm 0.65, against 0.02 and 0.68. So the gain over the prototype is in the instruments, not in the rhythm.
 - **Closest pairs**: exact sciences and education in the rhythm (0.16), and law and design in the spectrum (0.07). They are the first to listen to.
-- **Loudness**: the ten are between -18.9 and -17.2 LUFS. In 50 other schedules, drawn from the offering, between -20.2 and -15.7, and the highest peak was -1.4 dB, so nothing breaks. It is about 12 dB louder than the sound of today.
+- **Loudness**: the ten are between -18.9 and -17.2 LUFS. In 50 other schedules, drawn from the offering, between -20.2 and -15.7, and the highest peak was -1.4 dB. The fullest weeks that fit in the 32 credits of the site, 10 to 16 courses, reached +0.4 dB, so a ceiling bends only what passes -2.5 dBFS and keeps the samples under -1.2. The ten schedules above do not reach it and sound the same with it. It is about 12 dB louder than the sound of today.
 
 ## Consequences
 
-- The first play waits for a download, and the screen says so. Without connection the week goes by in silence, with a message.
+- The first play waits for a download, and the screen says so. Without connection, or after 20 seconds without an answer, the week goes by in silence, with a message. When the browser does not let the page play, the week does not go by, and the screen asks for another touch.
 - Two areas of the same schedule are not heard: a mixed schedule plays the band of the area with most hours.
 - Different schedules may still share a signature, as eight notes out of ten do not number every schedule. The link, and not the sound, carries the schedule.

@@ -9,6 +9,7 @@ import {
   INSTRUMENTS,
   PERCUSSION,
   areaOf,
+  unitsWithoutBand,
 } from "../../../../src/app/sound/bands";
 import { recordingsOf } from "../../../../src/app/sound/recordings";
 import {
@@ -59,6 +60,10 @@ describe("the area of a schedule", () => {
       [],
     );
     expect(areaOf("XYZ0001")).toBeNull();
+    // The build asks the same of the real offering.
+    expect(unitsWithoutBand(["MAT0025", "XYZ0001", "XYZ0002"])).toEqual([
+      "XYZ",
+    ]);
   });
 
   it("is the one with most hours of class, and not most courses", () => {
@@ -269,6 +274,12 @@ describe("the recordings", () => {
     expect(names.sort()).toEqual([...files].sort());
     const credits = readFileSync("public/sounds/CREDITS.md", "utf8");
     expect(files.filter((f) => !credits.includes(`| ${f} `))).toEqual([]);
+  });
+
+  it("come with their licence", () => {
+    const licence = readFileSync("public/sounds/LICENSE.txt", "utf8");
+    expect(licence).toContain("CC0 1.0 Universal");
+    expect(licence).toContain("Public License Fallback");
   });
 
   it.each(bands)("of %s take less than 110 KB", (area) => {

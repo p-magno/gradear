@@ -102,7 +102,7 @@ export interface Band {
   readonly beat: Partial<Record<PercussionName, readonly number[]>>;
   /** How much of the room is heard, from 0 to 1. */
   readonly room: number;
-  /** Brings every band to about the same loudness; measured, not guessed (ADR 0058). */
+  /** Brings every band to about the same loudness; measured, not guessed (ADR 0060). */
   readonly gain: number;
 }
 
@@ -482,7 +482,14 @@ const AREA_OF = new Map(
   ),
 );
 
+const unitOf = (course: string) => course.split(/\d/, 1)[0];
+
 /** Null for a unit that nobody placed yet. */
 export function areaOf(course: string): Area | null {
-  return AREA_OF.get(course.split(/\d/, 1)[0]) ?? null;
+  return AREA_OF.get(unitOf(course)) ?? null;
+}
+
+/** What the build warns about, as only there the whole offering is at hand. */
+export function unitsWithoutBand(courses: readonly string[]): string[] {
+  return [...new Set(courses.filter((code) => !areaOf(code)).map(unitOf))];
 }

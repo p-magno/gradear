@@ -17,6 +17,7 @@ import {
   withFreshSeats,
 } from "./merge-offerings.mts";
 import { publishCatalog } from "./publish-catalog.mts";
+import { unitsWithoutBand } from "../src/app/sound/bands.ts";
 import {
   isWithdrawn,
   type PassRateRow,
@@ -271,6 +272,12 @@ const { offering, catalog } = publishCatalog(
   fullCatalog,
   verifiedCatalog,
 );
+// Not a failure: until somebody places it, a new unit plays the band of Humanities (ADR 0060).
+const silent = unitsWithoutBand(
+  offering.courses.map(({ code }: { code: string }) => code),
+);
+if (silent.length > 0)
+  console.warn(`Units without a band in bands.ts: ${silent.join(", ")}`);
 // The unit of each course, to tell "not loaded yet" from "no section this term" (ADR 0030).
 const unitOf = new Map<string, string>(
   (fullCatalog.components ?? []).flatMap(

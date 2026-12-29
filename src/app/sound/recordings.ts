@@ -36,8 +36,13 @@ export const addressOf = (file: string) => `/sounds/${file}.mp3`;
 /** Each recording is downloaded and decoded once while the page is open. */
 const decoded = new Map<string, Promise<AudioBuffer>>();
 
+/** How long a recording may take, in milliseconds: a whole band is less than 110 KB. */
+const LONGEST = 20_000;
+
 async function download(context: BaseAudioContext, file: string) {
-  const response = await fetch(addressOf(file));
+  const response = await fetch(addressOf(file), {
+    signal: AbortSignal.timeout(LONGEST),
+  });
   if (!response.ok) throw new Error(`HTTP ${response.status} for ${file}`);
   return context.decodeAudioData(await response.arrayBuffer());
 }
@@ -67,7 +72,7 @@ export async function loadRecordings(
 }
 
 /** How long a sound takes to die in the room, in seconds. */
-const ECHO = 1.4;
+export const ECHO = 1.4;
 
 /** A room made of noise that fades: every note leaves a little of it behind. */
 function roomOf(context: BaseAudioContext): ConvolverNode {
@@ -85,6 +90,18 @@ function roomOf(context: BaseAudioContext): ConvolverNode {
   room.buffer = echo;
   return room;
 }
+
+/** Up to here a sound is left exactly as it is; above it, it is bent to stay under -1 dBFS. */
+const TOP = 0.75;
+const BEND = 0.12;
+const HALF = 512;
+/** The peaks too short for the compressor, in the fullest weeks (ADR 0060). */
+const CEILING = Float32Array.from({ length: 2 * HALF + 1 }, (_, i) => {
+  const level = i / HALF - 1;
+  const over = Math.abs(level) - TOP;
+  if (over <= 0) return level;
+  return Math.sign(level) * (TOP + BEND * Math.tanh(over / BEND));
+});
 
 /** Puts the music on its way to `out`, from the second `from` of it, heard from `now` on. */
 export function playRecordings(
@@ -105,7 +122,10 @@ export function playRecordings(
   limit.attack.value = 0.002;
   limit.release.value = 0.12;
   band.connect(limit);
-  limit.connect(out);
+  const ceiling = context.createWaveShaper();
+  ceiling.curve = CEILING;
+  limit.connect(ceiling);
+  ceiling.connect(out);
   if (room > 0) {
     const send = context.createGain();
     send.gain.value = room;

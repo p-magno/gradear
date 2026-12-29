@@ -67,6 +67,7 @@ describe("the mixture", () => {
         attack: param(),
         release: param(),
       }),
+    createWaveShaper: () => node("ceiling", { curve: null }),
     createConvolver: () => node("room", { buffer: null }),
     createBuffer: (_: number, size: number) => {
       const sides = [new Float32Array(size), new Float32Array(size)];
@@ -133,13 +134,28 @@ describe("the mixture", () => {
     );
   });
 
-  it("goes through the limit of the speaker at the loudness of the band", () => {
+  it("never goes over the top of the speaker, and leaves the rest as it is", () => {
     const { out } = mix("engineering");
+    const [ceiling] = made.ceiling as { curve: Float32Array }[];
+    expect((ceiling as unknown as Fake).connect).toHaveBeenCalledWith(out);
+    const { curve } = ceiling;
+    const middle = (curve.length - 1) / 2;
+    const after = (level: number) => curve[middle + level * middle];
+    expect(after(0)).toBe(0);
+    expect(after(0.5)).toBe(0.5);
+    expect(after(-0.75)).toBe(-0.75);
+    expect(after(1)).toBeLessThan(10 ** (-1 / 20));
+    expect(after(1)).toBeGreaterThan(after(0.875));
+    expect(after(-1)).toBe(-after(1));
+  });
+
+  it("goes through the limit of the speaker at the loudness of the band", () => {
+    mix("engineering");
     const [band] = all("gain");
     const [limit] = all("limit");
     expect(band.gain.value).toBe(BANDS.engineering.gain);
     expect(band.connect).toHaveBeenCalledWith(limit);
-    expect(limit.connect).toHaveBeenCalledWith(out);
+    expect(limit.connect).toHaveBeenCalledWith(made.ceiling[0]);
     expect(all("room")).toHaveLength(0);
   });
 

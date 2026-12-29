@@ -90,6 +90,7 @@ Relate vulnerabilidades em particular, como descrito em [SECURITY.md](SECURITY.m
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Os dados do UnDb e da planilha de avaliações
 são usados com permissão dos donos e não fazem parte deste repositório, assim como as notas e os
 comentários reescritos das páginas públicas do AvaliaUnB.
+Os instrumentos de "Tocar a grade" foram gravados pela Versilian Studios, em domínio público ([CC0 1.0](public/sounds/LICENSE.txt), [cada gravação](public/sounds/CREDITS.md)).
 
 ## Saúde da aplicação
 

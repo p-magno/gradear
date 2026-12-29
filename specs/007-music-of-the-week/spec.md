@@ -12,7 +12,7 @@
 - **FR-705**: every scale has five notes and no semitone, so that two melodies at once do not clash. A melody that starts over another one is softer.
 - **FR-706**: only the recordings of the schedule are downloaded, only after "Tocar a grade", at most 110 KB.
 - **FR-707**: on an iPhone in silent mode the music is heard and the short effects are not (ADR 0040).
-- **FR-708**: when a recording cannot be had, the week still goes by on the screen, with a message.
+- **FR-708**: when a recording cannot be had, or takes more than 20 seconds, the week still goes by on the screen, with a message. When the browser does not let the page play, the week does not go by, and a message asks for another touch.
 - **FR-709**: a change in the notes of an existing schedule needs a new rule number.
 
 ## The bands

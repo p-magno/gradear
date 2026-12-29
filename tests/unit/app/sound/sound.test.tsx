@@ -22,6 +22,7 @@ import {
   setSound,
   soundOn,
 } from "../../../../src/app/sound/play";
+import { ECHO } from "../../../../src/app/sound/recordings";
 import { SoundButton } from "../../../../src/app/sound/sound-button";
 import { useClickSounds, useSound } from "../../../../src/app/sound/use-sound";
 import {
@@ -32,8 +33,12 @@ import {
 import type { Section } from "../../../../src/engine/section";
 import type { ScorePart } from "../../../../src/scoring/score";
 
+/** The clock of the audio, in seconds. */
+let clock = 0;
 const started = vi.fn();
 const stopped = vi.fn();
+/** Only what is silenced now, and not the end each note already has. */
+const cut = (at?: number) => void (at === undefined && stopped());
 const opened = vi.fn();
 const closed = vi.fn();
 const hissed = vi.fn();
@@ -55,14 +60,22 @@ const node = (extra = {}) => ({
   disconnect: vi.fn(),
   ...extra,
 });
+/** The browser that does not let the page play. */
+let refused = false;
 class FakeAudio {
   state = "suspended";
-  currentTime = 0;
+  get currentTime() {
+    return clock;
+  }
   destination = {};
   constructor() {
     opened();
   }
-  resume = () => Promise.resolve();
+  answer() {
+    if (!refused) this.state = "running";
+    return Promise.resolve();
+  }
+  resume = () => this.answer();
   close = () => {
     closed();
     return Promise.resolve();
@@ -74,6 +87,7 @@ class FakeAudio {
     getChannelData: () => new Float32Array(size),
   });
   createConvolver = () => node();
+  createWaveShaper = () => node();
   createDynamicsCompressor = () =>
     node({
       threshold: param(),
@@ -89,7 +103,7 @@ class FakeAudio {
       playbackRate: param(),
       start: (at: number) =>
         source.buffer?.recording ? recorded(at) : hissed(at),
-      stop: stopped,
+      stop: cut,
     });
     voices.push(source as Voice);
     return source;
@@ -99,7 +113,7 @@ class FakeAudio {
     const voice = node({
       frequency,
       start: () => started(frequency.value),
-      stop: stopped,
+      stop: cut,
     });
     voices.push(voice as Voice);
     return voice;
@@ -108,6 +122,8 @@ class FakeAudio {
 
 beforeEach(() => {
   voices.length = 0;
+  clock = 0;
+  refused = false;
   localStorage.clear();
   vi.stubGlobal("AudioContext", FakeAudio);
   fetched.mockResolvedValue({
@@ -144,6 +160,16 @@ const part = (label: string, points: number, max: number) =>
   }) as unknown as ScorePart;
 /** The recordings are on their way for a moment, even when they come at once. */
 const arrive = () => act(async () => void (await vi.waitFor(() => {})));
+/** A touch as the browser gives it: React has no time to run the effects before it is over. */
+function touch(name: string) {
+  const site = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const before = site.IS_REACT_ACT_ENVIRONMENT;
+  site.IS_REACT_ACT_ENVIRONMENT = false;
+  screen
+    .getByRole("button", { name })
+    .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  site.IS_REACT_ACT_ENVIRONMENT = before;
+}
 const parts = [part("Sem sábado", 30, 40), part("Dias livres", 5, 20)];
 
 function Site() {
@@ -219,6 +245,8 @@ describe("an iPhone in silent mode", () => {
     });
   });
   const music = weekMusic([section("2M12")]);
+  // The phone is given back, whatever the test left playing.
+  afterEach(() => playMusic(music, 0, () => {})());
   const start = async (heard = vi.fn()) => {
     const stop = playMusic(music, 0, heard);
     await arrive();
@@ -229,9 +257,12 @@ describe("an iPhone in silent mode", () => {
 
   it("is asked in the click itself, and gets the phone back on a pause", async () => {
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
-    // Before anything is downloaded: later, the phone would refuse.
-    expect(opened).toHaveBeenCalled();
+    setSound(false);
+    setSound(true);
+    opened.mockClear();
+    touch("Tocar a grade");
+    // Nothing else has run yet: after the click, the phone could refuse.
+    expect(opened).toHaveBeenCalledOnce();
     expect(types).toEqual(["playback"]);
     await arrive();
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
@@ -242,8 +273,13 @@ describe("an iPhone in silent mode", () => {
   it("gives the phone back when the music ends or the sound is turned off", async () => {
     await start();
     expect(types).toEqual(["playback"]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     end();
+    // The echo of the last note is still in the room.
+    expect(types).toEqual(["playback"]);
+    vi.advanceTimersByTime(ECHO * 1000);
     expect(types).toEqual(["playback", "auto"]);
+    vi.useRealTimers();
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
     types.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
@@ -289,14 +325,28 @@ describe("an iPhone in silent mode", () => {
     setSound(true);
     vi.stubGlobal("AudioContext", undefined);
     const { heard } = await start();
-    expect(heard).toHaveBeenCalledExactlyOnceWith(false);
+    expect(heard).toHaveBeenCalledExactlyOnceWith("refused");
+    expect(types).toEqual(["playback", "auto"]);
+  });
+
+  it("lets the last note and its echo end, and cuts them on a pause", async () => {
+    const { stop } = await start();
+    clock = 6 * DAY_LENGTH + SIGNATURE_LENGTH;
+    stop();
+    expect(stopped).not.toHaveBeenCalled();
+    expect(types).toEqual(["playback"]);
+    clock = 0;
+    const paused = await start();
+    clock = 6 * DAY_LENGTH;
+    paused.stop();
+    expect(stopped).toHaveBeenCalled();
     expect(types).toEqual(["playback", "auto"]);
   });
 
   it("plays as before where the phone cannot be asked", async () => {
     vi.stubGlobal("navigator", {});
     const { heard } = await start();
-    expect(heard).toHaveBeenCalledExactlyOnceWith(true);
+    expect(heard).toHaveBeenCalledExactlyOnceWith("playing");
     expect(recorded).toHaveBeenCalledTimes(music.notes.length);
     play("keep");
     expect(started).toHaveBeenCalledTimes(2);
@@ -481,6 +531,95 @@ describe("the record", () => {
     await press("Pausar");
     await press("Continuar");
     expect(fetched).toHaveBeenCalledTimes(new Set(files).size);
+  });
+
+  it("says that the browser refused the sound, and the week does not go by", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(false);
+    setSound(true);
+    refused = true;
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    expect(screen.getByText(/não liberou o som/)).toBeTruthy();
+    expect(recorded).not.toHaveBeenCalled();
+    wait(DAY_LENGTH * 2);
+    expect(current()).toBeUndefined();
+    // Another touch is another chance.
+    refused = false;
+    await press("Tocar a grade");
+    expect(screen.queryByText(/não liberou o som/)).toBeNull();
+    expect(recorded).toHaveBeenCalled();
+  });
+
+  it("does not wait for ever for a browser that never answers", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(false);
+    setSound(true);
+    vi.spyOn(FakeAudio.prototype, "answer").mockReturnValue(
+      new Promise(() => {}),
+    );
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    expect(screen.getByText("Buscando os instrumentos…")).toBeTruthy();
+    wait(4);
+    await arrive();
+    expect(screen.getByText(/não liberou o som/)).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it("makes no click of its own when the week is played", async () => {
+    setSound(true);
+    render(
+      <>
+        <Site />
+        <Record picks={[section("2M12")]} parts={parts} score={50} />
+      </>,
+    );
+    // Long after any other sound of the page.
+    const now = vi.spyOn(performance, "now").mockReturnValue(9_000_000);
+    touch("Tocar a grade");
+    expect(started).not.toHaveBeenCalled();
+    now.mockRestore();
+    await arrive();
+  });
+
+  it("gives up on a network that is stuck, and the next try asks again", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(true);
+    const limit = new AbortController();
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(limit.signal);
+    fetched.mockImplementation(
+      (_: string, { signal }: RequestInit = {}) =>
+        new Promise((_resolve, reject) =>
+          signal?.addEventListener("abort", () => reject(new Error("late"))),
+        ),
+    );
+    const picks = [{ ...section("2M12"), course: "PED0060" }];
+    render(<Record picks={picks} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    const button = screen.getByRole("button", { name: "Pausar" });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    limit.abort();
+    await arrive();
+    expect(screen.getByText(/Os instrumentos não chegaram/)).toBeTruthy();
+    expect(button.getAttribute("aria-busy")).toBe("false");
+    timeout.mockRestore();
+    fetched.mockReset().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    });
+    await press("Pausar");
+    await press("Continuar");
+    expect(fetched).toHaveBeenCalled();
+    expect(recorded).toHaveBeenCalled();
+  });
+
+  it("announces only what happens to the sound, and not the band", () => {
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    const band = screen.getByText(/Esta grade soa como/);
+    expect(band.closest("[aria-live], [role=status]")).toBeNull();
   });
 
   it("goes through the week in silence when the recordings do not come", async () => {

@@ -81,6 +81,7 @@ Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 [GNU AGPL-3.0](LICENSE) ([ADR 0007](docs/adr/0007-agpl-3-0-license.md)). Data from UnDb and the evaluation spreadsheet
 are used with their owners' permission and are not part of this repository, nor are the ratings and rewritten comments from the public pages of AvaliaUnB.
+The instruments of "Tocar a grade" were recorded by Versilian Studios, in the public domain ([CC0 1.0](public/sounds/LICENSE.txt), [each recording](public/sounds/CREDITS.md)).
 
 ## Application health
 

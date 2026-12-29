@@ -11,7 +11,7 @@ import {
 } from "./bands";
 
 /**
- * The rule that turns a schedule into music (ADR 0058). A schedule with no rule written beside it
+ * The rule that turns a schedule into music (ADR 0060). A schedule with no rule written beside it
  * is of rule 1, so this file may not change what a schedule plays: another music is another rule,
  * and the address and the kept weeks then say which one is theirs.
  */
@@ -21,7 +21,7 @@ export const RULE = 1;
 export const DAY_LENGTH = 2;
 /** What closes every music after Saturday: the notes that only this schedule has. */
 export const SIGNATURE_LENGTH = 3;
-const DAYS = 6;
+export const DAYS = 6;
 
 export type MusicNote = {
   /** In seconds, from the start of Monday. */

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { Section } from "../../engine/section";
-import { playMusic } from "./play";
+import { type Outcome, askForMusic, playMusic } from "./play";
 import { useSound } from "./use-sound";
 import { DAY_LENGTH, SIGNATURE_LENGTH, weekMusic } from "./week-music";
 
@@ -26,10 +26,8 @@ export function useWeekWalk(
   const [playing, setPlaying] = useState(false);
   /** Where the sound starts when it plays: the first day, or the one it was paused on. */
   const [from, setFrom] = useState(0);
-  /** The recordings are on their way ("loading"), or could not be had ("failed"). */
-  const [sound, setSound] = useState<"loading" | "playing" | "failed">(
-    "loading",
-  );
+  /** The recordings are on their way ("loading"), or what became of the music. */
+  const [sound, setSound] = useState<"loading" | Outcome>("loading");
   const { on } = useSound();
   const [heard, setHeard] = useState(on);
   // The sound turned on on the way comes in at the start of the day on screen.
@@ -42,6 +40,7 @@ export function useWeekWalk(
     setWalked({ schedule, picks });
     setDay(null);
     setPlaying(false);
+    setSound("loading");
   }
   useEffect(() => {
     const panel = shown.current?.closest("[role=region]");
@@ -55,9 +54,13 @@ export function useWeekWalk(
   // The music is handed to the audio clock at once, so that the beat never waits for the screen.
   useEffect(() => {
     if (!playing || !on) return;
-    return playMusic(weekMusic(walked.picks), from * DAY_LENGTH, (sounds) =>
-      setSound(sounds ? "playing" : "failed"),
-    );
+    return playMusic(weekMusic(walked.picks), from * DAY_LENGTH, (outcome) => {
+      setSound(outcome);
+      if (outcome !== "refused") return;
+      // Another touch may be enough, so the week does not go by without it.
+      setPlaying(false);
+      if (from === 0) setDay(null);
+    });
   }, [walked, from, playing, on]);
   /** The days wait for the first note; without sound they go by in silence. */
   const waiting = on && sound === "loading";
@@ -77,10 +80,12 @@ export function useWeekWalk(
   function toggle() {
     if (day === null) setDay(0);
     if (!playing) {
+      askForMusic();
       setFrom(day ?? 0);
       setSound("loading");
     }
     setPlaying(!playing);
   }
-  return { day, playing, toggle, sound: playing && on ? sound : null };
+  const told = on && (playing || sound === "refused");
+  return { day, playing, toggle, sound: told ? sound : null };
 }
