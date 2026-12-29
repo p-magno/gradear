@@ -28,8 +28,10 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 - The rules are the ones that already existed, from `alternativesFor`: the equivalence is not read backwards nor in a chain, and one that asks for two courses only appears when both have sections, with the notice that both cannot be accepted yet.
 - The number of sections is the one of the accepted campuses (ADR 0058). A course given only on another campus appears with that campus, and the notice that accepting it brings the campus into the search.
 - The origin is on the row: "Conferida no SIGAA em …" when it was checked (ADR 0036), or "pela lista da UnB de 28/03/2022" when it was not.
-- "Tirar" undoes what "Aceitar" did. The old course leaves the list too, unless something else on the list still needs it.
+- "Aceitar" puts the course of that row on the list, also when the other course counts as a second one that is already there. The screen of equivalents keeps its own rule, where the touch is on the equivalent and not on a course.
+- "Tirar" undoes what "Aceitar" did in that row. The missing course leaves the list, unless another accepted one still counts as it. The equivalent leaves too, unless a second course on the list has no section of its own and depends on it.
 - The semester counts it ("· 1 com equivalente") and comes open like one with sections.
+- When the student already took one that counts as it, the row says only that, with nothing to accept. It is not counted and does not open the semester.
 
 **With nothing to take its place**
 
