@@ -288,7 +288,6 @@ export function Guide() {
           complete={complete}
           wayOut={wayOut}
           best={pool[0] ?? null}
-          courses={request.candidates.length}
           colorOf={colorOf}
           onStart={() => {
             weigh("none");

@@ -77,8 +77,10 @@ function Options({ drops }: { drops: readonly Drop[] }) {
               {kept
                 ? `Ficar com ${listOf(kept[i].map(nameOf))}`
                 : listOf(courses.map(nameOf))}{" "}
-              ({complete ? "" : "pelo menos "}
-              {plural(found, "grade", "grades")})
+              <span className="whitespace-nowrap">
+                ({complete ? "" : "pelo menos "}
+                {plural(found, "grade", "grades")})
+              </span>
             </button>
           </li>
         ))}

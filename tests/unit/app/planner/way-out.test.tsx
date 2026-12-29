@@ -148,6 +148,8 @@ describe("five required courses, three of them at the same time", () => {
     fireEvent.click(button(/^Ficar com Sintaxe do Portugues Classico/));
     expect(await screen.findByText(/^Há 11 grades sem choque/)).toBeTruthy();
     expect(button(/Começar/)).toHaveProperty("disabled", false);
+    // Five on the list, three in the week.
+    expect(screen.getByText("3 disciplinas · Sem conflitos")).toBeTruthy();
     // The title is the same element with another text: who reads the screen is still there.
     expect(heading.isConnected).toBe(true);
     expect(document.activeElement).toBe(heading);

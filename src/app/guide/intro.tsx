@@ -11,7 +11,6 @@ export function Intro({
   complete,
   wayOut,
   best,
-  courses,
   colorOf,
   onStart,
   onList,
@@ -23,7 +22,6 @@ export function Intro({
   /** What to do when no week fits; it takes the place of what would lead nowhere. */
   wayOut: ReactNode;
   best: { picks: readonly Section[]; score: number } | null;
-  courses: number;
   colorOf: (course: string) => string;
   onStart: () => void;
   onList: () => void;
@@ -78,7 +76,8 @@ export function Intro({
               <div>
                 <h3 className="text-lg font-bold">Uma semana possível</h3>
                 <small className="text-ink-muted">
-                  {plural(courses, "disciplina", "disciplinas")} · Sem conflitos
+                  {plural(best.picks.length, "disciplina", "disciplinas")} · Sem
+                  conflitos
                 </small>
               </div>
               <Ring score={best.score} />
