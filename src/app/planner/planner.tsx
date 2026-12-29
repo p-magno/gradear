@@ -18,6 +18,7 @@ import { ProfessorsLink } from "../professors/professors-link";
 import { ProfessorsPanel, hasChoice } from "../professors/professors-panel";
 import { Guide } from "../guide/guide";
 import { SectionNotice } from "../news/section-notice";
+import { LostSavedNotice } from "../news/section-badge";
 import { OfflineNotice } from "../offline-notice";
 import { Ready } from "../result/ready";
 import { Record as ScoreRecord } from "../result/record";
@@ -111,6 +112,7 @@ function Notices({ wayOut = true }: { wayOut?: boolean }) {
   const { campuses } = choices;
   return (
     <>
+      <LostSavedNotice />
       {missing.length > 0 && (
         <p
           role="alert"
@@ -188,6 +190,7 @@ function Notices({ wayOut = true }: { wayOut?: boolean }) {
 function Panels() {
   const {
     offering,
+    changes,
     catalog,
     completed,
     reviews,
@@ -318,6 +321,7 @@ function Panels() {
             completed={completed}
             onHistory={() => go("history")}
             onOffers={() => go("equivalents")}
+            changes={changes}
           />
 
           {panel === "courses" && (

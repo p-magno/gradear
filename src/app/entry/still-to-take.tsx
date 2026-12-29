@@ -12,6 +12,7 @@ import {
 import { brazilianDay } from "../../pwa/offline";
 import { campusName, listOf, plural } from "../../text/format";
 import { PrerequisiteNotice } from "../planner/prerequisite-notice";
+import { CourseChangeBadge } from "../news/section-badge";
 import { useCurricula } from "../planner/use-curricula";
 import { useWorkspace } from "../planner/workspace";
 import { EquivalentItem, checkOf } from "./equivalents-panel";
@@ -233,8 +234,16 @@ function Courses({
   offerAt: (course: Row) => Offer;
   equivalents: Equivalents;
 }) {
-  const { offering, names, choices, chooseWanted, catalog, completed, locked } =
-    useWorkspace();
+  const {
+    offering,
+    changes,
+    names,
+    choices,
+    chooseWanted,
+    catalog,
+    completed,
+    locked,
+  } = useWorkspace();
   const { wanted } = choices;
   const nameOf = ({ code, name }: Row) => names.get(code) ?? name;
   /** Without a Section there is no row to touch: the number goes beside the name. */
@@ -266,18 +275,26 @@ function Courses({
     <>
       <ul className="divide-y divide-line">
         {at("open").map((course) => {
-          const sections = inCampuses(
+          const visibleSections = inCampuses(
             byCode.get(course.code)?.sections ?? [],
             choices.campuses,
-          ).length;
+          );
+          const sections = visibleSections.length;
           return (
             <li key={course.code} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">
                   {nameOf(course)}
                 </span>
-                <span className="block text-xs text-ink-muted">
-                  {course.code} · {plural(sections, "turma", "turmas")}
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-muted">
+                  <span>
+                    {course.code} · {plural(sections, "turma", "turmas")}
+                  </span>
+                  <CourseChangeBadge
+                    changes={changes}
+                    course={course.code}
+                    sectionIds={visibleSections.map(({ id }) => id)}
+                  />
                 </span>
                 {/* Without a transcript everything would be "missing": then nothing is said. */}
                 {completed && (

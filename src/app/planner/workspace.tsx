@@ -50,6 +50,7 @@ import { type CurriculaState, loadCurricula } from "./use-curricula";
 import { usePlan } from "./use-plan";
 import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
+import { useChanges } from "../news/use-changes";
 import { useTourOn } from "../tour/state";
 import { useRecord, takenOf } from "./use-transcript";
 
@@ -166,6 +167,7 @@ function useWorkspaceState(
   spawn?: () => Worker,
 ) {
   const [decided, save] = useChoices();
+  const changes = useChanges(offering.term);
   const choices = useMemo(
     () =>
       decided.campuses.length > 0
@@ -657,6 +659,7 @@ function useWorkspaceState(
     /** How to start a search; the tests give one on the same thread. */
     spawn,
     offering,
+    changes,
     catalog,
     reviews,
     passRates,

@@ -13,6 +13,7 @@ import { avoidedIn } from "../../planner/professors";
 import { AvoidedNotice } from "../professors/avoided-notice";
 import { LinkNotice } from "../professors/link-notice";
 import { NamedNotice } from "../professors/named-notice";
+import { LostSavedNotice } from "../news/section-badge";
 import { Backups } from "./backups";
 import { Codes } from "./codes";
 import { Granted } from "./granted";
@@ -36,6 +37,7 @@ export function Ready() {
     looks,
     request,
     offering,
+    changes,
     choices,
     keepGranted,
     scheduleFor,
@@ -90,6 +92,7 @@ export function Ready() {
     return (
       <div className="space-y-4">
         {heading}
+        <LostSavedNotice />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="mx-auto h-32" />
         <p className="text-center">Ainda não há uma grade aberta.</p>
@@ -132,6 +135,7 @@ export function Ready() {
       </div>
       <NamedNotice picks={picks} names={names} term={offering.term} />
       <AvoidedNotice names={avoidedIn(picks, professors)} />
+      <LostSavedNotice />
       {view === "week" ? (
         <Week
           picks={picks}
@@ -151,7 +155,12 @@ export function Ready() {
         passRates={passRates}
         published={!!reviewsPublished}
       />
-      <Codes picks={picks} names={names} term={offering.term} />
+      <Codes
+        picks={picks}
+        names={names}
+        term={offering.term}
+        changes={changes}
+      />
       {request && (
         <Backups
           picks={picks}

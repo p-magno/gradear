@@ -16,6 +16,8 @@ import {
 import { CoursePercentages } from "../ratings/course-percentages";
 import { OpinionSources, ProfessorReviews } from "../ratings/professor-reviews";
 import { SeatsNotice } from "../result/seats-notice";
+import { sectionBadgeFor } from "../../news/baseline-changes";
+import { ChangesFootnote, SectionChangeBadge } from "../news/section-badge";
 import { useWorkspace } from "./workspace";
 
 const NO_PASS_RATES = readPassRates(null);
@@ -43,7 +45,16 @@ export function SectionDetails({
   twins?: (section: Section) => readonly Section[];
   onSwap?: (section: Section, twin: Section) => void;
 }) {
-  const { offering } = useWorkspace();
+  const { offering, changes } = useWorkspace();
+  const hasAnyBadge =
+    !!changes &&
+    picks.some(
+      (section) =>
+        sectionBadgeFor(changes, section.course, section.id) !== null ||
+        twins(section).some(
+          (twin) => sectionBadgeFor(changes, twin.course, twin.id) !== null,
+        ),
+    );
   return (
     <div>
       <h3 className="font-semibold">Turmas e docentes</h3>
@@ -68,13 +79,18 @@ export function SectionDetails({
               >
                 {pinned[section.course] === section.id ? "✓ Fixada" : "Fixar"}
               </button>
-              <p>
+              <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
                 <span className="font-medium">
                   {names.get(section.course) ?? section.course}
-                </span>{" "}
+                </span>
                 <span className="font-mono text-xs text-ink-muted">
                   {section.course} T{section.id}
                 </span>
+                <SectionChangeBadge
+                  changes={changes}
+                  course={section.course}
+                  id={section.id}
+                />
               </p>
               <p className="text-sm text-ink-muted">
                 {describeTimes(section)} · {describePlace(section)}
@@ -120,6 +136,14 @@ export function SectionDetails({
                           Trocar pela turma {twin.id}
                           {twin.professors.length > 0 &&
                             ` · ${listOf(twin.professors.map(personName))}`}
+                          <span className="ml-1.5">
+                            <SectionChangeBadge
+                              changes={changes}
+                              course={twin.course}
+                              id={twin.id}
+                              compact
+                            />
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -130,6 +154,10 @@ export function SectionDetails({
           );
         })}
       </ul>
+      <ChangesFootnote
+        shown={hasAnyBadge}
+        at={changes?.at || offering.collectedAt}
+      />
       {reviewsPublished && (
         <div className="border-t border-line pt-2">
           <OpinionSources
