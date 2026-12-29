@@ -79,8 +79,8 @@ describe("plan", () => {
       };
       // Without B there are two schedules, without C only one.
       expect(drops([only("A", "3M12"), c, only("B", "2M12")])).toEqual([
-        { course: "B", found: 2 },
-        { course: "C", found: 1 },
+        { courses: ["B"], found: 2, complete: true },
+        { courses: ["C"], found: 1, complete: true },
       ]);
     });
     it("suggests no course to let go when something fits", () => {
@@ -88,8 +88,11 @@ describe("plan", () => {
     });
     it("leaves out a course whose release would not help", () => {
       expect(
-        drops([only("A", "2M12"), only("B", "2M12"), only("C", "2M12")]),
-      ).toEqual([]);
+        drops([only("A", "2M12"), only("B", "2M12"), only("C", "3M12")]),
+      ).toEqual([
+        { courses: ["A"], found: 1, complete: true },
+        { courses: ["B"], found: 1, complete: true },
+      ]);
     });
   });
 
