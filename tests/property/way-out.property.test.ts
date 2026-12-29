@@ -95,13 +95,14 @@ describe("the way out", () => {
           }))
           .filter(({ opens }) => opens > 0);
         const least = Math.min(...useful.map(({ gone }) => gone.length));
+        const smallest = useful
+          .filter(({ gone }) => gone.length === least)
+          .map(({ gone, opens }) => `${gone} ${opens}`);
+        // Six at most: all of them right, and the screen knows when there are others.
         const told = drops.map((drop) => `${drop.courses} ${drop.found}`);
-        expect(told.sort()).toEqual(
-          useful
-            .filter(({ gone }) => gone.length === least)
-            .map(({ gone, opens }) => `${gone} ${opens}`)
-            .sort(),
-        );
+        expect(new Set(told).size).toBe(Math.min(6, smallest.length));
+        expect(smallest).toEqual(expect.arrayContaining(told));
+        expect(deadEnd!.more).toBe(smallest.length > 6);
         // A pair is told exactly when no two sections of it go together.
         const pairs = subsets(required)
           .filter((set) => set.length === 2)

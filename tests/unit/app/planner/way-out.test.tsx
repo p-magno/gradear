@@ -46,24 +46,39 @@ function course(
   };
 }
 
-/** The search on the same thread; `outOfTime` cuts it like the clock of the real worker. */
-const spawnWith = (outOfTime?: () => boolean) => () => {
+type Clock = (request: PlanRequest) => () => boolean;
+const always: Clock = () => () => true;
+/** The clock that ends when the search has found this many options. */
+const cutWith =
+  (options: number): Clock =>
+  (request) => {
+    const after = (looks: number) => {
+      let asked = 0;
+      return () => (asked += 1) > looks;
+    };
+    const looks = Array.from({ length: 60 }, (_, i) => i).find(
+      (n) => plan(request, travelMinutes, after(n)).drops.length === options,
+    );
+    if (looks === undefined) throw new Error("No such moment");
+    return after(looks);
+  };
+
+/** The search on the same thread; the clock cuts it like the one of the real worker. */
+const spawnWith = (clock?: Clock) => () => {
   const worker = {
     onmessage: null as ((event: { data: unknown }) => void) | null,
     terminate: () => undefined,
     postMessage: (request: PlanRequest) =>
       queueMicrotask(() =>
-        worker.onmessage?.({ data: plan(request, travelMinutes, outOfTime) }),
+        worker.onmessage?.({
+          data: plan(request, travelMinutes, clock?.(request)),
+        }),
       ),
   };
   return worker as unknown as Worker;
 };
 
-async function open(
-  courses: readonly Offered[],
-  hash: string,
-  outOfTime?: () => boolean,
-) {
+async function open(courses: readonly Offered[], hash: string, clock?: Clock) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockResolvedValue({
@@ -83,7 +98,7 @@ async function open(
     }),
   );
   window.history.replaceState(null, "", `/#${hash}`);
-  render(<Planner spawn={spawnWith(outOfTime)} />);
+  render(<Planner spawn={spawnWith(clock)} />);
   await screen.findByRole("navigation", { name: "Principal" });
   await act(async () => undefined);
 }
@@ -145,7 +160,11 @@ describe("five required courses, three of them at the same time", () => {
     expect(said()).not.toMatch(/0 grades|cinco minutos/);
     expect(button(/Mudar as disciplinas/)).toBeTruthy();
 
+    // A screen reader reads the title as it is when the focus gets there.
+    const heard: (string | null)[] = [];
+    heading.addEventListener("focus", () => heard.push(heading.textContent));
     fireEvent.click(button(/^Ficar com Sintaxe do Portugues Classico/));
+    expect(heard).toEqual(["Sua grade em cinco minutos."]);
     expect(await screen.findByText(/^Há 11 grades sem choque/)).toBeTruthy();
     expect(button(/Começar/)).toHaveProperty("disabled", false);
     // Five on the list, three in the week.
@@ -157,7 +176,7 @@ describe("five required courses, three of them at the same time", () => {
   });
 
   it("claims nothing when the time ends before the answer", async () => {
-    await open(FIVE_REQUIRED, `${five}&s=grades`, () => true);
+    await open(FIVE_REQUIRED, `${five}&s=grades`, always);
     expect(
       await screen.findByText(
         "Não deu tempo de achar quais tirar. Passe uma obrigatória para “Se couber” ou tire uma da lista.",
@@ -194,6 +213,65 @@ describe("other reasons for no schedule", () => {
     expect(wantedNow()).toBe("ABC0001,ABC0002~,ABC0003~,ABC0004");
   });
 
+  it("names a course that goes whatever the choice", async () => {
+    await open(
+      [
+        at("ABC0001", "2M12"),
+        at("ABC0002", "2M12"),
+        // The third clashes with the last two, which go together: it always leaves.
+        at("ABC0003", "3M12"),
+        at("ABC0004", "3M1"),
+        at("ABC0005", "3M2"),
+      ],
+      "d=ABC0001,ABC0002,ABC0003,ABC0004,ABC0005&s=grades",
+    );
+    expect(await screen.findByText(/Escolha quais:$/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Ficar com/ })).toBeNull();
+    expect(button("Curso 2 e Curso 3 (1 grade)")).toBeTruthy();
+    fireEvent.click(button("Curso 1 e Curso 3 (1 grade)"));
+    expect(await screen.findByText("1 grade possível.")).toBeTruthy();
+    expect(wantedNow()).toBe("ABC0001~,ABC0002,ABC0003~,ABC0004,ABC0005");
+  });
+
+  it("names a course with no class at the campus, which always goes", async () => {
+    await open(
+      [
+        at("ABC0001", "2M12"),
+        at("ABC0002", "2M12"),
+        at("ABC0003", "3M12@darcy-ribeiro"),
+      ],
+      "d=ABC0001,ABC0002,ABC0003&c=gama&s=grades",
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Curso 1 e Curso 3 (1 grade)",
+      }),
+    ).toBeTruthy();
+    expect(button("Curso 2 e Curso 3 (1 grade)")).toBeTruthy();
+  });
+
+  it("does not look finished when the time ended among the options", async () => {
+    const pairs = [
+      at("ABC0001", "2M12"),
+      at("ABC0002", "2M12"),
+      at("ABC0003", "3T23"),
+      at("ABC0004", "3T23"),
+    ];
+    const hash = "d=ABC0001,ABC0002,ABC0003,ABC0004&s=grades";
+    const partial = "O tempo acabou antes de olhar todas: pode haver outras.";
+    await open(pairs, hash, cutWith(2));
+    expect(await screen.findByText(partial)).toBeTruthy();
+    // The first one leaves in the two found, so the buttons name who goes.
+    const both = [/^Curso 1 e Curso 3 \(/, /^Curso 1 e Curso 4 \(/];
+    for (const name of both) expect(button(name)).toBeTruthy();
+    expect(said()).not.toMatch(/0 grades/);
+    cleanup();
+    localStorage.clear();
+    await open(pairs, hash);
+    expect(await screen.findByText(/Escolha com quais ficar:$/)).toBeTruthy();
+    expect(screen.queryByText(partial)).toBeNull();
+  });
+
   it("says it when no pair clashes but the whole set does not fit", async () => {
     const either = ["2M12", "3M12"];
     await open(
@@ -221,15 +299,18 @@ describe("other reasons for no schedule", () => {
       [1, 2, 3, 4, 5].map((n) => at(`ABC000${n}`, ...either)),
       "d=ABC0001,ABC0002,ABC0003,ABC0004,ABC0005&s=grades",
     );
-    // Three of the five have to go: ten ways, and the screen shows the first six.
+    // Three of the five have to go: ten ways, and the screen shows the first six. The first course
+    // leaves in all of them, so the two that stay would not tell it.
     expect(
       await screen.findByText(
-        "Para aparecer grade, 3 obrigatórias precisam virar “Se couber”. Escolha com quais ficar:",
+        "Para aparecer grade, 3 obrigatórias precisam virar “Se couber”. Escolha quais:",
       ),
     ).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: /^Ficar com/ })).toHaveLength(
-      6,
-    );
+    expect(
+      screen.getAllByRole("button", {
+        name: /^Curso 1, Curso \d e Curso \d \(/,
+      }),
+    ).toHaveLength(6);
     expect(screen.getByText("Há outras escolhas além destas 6.")).toBeTruthy();
     cleanup();
     localStorage.clear();
@@ -275,6 +356,20 @@ describe("other reasons for no schedule", () => {
       ),
     ).toBeTruthy();
     expect(said()).not.toMatch(/ batem|choque|Juntas/);
+  });
+
+  it("does not blame the credits when they are not too many", async () => {
+    // A course of no credits makes no week by itself.
+    await open(
+      [course("ABC0001", "SEMINARIO", ["2M12"], 0)],
+      "d=ABC0001&s=grades",
+    );
+    expect(
+      await screen.findByText(
+        "Só com estas disciplinas não sai grade. Troque alguma ou junte outra.",
+      ),
+    ).toBeTruthy();
+    expect(said()).not.toMatch(/32|créditos/);
   });
 
   it("tells a trip between campuses from classes at the same time", async () => {
@@ -329,6 +424,9 @@ describe("other reasons for no schedule", () => {
     await screen.findByText("Curso 1 e Curso 2 batem: seg 08:00–09:50.");
     fireEvent.click(button("Soltar as turmas fixadas"));
     expect(await screen.findByText(/^Há 1 grade sem choque/)).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Sua grade em cinco minutos." }),
+    );
   });
 
   it("does not say that nothing fits when the search was cut", async () => {
@@ -343,7 +441,7 @@ describe("other reasons for no schedule", () => {
     await open(
       [...many, at("ABC0001", "7M1"), at("ABC0002", "7M1")],
       `d=${many.map(({ code }) => `${code}~`).join()},ABC0001,ABC0002&s=caminho`,
-      () => true,
+      always,
     );
     const heading = await screen.findByRole("heading", {
       name: "Ainda não dá para montar a grade.",

@@ -81,6 +81,7 @@ describe("the way out when nothing fits", () => {
       tooManyCredits: false,
       together: false,
       searched: true,
+      more: false,
     });
   });
 
@@ -112,6 +113,7 @@ describe("the way out when nothing fits", () => {
       tooManyCredits: false,
       together: true,
       searched: true,
+      more: false,
     });
   });
 
@@ -129,6 +131,7 @@ describe("the way out when nothing fits", () => {
       tooManyCredits: true,
       together: false,
       searched: true,
+      more: false,
     });
     expect(gone(answer)).toEqual(["A", "B", "C"]);
   });
@@ -156,7 +159,22 @@ describe("the way out when nothing fits", () => {
     expect(answer.deadEnd).toMatchObject({
       tooManyCredits: true,
       searched: true,
+      more: false,
     });
+  });
+
+  it("gives six options at most, and says that there are others", () => {
+    const either = ["2M12", "3M12"];
+    const crowd = (size: number) =>
+      planOf(
+        asking(Array.from({ length: size }, (_, i) => course(`C${i}`, either))),
+      );
+    // Two of four go: six ways, all of them told.
+    expect(crowd(4).drops).toHaveLength(6);
+    expect(crowd(4).deadEnd).toMatchObject({ more: false, searched: true });
+    // Three of five go: ten ways.
+    expect(crowd(5).drops).toHaveLength(6);
+    expect(crowd(5).deadEnd).toMatchObject({ more: true, searched: true });
   });
 
   it("tells a trip with no time from classes at the same time", () => {
@@ -219,6 +237,7 @@ describe("the way out when nothing fits", () => {
       tooManyCredits: false,
       together: false,
       searched: true,
+      more: false,
     });
   });
 
@@ -273,6 +292,41 @@ describe("the way out when nothing fits", () => {
         if (!answer.deadEnd!.searched) seen.add(String(answer.drops.length));
       }
       expect([...seen]).toEqual(expect.arrayContaining(["0", "1", "2", "3"]));
+    });
+    it("never says zero for an option that was proved", () => {
+      const hours = [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "N1",
+      ];
+      // The first schedule takes thousands of steps: only the last section of R2 goes with R6.
+      const slow = asking([
+        course("A", ["7M1"]),
+        course("B", ["7M1"]),
+        ...[2, 3, 4, 5].map((day) =>
+          course(
+            `R${day}`,
+            hours.map((hour) => `${day}${hour}`),
+          ),
+        ),
+        course("R6", ["2M12345 2T1234"]),
+      ]);
+      const seen = new Set<string>();
+      for (let looks = 0; looks < 60; looks++) {
+        for (const { found, complete } of planOf(slow, after(looks)).drops) {
+          expect(found).toBeGreaterThan(0);
+          seen.add(`${complete ? "" : "at least "}${found}`);
+        }
+      }
+      // Counted to the end, cut in the middle, and not counted at all.
+      expect([...seen]).toEqual(expect.arrayContaining(["1000", "at least 1"]));
     });
     it("gives a count as a minimum when it could not finish", () => {
       const open = Array.from({ length: 7 }, (_, i) =>
