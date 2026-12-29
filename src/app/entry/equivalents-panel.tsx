@@ -19,7 +19,7 @@ function dateOf(day: string): string {
  * What was read on SIGAA of "it counts for these": the courses it counts for that were checked,
  * never the ones it is made of, and the oldest day among them.
  */
-function checkOf(
+export function checkOf(
   countsFor: readonly string[],
   courses: ReadonlyMap<string, CatalogCourse>,
 ) {
@@ -48,7 +48,8 @@ function describePrerequisites(
     .join(" ou ");
 }
 
-function Item({
+/** One alternative, with where it is, what it asks for and the button to accept it. */
+export function EquivalentItem({
   alternative,
   check,
   on,
@@ -79,6 +80,7 @@ function Item({
   ];
   const label = courses.map((c) => c.name).join(" + ");
   const missing = courses.flatMap((c) => c.missing ?? []);
+  const acceptable = alternative.canAccept || alternative.needsConfirmation;
   const asked = courses.filter(
     (c) => !haveTranscript && c.prerequisites && c.prerequisites.length > 0,
   );
@@ -139,7 +141,7 @@ function Item({
             Antes, curse {listOf(missing.map((c) => `${c} · ${nameOf(c)}`))}.
           </p>
         )}
-        {state === "unknown-prerequisites" && (
+        {state === "unknown-prerequisites" && !passed && (
           <>
             <p className="text-sm font-semibold">
               Os pré-requisitos não foram publicados: confira no SIGAA.
@@ -165,16 +167,14 @@ function Item({
             Pede {describePrerequisites(c.prerequisites, nameOf)}.
           </p>
         ))}
-        {!on &&
-          (alternative.canAccept || alternative.needsConfirmation) &&
-          travel.length > 0 && (
-            <p className="text-sm text-mid">
-              Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
-              {BETWEEN_CAMPUSES} minutos por deslocamento.
-            </p>
-          )}
+        {!on && acceptable && !passed && travel.length > 0 && (
+          <p className="text-sm text-mid">
+            Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
+            {BETWEEN_CAMPUSES} minutos por deslocamento.
+          </p>
+        )}
       </div>
-      {(alternative.canAccept || alternative.needsConfirmation || on) && (
+      {(on || (acceptable && !passed)) && (
         <button
           type="button"
           aria-pressed={on}
@@ -290,7 +290,7 @@ export function EquivalentsPanel() {
                 campus === "unknown" || choices.campuses.includes(campus),
             );
             return (
-              <Item
+              <EquivalentItem
                 key={alternative.key}
                 alternative={alternative}
                 check={checks.get(alternative.key)!}

@@ -661,6 +661,7 @@ function useWorkspaceState(
     choose,
     record,
     completed,
+    direct,
     saveRecord,
     curricula,
     askCurricula,
