@@ -341,6 +341,12 @@ describe("the panel", () => {
       screen.getByText(/Também vale por Prática de Eletrônica Digital 1/),
     ).toBeTruthy();
   });
+  it("titles each one right under the title of the screen", async () => {
+    await open("#d=FGA0073&s=equivalentes");
+    expect(
+      screen.getByRole("heading", { level: 3, name: /CIC0094/ }),
+    ).toBeTruthy();
+  });
   it("lets go of an accepted alternative that counts for nothing wanted any more", async () => {
     await open("#d=FGA0071&q=CIC0094&c=gama.darcy-ribeiro&s=disciplinas");
     fireEvent.click(screen.getByRole("button", { name: /^Tirar Prática/ }));

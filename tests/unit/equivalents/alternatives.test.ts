@@ -364,6 +364,19 @@ describe("offeredAlternatives", () => {
     const [taken] = seen("FGA0146", ["gama"], new Set(["CIC0004"]));
     expect(taken).toMatchObject({ key: "CIC0004", passed: true });
   });
+  it("offers no other one when the course is fulfilled by one already taken", () => {
+    const two = worldOf(
+      { code: "ASKED", equivalents: [["A1"], ["A2"]] },
+      { code: "A1", sections: ["gama"] },
+      { code: "A2", sections: ["gama"] },
+    );
+    const keys = (completed: ReadonlySet<string>) =>
+      offeredAlternatives("ASKED", { ...two, wanted: ["ASKED"], completed }, [
+        "gama",
+      ]).map(({ key }) => key);
+    expect(keys(new Set())).toEqual(["A1", "A2"]);
+    expect(keys(new Set(["A2"]))).toEqual(["A2"]);
+  });
   it("gives nothing when the catalogue does not know the course", () => {
     expect(seen("FGA0313", ["gama"])).toEqual([]);
   });

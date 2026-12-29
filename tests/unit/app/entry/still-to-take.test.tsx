@@ -759,12 +759,167 @@ describe("StillToTake", () => {
         knowing({
           code: OLD,
           name,
-          equivalents: [["FGA0146"]],
+          equivalents: [["FGA0146"], ["FGA0108"]],
         }),
       );
       await list();
       expect(row().textContent).toContain("Você já cursou");
       expect(within(row()).queryByRole("button")).toBeNull();
+    });
+
+    it("does not count what was already taken, nor open the semester for it", async () => {
+      only(old);
+      await open(
+        "/#m=4120-1",
+        { passed: ["ZZZ0001"], direct: ["ZZZ0001"], pending: [], names: {} },
+        knowing({ code: OLD, name, equivalents: [["ZZZ0001"]] }),
+      );
+      await list();
+      expect(row().textContent).toContain("Você já cursou");
+      expect(
+        screen.getByText(/· 0 com turma/, { selector: "span" }).textContent,
+      ).toBe(" · 0 com turma");
+      expect(semester("1º semestre").open).toBe(false);
+    });
+
+    it.each([
+      ["without a section", ["ZZZ0001"], /Sem turma neste período/],
+      ["that asks for another", ["FGA0146"], /Antes, curse/],
+      ["made of two", ["MAT0070", "MAT0071"], /Só vale com as duas juntas/],
+      ["with no campus told", ["FGA0108"], /não dizem o campus/],
+    ])(
+      "says only that it was taken, of one %s",
+      async (_, codes, contradiction) => {
+        only(old);
+        const using = knowing(
+          { code: OLD, name, equivalents: [codes] },
+          { code: "FGA0146", prerequisites: [["MAT0025"]] },
+        );
+        await open(
+          "/#m=4120-1",
+          { passed: codes, direct: codes, pending: [], names: {} },
+          {
+            ...using,
+            offering: {
+              ...using.offering,
+              courses: using.offering.courses.map((course) =>
+                course.code === "FGA0108"
+                  ? {
+                      ...course,
+                      sections: course.sections.map((section) => ({
+                        ...section,
+                        campus: "unknown",
+                      })),
+                    }
+                  : course,
+              ),
+            },
+          },
+        );
+        await list();
+        expect(row().textContent).toContain("Você já cursou");
+        expect(row().textContent).not.toMatch(contradiction);
+      },
+    );
+
+    it("sits one level under the title of the screen", async () => {
+      only(old);
+      await open(
+        "/#m=4120-1",
+        undefined,
+        knowing({ code: OLD, name, equivalents: [["FGA0146"]] }),
+      );
+      const region = await list();
+      expect(
+        within(region).getByRole("heading", {
+          level: 3,
+          name: "Falta no seu curso",
+        }),
+      ).toBeTruthy();
+      expect(
+        within(region).getByRole("heading", { level: 4, name: /FGA0146/ }),
+      ).toBeTruthy();
+      expect(within(region).getAllByRole("heading", { level: 3 })).toHaveLength(
+        1,
+      );
+    });
+
+    describe("when it also counts as another course", () => {
+      const other = {
+        code: "FGA9997",
+        name: "Disciplina Vizinha",
+        equivalents: [["FGA0146"]],
+      };
+      const both = knowing(
+        { code: OLD, name, equivalents: [["FGA0146"]] },
+        other,
+      );
+      /** The course has sections of its own, so it does not live off the equivalent. */
+      const offered = knowing(
+        { code: OLD, name, equivalents: [["FGA0146"]] },
+        { ...other, code: "FGA0108" },
+      );
+      const button = (told: string, of = name) =>
+        within(screen.getByText(of).closest("li") as HTMLElement).getByRole(
+          "button",
+          { name: `${told} Estruturas de Dados 1` },
+        );
+      /** The codes on the list, in the address. */
+      const wanted = () =>
+        (/[#&]d=([^&]*)/.exec(window.location.hash)?.[1] ?? "")
+          .split(",")
+          .filter(Boolean)
+          .map((each) => each.replace("~", ""))
+          .sort();
+
+      it("puts the touched course on the list, also when the other is there", async () => {
+        only(old);
+        await open(`/#m=4120-1&d=${other.code}`, undefined, both);
+        await list();
+        fireEvent.click(button("Aceitar"));
+        expect(wanted()).toEqual([other.code, OLD]);
+        expect(window.location.hash).toContain("q=FGA0146");
+      });
+
+      it("takes back only the touched course when the other lives off it", async () => {
+        only(old, [other.code, "DISCIPLINA VIZINHA"]);
+        await open("/#m=4120-1", undefined, both);
+        await list();
+        fireEvent.click(button("Aceitar"));
+        expect(wanted()).toEqual([OLD]);
+        // Accepted for the other one, it was not touched here yet.
+        fireEvent.click(button("Aceitar", other.name));
+        expect(wanted()).toEqual([other.code, OLD]);
+        fireEvent.click(button("Tirar"));
+        expect(wanted()).toEqual([other.code]);
+        expect(window.location.hash).toContain("q=FGA0146");
+        expect(button("Tirar", other.name)).toBeTruthy();
+        expect(button("Aceitar")).toBeTruthy();
+      });
+
+      it("takes it all back when the other has sections of its own", async () => {
+        only(old);
+        await open("/#m=4120-1&d=FGA0108", undefined, offered);
+        await list();
+        fireEvent.click(button("Aceitar"));
+        expect(wanted()).toEqual(["FGA0108", OLD]);
+        fireEvent.click(button("Tirar"));
+        expect(wanted()).toEqual(["FGA0108"]);
+        expect(window.location.hash).not.toContain("q=");
+      });
+
+      it("names the other one once, wanted and pending at the same time", async () => {
+        only(old);
+        await open(
+          `/#m=4120-1&d=${other.code}`,
+          { passed: [], pending: [other.code], names: {} },
+          both,
+        );
+        await list();
+        expect(row().textContent).toContain(
+          "Vale por Disciplina Antiga e Disciplina Vizinha.",
+        );
+      });
     });
   });
 
