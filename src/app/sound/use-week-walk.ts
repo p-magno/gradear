@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { Section } from "../../engine/section";
-import { DAY_LENGTH, TAIL, dayNotes } from "./notes";
 import { playMusic } from "./play";
 import { useSound } from "./use-sound";
+import { DAY_LENGTH, SIGNATURE_LENGTH, weekMusic } from "./week-music";
 
 const LAST_DAY = 5;
 
@@ -26,12 +26,17 @@ export function useWeekWalk(
   const [playing, setPlaying] = useState(false);
   /** Where the sound starts when it plays: the first day, or the one it was paused on. */
   const [from, setFrom] = useState(0);
+  /** The recordings are on their way ("loading"), or could not be had ("failed"). */
+  const [sound, setSound] = useState<"loading" | "playing" | "failed">(
+    "loading",
+  );
   const { on } = useSound();
   const [heard, setHeard] = useState(on);
   // The sound turned on on the way comes in at the start of the day on screen.
   if (heard !== on) {
     setHeard(on);
     setFrom(day ?? 0);
+    setSound("loading");
   }
   if (walked.schedule !== schedule) {
     setWalked({ schedule, picks });
@@ -47,19 +52,17 @@ export function useWeekWalk(
     watch.observe(panel, { attributeFilter: ["hidden"] });
     return () => watch.disconnect();
   }, [playing, shown]);
-  // The days are handed to the audio clock together, so that the beat never waits for the screen.
+  // The music is handed to the audio clock at once, so that the beat never waits for the screen.
   useEffect(() => {
     if (!playing || !on) return;
-    const days = Array.from({ length: LAST_DAY + 1 - from }, (_, i) =>
-      dayNotes(walked.picks, from + i).map((note) => ({
-        ...note,
-        at: note.at + i * DAY_LENGTH,
-      })),
+    return playMusic(weekMusic(walked.picks), from * DAY_LENGTH, (sounds) =>
+      setSound(sounds ? "playing" : "failed"),
     );
-    return playMusic(days.flat());
   }, [walked, from, playing, on]);
+  /** The days wait for the first note; without sound they go by in silence. */
+  const waiting = on && sound === "loading";
   useEffect(() => {
-    if (!playing || day === null) return;
+    if (!playing || day === null || waiting) return;
     const last = day === LAST_DAY;
     const timer = setTimeout(
       () => {
@@ -67,14 +70,17 @@ export function useWeekWalk(
         setPlaying(false);
         setDay(null);
       },
-      (DAY_LENGTH + (last ? TAIL : 0)) * 1000,
+      (DAY_LENGTH + (last ? SIGNATURE_LENGTH : 0)) * 1000,
     );
     return () => clearTimeout(timer);
-  }, [day, playing, on]);
+  }, [day, playing, on, waiting]);
   function toggle() {
     if (day === null) setDay(0);
-    if (!playing) setFrom(day ?? 0);
+    if (!playing) {
+      setFrom(day ?? 0);
+      setSound("loading");
+    }
     setPlaying(!playing);
   }
-  return { day, playing, toggle };
+  return { day, playing, toggle, sound: playing && on ? sound : null };
 }
