@@ -1,13 +1,20 @@
 import { useId, useMemo, useState } from "react";
 import { inCampuses } from "../../adapters/unb/campus";
+import { COURSES_PAGE, SECTIONS_PAGE } from "../../adapters/unb/sigaa";
 import { isActivity } from "../../curriculum/activity";
 import { type Offer, offerOf } from "../../curriculum/progress";
 import type { Curriculum, CurriculumCourse } from "../../curriculum/read";
 import { opensOf } from "../../curriculum/unlocks";
+import {
+  type Alternative,
+  offeredAlternatives,
+} from "../../equivalents/alternatives";
+import { brazilianDay } from "../../pwa/offline";
 import { campusName, listOf, plural } from "../../text/format";
 import { PrerequisiteNotice } from "../planner/prerequisite-notice";
 import { useCurricula } from "../planner/use-curricula";
 import { useWorkspace } from "../planner/workspace";
+import { EquivalentItem, checkOf } from "./equivalents-panel";
 import { semesterName, useDegree } from "./use-degree";
 
 const CARD = "rounded-card border border-line bg-surface p-4";
@@ -76,13 +83,155 @@ function OpensOthers({ code, name }: { code: string; name: string }) {
 
 type Row = Pick<CurriculumCourse, "code" | "name"> & { hours?: number };
 
+/** By code of a course nobody offers: what has Sections and counts as it. */
+type Equivalents = ReadonlyMap<string, readonly Alternative[]>;
+
+/** Without a Section of its own, but another course that counts as it has one (ADR 0062). */
+function Replaceable({
+  course,
+  alternatives,
+}: {
+  course: Row;
+  alternatives: readonly Alternative[];
+}) {
+  const {
+    offering,
+    catalog,
+    names,
+    choices,
+    record,
+    accept,
+    reject,
+    chooseWanted,
+  } = useWorkspace();
+  const { wanted, campuses } = choices;
+  const { code } = course;
+  const name = names.get(code) ?? course.name;
+  const nameOf = (c: string) => (c === code ? name : (names.get(c) ?? c));
+  const checked = catalog.courses.get(code)?.equivalencesCheckedAt;
+  const since = brazilianDay(catalog.source?.equivalencesAt ?? "");
+  const listed = wanted.map((w) => w.code);
+  /** Undoes "Aceitar" of this row, without taking from another course what it lives off. */
+  const takeBack = (alternative: Alternative) => {
+    const { key, countsFor } = alternative;
+    const rest = choices.alternatives.filter((k) => k !== key);
+    if (alternatives.some((each) => rest.includes(each.key))) {
+      reject(alternative);
+      return;
+    }
+    const needed = countsFor.some((c) => {
+      const own = offering.courses.find((each) => each.code === c);
+      return (
+        c !== code &&
+        listed.includes(c) &&
+        inCampuses(own?.sections ?? [], campuses).length === 0
+      );
+    });
+    chooseWanted(
+      wanted.filter((w) => w.code !== code),
+      needed ? choices.alternatives : rest,
+    );
+  };
+  return (
+    <li className="py-2">
+      <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">
+        {name}
+      </span>
+      <span className="block text-xs text-ink-muted">
+        {code} · sem turma em {offering.term}
+      </span>
+      <OpensOthers code={code} name={name} />
+      <p className="pb-1 text-xs text-ink-muted">
+        Conta como ela
+        {!checked && since && `, pela lista da UnB de ${since}`}:
+      </p>
+      <ul className="border-l-4 border-line pl-3 text-sm">
+        {alternatives.map((alternative) => {
+          const where = alternative.courses.flatMap((c) =>
+            c.campuses.map(({ campus }) => ({ campus })),
+          );
+          return (
+            <EquivalentItem
+              key={alternative.key}
+              alternative={alternative}
+              check={checkOf(alternative.countsFor, catalog.courses)}
+              // Accepted in the row of another course, it was not touched for this one yet.
+              on={
+                listed.includes(code) &&
+                choices.alternatives.includes(alternative.key)
+              }
+              travel={
+                inCampuses(where, campuses).length > 0
+                  ? []
+                  : [...new Set(where.map(({ campus }) => campus))]
+              }
+              haveTranscript={
+                record.passed.length > 0 || record.pending.length > 0
+              }
+              nameOf={nameOf}
+              listed={listed}
+              heading="h4"
+              onAccept={() => accept(alternative, code)}
+              onReject={() => takeBack(alternative)}
+            />
+          );
+        })}
+      </ul>
+    </li>
+  );
+}
+
+/**
+ * What "sem turma" means, once for the whole screen: the day of the list, that a Section may
+ * still open, and that the equivalences nobody checked come from an old file (ADR 0062).
+ */
+function WithoutSection({ codes }: { codes: readonly string[] }) {
+  const { offering, catalog } = useWorkspace();
+  if (codes.length === 0) return null;
+  const day = brazilianDay(offering.collectedAt);
+  const since = brazilianDay(catalog.source?.equivalencesAt ?? "");
+  const unchecked = codes.some(
+    (code) => !catalog.courses.get(code)?.equivalencesCheckedAt,
+  );
+  const link = (href: string, text: string) => (
+    <a
+      href={href}
+      rel="noopener noreferrer"
+      className="font-semibold underline"
+    >
+      {text}
+    </a>
+  );
+  return (
+    <div className="space-y-2 rounded-card bg-mid-soft p-3 text-sm text-mid">
+      <p>
+        As turmas vêm da lista do SIGAA{day && ` de ${day}`}, e outras podem
+        abrir depois: {link(SECTIONS_PAGE, "confira as turmas no SIGAA")}.
+      </p>
+      {unchecked && since && (
+        <p>
+          As equivalências que ainda não conferimos no SIGAA são de uma lista da
+          UnB de {since} e podem ter mudado:{" "}
+          {link(
+            COURSES_PAGE,
+            "veja no SIGAA se outra disciplina é aceita no lugar",
+          )}
+          .
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** The courses with a Section to choose; the ones without take a single line under them. */
 function Courses({
   courses,
   offerAt,
+  equivalents,
 }: {
   courses: readonly Row[];
   offerAt: (course: Row) => Offer;
+  equivalents: Equivalents;
 }) {
   const { offering, names, choices, chooseWanted, catalog, completed, locked } =
     useWorkspace();
@@ -100,6 +249,7 @@ function Courses({
   );
   const offers = courses.map(offerAt);
   const at = (offer: Offer) => courses.filter((_, i) => offers[i] === offer);
+  const day = brazilianDay(offering.collectedAt);
   const toggle = (code: string) =>
     chooseWanted(
       wanted.some((w) => w.code === code)
@@ -148,6 +298,18 @@ function Courses({
             </li>
           );
         })}
+        {at("none").map((course) => {
+          const alternatives = equivalents.get(course.code);
+          return (
+            alternatives && (
+              <Replaceable
+                key={course.code}
+                course={course}
+                alternatives={alternatives}
+              />
+            )
+          );
+        })}
       </ul>
       {at("other-campus").map((course) => (
         <p key={course.code} className="py-1 text-sm text-ink-muted">
@@ -161,7 +323,10 @@ function Courses({
           )}
         </p>
       ))}
-      {quiet(at("none"), `Sem turma em ${offering.term}`)}
+      {quiet(
+        at("none").filter(({ code }) => !equivalents.has(code)),
+        `Sem turma em ${offering.term}${day ? `, na lista de ${day}` : ""}`,
+      )}
       {quiet(
         [...at("not-loaded"), ...at("unknown")],
         "Ainda não sabemos se tem turma (confira no SIGAA)",
@@ -197,11 +362,45 @@ function OutOfTheWeek({ courses }: { courses: readonly string[] }) {
  * already passed is said on another screen, so the two are never mixed.
  */
 export function StillToTake() {
-  const { go, record, offering, choices, names } = useWorkspace();
+  const { go, record, offering, choices, names, catalog, completed, direct } =
+    useWorkspace();
   const state = useCurricula();
-  const { active, pending, offerAt, fulfilled, nameOf } = useDegree(
+  const { active, pending, offered, offerAt, fulfilled, nameOf } = useDegree(
     state.status === "ready" ? state.curricula : NONE,
   );
+  const { wanted, campuses } = choices;
+  const equivalents = useMemo<Equivalents>(() => {
+    const codes = new Set([
+      ...pending.flatMap(({ courses }) => courses.map(({ code }) => code)),
+      ...record.pending,
+    ]);
+    const context = {
+      catalog,
+      offering,
+      completed,
+      direct,
+      wanted: [
+        ...new Set([...wanted.map(({ code }) => code), ...record.pending]),
+      ],
+    };
+    return new Map(
+      [...codes].flatMap((code) => {
+        if (offered.get(code)?.sections.length) return [];
+        const found = offeredAlternatives(code, context, campuses);
+        return found.length > 0 ? [[code, found] as const] : [];
+      }),
+    );
+  }, [
+    pending,
+    record.pending,
+    catalog,
+    offering,
+    completed,
+    direct,
+    wanted,
+    campuses,
+    offered,
+  ]);
   if (state.status === "loading") {
     return (
       <p role="status" className={`${CARD} text-sm text-ink-muted`}>
@@ -211,7 +410,6 @@ export function StillToTake() {
   }
   if (!active) {
     // The transcript names what is missing even when its Curriculum is not in the data.
-    const offered = new Map(offering.courses.map((c) => [c.code, c]));
     const left = record.pending.filter((c) => !record.passed.includes(c));
     if (left.length > 0) {
       const rows = left.map((code) => ({
@@ -241,9 +439,15 @@ export function StillToTake() {
       };
       return (
         <section aria-label="Falta no seu curso" className="space-y-3">
+          <WithoutSection
+            codes={rows
+              .filter((row) => at(row) === "none")
+              .map(({ code }) => code)
+              .filter((code) => !equivalents.has(code))}
+          />
           <div className={CARD}>
             <h3 className="text-lg font-bold">Falta no seu curso</h3>
-            <Courses courses={rows} offerAt={at} />
+            <Courses courses={rows} offerAt={at} equivalents={equivalents} />
           </div>
           <OutOfTheWeek
             courses={rows
@@ -289,11 +493,18 @@ export function StillToTake() {
   );
   const openCount = (courses: readonly CurriculumCourse[]) =>
     courses.filter((c) => offerAt(c) === "open").length;
+  const replaceable = (courses: readonly CurriculumCourse[]) =>
+    courses.filter(
+      (c) =>
+        offerAt(c) === "none" &&
+        // What was already taken fulfils the course: there is nothing to take for it.
+        equivalents.get(c.code)?.some(({ passed }) => !passed),
+    ).length;
   const wantedHere = (courses: readonly CurriculumCourse[]) =>
     courses.filter((c) => choices.wanted.some((w) => w.code === c.code)).length;
   const first = new Set(
     semesters
-      .filter(({ courses }) => openCount(courses) > 0)
+      .filter(({ courses }) => openCount(courses) + replaceable(courses) > 0)
       .slice(0, OPEN_SEMESTERS)
       .map(({ level }) => level),
   );
@@ -317,6 +528,12 @@ export function StillToTake() {
           </p>
         )}
       </div>
+      <WithoutSection
+        codes={semesters
+          .flatMap(({ courses }) => courses)
+          .filter((c) => offerAt(c) === "none" && !equivalents.has(c.code))
+          .map(({ code }) => code)}
+      />
       {semesters.map(({ level, courses }) => (
         <details
           key={level ?? "none"}
@@ -328,12 +545,15 @@ export function StillToTake() {
             <span className="text-sm font-normal text-ink-muted">
               {" "}
               · {openCount(courses)} com turma
+              {replaceable(courses) > 0 &&
+                ` · ${replaceable(courses)} com equivalente`}
               {wantedHere(courses) > 0 && ` · ${wantedHere(courses)} na lista`}
             </span>
           </summary>
           <Courses
             courses={courses}
             offerAt={(c) => offerAt(c as CurriculumCourse)}
+            equivalents={equivalents}
           />
         </details>
       ))}
@@ -360,7 +580,11 @@ export function StillToTake() {
               · {optional.length} com turma
             </span>
           </summary>
-          <Courses courses={optional} offerAt={() => "open"} />
+          <Courses
+            courses={optional}
+            offerAt={() => "open"}
+            equivalents={equivalents}
+          />
         </details>
       )}
       <OutOfTheWeek courses={activities} />

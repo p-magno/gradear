@@ -28,3 +28,4 @@ and follows the numbering of the files in `docs/adr/`.
 - [0057. A picture of the week in two looks](0057-a-picture-of-the-week-in-two-looks.md)
 - [0058. The campus comes from the degree](0058-the-campus-comes-from-the-degree.md)
 - [0061. Say what clashes, and let more than one course go](0061-say-what-clashes-and-let-more-than-one-course-go.md)
+- [0062. A course without a section shows what counts as it](0062-a-course-without-a-section-shows-what-counts-as-it.md)

@@ -19,7 +19,7 @@ function dateOf(day: string): string {
  * What was read on SIGAA of "it counts for these": the courses it counts for that were checked,
  * never the ones it is made of, and the oldest day among them.
  */
-function checkOf(
+export function checkOf(
   countsFor: readonly string[],
   courses: ReadonlyMap<string, CatalogCourse>,
 ) {
@@ -48,7 +48,8 @@ function describePrerequisites(
     .join(" ou ");
 }
 
-function Item({
+/** One alternative, with where it is, what it asks for and the button to accept it. */
+export function EquivalentItem({
   alternative,
   check,
   on,
@@ -56,6 +57,7 @@ function Item({
   haveTranscript,
   nameOf,
   listed,
+  heading: Heading = "h3",
   onAccept,
   onReject,
 }: {
@@ -68,17 +70,22 @@ function Item({
   nameOf: (code: string) => string;
   /** The courses on the student's list. */
   listed: readonly string[];
+  /** One level under the title it sits below. */
+  heading?: "h3" | "h4";
   onAccept: () => void;
   onReject: () => void;
 }) {
   const [confirmed, setConfirmed] = useState(false);
-  const { courses, countsFor, state, passed } = alternative;
+  const { courses, countsFor, passed } = alternative;
+  /** Of what was already taken there is nothing left to ask, nor to wait for. */
+  const state = passed ? null : alternative.state;
   const sections = courses.reduce((sum, c) => sum + c.sections, 0);
   const campuses = [
     ...new Set(courses.flatMap((c) => c.campuses.map((k) => k.campus))),
   ];
   const label = courses.map((c) => c.name).join(" + ");
   const missing = courses.flatMap((c) => c.missing ?? []);
+  const acceptable = alternative.canAccept || alternative.needsConfirmation;
   const asked = courses.filter(
     (c) => !haveTranscript && c.prerequisites && c.prerequisites.length > 0,
   );
@@ -89,7 +96,7 @@ function Item({
   return (
     <li className="flex items-start gap-3 border-b border-line py-4 last:border-b-0">
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="font-bold [overflow-wrap:anywhere]">
+        <Heading className="font-bold [overflow-wrap:anywhere]">
           {[
             label === courses.map((c) => c.code).join(" + ") ? null : label,
             courses.map((c) => c.code).join(" + "),
@@ -97,7 +104,7 @@ function Item({
           ]
             .filter(Boolean)
             .join(" · ")}
-        </h3>
+        </Heading>
         <p className="text-ink-muted">
           Vale por {listOf(countsFor.map(nameOf))}.
         </p>
@@ -165,16 +172,14 @@ function Item({
             Pede {describePrerequisites(c.prerequisites, nameOf)}.
           </p>
         ))}
-        {!on &&
-          (alternative.canAccept || alternative.needsConfirmation) &&
-          travel.length > 0 && (
-            <p className="text-sm text-mid">
-              Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
-              {BETWEEN_CAMPUSES} minutos por deslocamento.
-            </p>
-          )}
+        {!on && acceptable && !passed && travel.length > 0 && (
+          <p className="text-sm text-mid">
+            Aceitar inclui {listOf(travel.map(campusName))} na busca: reserve{" "}
+            {BETWEEN_CAMPUSES} minutos por deslocamento.
+          </p>
+        )}
       </div>
-      {(alternative.canAccept || alternative.needsConfirmation || on) && (
+      {(on || (acceptable && !passed)) && (
         <button
           type="button"
           aria-pressed={on}
@@ -290,7 +295,7 @@ export function EquivalentsPanel() {
                 campus === "unknown" || choices.campuses.includes(campus),
             );
             return (
-              <Item
+              <EquivalentItem
                 key={alternative.key}
                 alternative={alternative}
                 check={checks.get(alternative.key)!}

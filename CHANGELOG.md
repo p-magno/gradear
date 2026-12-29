@@ -98,6 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A mandatory course without a section shows another course that counts as it, with its sections and the button to accept it. With none, the screen gives the day of the list, how old the equivalences are and where to check on SIGAA (ADR 0062).
 - When no schedule fits, the site says which required courses clash, with the day and the hour, and offers the smallest set to make optional, even when more than one must go. The first screen of the path shows the same way out (ADR 0061).
 - "Uma semana possível" counts the courses of that week, not of the whole list.
 - The site accepts the campus where the degree of the student is given, instead of Gama for everybody: a student of Letras saw 1 of the 14 sections of Organização da Educação Brasileira (ADR 0058). Shared links and saved choices keep their campus when the degree changes. Equivalents wait for the degree before adding another campus, and leaving the tour clears the example’s default campus (#91).

@@ -27,3 +27,4 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0059. Our own opinions, easier to give and clear about when they count](0059-our-own-opinions-easier-to-give.md)
 - [0057. A picture of the week in two looks](0057-a-picture-of-the-week-in-two-looks.md)
 - [0061. Say what clashes, and let more than one course go](0061-say-what-clashes-and-let-more-than-one-course-go.md)
+- [0062. A course without a section shows what counts as it](0062-a-course-without-a-section-shows-what-counts-as-it.md)
