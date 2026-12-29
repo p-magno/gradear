@@ -53,7 +53,7 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 - The public file has one day for all the units, the oldest one. When only some units are read again, the day stays and the list changes. That is why the card says "lida em … ou depois", and why the site also keeps what the previous list of the same day had: it is what tells a list that went back. The cost is that a section that opens and leaves between two lists of the same day is only told as gone when the day moves on.
 - About one course in seven is not in the catalogue, so its unit is unknown. When such a course has its first section, or leaves whole, the card says nothing. The notices "Sem turma" still do.
 - It speaks only of lists already published. A section that opens on SIGAA is news here after the next reading goes up.
-- Safari erases what a site keeps after seven days of use without a visit to it, except for a site added to the home screen. Then the next visit is a first visit. The kept weeks have the same limit.
+- Safari erases what a site keeps after [seven days of use of the browser without a touch on the site](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). Then the next visit is a first visit. A site added to the home screen counts only its own days of use, so it keeps the list. The kept weeks have the same limit.
 - Another device, or another browser, is a first visit too.
 
 ## Considered Options
