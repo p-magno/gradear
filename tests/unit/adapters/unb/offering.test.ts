@@ -31,6 +31,7 @@ describe("readOffering", () => {
       term: "2027.1",
       collectedAt: "2026-12-19",
       skipped: [],
+      unplaced: {},
     });
     expect(courses).toMatchObject([
       {
@@ -52,18 +53,29 @@ describe("readOffering", () => {
     ]);
   });
   it("sets apart the sections with no hours and says which they are", () => {
-    const { courses, skipped } = readOffering(
+    const { courses, skipped, unplaced } = readOffering(
       file({
         ...course,
-        sections: [section, { ...section, id: "02", meetingTimes: "" }],
+        sections: [
+          section,
+          { ...section, id: "02", meetingTimes: "" },
+          { ...section, id: "03", meetingTimes: "" },
+        ],
       }),
     );
     expect(courses[0].sections.map((s) => s.id)).toEqual(["01"]);
-    expect(skipped).toEqual(["TST0001 turma 02: sem horário publicado"]);
+    expect(skipped).toEqual([
+      "TST0001 turma 02: sem horário publicado",
+      "TST0001 turma 03: sem horário publicado",
+    ]);
+    expect(unplaced).toEqual({ TST0001: ["02", "03"] });
   });
   it("sets apart a course whose workload is unknown, since it has no credits", () => {
-    const { courses, skipped } = readOffering(file({ ...course, hours: null }));
+    const { courses, skipped, unplaced } = readOffering(
+      file({ ...course, hours: null }),
+    );
     expect(courses).toEqual([]);
+    expect(unplaced).toEqual({ TST0001: ["01"] });
     expect(skipped).toEqual(["TST0001: carga horária desconhecida"]);
   });
   it.each([
