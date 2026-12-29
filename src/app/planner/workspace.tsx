@@ -551,25 +551,30 @@ function useWorkspaceState(
   function chooseCampuses(next: string[]) {
     choose({ campuses: next, pinned: pinnedWithin(next, pinned, offering) });
   }
-  /** Accepting takes the campus of the alternative in, when no section is at an accepted one. */
-  function accept(alternative: Alternative) {
+  /**
+   * Accepting takes the campus of the alternative in, when no section is at an accepted one. With
+   * `touched`, the student accepted it in the row of that course, which joins the list.
+   */
+  function accept(alternative: Alternative, touched?: string) {
     const next =
       waitingForDegree && !decided.campuses.length
         ? campuses
         : includingAlternative(campuses, alternative);
+    const listed = (code: string) => wanted.some((w) => w.code === code);
     choose({
       alternatives: [...new Set([...alternatives, alternative.key])],
       // Only the course the student touched joins the list; the others are told, not added.
-      wanted: alternative.countsFor.some((code) =>
-        wanted.some((w) => w.code === code),
-      )
+      wanted: (touched ? [touched] : alternative.countsFor).some(listed)
         ? wanted
-        : [...wanted, { code: alternative.countsFor[0], required: false }],
+        : [
+            ...wanted,
+            { code: touched ?? alternative.countsFor[0], required: false },
+          ],
       ...(next !== campuses && { campuses: next }),
     });
   }
   /** Taking a course off the list lets go of its professors and of the alternatives left for no one. */
-  function chooseWanted(next: Wanted[]) {
+  function chooseWanted(next: Wanted[], accepted = alternatives) {
     const counts = (key: string) =>
       next.some(({ code }) =>
         catalog.courses
@@ -581,7 +586,7 @@ function useWorkspaceState(
     );
     choose({
       wanted: next,
-      alternatives: alternatives.filter(counts),
+      alternatives: accepted.filter(counts),
       // Out of sight in the step, they would still go in the link.
       professors: withoutCourses(
         professors,
@@ -661,6 +666,7 @@ function useWorkspaceState(
     choose,
     record,
     completed,
+    direct,
     saveRecord,
     curricula,
     askCurricula,

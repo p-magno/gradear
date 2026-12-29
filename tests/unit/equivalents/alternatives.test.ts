@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   alternativesFor,
   missingOf,
+  offeredAlternatives,
   passedWithEquivalents,
 } from "../../../src/equivalents/alternatives";
 import { worldOf } from "./world";
@@ -310,6 +311,75 @@ it("says the campus is unknown when only some sections lack it", () => {
     wanted: ["ASKED"],
   }).alternatives;
   expect(alternative.state).toBe("unknown-campus");
+});
+
+describe("offeredAlternatives", () => {
+  const seen = (
+    code: string,
+    accepted: string[],
+    completed: ReadonlySet<string> | null = null,
+  ) =>
+    offeredAlternatives(
+      code,
+      { ...world, wanted: [code], completed },
+      accepted,
+    );
+
+  it("counts only the sections at the accepted campuses", () => {
+    const [{ courses }] = seen("FGA0073", ["darcy-ribeiro"]);
+    expect(courses[0]).toMatchObject({
+      sections: 2,
+      campuses: [{ campus: "darcy-ribeiro", sections: 2 }],
+    });
+  });
+  it("keeps the sections that do not say the campus", () => {
+    const [{ courses }] = seen("NEW0001", ["gama"]);
+    expect(courses[0]).toMatchObject({
+      sections: 1,
+      campuses: [{ campus: "unknown", sections: 1 }],
+    });
+  });
+  it("tells every campus of the one given only somewhere else", () => {
+    const [{ courses }] = seen("FGA0073", ["ceilandia"]);
+    expect(courses[0]).toMatchObject({
+      sections: 3,
+      campuses: [
+        { campus: "gama", sections: 1 },
+        { campus: "darcy-ribeiro", sections: 2 },
+      ],
+    });
+  });
+  it("leaves out what nobody offers, and a pair with only one of the two", () => {
+    expect(seen("FGA0146", ["gama"])).toEqual([]);
+    const half = worldOf(
+      { code: "ASKED", equivalents: [["A1", "A2"]] },
+      { code: "A1", sections: ["gama"] },
+      { code: "A2" },
+    );
+    expect(
+      offeredAlternatives("ASKED", { ...half, wanted: ["ASKED"] }, ["gama"]),
+    ).toEqual([]);
+  });
+  it("keeps what was already taken, offered or not", () => {
+    const [taken] = seen("FGA0146", ["gama"], new Set(["CIC0004"]));
+    expect(taken).toMatchObject({ key: "CIC0004", passed: true });
+  });
+  it("offers no other one when the course is fulfilled by one already taken", () => {
+    const two = worldOf(
+      { code: "ASKED", equivalents: [["A1"], ["A2"]] },
+      { code: "A1", sections: ["gama"] },
+      { code: "A2", sections: ["gama"] },
+    );
+    const keys = (completed: ReadonlySet<string>) =>
+      offeredAlternatives("ASKED", { ...two, wanted: ["ASKED"], completed }, [
+        "gama",
+      ]).map(({ key }) => key);
+    expect(keys(new Set())).toEqual(["A1", "A2"]);
+    expect(keys(new Set(["A2"]))).toEqual(["A2"]);
+  });
+  it("gives nothing when the catalogue does not know the course", () => {
+    expect(seen("FGA0313", ["gama"])).toEqual([]);
+  });
 });
 
 describe("missingOf", () => {

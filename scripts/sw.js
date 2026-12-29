@@ -68,7 +68,11 @@ async function fetchFile(request) {
 /** For what never changes under the same name while its cache lives. */
 async function cacheFirst(request, name) {
   const kept = await (await caches.open(name)).match(request);
-  if (kept && !isWrong(request, kept)) return kept;
+  if (kept && !isWrong(request, kept)) {
+    // Cache keys ignore fragments. A worker reads #params from its own URL, so
+    // omit the cached URL and let the browser use the requested one.
+    return request.url?.includes("#") ? new Response(kept.body, kept) : kept;
+  }
   const response = await fetchFile(request);
   await remember(request, response, name);
   return response;

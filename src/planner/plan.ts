@@ -8,6 +8,7 @@ import { type Left, sectionKey } from "../guide/next-question";
 import { type ScorePart, breakdownOf, scoreOf } from "../scoring/score";
 import type { Weights } from "../scoring/weights";
 import { groupSameTimes, twinsOf } from "./same-times";
+import { type DeadEnd, type Drop, wayOut } from "./way-out";
 
 /** Everything the search needs, as plain data: it has to cross to a Web Worker. */
 export interface PlanRequest {
@@ -37,19 +38,15 @@ export interface PlannedSchedule {
   readonly parts: readonly ScorePart[];
 }
 
-/** How many Schedules appear if one required Course becomes optional. */
-export interface Drop {
-  readonly course: string;
-  readonly found: number;
-}
-
 export interface Plan {
   readonly schedules: readonly PlannedSchedule[];
   readonly found: number;
   /** False when the search ran out of time: there are more Schedules than `found`. */
   readonly complete: boolean;
-  /** Filled only when nothing fits: the required Courses worth letting go, best first. */
+  /** Filled only when nothing fits: the smallest sets of required Courses to let go, best first. */
   readonly drops: readonly Drop[];
+  /** Only when nothing fits and the search saw everything: why. */
+  readonly deadEnd?: DeadEnd;
   readonly guide?: GuideCounts;
 }
 
@@ -130,30 +127,15 @@ export function plan(
     }
   }
   /** Only a search that saw everything can say that nothing fits. */
-  const drops =
-    found > 0 || !complete
-      ? []
-      : rules.required
-          .map((course) => ({
-            course,
-            found: generateSchedules(
-              candidates,
-              {
-                ...rules,
-                required: rules.required.filter((other) => other !== course),
-                keep: 1,
-                travelMinutes,
-              },
-              () => null,
-              outOfTime,
-            ).found,
-          }))
-          .filter((drop) => drop.found > 0)
-          .sort((a, b) => b.found - a.found);
+  const stuck =
+    found === 0 && complete
+      ? wayOut(candidates, { ...rules, travelMinutes }, outOfTime)
+      : null;
   return {
     found,
     complete,
-    drops,
+    drops: stuck?.drops ?? [],
+    ...(stuck && { deadEnd: stuck.deadEnd }),
     ...(guide && { guide: { tally, left, sections } }),
     schedules: schedules.map(({ picks }) => scheduleOf(picks, request)),
   };

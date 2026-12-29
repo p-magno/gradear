@@ -28,8 +28,8 @@ describe("when nothing fits", () => {
     const { found, drops } = plan(clash, travelMinutes);
     expect(found).toBe(0);
     expect(drops).toEqual([
-      { course: "MD2", found: 2 },
-      { course: "ED1", found: 1 },
+      { courses: ["MD2"], found: 2, complete: true },
+      { courses: ["ED1"], found: 1, complete: true },
     ]);
   });
   it("suggests nothing when something fits", () => {

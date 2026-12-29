@@ -3,7 +3,7 @@ import type {
   Catalog,
   CatalogCourse,
 } from "../adapters/unb/catalog";
-import { KNOWN_CAMPUSES } from "../adapters/unb/campus";
+import { KNOWN_CAMPUSES, inCampuses } from "../adapters/unb/campus";
 import type { Offering } from "../adapters/unb/offering";
 
 /** What the equivalences are read from: the catalogue and what is offered this term. */
@@ -203,4 +203,34 @@ export function alternativesFor(
     };
   });
   return { known: true, alternatives };
+}
+
+/**
+ * The alternatives that take the place of a course nobody offers this term: the ones with
+ * sections or, when the student already took one, only that, since nothing is left to take. The
+ * sections are the ones of the accepted campuses, like those of any other course; a course given
+ * only somewhere else keeps all of them, to say where.
+ */
+export function offeredAlternatives(
+  code: string,
+  context: AlternativesContext,
+  accepted: readonly string[],
+): Alternative[] {
+  const { alternatives } = alternativesFor(code, context);
+  const taken = alternatives.filter(({ passed }) => passed);
+  const shown =
+    taken.length > 0
+      ? taken
+      : alternatives.filter(({ courses }) =>
+          courses.every(({ sections }) => sections > 0),
+        );
+  return shown.map((alternative) => ({
+    ...alternative,
+    courses: alternative.courses.map((course) => {
+      const campuses = inCampuses(course.campuses, accepted);
+      if (campuses.length === 0) return course;
+      const sections = campuses.reduce((sum, here) => sum + here.sections, 0);
+      return { ...course, campuses, sections };
+    }),
+  }));
 }
