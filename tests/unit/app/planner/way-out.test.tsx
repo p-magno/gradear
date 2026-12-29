@@ -187,8 +187,8 @@ describe("other reasons for no schedule", () => {
       screen.getByText("Curso 3 e Curso 4 batem: ter 14:00–15:50."),
     ).toBeTruthy();
     expect(screen.getByText(/Escolha com quais ficar:$/)).toBeTruthy();
-    fireEvent.click(button("Ficar com Curso 1 e Curso 4 (3 grades)"));
-    expect(await screen.findByText(/^3 grades possíveis/)).toBeTruthy();
+    fireEvent.click(button("Ficar com Curso 1 e Curso 4 (1 grade)"));
+    expect(await screen.findByText("1 grade possível.")).toBeTruthy();
     expect(wantedNow()).toBe("ABC0001,ABC0002~,ABC0003~,ABC0004");
   });
 
@@ -258,8 +258,8 @@ describe("other reasons for no schedule", () => {
       ),
     ).toBeTruthy();
     expect(said()).not.toMatch(/ batem|choque|dupla/);
-    fireEvent.click(button(/^Curso 1 \(/));
-    expect(await screen.findByText(/grades possíveis\.$/)).toBeTruthy();
+    fireEvent.click(button("Curso 1 (1 grade)"));
+    expect(await screen.findByText("1 grade possível.")).toBeTruthy();
   });
 
   it("says that a course with too many credits does not fit even alone", async () => {
@@ -343,11 +343,12 @@ describe("other reasons for no schedule", () => {
       `d=${many.map(({ code }) => `${code}~`).join()},ABC0001,ABC0002&s=caminho`,
       () => true,
     );
-    expect(
-      await screen.findByText(
-        "São combinações demais e nenhuma apareceu a tempo. Fixe uma turma ou tire uma disciplina.",
-      ),
-    ).toBeTruthy();
+    const heading = await screen.findByRole("heading", {
+      name: "Ainda não dá para montar a grade.",
+    });
+    expect(heading.parentElement!.textContent).toContain(
+      "São combinações demais e nenhuma apareceu a tempo. Fixe uma turma ou tire uma disciplina.",
+    );
     expect(screen.queryByRole("button", { name: /Começar/ })).toBeNull();
     expect(said()).not.toMatch(/ batem|dupla|obrigatórias precisam/);
   });

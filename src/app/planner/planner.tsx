@@ -32,6 +32,7 @@ import { Window } from "./window";
 import { SectionDetails } from "./section-details";
 import { TranscriptPanel } from "./transcript-panel";
 import { useTerm } from "./use-term";
+import { TOO_MANY_WEEKS, WayOut } from "./way-out";
 import { Week } from "./week";
 import { KEPT, WorkspaceProvider, useWorkspace } from "./workspace";
 
@@ -87,13 +88,14 @@ const STEPPED: readonly Panel[] = [
   "ready",
 ];
 
-/** What keeps schedules from appearing, and the way out; the guided path shows it too. */
-function Notices() {
+/**
+ * What keeps schedules from appearing, and the way out. The guided path shows it too, with the way
+ * out in its own first screen.
+ */
+function Notices({ wayOut = true }: { wayOut?: boolean }) {
   const {
     offering,
     choices,
-    choose,
-    names,
     request,
     plan,
     searching,
@@ -105,7 +107,7 @@ function Notices() {
     elsewhere,
     chooseCampuses,
   } = useWorkspace();
-  const { wanted, pinned, campuses } = choices;
+  const { campuses } = choices;
   return (
     <>
       {missing.length > 0 && (
@@ -165,47 +167,11 @@ function Notices() {
           entre as {KEPT} melhores com as escolhas de agora.
         </p>
       )}
-      {request && !searching && plan?.complete && plan.found === 0 && (
-        <div className="mt-3 rounded-card border border-bad bg-bad-soft p-4">
-          {Object.keys(pinned).length > 0 && (
-            <button
-              type="button"
-              onClick={() => choose({ pinned: {} })}
-              className="mb-3 min-h-11 rounded-control bg-accent px-3 text-sm font-medium text-on-accent md:min-h-9"
-            >
-              Soltar as turmas fixadas
-            </button>
-          )}
-          {plan.drops.length === 0 ? (
-            <p>Nem tirando uma obrigatória aparece grade.</p>
-          ) : (
-            <>
-              <p className="font-medium">
-                Se uma destas virar “Se couber”, aparecem grades:
-              </p>
-              <ul className="mt-2 space-y-2">
-                {plan.drops.map(({ course, found }) => (
-                  <li key={course}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        choose({
-                          wanted: wanted.map((w) =>
-                            w.code === course ? { ...w, required: false } : w,
-                          ),
-                        })
-                      }
-                      className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-sm md:min-h-9"
-                    >
-                      {names.get(course)} ({plural(found, "grade", "grades")})
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
+      {wayOut &&
+        request &&
+        !searching &&
+        plan?.complete &&
+        plan.found === 0 && <WayOut plan={plan} />}
       {failed && (
         <p
           className="mt-3 rounded-card border border-bad bg-bad-soft p-4 text-bad"
@@ -277,7 +243,7 @@ function Panels() {
       <div className="mx-auto max-w-[1000px] space-y-4">
         <OfflineNotice collectedAt={offering.collectedAt} />
         {STEPPED.includes(panel) && <Stepper />}
-        {Own && panel === "guide" && <Notices />}
+        {Own && panel === "guide" && <Notices wayOut={false} />}
         {Own && <Own />}
         <div hidden={!!Own}>
           {open && panel === "week" && (
@@ -601,7 +567,7 @@ function FavouriteButton({
 function summary({ found, complete }: Plan, shown: number): string {
   if (!complete) {
     return found === 0
-      ? "São combinações demais e nenhuma apareceu a tempo. Fixe uma turma ou tire uma disciplina."
+      ? TOO_MANY_WEEKS
       : `${plural(found, "grade vista", "grades vistas")}, e pode haver mais. Estas são as ${shown} melhores até aqui.`;
   }
   if (found === 0) {

@@ -713,7 +713,9 @@ describe("Planner", () => {
     window.history.replaceState(null, "", "/#d=FGA0146&s=semana");
     render(<Planner spawn={hurried} />);
     expect(await screen.findByText(/combinações demais/)).toBeTruthy();
-    expect(screen.queryByText(/Nem tirando uma obrigatória/)).toBeNull();
+    expect(
+      screen.queryByText(/virar “Se couber”|Nenhuma disciplina da lista/),
+    ).toBeNull();
   });
 });
 

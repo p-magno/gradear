@@ -22,6 +22,7 @@ import { play } from "../sound/play";
 import { WeekNotes, countTold } from "../ratings/week-notes";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
+import { WayOut } from "../planner/way-out";
 import { useWorkspace } from "../planner/workspace";
 import { DeckView } from "./deck";
 import { Funnel } from "./funnel";
@@ -165,7 +166,12 @@ export function Guide() {
 
   const tally = base.plan?.guide?.tally ?? null;
   const complete = base.plan?.complete ?? true;
-  const all = tally ? countWith(tally, 0) : null;
+  /** No week at all: the path would lead nowhere, so the way out takes its place (ADR 0061). */
+  const none = base.plan?.found === 0;
+  const all = tally && !(none && base.searching) ? countWith(tally, 0) : null;
+  const wayOut = none && !base.searching && base.plan && (
+    <WayOut plan={base.plan} />
+  );
   const baseTiers = baseOf(session.base, choices.tiers, want, avoid);
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
@@ -236,13 +242,17 @@ export function Guide() {
 
   return (
     <div className="space-y-4">
-      <Funnel
-        counts={counts}
-        stage={STAGE[screen]}
-        total={all ?? 1}
-        deck={mode === "deck" && third}
-        complete={complete}
-      />
+      {wayOut ? (
+        screen !== "start" && wayOut
+      ) : (
+        <Funnel
+          counts={counts}
+          stage={STAGE[screen]}
+          total={all ?? 1}
+          deck={mode === "deck" && third}
+          complete={complete}
+        />
+      )}
       {changed && screen === "start" && (
         <p
           role="status"
@@ -276,6 +286,7 @@ export function Guide() {
           term={offering.term}
           total={all}
           complete={complete}
+          wayOut={wayOut}
           best={pool[0] ?? null}
           courses={request.candidates.length}
           colorOf={colorOf}
