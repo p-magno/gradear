@@ -5,9 +5,12 @@ import { personName } from "../../text/format";
 export function RateLink({
   course,
   professor,
+  first = false,
 }: {
   course: string;
   professor: string;
+  /** Nobody rated the professor yet. */
+  first?: boolean;
 }) {
   if (process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE !== "1") return null;
   const choice = new URLSearchParams({
@@ -19,8 +22,11 @@ export function RateLink({
       href={`/avaliar#${choice}`}
       className="inline-flex min-h-11 items-center text-xs font-semibold text-accent underline md:min-h-6"
     >
-      Já teve aula? Avalie{" "}
-      <span className="sr-only">{personName(professor)}</span>
+      {first ? "Seja a primeira pessoa" : "Já teve aula? Avalie"}{" "}
+      <span className="sr-only">
+        {first && "a avaliar "}
+        {personName(professor)}
+      </span>
     </Link>
   );
 }

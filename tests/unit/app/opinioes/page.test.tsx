@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CORRECTION_URL } from "../../../../src/app/footer";
 import Opinions, { metadata } from "../../../../src/app/opinioes/page";
 
+const load = vi.fn<() => Promise<Response>>();
+beforeEach(() => {
+  load.mockReturnValue(new Promise(() => undefined));
+  vi.stubGlobal("fetch", load);
+});
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
@@ -22,6 +30,77 @@ describe("the page of the opinions", () => {
       "Perguntas do próprio Gradear",
     ]);
     expect(metadata.title).toMatch(/De onde vêm as opiniões/);
+  });
+
+  describe("the last reading of each source", () => {
+    const file = (source: string, collectedAt: unknown, reviews: object[]) => ({
+      schemaVersion: 1,
+      source,
+      collectedAt,
+      reviews,
+    });
+    const one = {
+      course: "TST0001",
+      professor: "ANA INVENTADA",
+      count: 1,
+      teaching: null,
+      recommend: null,
+      difficulty: null,
+    };
+    const offering = JSON.parse(
+      readFileSync("data/sample/offering.json", "utf8"),
+    );
+    const catalog = JSON.parse(
+      readFileSync("data/sample/catalog.json", "utf8"),
+    );
+    async function read(reviews: object[]) {
+      load.mockImplementation(async () =>
+        Response.json({ sample: true, offering, catalog, reviews }),
+      );
+      render(<Opinions />);
+      await act(async () => undefined);
+      return [...document.querySelectorAll("dl > div")].map(
+        (source) => /Última leitura: (\S+)\.$/.exec(source.textContent)?.[1],
+      );
+    }
+
+    it("is told beside the source, also when it brought nothing", async () => {
+      expect(
+        await read([
+          file("spreadsheet", "2026-12-27", [one]),
+          file("undb", "2026-12-23", [one]),
+          file("groups", "2026-12-24", [one]),
+          file("questionnaire", "2027-01-03", []),
+        ]),
+      ).toEqual([
+        "23/12/2026",
+        undefined,
+        "27/12/2026",
+        "24/12/2026",
+        "03/01/2027",
+      ]);
+    });
+
+    it("is not told for groups that came empty: the round had no permission to read them", async () => {
+      expect((await read([file("groups", "2026-12-27", [])]))[3]).toBe(
+        undefined,
+      );
+    });
+
+    it("is not told for a date nobody can read", async () => {
+      expect((await read([file("undb", "ontem", [one])]))[0]).toBe(undefined);
+    });
+
+    it("stays out while the data load, or when they do not come", async () => {
+      render(<Opinions />);
+      expect(document.body.textContent).not.toContain("Última leitura");
+      cleanup();
+      load.mockImplementation(async () => new Response(null, { status: 500 }));
+      render(<Opinions />);
+      await act(async () => undefined);
+      expect(document.body.textContent).not.toContain("Última leitura");
+      expect(document.querySelectorAll("dt")).toHaveLength(5);
+    });
   });
 
   it("says what each source is, and nothing about who authorised it", () => {

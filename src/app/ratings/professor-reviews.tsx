@@ -143,6 +143,7 @@ export function ProfessorReviews({
   const site = known.find(({ source }) => source === AVALIAUNB);
   const habits = habitsOf(known);
   const passRate = passRates.of(course, professor);
+  const unknown = !reviews.known.has(professor);
   const silent = summary.people === 0 && opinions.length === 0;
   return (
     <article className="mt-1 text-sm wrap-anywhere">
@@ -156,7 +157,9 @@ export function ProfessorReviews({
       </div>
       {silent && (
         <p className="text-ink-muted">
-          {describeElsewhere(reviews.ratings.get(professor))}
+          {unknown
+            ? "Ninguém avaliou ainda."
+            : describeElsewhere(reviews.ratings.get(professor))}
         </p>
       )}
       {summary.people > 0 && (
@@ -172,7 +175,7 @@ export function ProfessorReviews({
         </p>
       )}
       {summary.teaching === null && (
-        <RateLink course={course} professor={professor} />
+        <RateLink course={course} professor={professor} first={unknown} />
       )}
       {passRate && (
         <p className="text-xs text-ink-muted tabular-nums">

@@ -4,7 +4,7 @@ import { normalizeName } from "../../questionnaire/eligible.ts";
 /** The files `gradear-dados` publishes, one per Review source (ADR 0010). */
 interface ReviewsFile {
   readonly schemaVersion: 1;
-  readonly source: keyof typeof SOURCE_NAMES;
+  readonly source: SourceId;
   readonly collectedAt: string;
   /** Every value goes from 0 to 1, and is null when the reviews are too few to show. */
   readonly reviews: readonly {
@@ -87,6 +87,8 @@ const SOURCE_NAMES = {
   groups: "Grupos de WhatsApp",
 } as const;
 
+export type SourceId = keyof typeof SOURCE_NAMES;
+
 /** What one source says of a Professor in a Course. */
 export interface Review {
   readonly source: string;
@@ -139,6 +141,10 @@ export interface Reviews extends Pick<Context, "ratings" | "difficulty"> {
   readonly count: (course: string, professor: string) => number;
   readonly opinions: (course: string, professor: string) => readonly Opinion[];
   readonly of: (course: string, professor: string) => readonly Review[];
+  /** Whoever has a review or a sentence, in any course. */
+  readonly known: ReadonlySet<string>;
+  /** The day each source was last read, "2026-12-27". */
+  readonly readings: ReadonlyMap<SourceId, string>;
 }
 
 function isReviews(json: unknown): json is ReviewsFile {
@@ -182,7 +188,10 @@ export function readReviews(
   const totals = new Map<string, number>();
   const shown = new Map<string, Review[]>();
   const told = new Map<string, Opinion[]>();
+  const known = new Set<string>();
+  const readings = new Map<SourceId, string>();
   for (const line of lines) {
+    known.add(line.professor);
     const key = `${line.course}|${line.professor}`;
     told.set(key, [...(told.get(key) ?? []), line]);
   }
@@ -191,6 +200,10 @@ export function readReviews(
       throw new Error("This is not a reviews file of version 1");
     }
     const source = SOURCE_NAMES[file.source];
+    // A round with no permission to read the groups leaves them empty, with the day of the round.
+    if (file.source !== "groups" || file.reviews.length > 0) {
+      readings.set(file.source, file.collectedAt);
+    }
     for (const {
       course,
       professor,
@@ -202,6 +215,7 @@ export function readReviews(
       if (count === 0 && Object.keys(review.traits ?? {}).length === 0) {
         continue;
       }
+      known.add(professor);
       const key = `${course}|${professor}`;
       const pair = `${course}|${normalizeName(professor)}`;
       totals.set(pair, (totals.get(pair) ?? 0) + count);
@@ -233,5 +247,7 @@ export function readReviews(
       totals.get(`${course}|${normalizeName(professor)}`) ?? 0,
     opinions: (course, professor) => told.get(`${course}|${professor}`) ?? [],
     of: (course, professor) => shown.get(`${course}|${professor}`) ?? [],
+    known,
+    readings,
   };
 }

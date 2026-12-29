@@ -1,36 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AVALIAUNB, AVALIAUNB_URL } from "../../adapters/unb/reviews";
 import { CORRECTION_URL } from "../footer";
 import { pageTitle } from "../site";
+import { Sources } from "./sources";
 
 export const metadata: Metadata = {
   title: pageTitle("De onde vêm as opiniões"),
 };
-
-const SOURCES: readonly { name: string; text: string; href?: string }[] = [
-  {
-    name: "UnDb",
-    text: "Site de avaliação de disciplinas e docentes da UnB.",
-  },
-  {
-    name: AVALIAUNB,
-    href: AVALIAUNB_URL,
-    text: "Site público em que estudantes da UnB avaliam docentes, feito por um grupo de Métodos de Desenvolvimento de Software. Usamos as notas de didática e dificuldade e os comentários reescritos, sempre com o nome do site ao lado.",
-  },
-  {
-    name: "Planilha de avaliações do @UnBGeral",
-    text: "Respostas de estudantes sobre as aulas.",
-  },
-  {
-    name: "Grupos de WhatsApp de estudantes",
-    text: "Mensagens sobre aulas, reescritas sem o nome de quem escreveu. Como isso é feito está em Privacidade.",
-  },
-  {
-    name: "Perguntas do próprio Gradear",
-    text: "Respostas de quem quis contar aqui como foram as aulas, depois de abrir o histórico ou na página “Avaliar um docente”.",
-  },
-];
 
 const RULES = [
   "A nota de didática junta as cinco fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
@@ -58,27 +34,7 @@ export default function Opinions() {
       </p>
       <section className="mt-6">
         <h2 className="text-lg font-semibold">As fontes</h2>
-        <dl className="mt-2 space-y-3">
-          {SOURCES.map(({ name, text, href }) => (
-            <div key={name}>
-              <dt className="font-semibold">
-                {href ? (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-accent underline"
-                  >
-                    {name}
-                  </a>
-                ) : (
-                  name
-                )}
-              </dt>
-              <dd className="text-ink-muted">{text}</dd>
-            </div>
-          ))}
-        </dl>
+        <Sources />
       </section>
       <section className="mt-6">
         <h2 className="text-lg font-semibold">Como lemos</h2>

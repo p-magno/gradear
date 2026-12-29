@@ -43,7 +43,8 @@ function show(
     />,
   );
 }
-const link = () => screen.queryByRole("link", { name: /Avalie Ana Lima/ });
+const link = () =>
+  screen.queryByRole("link", { name: /(Avalie|a avaliar) Ana Lima/ });
 
 it("tells how many of the answers came without a transcript", () => {
   show({ count: 6, teaching: 1 }, 2);
@@ -66,6 +67,17 @@ it("invites to rate only where there is no rating yet", () => {
   cleanup();
   show({ count: 6, teaching: 1 });
   expect(link()).toBeNull();
+});
+
+it("says that nobody rated only when nothing is known, in any course", () => {
+  const nobody = () => screen.queryByText("Ninguém avaliou ainda.");
+  show(null);
+  expect(nobody()).toBeTruthy();
+  expect(link()?.textContent).toMatch(/^Seja a primeira pessoa/);
+  cleanup();
+  show({ count: 2, teaching: null });
+  expect(nobody()).toBeNull();
+  expect(link()?.textContent).toMatch(/^Já teve aula\? Avalie/);
 });
 
 it("does not invite while the ratings are kept off the site", () => {
