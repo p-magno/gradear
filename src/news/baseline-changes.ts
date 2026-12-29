@@ -350,8 +350,10 @@ export function computeBaselineChanges(
       const targetSections = baseline.courses[now.code]?.sections;
       if (targetSections && Object.hasOwn(targetSections, id)) {
         (entry.gone ??= {})[id] = was;
+        const targetSeen = seen[now.code];
         if (
-          targetSections[id] === "" &&
+          targetSeen &&
+          targetSeen.sections[id] === "" &&
           list.offered.get(now.code)?.sections.some((s) => s.id === id)
         ) {
           const targetEntry = entryOf(now.code);

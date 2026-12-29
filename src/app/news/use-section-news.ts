@@ -117,14 +117,21 @@ export function useSectionNews(): { news: SectionNews; read: () => void } {
 type SectionNewsState = {
   readonly news: SectionNews;
   readonly read: () => void;
+  readonly away: boolean;
+  readonly setAway: (away: boolean) => void;
 };
 
 const SectionNewsContext = createContext<SectionNewsState | null>(null);
 
 /** Shares a single `useSectionNews` state between `SectionNotice` and `LostSavedNotice`. */
 export function SectionNewsProvider({ children }: { children: ReactNode }) {
-  const state = useSectionNews();
-  return createElement(SectionNewsContext, { value: state }, children);
+  const { news, read } = useSectionNews();
+  const [away, setAway] = useState(false);
+  return createElement(
+    SectionNewsContext,
+    { value: { news, read, away, setAway } },
+    children,
+  );
 }
 
 /** Reads the shared `SectionNotice` state, or null when mounted outside `SectionNewsProvider`. */

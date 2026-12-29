@@ -124,7 +124,12 @@ function Opened({
 export function SectionNotice() {
   const shared = useSharedSectionNews();
   return shared ? (
-    <SectionNoticeView news={shared.news} read={shared.read} />
+    <SectionNoticeView
+      news={shared.news}
+      read={shared.read}
+      away={shared.away}
+      setAway={shared.setAway}
+    />
   ) : (
     <StandaloneSectionNotice />
   );
@@ -132,19 +137,24 @@ export function SectionNotice() {
 
 function StandaloneSectionNotice() {
   const { news, read } = useSectionNews();
-  return <SectionNoticeView news={news} read={read} />;
+  const [away, setAway] = useState(false);
+  return (
+    <SectionNoticeView news={news} read={read} away={away} setAway={setAway} />
+  );
 }
 
 function SectionNoticeView({
   news,
   read,
+  away,
+  setAway,
 }: {
   news: ReturnType<typeof useSectionNews>["news"];
   read: () => void;
+  away: boolean;
+  setAway: (away: boolean) => void;
 }) {
   const { offering, choices, choose, go, title, request } = useWorkspace();
-  /** Out of the way while the student looks at an equivalent; unread, it is back on the next visit. */
-  const [away, setAway] = useState(false);
   const { changed, opened } = news;
   if (away || changed.length + opened.length === 0) return null;
   const day = brazilianDay(offering.collectedAt);

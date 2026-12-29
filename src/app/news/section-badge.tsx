@@ -150,7 +150,9 @@ export function LostSavedNotice() {
     ...Object.entries(choices.pinned ?? {}).map((pin) => pin.join("-")),
   ];
   const covered = new Set(
-    (sharedNews?.news.changed ?? []).map(({ course, id }) => `${course}-${id}`),
+    sharedNews && !sharedNews.away
+      ? sharedNews.news.changed.map(({ course, id }) => `${course}-${id}`)
+      : [],
   );
   const lost = lostSavedIn(changes, savedKeys).filter(
     ({ course, id }) => !covered.has(`${course}-${id}`),
