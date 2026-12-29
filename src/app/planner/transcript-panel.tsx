@@ -8,6 +8,7 @@ import { clearDraft } from "../../questionnaire/draft";
 import type { Transcript } from "../../transcript/types";
 import { curriculumCodeIn } from "../../curriculum/read";
 import { plural } from "../../text/format";
+import { clearSeen } from "../news/seen";
 import { searchCourses } from "./course-picker";
 import { type Record, NO_RECORD, marked, unmarked } from "./use-transcript";
 
@@ -82,6 +83,8 @@ export function useTranscriptFile(
   function forget() {
     latest.current += 1;
     setReading("idle");
+    // Before the record: what is still on the list is written down again without what was left.
+    clearSeen();
     onRecord(NO_RECORD);
     // Whoever leaves a shared device should not leave a comment there (ADR 0059).
     clearDraft();

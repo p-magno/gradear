@@ -22,7 +22,7 @@ const NONE: readonly Curriculum[] = [];
 /** How many semesters come open: the next ones to take. */
 const OPEN_SEMESTERS = 2;
 
-function Want({
+export function Want({
   name,
   on,
   onToggle,
