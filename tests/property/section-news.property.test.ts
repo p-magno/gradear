@@ -81,7 +81,7 @@ describe("the news of the sections, for any two lists", () => {
           );
         }
         for (const { code, sections, countsFor } of opened) {
-          expect(countsFor.length).toBeGreaterThan(0);
+          expect(countsFor.size).toBeGreaterThan(0);
           for (const { id } of sections) {
             expect(now[code].sections).toHaveProperty(id);
             // It was not there, or it had no time.

@@ -8,6 +8,7 @@ import {
   type World,
   alternativesFor,
   haveOf,
+  keyOf,
   offeredAlternatives,
 } from "../equivalents/alternatives";
 import { loadedUnits } from "../equivalents/units";
@@ -67,10 +68,8 @@ export interface ChangedSection {
 /** A Course that has Sections it did not have. */
 export interface OpenedCourse {
   readonly code: string;
-  /** The followed Courses it is good for: itself, or the ones it counts as. */
-  readonly countsFor: readonly string[];
-  /** The other Courses the equivalence asks for together with it. */
-  readonly along: readonly string[];
+  /** For each followed Course, the alternative sets of companions. An empty set means alone. */
+  readonly countsFor: ReadonlyMap<string, readonly (readonly string[])[]>;
   readonly sections: readonly Section[];
   /** Of those, the ones that were on the list without a place in a week. */
   readonly placed: readonly string[];
@@ -89,7 +88,9 @@ function timesOf(text: string): string {
     .split(".")
     .flatMap((mask, day) =>
       DAY_BLOCKS.flatMap((hours, block) =>
-        (Number.parseInt(mask, 16) >> block) & 1 ? [{ day, block, ...hours }] : [],
+        (Number.parseInt(mask, 16) >> block) & 1
+          ? [{ day, block, ...hours }]
+          : [],
       ),
     );
   return describeTimes({ meetings });
@@ -246,7 +247,8 @@ function changeOf(
   const renamed = [...list.offered.values()].find((other) =>
     other.sections.some(
       (section) =>
-        section.id === id && isNewCodeOf(course, other, section, seen, following),
+        section.id === id &&
+        isNewCodeOf(course, other, section, seen, following),
     ),
   );
   if (renamed) return tell({ kind: "renamed", code: renamed.code });
@@ -305,14 +307,22 @@ export function sectionNews(seen: Seen, following: Following): SectionNews {
   const had = hadBy(following);
   const opened = new Map<string, OpenedCourse>();
   const look = (code: string, root: string, along: readonly string[]) => {
+    const existing = opened.get(code);
+    if (existing) {
+      const countsFor = new Map(existing.countsFor);
+      const ways = countsFor.get(root) ?? [];
+      if (ways.some((way) => keyOf(way) === keyOf(along))) return;
+      countsFor.set(root, [...ways, along]);
+      opened.set(code, { ...existing, countsFor });
+      return;
+    }
     const { sections, first } = freshIn(code, seen, following);
     // Off the list, the student only waits for what had no Section at all.
     const awaited = code !== root || first || listed.includes(code);
     if (sections.length === 0 || !awaited || had.has(code)) return;
     opened.set(code, {
       code,
-      countsFor: [...(opened.get(code)?.countsFor ?? []), root],
-      along,
+      countsFor: new Map([[root, [along]]]),
       sections,
       placed: sections
         .map(({ id }) => id)

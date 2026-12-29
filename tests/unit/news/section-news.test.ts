@@ -84,8 +84,7 @@ describe("a section that opened", () => {
     expect(opened).toMatchObject([
       {
         code: "FGA0001",
-        countsFor: ["FGA0001"],
-        along: [],
+        countsFor: new Map([["FGA0001", [[]]]]),
         placed: [],
         sections: [{ course: "FGA0001", id: "02", campus: "gama" }],
       },
@@ -121,7 +120,7 @@ describe("a section that opened", () => {
       { pending: ["FGA0001"], missing: { ...missing, FGA0002: {} } },
     );
     expect(opened).toMatchObject([
-      { code: "FGA0002", countsFor: ["FGA0001"], along: [] },
+      { code: "FGA0002", countsFor: new Map([["FGA0001", [[]]]]) },
     ]);
   });
 
@@ -137,7 +136,13 @@ describe("a section that opened", () => {
       { listed: ["FGA0001"], pending: ["FGA0002"], missing },
     );
     expect(opened).toMatchObject([
-      { code: "FGA0003", countsFor: ["FGA0001", "FGA0002"] },
+      {
+        code: "FGA0003",
+        countsFor: new Map([
+          ["FGA0001", [[]]],
+          ["FGA0002", [[]]],
+        ]),
+      },
     ]);
   });
 
@@ -152,8 +157,7 @@ describe("a section that opened", () => {
     expect(told(before, { FGA0002: A, FGA0003: A }, student).opened).toEqual([
       expect.objectContaining({
         code: "FGA0003",
-        countsFor: ["FGA0001"],
-        along: ["FGA0002"],
+        countsFor: new Map([["FGA0001", [["FGA0002"]]]]),
       }),
     ]);
   });

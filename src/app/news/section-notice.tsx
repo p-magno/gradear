@@ -50,7 +50,7 @@ function Changed({ changed }: { changed: readonly ChangedSection[] }) {
 
 /** One Course with new Sections, and the way to have it in the search when it is not yet. */
 function Opened({
-  course: { code, countsFor, along, sections, placed },
+  course: { code, countsFor, sections, placed },
   onLook,
 }: {
   course: OpenedCourse;
@@ -60,18 +60,23 @@ function Opened({
   const { names, choices, chooseWanted } = useWorkspace();
   const { wanted, alternatives } = choices;
   const nameOf = (c: string) => names.get(c) ?? c;
-  const own = countsFor.includes(code);
+  const own = countsFor.has(code);
   const listed = (c: string) => wanted.some((w) => w.code === c);
   const accepted = alternatives.some((key) => key.split("+").includes(code));
   return (
     <li className="space-y-1">
       <b className="block [overflow-wrap:anywhere]">{nameOf(code)}</b>
-      {!own && (
-        <p>
-          {code} conta como {listOf(countsFor.map(nameOf))}
-          {along.length > 0 && `, junto com ${listOf(along.map(nameOf))}`}.
-        </p>
-      )}
+      {[...countsFor].map(([root, ways]) => {
+        if (root === code) return null;
+        const together = ways.map((way) => listOf(way.map(nameOf)));
+        const companions = together.includes("") ? "" : together.join(" ou ");
+        return (
+          <p key={root}>
+            {code} conta como {nameOf(root)}
+            {companions && `, junto com ${companions}`}.
+          </p>
+        );
+      })}
       <ul className="text-ink-muted">
         {sections.slice(0, SECTIONS).map((section) => (
           <li key={section.id}>
@@ -100,7 +105,9 @@ function Opened({
           type="button"
           className={BUTTON}
           onClick={() =>
-            onLook(countsFor.some(listed) ? "equivalents" : "courses")
+            onLook(
+              [...countsFor.keys()].some(listed) ? "equivalents" : "courses",
+            )
           }
         >
           Ver e aceitar
