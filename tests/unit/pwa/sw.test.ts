@@ -405,7 +405,12 @@ describe("service worker requests", () => {
     expect(requested).toEqual([]);
   });
 
-  it.each(["/scenery/day.webp", "/icons/icon-192.png", "/brand/calendar.png"])(
+  it.each([
+    "/scenery/day.webp",
+    "/icons/icon-192.png",
+    "/brand/calendar.png",
+    "/sounds/harp_1.mp3",
+  ])(
     "asks for the picture %s once, and keeps it apart from the build",
     async (path) => {
       network.set(path, text("picture"));

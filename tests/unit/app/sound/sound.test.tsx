@@ -11,8 +11,6 @@ import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
 import { groovesCrossed } from "../../../../src/app/result/geometry";
 import { Record } from "../../../../src/app/result/record";
 import {
-  DAY_LENGTH,
-  dayNotes,
   grooveNotes,
   scratchNote,
   pitchAt,
@@ -24,16 +22,29 @@ import {
   setSound,
   soundOn,
 } from "../../../../src/app/sound/play";
+import { ECHO } from "../../../../src/app/sound/recordings";
 import { SoundButton } from "../../../../src/app/sound/sound-button";
 import { useClickSounds, useSound } from "../../../../src/app/sound/use-sound";
+import {
+  DAY_LENGTH,
+  SIGNATURE_LENGTH,
+  weekMusic,
+} from "../../../../src/app/sound/week-music";
 import type { Section } from "../../../../src/engine/section";
 import type { ScorePart } from "../../../../src/scoring/score";
 
+/** The clock of the audio, in seconds. */
+let clock = 0;
 const started = vi.fn();
 const stopped = vi.fn();
+/** Only what is silenced now, and not the end each note already has. */
+const cut = (at?: number) => void (at === undefined && stopped());
 const opened = vi.fn();
 const closed = vi.fn();
 const hissed = vi.fn();
+const fetched = vi.fn();
+/** When each recording starts, on the clock of the audio. */
+const recorded = vi.fn();
 interface Voice {
   onended?: () => void;
 }
@@ -49,14 +60,22 @@ const node = (extra = {}) => ({
   disconnect: vi.fn(),
   ...extra,
 });
+/** The browser that does not let the page play. */
+let refused = false;
 class FakeAudio {
   state = "suspended";
-  currentTime = 0;
+  get currentTime() {
+    return clock;
+  }
   destination = {};
   constructor() {
     opened();
   }
-  resume = () => Promise.resolve();
+  answer() {
+    if (!refused) this.state = "running";
+    return Promise.resolve();
+  }
+  resume = () => this.answer();
   close = () => {
     closed();
     return Promise.resolve();
@@ -67,13 +86,34 @@ class FakeAudio {
   createBuffer = (_: number, size: number) => ({
     getChannelData: () => new Float32Array(size),
   });
-  createBufferSource = () => node({ start: hissed, stop: stopped });
+  createConvolver = () => node();
+  createWaveShaper = () => node();
+  createDynamicsCompressor = () =>
+    node({
+      threshold: param(),
+      ratio: param(),
+      attack: param(),
+      release: param(),
+    });
+  decodeAudioData = () => Promise.resolve({ recording: true });
+  createBufferSource = () => {
+    const source: ReturnType<typeof node> & {
+      buffer?: { recording?: boolean };
+    } = node({
+      playbackRate: param(),
+      start: (at: number) =>
+        source.buffer?.recording ? recorded(at) : hissed(at),
+      stop: cut,
+    });
+    voices.push(source as Voice);
+    return source;
+  };
   createOscillator = () => {
     const frequency = param();
     const voice = node({
       frequency,
       start: () => started(frequency.value),
-      stop: stopped,
+      stop: cut,
     });
     voices.push(voice as Voice);
     return voice;
@@ -82,8 +122,15 @@ class FakeAudio {
 
 beforeEach(() => {
   voices.length = 0;
+  clock = 0;
+  refused = false;
   localStorage.clear();
   vi.stubGlobal("AudioContext", FakeAudio);
+  fetched.mockResolvedValue({
+    ok: true,
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+  });
+  vi.stubGlobal("fetch", fetched);
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
 });
 afterEach(() => {
@@ -111,6 +158,18 @@ const part = (label: string, points: number, max: number) =>
     max,
     explanation: `Explica ${label}.`,
   }) as unknown as ScorePart;
+/** The recordings are on their way for a moment, even when they come at once. */
+const arrive = () => act(async () => void (await vi.waitFor(() => {})));
+/** A touch as the browser gives it: React has no time to run the effects before it is over. */
+function touch(name: string) {
+  const site = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const before = site.IS_REACT_ACT_ENVIRONMENT;
+  site.IS_REACT_ACT_ENVIRONMENT = false;
+  screen
+    .getByRole("button", { name })
+    .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  site.IS_REACT_ACT_ENVIRONMENT = before;
+}
 const parts = [part("Sem sábado", 30, 40), part("Dias livres", 5, 20)];
 
 function Site() {
@@ -159,7 +218,7 @@ describe("the sound of the site", () => {
   it("goes on in silence without audio, and keeps the choice without storage", () => {
     setSound(true);
     vi.stubGlobal("AudioContext", undefined);
-    expect(() => playNotes([{ pitch: 440, at: 0, length: 1 }])()).not.toThrow();
+    expect(() => playNotes([{ pitch: 440, at: 0, length: 1 }])).not.toThrow();
     const full = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
@@ -185,39 +244,70 @@ describe("an iPhone in silent mode", () => {
       },
     });
   });
-  const note = { pitch: 440, at: 0, length: 1 };
+  const music = weekMusic([section("2M12")]);
+  // The phone is given back, whatever the test left playing.
+  afterEach(() => playMusic(music, 0, () => {})());
+  const start = async (heard = vi.fn()) => {
+    const stop = playMusic(music, 0, heard);
+    await arrive();
+    return { stop, heard };
+  };
+  const end = (from = 0) =>
+    voices.slice(from).forEach((voice) => voice.onended?.());
 
-  it("plays the week, and gives the phone back when it is paused", () => {
+  it("is asked in the click itself, and gets the phone back on a pause", async () => {
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    setSound(false);
+    setSound(true);
+    opened.mockClear();
+    touch("Tocar a grade");
+    // Nothing else has run yet: after the click, the phone could refuse.
+    expect(opened).toHaveBeenCalledOnce();
     expect(types).toEqual(["playback"]);
+    await arrive();
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
     expect(types).toEqual(["playback", "auto"]);
+    expect(stopped).toHaveBeenCalled();
   });
 
-  it("gives the phone back when the music ends or the sound is turned off", () => {
-    playMusic([note]);
-    voices.forEach((voice) => voice.onended?.());
+  it("gives the phone back when the music ends or the sound is turned off", async () => {
+    await start();
+    expect(types).toEqual(["playback"]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    end();
+    // The echo of the last note is still in the room.
+    expect(types).toEqual(["playback"]);
+    vi.advanceTimersByTime(ECHO * 1000);
     expect(types).toEqual(["playback", "auto"]);
+    vi.useRealTimers();
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
     types.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    await arrive();
     act(() => setSound(false));
     expect(types).toEqual(["playback", "auto"]);
   });
 
-  it("does not let the end of one music silence the next", () => {
-    const stop = playMusic([note]);
-    const first = voices[0];
-    stop();
-    playMusic([note]);
-    first.onended?.();
+  it("does not let the end of one music silence the next", async () => {
+    const first = await start();
+    const count = voices.length;
+    first.stop();
+    await start();
+    voices.slice(0, count).forEach((voice) => voice.onended?.());
     expect(types).toEqual(["playback", "auto", "playback"]);
   });
 
-  it("leaves the short effects out while the music lasts", () => {
-    const stop = playMusic([note]);
-    started.mockClear();
+  it("starts nothing when it is stopped before the recordings come", async () => {
+    const heard = vi.fn();
+    playMusic(music, 0, heard)();
+    await arrive();
+    expect(recorded).not.toHaveBeenCalled();
+    expect(heard).not.toHaveBeenCalled();
+    expect(types).toEqual(["playback", "auto"]);
+  });
+
+  it("leaves the short effects out while the music lasts", async () => {
+    const { stop } = await start();
     play("keep");
     expect(started).not.toHaveBeenCalled();
     stop();
@@ -225,19 +315,41 @@ describe("an iPhone in silent mode", () => {
     expect(started).toHaveBeenCalled();
   });
 
-  it("stays mute for the clicks and when there is nothing to play", () => {
+  it("stays mute for the clicks", () => {
     play("click");
     expect(types).toEqual([]);
-    playMusic([])();
-    expect(types.at(-1)).not.toBe("playback");
   });
 
-  it("plays as before where the phone cannot be asked", () => {
+  it("gives the phone back when there is no audio at all", async () => {
+    setSound(false);
+    setSound(true);
+    vi.stubGlobal("AudioContext", undefined);
+    const { heard } = await start();
+    expect(heard).toHaveBeenCalledExactlyOnceWith("refused");
+    expect(types).toEqual(["playback", "auto"]);
+  });
+
+  it("lets the last note and its echo end, and cuts them on a pause", async () => {
+    const { stop } = await start();
+    clock = 6 * DAY_LENGTH + SIGNATURE_LENGTH;
+    stop();
+    expect(stopped).not.toHaveBeenCalled();
+    expect(types).toEqual(["playback"]);
+    clock = 0;
+    const paused = await start();
+    clock = 6 * DAY_LENGTH;
+    paused.stop();
+    expect(stopped).toHaveBeenCalled();
+    expect(types).toEqual(["playback", "auto"]);
+  });
+
+  it("plays as before where the phone cannot be asked", async () => {
     vi.stubGlobal("navigator", {});
-    playMusic([note]);
-    expect(started).toHaveBeenCalledTimes(1);
+    const { heard } = await start();
+    expect(heard).toHaveBeenCalledExactlyOnceWith("playing");
+    expect(recorded).toHaveBeenCalledTimes(music.notes.length);
     play("keep");
-    expect(started).toHaveBeenCalledTimes(3);
+    expect(started).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -248,31 +360,6 @@ describe("the notes", () => {
     expect(own(9, 10).pitch).toBeGreaterThan(own(1, 10).pitch);
     expect(own(1, 40).length).toBeGreaterThan(own(1, 5).length);
     expect(own(0, 0).pitch).toBe(pitchAt(0));
-  });
-  it("follow the classes of the day and fit in it", () => {
-    const picks = [section("2M12"), section("2N12")];
-    const melody = dayNotes(picks, 0).filter((n) => n.voice === "string");
-    expect(melody[0].at).toBe(0);
-    const night = melody.at(-1)!;
-    expect(night.pitch).toBeGreaterThan(melody[0].pitch);
-    for (const { at } of dayNotes(picks, 0)) {
-      expect(at).toBeGreaterThanOrEqual(0);
-      expect(at).toBeLessThan(DAY_LENGTH);
-    }
-  });
-  it("make a free day the party, with whole chords instead of a melody", () => {
-    const strings = dayNotes([section("2M12")], 1).filter(
-      (n) => n.voice === "string",
-    );
-    const together = (at: number) => strings.filter((n) => n.at === at).length;
-    expect(strings.length).toBeGreaterThan(0);
-    expect(strings.every(({ at }) => together(at) === 3)).toBe(true);
-  });
-  it("close the week with the chord held", () => {
-    const last = (day: number) =>
-      Math.max(...dayNotes([], day).map((n) => n.at + n.length));
-    expect(last(5)).toBeGreaterThan(DAY_LENGTH);
-    expect(last(4)).toBeLessThan(DAY_LENGTH);
   });
   it("brush brighter and louder the faster the record goes, up to a limit", () => {
     expect(scratchNote(-20).pitch).toBeGreaterThan(scratchNote(5).pitch);
@@ -373,53 +460,203 @@ describe("the record", () => {
     expect(closed).toHaveBeenCalled();
   });
 
-  it("plays the week day by day, pauses and ends by itself", () => {
-    vi.useFakeTimers();
+  const current = () =>
+    screen
+      .getAllByRole("listitem")
+      .find((li) => li.getAttribute("aria-current"))?.textContent;
+  const wait = (seconds: number) =>
+    act(() => vi.advanceTimersByTime(seconds * 1000));
+  const press = async (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await arrive();
+  };
+
+  it("plays the week day by day, pauses and ends by itself", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     setSound(true);
-    render(<Record picks={[section("2M12 4T23")]} parts={parts} score={50} />);
-    const current = () =>
-      screen
-        .getAllByRole("listitem")
-        .find((li) => li.getAttribute("aria-current"))?.textContent;
-    const day = () => act(() => vi.advanceTimersByTime(DAY_LENGTH * 1000));
-    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
+    const picks = [section("2M12 4T23")];
+    const { notes } = weekMusic(picks);
+    render(<Record picks={picks} parts={parts} score={50} />);
+    await press("Tocar a grade");
     expect(current()).toContain("Segunda");
     // The whole week goes to the audio clock at once, and the days on screen follow it.
-    const whole = started.mock.calls.length;
-    expect(whole).toBeGreaterThan(0);
-    day();
+    expect(recorded).toHaveBeenCalledTimes(notes.length);
+    wait(DAY_LENGTH);
     expect(current()).toContain("Terça");
-    expect(started).toHaveBeenCalledTimes(whole);
-    fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
+    expect(recorded).toHaveBeenCalledTimes(notes.length);
+    await press("Pausar");
     expect(stopped).toHaveBeenCalled();
-    day();
+    wait(DAY_LENGTH);
     expect(current()).toContain("Terça");
-    started.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    recorded.mockClear();
+    await press("Continuar");
     // It goes on from Tuesday: Monday is not heard again.
-    expect(started.mock.calls.length).toBeGreaterThan(0);
-    expect(started.mock.calls.length).toBeLessThan(whole);
-    for (let i = 0; i < 5; i++) day();
-    // The last chord is still in the air.
+    const rest = notes.filter(({ at }) => at >= DAY_LENGTH);
+    expect(recorded).toHaveBeenCalledTimes(rest.length);
+    expect(recorded.mock.calls[0][0]).toBeLessThan(0.1);
+    for (let i = 0; i < 4; i++) wait(DAY_LENGTH);
     expect(current()).toContain("Sábado");
-    day();
+    wait(DAY_LENGTH);
+    // The signature is still in the air.
+    expect(current()).toContain("Sábado");
+    wait(SIGNATURE_LENGTH);
     expect(current()).toBeUndefined();
     expect(screen.getByRole("button", { name: "Tocar a grade" })).toBeTruthy();
   });
 
-  it("comes in at the day on screen when the sound is turned on on the way", () => {
-    vi.useFakeTimers();
+  it("waits on Monday for the recordings, and downloads each one once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(true);
+    let come = () => {};
+    fetched.mockReturnValue(
+      new Promise((resolve) => {
+        come = () =>
+          resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+      }),
+    );
+    // No other test plays the band of this area, so nothing is in the memory of the page.
+    const picks = [{ ...section("2M12"), course: "PRO0011" }];
+    render(<Record picks={picks} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    expect(screen.getByText("Buscando os instrumentos…")).toBeTruthy();
+    wait(DAY_LENGTH * 3);
+    expect(current()).toContain("Segunda");
+    come();
+    await arrive();
+    expect(screen.getByText(/soa como Arquitetura e design/)).toBeTruthy();
+    wait(DAY_LENGTH);
+    expect(current()).toContain("Terça");
+    const files = fetched.mock.calls.map(([file]) => file);
+    expect(files).toContain("/sounds/triangle.mp3");
+    await press("Pausar");
+    await press("Continuar");
+    expect(fetched).toHaveBeenCalledTimes(new Set(files).size);
+  });
+
+  it("says that the browser refused the sound, and the week does not go by", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     setSound(false);
+    setSound(true);
+    refused = true;
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
-    fireEvent.click(screen.getByRole("button", { name: "Tocar a grade" }));
-    act(() => vi.advanceTimersByTime(DAY_LENGTH * 1000));
+    await press("Tocar a grade");
+    expect(screen.getByText(/não liberou o som/)).toBeTruthy();
+    expect(recorded).not.toHaveBeenCalled();
+    wait(DAY_LENGTH * 2);
+    expect(current()).toBeUndefined();
+    // Another touch is another chance.
+    refused = false;
+    await press("Tocar a grade");
+    expect(screen.queryByText(/não liberou o som/)).toBeNull();
+    expect(recorded).toHaveBeenCalled();
+  });
+
+  it("does not wait for ever for a browser that never answers", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(false);
+    setSound(true);
+    vi.spyOn(FakeAudio.prototype, "answer").mockReturnValue(
+      new Promise(() => {}),
+    );
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    expect(screen.getByText("Buscando os instrumentos…")).toBeTruthy();
+    wait(4);
+    await arrive();
+    expect(screen.getByText(/não liberou o som/)).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it("makes no click of its own when the week is played", async () => {
+    setSound(true);
+    render(
+      <>
+        <Site />
+        <Record picks={[section("2M12")]} parts={parts} score={50} />
+      </>,
+    );
+    // Long after any other sound of the page.
+    const now = vi.spyOn(performance, "now").mockReturnValue(9_000_000);
+    touch("Tocar a grade");
     expect(started).not.toHaveBeenCalled();
+    now.mockRestore();
+    await arrive();
+  });
+
+  it("gives up on a network that is stuck, and the next try asks again", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(true);
+    const limit = new AbortController();
+    const timeout = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(limit.signal);
+    fetched.mockImplementation(
+      (_: string, { signal }: RequestInit = {}) =>
+        new Promise((_resolve, reject) =>
+          signal?.addEventListener("abort", () => reject(new Error("late"))),
+        ),
+    );
+    const picks = [{ ...section("2M12"), course: "PED0060" }];
+    render(<Record picks={picks} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    const button = screen.getByRole("button", { name: "Pausar" });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    limit.abort();
+    await arrive();
+    expect(screen.getByText(/Os instrumentos não chegaram/)).toBeTruthy();
+    expect(button.getAttribute("aria-busy")).toBe("false");
+    timeout.mockRestore();
+    fetched.mockReset().mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    });
+    await press("Pausar");
+    await press("Continuar");
+    expect(fetched).toHaveBeenCalled();
+    expect(recorded).toHaveBeenCalled();
+  });
+
+  it("announces only what happens to the sound, and not the band", () => {
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    const band = screen.getByText(/Esta grade soa como/);
+    expect(band.closest("[aria-live], [role=status]")).toBeNull();
+  });
+
+  it("goes through the week in silence when the recordings do not come", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(true);
+    fetched.mockResolvedValue({ ok: false, status: 503 });
+    const picks = [{ ...section("2M12"), course: "MUS1054" }];
+    render(<Record picks={picks} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    expect(screen.getByText(/Os instrumentos não chegaram/)).toBeTruthy();
+    expect(recorded).not.toHaveBeenCalled();
+    wait(DAY_LENGTH);
+    expect(current()).toContain("Terça");
+    // Another try asks for them again.
+    fetched.mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    });
+    await press("Pausar");
+    await press("Continuar");
+    expect(recorded).toHaveBeenCalled();
+  });
+
+  it("comes in at the day on screen when the sound is turned on on the way", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setSound(false);
+    const picks = [section("2M12")];
+    render(<Record picks={picks} parts={parts} score={50} />);
+    await press("Tocar a grade");
+    wait(DAY_LENGTH);
+    expect(recorded).not.toHaveBeenCalled();
+    expect(fetched).not.toHaveBeenCalled();
     act(() => setSound(true));
+    await arrive();
     // Tuesday to Saturday, and not Monday again.
-    const tones = [1, 2, 3, 4, 5]
-      .flatMap((day) => dayNotes([section("2M12")], day))
-      .filter(({ voice }) => voice !== "clap" && voice !== "hat");
-    expect(started).toHaveBeenCalledTimes(tones.length);
+    const rest = weekMusic(picks).notes.filter(({ at }) => at >= DAY_LENGTH);
+    expect(recorded).toHaveBeenCalledTimes(rest.length);
   });
 
   it("is brushed when it turns between two grooves", () => {

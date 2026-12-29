@@ -26,6 +26,7 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0041. Warn about prerequisites, and cut nothing](0041-warn-about-prerequisites.md)
 - [0059. Our own opinions, easier to give and clear about when they count](0059-our-own-opinions-easier-to-give.md)
 - [0057. A picture of the week in two looks](0057-a-picture-of-the-week-in-two-looks.md)
+- [0060. The week played by recorded instruments](0060-the-week-played-by-recorded-instruments.md)
 - [0061. Say what clashes, and let more than one course go](0061-say-what-clashes-and-let-more-than-one-course-go.md)
 - [0062. A course without a section shows what counts as it](0062-a-course-without-a-section-shows-what-counts-as-it.md)
 - [0063. Say what changed in the sections since the last visit](0063-say-what-changed-in-the-sections.md)

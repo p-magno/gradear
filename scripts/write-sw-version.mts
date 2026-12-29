@@ -7,9 +7,9 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 const commit = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA;
 const id = `${commit?.slice(0, 12) ?? "local"}-${Date.now().toString(36)}`;
 
-// A picture keeps its address when it changes, so their cache is named after what is in them.
+// A picture or a sound keeps its address when it changes, so their cache is named after what is in them.
 const pictures = createHash("sha256");
-for (const folder of ["brand", "icons", "scenery"]) {
+for (const folder of ["brand", "icons", "scenery", "sounds"]) {
   for (const name of readdirSync(`public/${folder}`).sort()) {
     pictures.update(name).update(readFileSync(`public/${folder}/${name}`));
   }

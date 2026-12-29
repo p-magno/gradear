@@ -1,6 +1,6 @@
 // scripts/write-sw-version.mts writes this file to public/sw.js, after the names of the two caches.
 const CACHE = `gradear-${self.GRADEAR_BUILD}`;
-// The pictures rarely change from one build to the next, so they stay when the build goes.
+// The pictures and the sounds rarely change from one build to the next, so they stay when the build goes.
 const PICTURES = `pictures-${self.GRADEAR_PICTURES}`;
 const SHELL = "/";
 const DATA = "/data/term.json";
@@ -11,7 +11,8 @@ const STATIC = "/_next/static/";
 const HASHED = /\/_next\/static\/[^"'\\\s)]+/g;
 // Only for browsers without modules, which do not run service workers either.
 const OLD_BROWSERS = /<script[^>]*\snomodule\b[^>]*>/gi;
-const isPicture = (pathname) => /^\/(brand|icons|scenery)\//.test(pathname);
+const isPicture = (pathname) =>
+  /^\/(brand|icons|scenery|sounds)\//.test(pathname);
 
 /** Only a page is HTML: a file answered as one, even with a 200, is an error page in its place. */
 const isWrong = (request, response) => {

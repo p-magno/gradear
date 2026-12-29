@@ -5,6 +5,14 @@ import {
   type Voice,
   scratchNote,
 } from "./notes";
+import {
+  ECHO,
+  loadRecordings,
+  playRecordings,
+  recordingsOf,
+} from "./recordings";
+import { DAYS, DAY_LENGTH, SIGNATURE_LENGTH } from "./week-music";
+import type { WeekMusic } from "./week-music";
 
 /** The choice stays on the device, like the theme (ADR 0012). On until the student turns it off. */
 const KEY = "gradear.sound";
@@ -130,42 +138,45 @@ function sound(
 }
 
 /**
- * Plays the notes if the sound is on, and returns how to stop them. It only follows something the
- * student did (a click, a key, a drag, "Tocar a grade"), never the opening of a page.
+ * Plays the notes if the sound is on. It only follows something the student did (a click, a key, a
+ * drag), never the opening of a page.
  */
-export function playNotes(notes: readonly Note[]): () => void {
+export function playNotes(notes: readonly Note[]) {
   // In silent mode it would be heard with the music.
-  return overSilentMode ? SILENT : start(notes, SILENT);
+  if (overSilentMode || notes.length === 0) return;
+  const context = openAudio();
+  if (!context) return;
+  const gain = context.createGain();
+  gain.gain.value = VOLUME;
+  gain.connect(context.destination);
+  const now = context.currentTime + 0.01;
+  const voices = notes.map((note) => sound(context, gain, note, now));
+  whenOver(voices, () => gain.disconnect());
+  last = performance.now();
 }
 
-function start(notes: readonly Note[], ended: () => void): () => void {
-  if (notes.length === 0 || !soundOn() || typeof AudioContext === "undefined")
-    return SILENT;
+/** Null when the sound is off, or without an audio device: the site works the same in silence. */
+function openAudio(): AudioContext | null {
+  if (!soundOn() || typeof AudioContext === "undefined") return null;
   try {
     audio ??= new AudioContext();
-    if (audio.state === "suspended") void audio.resume().catch(SILENT);
-    const context = audio;
-    const now = context.currentTime + 0.01;
-    const gain = context.createGain();
-    gain.gain.value = VOLUME;
-    gain.connect(context.destination);
-    const voices = notes.map((note) => sound(context, gain, note, now));
-    let sounding = voices.length;
-    for (const voice of voices)
-      voice.onended = () => {
-        if (--sounding > 0) return;
-        gain.disconnect();
-        ended();
-      };
-    last = performance.now();
-    return () => {
-      voices.forEach((voice) => voice.stop());
-      gain.disconnect();
-    };
+    // Also "interrupted", which only an iPhone says, after a call.
+    if (audio.state !== "running") void audio.resume().catch(SILENT);
+    return audio;
   } catch {
-    // No audio device, or too many contexts: the site works the same in silence.
-    return SILENT;
+    return null;
   }
+}
+
+function whenOver(
+  voices: readonly AudioScheduledSourceNode[],
+  then: () => void,
+) {
+  let sounding = voices.length;
+  for (const voice of voices)
+    voice.onended = () => {
+      if (--sounding === 0) then();
+    };
 }
 
 /** While an iPhone was asked to play a music in silent mode too. */
@@ -180,22 +191,93 @@ function audioSession(type: "auto" | "playback") {
   overSilentMode = type === "playback";
 }
 
-let music = 0;
 /**
- * Notes the student asked to hear, so an iPhone plays them in silent mode too. The short effects
- * stay mute there, and out of the music. The phone gets its own rule back as soon as the last music ends.
+ * Called in the click that asks for the music: later, a browser may not let the page play. An
+ * iPhone is asked to play it in silent mode too.
  */
-export function playMusic(notes: readonly Note[]): () => void {
-  const own = ++music;
+export function askForMusic(): AudioContext | null {
+  if (!soundOn()) return null;
+  if (!overSilentMode) audioSession("playback");
+  // The click of the button itself is not heard.
+  last = performance.now();
+  return openAudio();
+}
+
+class Refused extends Error {}
+/** How long the browser has to let the page play, in milliseconds. */
+const PATIENCE = 3000;
+
+/** A context that is not running plays nothing, and says nothing about it. */
+async function running(context: AudioContext) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, PATIENCE);
+  });
+  // The promise of a browser that refuses may never be answered.
+  if (context.state !== "running")
+    await Promise.race([context.resume().catch(SILENT), late]);
+  clearTimeout(timer);
+  if (context.state !== "running") throw new Refused();
+}
+
+/** What became of the music: it starts, its recordings did not come, or the browser refused it. */
+export type Outcome = "playing" | "failed" | "refused";
+
+/** The screen counts the time with another clock: this much before the end is the end, in seconds. */
+const NEARLY = 0.1;
+
+let latest = 0;
+/**
+ * The music the student asked to hear, from the second `from` of it. The short effects stay out of
+ * it, and mute in silent mode. The phone gets its own rule back when the last music and its echo
+ * end. The recordings are downloaded first: `heard` says when the music starts, or why it will
+ * not. Returns how to stop it; at the end of the music, the last note is left to fade.
+ */
+export function playMusic(
+  music: WeekMusic,
+  from: number,
+  heard: (outcome: Outcome) => void,
+): () => void {
+  const own = ++latest;
   const release = () => {
-    if (own === music) audioSession("auto");
+    if (own === latest) audioSession("auto");
   };
-  audioSession("playback");
-  const stop = start(notes, release);
-  if (stop === SILENT) release();
-  return () => {
-    stop();
+  let stop = SILENT;
+  let stopped = false;
+  const context = askForMusic();
+  const start = async () => {
+    if (!context) throw new Refused();
+    const [recordings] = await Promise.all([
+      loadRecordings(context, recordingsOf(music)),
+      running(context),
+    ]);
+    if (stopped) return;
+    const out = context.createGain();
+    out.connect(context.destination);
+    const now = context.currentTime + 0.05;
+    const voices = playRecordings(context, out, music, recordings, from, now);
+    const ends = now + DAYS * DAY_LENGTH + SIGNATURE_LENGTH - from;
+    const finish = () => {
+      out.disconnect();
+      release();
+    };
+    whenOver(voices, () => setTimeout(finish, ECHO * 1000));
+    stop = () => {
+      if (context.currentTime >= ends - NEARLY) return;
+      voices.forEach((voice) => voice.stop());
+      finish();
+    };
+    heard("playing");
+  };
+  stop = release;
+  start().catch((error: unknown) => {
+    if (stopped) return;
     release();
+    heard(error instanceof Refused ? "refused" : "failed");
+  });
+  return () => {
+    stopped = true;
+    stop();
   };
 }
 

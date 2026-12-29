@@ -4,10 +4,12 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import type { Section } from "../../engine/section";
 import type { ScorePart } from "../../scoring/score";
 import { DAY_NAMES, listOf } from "../../text/format";
+import { BANDS } from "../sound/bands";
 import { grooveNotes } from "../sound/notes";
 import { brush, playNotes } from "../sound/play";
 import { SoundButton } from "../sound/sound-button";
 import { useWeekWalk } from "../sound/use-week-walk";
+import { areaOfWeek } from "../sound/week-music";
 import {
   daySpans,
   grooveRings,
@@ -99,6 +101,7 @@ export function Record({
   }
   const current = parts[chosen] ?? parts[0];
   const rings = grooveRings(parts);
+  const band = BANDS[areaOfWeek(picks)];
   const summary = (p: ScorePart) =>
     `${p.label} · ${oneDecimal(p.points)} de ${oneDecimal(p.max)}`;
   function choose(i: number) {
@@ -163,7 +166,7 @@ export function Record({
               className={`absolute inset-0 -z-10 ${walk.day === null ? "" : "motion-safe:animate-spin"}`}
               style={{
                 rotate: `${turn}deg`,
-                animationDuration: "5.76s",
+                animationDuration: "6s",
                 animationPlayState: walk.playing ? "running" : "paused",
               }}
             >
@@ -285,6 +288,7 @@ export function Record({
         <button
           type="button"
           onClick={walk.toggle}
+          aria-busy={walk.sound === "loading"}
           className="inline-flex min-h-11 items-center rounded-control bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
         >
           {walk.playing
@@ -297,9 +301,16 @@ export function Record({
           label
           className="inline-flex min-h-11 border border-line px-3 text-sm font-semibold"
         />
+        <p aria-live="polite" className="text-sm text-ink-muted">
+          {walk.sound === "loading"
+            ? "Buscando os instrumentos…"
+            : walk.sound === "failed"
+              ? "Os instrumentos não chegaram. Confira a internet e toque de novo; a semana passa sem som."
+              : walk.sound === "refused" &&
+                "O navegador não liberou o som. Toque de novo, ou desligue o som para ver a semana passar em silêncio."}
+        </p>
         <p className="text-sm text-ink-muted">
-          A semana vira música: cada aula entra na sua hora, mais tarde é mais
-          agudo, e o dia livre é a festa.
+          {`Esta grade soa como ${band.name}: ${band.players}. Cada disciplina tem a sua melodia, que entra na hora da aula, e as notas do fim são só desta grade.`}
         </p>
       </div>
       <Wave picks={picks} playing={walk.day} />
