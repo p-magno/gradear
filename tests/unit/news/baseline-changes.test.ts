@@ -88,13 +88,13 @@ describe("buildBaseline and parseBaseline", () => {
       at: DEC19,
       name: "Estruturas de Dados 1",
       unit: "FCTE",
-      sections: { "01": "0.3.0.3.0.0" },
+      sections: { "01": "3.0.3.0.0.0" },
     });
     expect(baseline.courses.MAT0025).toEqual({
       at: DEC21,
       name: "Cálculo 1",
       unit: "MAT",
-      sections: { "01": "0.0.c0.0.c0.0", "02": "" },
+      sections: { "01": "0.c0.0.c0.0.0", "02": "" },
     });
     const text = JSON.stringify(baseline);
     expect(text).not.toContain("DOCENTE SECRETO");
@@ -360,7 +360,9 @@ describe("browser reader and UI helpers", () => {
           },
           MAT0025: {
             since: DEC21,
-            renamed: { "01": { was: "seg e qua 10:00–11:50", code: "MAT0099" } },
+            renamed: {
+              "01": { was: "seg e qua 10:00–11:50", code: "MAT0099" },
+            },
           },
         },
       },

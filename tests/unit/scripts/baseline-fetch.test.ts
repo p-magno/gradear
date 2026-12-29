@@ -27,7 +27,11 @@ const section = (id: string, meetingTimes = "35M12", professor = "ANA") => ({
 
 const offering = (
   collectedAt: string,
-  courses: { code: string; name?: string; sections: ReturnType<typeof section>[] }[],
+  courses: {
+    code: string;
+    name?: string;
+    sections: ReturnType<typeof section>[];
+  }[],
 ) => ({
   schemaVersion: 1,
   university: "unb",
@@ -85,7 +89,9 @@ function runFetch(env: Record<string, string>) {
   const changesPath = join(cwd, "public/data/changes.json");
   return {
     ...result,
-    term: existsSync(termPath) ? JSON.parse(readFileSync(termPath, "utf8")) : null,
+    term: existsSync(termPath)
+      ? JSON.parse(readFileSync(termPath, "utf8"))
+      : null,
     changes: existsSync(changesPath)
       ? JSON.parse(readFileSync(changesPath, "utf8"))
       : null,
@@ -96,7 +102,11 @@ describe("write-baseline and fetch-data changes.json", () => {
   it("generates a minimal baseline file with only code, name, unit, day and section times", () => {
     const dir = clone({
       "fcte.json": offering("2026-12-19", [
-        { code: "FGA0073", name: "TEORIA DE ELETRÔNICA DIGITAL 1", sections: [section("01")] },
+        {
+          code: "FGA0073",
+          name: "TEORIA DE ELETRÔNICA DIGITAL 1",
+          sections: [section("01")],
+        },
       ]),
     });
     const out = join(dir, "data/baseline/2027.1.json");
@@ -115,7 +125,9 @@ describe("write-baseline and fetch-data changes.json", () => {
     expect(parsed.version).toBe(1);
     expect(parsed.term).toBe("2027.1");
     expect(parsed.courses.FGA0073.at).toBe("2026-12-19");
-    expect(parsed.courses.FGA0073.sections).toEqual({ "01": expect.any(String) });
+    expect(parsed.courses.FGA0073.sections).toEqual({
+      "01": expect.any(String),
+    });
   });
 
   it("warns and writes empty changes.json when no baseline file is present, without changing term.json", () => {
@@ -124,7 +136,9 @@ describe("write-baseline and fetch-data changes.json", () => {
         { code: "FGA0073", sections: [section("01")] },
       ]),
     });
-    const { status, stderr, term, changes } = runFetch({ GRADEAR_DATA_DIR: dir });
+    const { status, stderr, term, changes } = runFetch({
+      GRADEAR_DATA_DIR: dir,
+    });
     expect(status).toBe(0);
     expect(stderr).toMatch(/baseline|etiquetas/i);
     expect(term).not.toBeNull();
@@ -140,7 +154,10 @@ describe("write-baseline and fetch-data changes.json", () => {
   it("computes the diff into public/data/changes.json when data/baseline/2027.1.json exists", () => {
     const baseDir = clone({
       "fcte.json": offering("2026-12-19", [
-        { code: "FGA0073", sections: [section("01", "24M12"), section("02", "35T23")] },
+        {
+          code: "FGA0073",
+          sections: [section("01", "24M12"), section("02", "35T23")],
+        },
       ]),
     });
     const baselinePath = join(baseDir, "data/baseline/2027.1.json");

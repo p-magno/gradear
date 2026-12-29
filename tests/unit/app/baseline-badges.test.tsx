@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../src/adapters/unb/campus";
 import { Planner } from "../../../src/app/planner/planner";
@@ -83,13 +83,16 @@ describe("baseline change badges on a clean browser", () => {
     });
     expect(localStorage.length).toBe(0);
     render(<Planner spawn={spawn} />);
-    expect(await screen.findByText(/abriu depois de 19\/12/i)).toBeTruthy();
+    const region = await screen.findByRole("region", { name: "Grade aberta" });
     expect(
-      await screen.findByText(/horário mudou depois de 21\/12/i),
+      await within(region).findByText(/abriu depois de 19\/12/i),
     ).toBeTruthy();
-    expect(screen.getByText(/era seg e qua 08:00–09:50/i)).toBeTruthy();
-    expect(screen.getByText(/18\/01\/2027/)).toBeTruthy();
-    expect(screen.getByText(/não é em tempo real/i)).toBeTruthy();
+    expect(
+      await within(region).findByText(/horário mudou depois de 21\/12/i),
+    ).toBeTruthy();
+    expect(within(region).getByText(/era seg e qua 08:00–09:50/i)).toBeTruthy();
+    expect(within(region).getByText(/18\/01\/2027/)).toBeTruthy();
+    expect(within(region).getByText(/não é em tempo real/i)).toBeTruthy();
     // No second top notice card
     expect(
       screen.queryByRole("region", { name: "O que mudou nas turmas" }),

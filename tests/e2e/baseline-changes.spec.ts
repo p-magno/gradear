@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-const OPEN_WEEK =
-  "/#d=FGA0146,FGA0313&c=gama&s=semana&a=FGA0146-01.FGA0313-01";
+const OPEN_WEEK = "/#d=FGA0146,FGA0313&c=gama&s=semana&a=FGA0146-01.FGA0313-01";
 const LOST_LINK =
   "/#d=FGA0146,FGA0313&c=gama&s=pronta&a=FGA0146-99.FGA0313-01&f=FGA0146-99";
 
@@ -34,9 +33,10 @@ test("marks opened and moved sections on a clean browser opened by link", async 
     },
   });
   await page.goto(OPEN_WEEK);
-  await expect(page.getByText("abriu depois de 19/12")).toBeVisible();
-  await expect(page.getByText("horário mudou depois de 21/12")).toBeVisible();
-  await expect(page.getByText(/não é em tempo real/i)).toBeVisible();
+  const week = page.getByRole("region", { name: "Grade aberta" });
+  await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
+  await expect(week.getByText("horário mudou depois de 21/12")).toBeVisible();
+  await expect(week.getByText(/não é em tempo real/i)).toBeVisible();
   await expect(
     page.getByRole("region", { name: "O que mudou nas turmas" }),
   ).toHaveCount(0);

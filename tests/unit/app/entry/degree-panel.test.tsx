@@ -43,8 +43,10 @@ describe("DegreePanel", () => {
   it("loads the curricula only when it opens, in their own file", async () => {
     const fetch = serve("file");
     await open();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith("/data/curricula.json");
+    const curriculaCalls = fetch.mock.calls.filter(
+      ([url]) => url === "/data/curricula.json",
+    );
+    expect(curriculaCalls).toHaveLength(1);
   });
 
   it("says the curricula are not loaded yet when the file is not there, or offline without a copy", async () => {
@@ -369,10 +371,14 @@ describe("the whole screen and the curricula file", () => {
     render(<Planner spawn={spawn} />);
     await screen.findByRole("button", { name: "Marcar à mão" });
     await act(async () => undefined);
-    expect(calls).toEqual(["/data/term.json"]);
+    expect(calls).toEqual(["/data/term.json", "/data/changes.json"]);
     fireEvent.click(screen.getByRole("button", { name: "Marcar à mão" }));
     await screen.findByLabelText("Curso", { selector: "select" });
-    expect(calls).toEqual(["/data/term.json", "/data/curricula.json"]);
+    expect(calls).toEqual([
+      "/data/term.json",
+      "/data/changes.json",
+      "/data/curricula.json",
+    ]);
   });
 });
 
@@ -387,7 +393,10 @@ describe("the curricula, read once", () => {
     const fetch = serve("file");
     render(twice());
     await act(async () => undefined);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    const curriculaCalls = fetch.mock.calls.filter(
+      ([url]) => url === "/data/curricula.json",
+    );
+    expect(curriculaCalls).toHaveLength(1);
   });
 
   it("is asked again by the next screen after a failure", async () => {
