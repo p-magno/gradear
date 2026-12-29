@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `/avaliar` takes 2026.2, whose classes ended on 2026-12-14, and the invitation after the transcript covers it too. The newest term comes chosen (ADR 0059).
+- An answer that was not sent stays on the device as a draft for up to seven days, to go on from the question that was left, and can be erased (ADR 0059).
+- After an answer is sent, the site says from which Sunday it may count (ADR 0059).
+- "De onde vêm as opiniões" tells the day of the last reading of each source (ADR 0059).
+- A professor nobody rated shows "Ninguém avaliou ainda." and a link that asks for the first one (ADR 0059).
 - Each suggestion in "Também dá em outro campus" says when its equivalence was checked on SIGAA, and the request to confirm it there stays only while some suggestion on the screen was not checked (ADR 0031).
 - Anyone can rate a professor at `/avaliar`, without a transcript; the site says how many answers came that way, and they count like the others (#238, ADR 0055).
 - "Dificuldade equilibrada" also reads the official pass rate: a course is hard when less than 60% of at least 30 students passed, or when the opinions say so. The hard courses go from 9 to 59 (#234, ADR 0054).
