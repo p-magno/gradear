@@ -407,6 +407,53 @@ describe("computeBaselineChanges", () => {
       });
     });
 
+    it("keeps target silent when old code becomes gone but target unit regressed to an older date", () => {
+      const baseline = makeBaseline([
+        {
+          at: DEC21,
+          courses: {
+            FGA0001: {
+              unit: "FCTE",
+              name: "CÁLCULO 1",
+              sections: { "01": "24M12" },
+            },
+            FGA0009: OTHER,
+          },
+        },
+        {
+          at: DEC21,
+          courses: {
+            FGA0002: {
+              unit: "MAT",
+              name: "CÁLCULO 1",
+              sections: { "01": "" },
+            },
+          },
+        },
+      ]);
+      const now = makeWorld(
+        {
+          FGA0009: OTHER,
+          FGA0002: {
+            unit: "MAT",
+            name: "CÁLCULO 1",
+            sections: { "01": "24M12" },
+          },
+        },
+        DEC19,
+      );
+      const unitDates = new Map([
+        ["FCTE", JAN18],
+        ["MAT", DEC19],
+      ]);
+      const diff = computeBaselineChanges(baseline, now, unitDates);
+      expect(diff.courses.FGA0001).toEqual({
+        since: DEC21,
+        gone: { "01": "seg e qua 08:00–09:50" },
+      });
+      expect(diff.courses.FGA0002).toBeUndefined();
+    });
+
     it("keeps quiet when only professor, room, seats or meeting-time order changed", () => {
       const baseline = makeBaseline([{ at: DEC19, courses: { FGA0001: A2 } }]);
       const now = makeWorld(

@@ -327,4 +327,93 @@ describe("baseline change badges on a clean browser", () => {
       await screen.findByText(/turma 09.*saiu da lista depois de 19\/12/i),
     ).toBeTruthy();
   });
+
+  it("shows LostSavedNotice when SectionNotice is hidden by away state after Ver e aceitar", async () => {
+    const withEquivalent = rawTerm(
+      rawList(
+        {
+          FGA0001: {
+            name: "ESTRUTURAS DE DADOS 1",
+            sections: { "01": "24M12" },
+          },
+          FGA0002: {
+            name: "ALGORITMOS EQUIVALENTE",
+            sections: { "01": "35T23" },
+          },
+        },
+        "2027-01-18",
+      ),
+      {
+        FGA0003: { equivalents: [["FGA0002"]] },
+      },
+    );
+    localStorage.setItem(
+      "gradear.seen",
+      JSON.stringify({
+        version: 1,
+        term: "2027.1",
+        courses: {
+          FGA0001: {
+            at: "2026-12-19",
+            name: "Estruturas de Dados 1",
+            unit: "FCTE",
+            sections: { "01": "3.0.3.0.0.0", "09": "0.c0.0.c0.0.0" },
+          },
+          FGA0002: {
+            at: "2026-12-19",
+            name: "Algoritmos Equivalente",
+            unit: "FCTE",
+            sections: {},
+          },
+          FGA0003: {
+            at: "2026-12-19",
+            name: "Disciplina Sem Turma",
+            unit: "FCTE",
+            sections: {},
+          },
+        },
+      }),
+    );
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0001,FGA0003&c=gama&s=pronta&a=FGA0001-09&f=FGA0001-09",
+    );
+    stubTermAndChanges(withEquivalent, {
+      version: 1,
+      term: "2027.1",
+      at: "2027-01-18",
+      courses: {
+        FGA0001: {
+          since: "2026-12-19",
+          opened: ["01"],
+          gone: { "09": "ter e qui 14:00–15:50" },
+        },
+      },
+    });
+    render(<Planner spawn={spawn} />);
+    const topCard = await screen.findByRole("region", {
+      name: "O que mudou nas turmas",
+    });
+    expect(
+      (await screen.findAllByText(/abriu depois de 19\/12/i)).length,
+    ).toBeGreaterThan(0);
+    // Card is visible -> LostSavedNotice is hidden for turma 09
+    expect(screen.queryByText(/saiu da lista depois de 19\/12/i)).toBeNull();
+
+    // Clicking "Ver e aceitar" sets away=true (hiding the top card without marking read)
+    fireEvent.click(
+      within(topCard).getByRole("button", { name: "Ver e aceitar" }),
+    );
+    expect(
+      screen.queryByRole("region", { name: "O que mudou nas turmas" }),
+    ).toBeNull();
+    // Navigate back to a screen with Notices/Ready where LostSavedNotice renders
+    fireEvent.click(
+      screen.getByRole("button", { name: "Grade escolhida" }),
+    );
+    expect(
+      await screen.findByText(/turma 09.*saiu da lista depois de 19\/12/i),
+    ).toBeTruthy();
+  });
 });
