@@ -17,6 +17,7 @@ import { LinkNotice } from "../professors/link-notice";
 import { ProfessorsLink } from "../professors/professors-link";
 import { ProfessorsPanel, hasChoice } from "../professors/professors-panel";
 import { Guide } from "../guide/guide";
+import { SectionNotice } from "../news/section-notice";
 import { OfflineNotice } from "../offline-notice";
 import { Ready } from "../result/ready";
 import { Record as ScoreRecord } from "../result/record";
@@ -242,6 +243,7 @@ function Panels() {
     <Window equivalents={suggestions.items.length > 0}>
       <div className="mx-auto max-w-[1000px] space-y-4">
         <OfflineNotice collectedAt={offering.collectedAt} />
+        <SectionNotice />
         {STEPPED.includes(panel) && <Stepper />}
         {Own && panel === "guide" && <Notices wayOut={false} />}
         {Own && <Own />}

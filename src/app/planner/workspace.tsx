@@ -670,6 +670,9 @@ function useWorkspaceState(
     saveRecord,
     curricula,
     askCurricula,
+    /** False while the degree, and the campuses it brings, are still being read. */
+    settled:
+      !waitingForDegree && (decided.campuses.length > 0 || home.length === 0),
     /** The Curriculum the student is in, once it was read, and what it still has locked. */
     degree,
     /** The campuses where the degree is given; empty when it is not known. */
