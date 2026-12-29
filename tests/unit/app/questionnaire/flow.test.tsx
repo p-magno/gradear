@@ -18,10 +18,7 @@ import { type PlanRequest, plan } from "../../../../src/planner/plan";
 import { useRecord } from "../../../../src/app/planner/use-transcript";
 import { Invite } from "../../../../src/app/questionnaire/invite";
 import { DeleteForm } from "../../../../src/app/questionnaire/delete-form";
-import {
-  currentTerm,
-  type Taken,
-} from "../../../../src/questionnaire/eligible";
+import { type Taken } from "../../../../src/questionnaire/eligible";
 import {
   QUESTIONS,
   COMMENT_HINT,
@@ -31,7 +28,7 @@ import { loadAsked, saveAsked } from "../../../../src/questionnaire/state";
 const course: Taken = {
   code: "TST0001",
   name: "Teste",
-  term: currentTerm(new Date()),
+  term: "2026.2",
   status: "approved",
   professors: ["Fulano Inventado"],
   mention: "MS",
@@ -41,7 +38,7 @@ const request = vi.fn();
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE", "1");
   vi.stubGlobal("fetch", request);
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now: new Date("2026-12-28T15:00:00Z") });
 });
 afterEach(() => {
   cleanup();
@@ -264,6 +261,11 @@ it.each([false, true])(
         "Guarde este código. Com ele você pede para apagar esta resposta em Privacidade.",
       ),
     ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Ela entra na contagem a partir de domingo, 03/01. A nota só aparece com três respostas, e o comentário, depois de revisado.",
+      ),
+    ).toBeTruthy();
     click("Copiar código");
     await wait(0);
     expect(screen.getByText(/copiar manualmente/)).toBeTruthy();
@@ -328,7 +330,7 @@ const failed = "Não foi possível enviar. Tente novamente mais tarde.";
 const reason =
   "Muitas respostas desta conexão. Tente de novo em até 10 minutos.";
 const kept =
-  " As suas respostas continuam aqui enquanto esta janela estiver aberta.";
+  " As suas respostas ficam guardadas neste aparelho por até 7 dias.";
 it.each([
   ["the server fails", 502, JSON.stringify({ error: "x" }), failed],
   ["the limit is reached", 429, JSON.stringify({ error: reason }), reason],
@@ -383,6 +385,46 @@ it("says that the answer may have been saved, and does not ask for it again", as
   expect(screen.queryByText(/Não foi possível enviar/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Enviar" })).toBeNull();
   expect(loadAsked().answered).toEqual([key]);
+});
+it("promises only this window when the device keeps nothing", async () => {
+  request.mockResolvedValueOnce(new Response(null, { status: 502 }));
+  await show();
+  click("Claro, vamos lá!");
+  const setItem = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(() => {
+      throw new Error("blocked");
+    });
+  answer();
+  click("Enviar");
+  await wait(0);
+  setItem.mockRestore();
+  expect(screen.getByRole("alert").textContent).toBe(
+    failed +
+      " As suas respostas continuam aqui enquanto esta janela estiver aberta.",
+  );
+});
+it("brings the draft back to the same class only, and never the consent", async () => {
+  await show(course, [other]);
+  click("Claro, vamos lá!");
+  click("Teste · Fulano Inventado");
+  answer();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Comentário" }), {
+    target: { value: "Gostei das aulas." },
+  });
+  cleanup();
+  await show(course, [other]);
+  click("Claro, vamos lá!");
+  click("Outra · Beltrana Inventada");
+  expect(dialog().textContent).toContain("1 de 10");
+  click("Escolher outra disciplina");
+  click("Teste · Fulano Inventado");
+  expect(screen.getByRole("textbox", { name: "Comentário" })).toHaveProperty(
+    "value",
+    "Gostei das aulas.",
+  );
+  expect(screen.getByRole("checkbox")).toHaveProperty("checked", false);
 });
 it.each([202, 400, 429, 502])("handles deletion status %i", async (status) => {
   vi.useRealTimers();

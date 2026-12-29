@@ -8,6 +8,15 @@ import Privacy from "../../../../src/app/privacidade/page";
 afterEach(cleanup);
 
 describe("privacy page", () => {
+  it("says what is kept of an answer that was not sent", () => {
+    render(<Privacy />);
+    expect(
+      screen.getByText(
+        "Enquanto você responde, o rascunho (disciplina, docente, período, respostas e comentário) fica só neste navegador. Ele é apagado quando você envia ou apaga o rascunho, ou na primeira visita à avaliação depois de 7 dias.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("says what stays on the device, what reaches a server and where the data come from", () => {
     render(<Privacy />);
     expect(

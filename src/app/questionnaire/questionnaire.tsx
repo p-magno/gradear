@@ -4,6 +4,8 @@ import {
   type Subject,
   pairOf,
 } from "../../questionnaire/eligible";
+import { clearDraft, loadDraft, saveDraft } from "../../questionnaire/draft";
+import { nextRound } from "../../questionnaire/next-round";
 import { loadAsked } from "../../questionnaire/state";
 import {
   type Answers,
@@ -80,7 +82,8 @@ export async function limitReason(
 }
 
 const FAILED = "Não foi possível enviar. Tente novamente mais tarde.";
-const KEPT =
+const KEPT = "As suas respostas ficam guardadas neste aparelho por até 7 dias.";
+const KEPT_HERE =
   "As suas respostas continuam aqui enquanto esta janela estiver aberta.";
 const AGAIN =
   "Este docente já foi avaliado nesta disciplina neste aparelho, talvez em outra aba. Esta resposta não foi enviada.";
@@ -99,6 +102,16 @@ interface Props {
   onEnd: () => void;
 }
 
+/** What was already answered about this class, when it was left before sending (ADR 0059). */
+function resume(item: Subject) {
+  const draft = loadDraft();
+  const same =
+    draft && pairOf(draft) === pairOf(item) && draft.term === item.term;
+  const { answers, comment } = same ? draft : { answers: {}, comment: "" };
+  const next = QUESTIONS.findIndex(({ id }) => answers[id] === undefined);
+  return { answers, comment, at: next === -1 ? QUESTIONS.length : next };
+}
+
 /** One question at a time, and only the last screen sends anything (ADRs 0035 and 0044). */
 export function Questionnaire({
   item,
@@ -109,11 +122,15 @@ export function Questionnaire({
   onBack,
   onEnd,
 }: Props) {
-  const [answers, setAnswers] = useState<Partial<Answers>>({});
-  const [at, setAt] = useState(0);
-  const [comment, setComment] = useState("");
+  const [draft] = useState(() => resume(item));
+  const [answers, setAnswers] = useState<Partial<Answers>>(draft.answers);
+  const [at, setAt] = useState(draft.at);
+  const [comment, setComment] = useState(draft.comment);
+  /** Whether the device keeps the draft: the storage may be blocked. */
+  const [kept, setKept] = useState(true);
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
+  const [showsOn, setShowsOn] = useState("");
   const [unsure, setUnsure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -121,12 +138,20 @@ export function Questionnaire({
   const { status, mention } = item;
   const mayTell = !!status && status !== "enrolled" && !!mention;
 
+  function keep(next: { answers: Partial<Answers>; comment: string }) {
+    const { course, professor, term } = item;
+    setAnswers(next.answers);
+    setComment(next.comment);
+    setKept(saveDraft({ course, professor, term, ...next }));
+  }
+
   async function submit(form: HTMLFormElement) {
     // Another tab may have sent it since this one was opened.
     if (loadAsked().answered.includes(pairOf(item))) {
       setError(AGAIN);
       return;
     }
+    const stay = kept ? KEPT : KEPT_HERE;
     setBusy(true);
     setError("");
     try {
@@ -146,16 +171,18 @@ export function Questionnaire({
       });
       // 202: the answer may have been saved, so it must not be sent again (ADR 0046).
       if (response.status !== 201 && response.status !== 202) {
-        setError(`${(await limitReason(response)) ?? FAILED} ${KEPT}`);
+        setError(`${(await limitReason(response)) ?? FAILED} ${stay}`);
         return;
       }
       const receipt = await response.json();
       if (typeof receipt.code !== "string" || !receipt.code) throw new Error();
       setUnsure(response.status === 202);
       setCode(receipt.code);
+      setShowsOn(nextRound(new Date()));
+      clearDraft();
       onSent();
     } catch {
-      setError(`${FAILED} ${KEPT}`);
+      setError(`${FAILED} ${stay}`);
     } finally {
       setBusy(false);
     }
@@ -177,6 +204,11 @@ export function Questionnaire({
         onClose={onEnd}
       >
         <Receipt code={code} />
+        <p className="mb-3 text-sm text-ink-muted">
+          {unsure ? "Se foi salva, ela" : "Ela"} entra na contagem a partir de
+          domingo, {showsOn}. A nota só aparece com três respostas, e o
+          comentário, depois de revisado.
+        </p>
         <Replies
           options={[
             ...(others > 0
@@ -216,7 +248,10 @@ export function Questionnaire({
           options={question.options.map(({ value, label }) => ({
             label,
             onPick: () => {
-              setAnswers({ ...answers, [question.id]: value });
+              keep({
+                answers: { ...answers, [question.id]: value },
+                comment,
+              });
               setAt(at + 1);
             },
           }))}
@@ -245,7 +280,7 @@ export function Questionnaire({
           maxLength={COMMENT_MAX}
           rows={3}
           value={comment}
-          onChange={(event) => setComment(event.target.value)}
+          onChange={(event) => keep({ answers, comment: event.target.value })}
           className="w-full rounded-control border border-line-strong bg-surface p-2 text-base"
         />
         {mayTell && (
