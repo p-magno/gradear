@@ -14,6 +14,7 @@ import { brazilianDay } from "../../pwa/offline";
 import { useKept } from "../kept/use-kept";
 import { useWorkspace } from "../planner/workspace";
 import { useTourOn } from "../tour/state";
+import { useSharedSectionNews } from "./use-section-news";
 
 function badgeLabel(badge: SectionBadge): string {
   const day = shortBrazilianDay(badge.since);
@@ -137,6 +138,7 @@ function describeLost(item: LostSavedSection, name: string): string {
 export function LostSavedNotice() {
   const { changes, choices, offering, names } = useWorkspace();
   const { keys: kept } = useKept(offering.term);
+  const sharedNews = useSharedSectionNews();
   const tour = useTourOn();
   if (tour || !changes || Object.keys(changes.courses).length === 0) {
     return null;
@@ -147,7 +149,12 @@ export function LostSavedNotice() {
       .flatMap((key) => key.split("+")),
     ...Object.entries(choices.pinned ?? {}).map((pin) => pin.join("-")),
   ];
-  const lost = lostSavedIn(changes, savedKeys);
+  const covered = new Set(
+    (sharedNews?.news.changed ?? []).map(({ course, id }) => `${course}-${id}`),
+  );
+  const lost = lostSavedIn(changes, savedKeys).filter(
+    ({ course, id }) => !covered.has(`${course}-${id}`),
+  );
   if (lost.length === 0) return null;
   const day = brazilianDay(offering.collectedAt);
   return (

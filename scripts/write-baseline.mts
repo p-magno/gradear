@@ -52,7 +52,7 @@ const verifiedCatalog = existsSync(verifiedPath)
 const merged = mergeOfferings(offeringFiles);
 const published = publishCatalog(merged, fullCatalog, verifiedCatalog);
 const catalog = readCatalog(published);
-const baseline = buildBaseline(offeringFiles, catalog);
+const baseline = buildBaseline(merged, catalog, offeringFiles);
 
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(baseline));

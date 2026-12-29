@@ -312,7 +312,9 @@ describe("baseline change badges on a clean browser", () => {
     });
     expect(topCard.textContent).toContain("turma 09");
     // Wait until changes.json has loaded (opened badge visible in Codes)
-    expect(await screen.findByText(/abriu depois de 19\/12/i)).toBeTruthy();
+    expect(
+      (await screen.findAllByText(/abriu depois de 19\/12/i)).length,
+    ).toBeGreaterThan(0);
     // While the top card is talking about turma 09, LostSavedNotice must not duplicate it
     expect(screen.queryByText(/saiu da lista depois de 19\/12/i)).toBeNull();
 

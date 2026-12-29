@@ -8,7 +8,7 @@ import { brazilianDay } from "../../pwa/offline";
 import { campusName, describeTimes, listOf, plural } from "../../text/format";
 import { Want } from "../entry/still-to-take";
 import { useWorkspace } from "../planner/workspace";
-import { useSectionNews } from "./use-section-news";
+import { useSectionNews, useSharedSectionNews } from "./use-section-news";
 
 const BUTTON =
   "min-h-11 rounded-control border border-line-strong bg-surface px-3 font-semibold hover:bg-tint";
@@ -122,8 +122,27 @@ function Opened({
  * what broke a saved schedule, then what opened. It stays until the student reads it.
  */
 export function SectionNotice() {
-  const { offering, choices, choose, go, title, request } = useWorkspace();
+  const shared = useSharedSectionNews();
+  return shared ? (
+    <SectionNoticeView news={shared.news} read={shared.read} />
+  ) : (
+    <StandaloneSectionNotice />
+  );
+}
+
+function StandaloneSectionNotice() {
   const { news, read } = useSectionNews();
+  return <SectionNoticeView news={news} read={read} />;
+}
+
+function SectionNoticeView({
+  news,
+  read,
+}: {
+  news: ReturnType<typeof useSectionNews>["news"];
+  read: () => void;
+}) {
+  const { offering, choices, choose, go, title, request } = useWorkspace();
   /** Out of the way while the student looks at an equivalent; unread, it is back on the next visit. */
   const [away, setAway] = useState(false);
   const { changed, opened } = news;

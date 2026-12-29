@@ -52,6 +52,7 @@ import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
 import { reconcileBaselineChanges } from "../../news/baseline-changes";
 import { useChanges } from "../news/use-changes";
+import { SectionNewsProvider } from "../news/use-section-news";
 import { useTourOn } from "../tour/state";
 import { useRecord, takenOf } from "./use-transcript";
 
@@ -756,7 +757,9 @@ export function WorkspaceProvider({
           calm={CALM.includes(workspace.panel) && !!workspace.open && !tour}
         />
       )}
-      <CourseNames value={workspace.names}>{children}</CourseNames>
+      <SectionNewsProvider>
+        <CourseNames value={workspace.names}>{children}</CourseNames>
+      </SectionNewsProvider>
     </WorkspaceContext>
   );
 }

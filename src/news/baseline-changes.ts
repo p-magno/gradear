@@ -69,29 +69,26 @@ export const emptyBaselineChanges = (
   courses: {},
 });
 
-/** Builds the reference snapshot from individual unit offering files, preserving each unit's date. */
+/** Builds the reference snapshot from the merged offering (via mergeOfferings), keeping each unit's reading day. */
 export function buildBaseline(
+  mergedOfferingFile: {
+    readonly term: string;
+    readonly collectedAt: string;
+    readonly courses: readonly unknown[];
+  },
+  catalog: Catalog,
   offeringFiles: readonly {
     readonly term: string;
     readonly collectedAt: string;
-    readonly [field: string]: unknown;
+    readonly courses: readonly { readonly code: string }[];
   }[],
-  catalog: Catalog,
 ): Baseline {
   if (offeringFiles.length === 0) {
     throw new Error("Cannot build a baseline with no offering files");
   }
-  const term = offeringFiles[0].term;
+  const term = mergedOfferingFile.term;
+  const courseAt = new Map<string, string>();
   const units: Record<string, string> = {};
-  const courses = new Map<
-    string,
-    {
-      at: string;
-      name: string;
-      unit: string | null;
-      sections: Map<string, { week: string; at: string }>;
-    }
-  >();
 
   for (const rawFile of offeringFiles) {
     if (rawFile.term !== term) {
@@ -99,43 +96,40 @@ export function buildBaseline(
         `Baseline files of different terms: ${term} and ${rawFile.term}`,
       );
     }
-    const offering = readOffering(rawFile);
-    const list = classListOf({ offering, catalog });
-    const codes = new Set([
-      ...list.offered.keys(),
-      ...Object.keys(offering.unplaced),
-    ]);
-    for (const code of codes) {
-      const sections = list.sectionsOf(code);
-      if (!sections) continue;
-      const unit = list.unitOf(code);
-      if (unit && (!units[unit] || offering.collectedAt < units[unit])) {
-        units[unit] = offering.collectedAt;
+    for (const { code } of rawFile.courses) {
+      const prevCourse = courseAt.get(code);
+      if (!prevCourse || rawFile.collectedAt < prevCourse) {
+        courseAt.set(code, rawFile.collectedAt);
       }
-      const existing = courses.get(code);
-      const name =
-        list.offered.get(code)?.name ??
-        catalog.courses.get(code)?.name ??
-        existing?.name ??
-        code;
-      const entry = existing ?? {
-        at: offering.collectedAt,
-        name,
-        unit,
-        sections: new Map<string, { week: string; at: string }>(),
-      };
-      if (offering.collectedAt < entry.at) entry.at = offering.collectedAt;
-      entry.name = name;
-      entry.unit = unit ?? entry.unit;
-      // Same rule as mergeOfferings: when a section is in two files, the newer reading wins.
-      for (const [id, week] of Object.entries(sections)) {
-        const prev = entry.sections.get(id);
-        if (!prev || offering.collectedAt >= prev.at) {
-          entry.sections.set(id, { week, at: offering.collectedAt });
-        }
+      const unit = catalog.courses.get(code)?.unit;
+      if (unit && (!units[unit] || rawFile.collectedAt < units[unit])) {
+        units[unit] = rawFile.collectedAt;
       }
-      courses.set(code, entry);
     }
+  }
+
+  const offering = readOffering(mergedOfferingFile);
+  const list = classListOf({ offering, catalog });
+  const codes = new Set([
+    ...list.offered.keys(),
+    ...Object.keys(offering.unplaced),
+  ]);
+  const courses: Record<string, SeenCourse> = {};
+
+  for (const code of codes) {
+    const sections = list.sectionsOf(code);
+    if (!sections) continue;
+    const unit = list.unitOf(code);
+    const at =
+      courseAt.get(code) ??
+      (unit ? units[unit] : undefined) ??
+      offering.collectedAt;
+    if (unit && (!units[unit] || at < units[unit])) {
+      units[unit] = at;
+    }
+    const name =
+      list.offered.get(code)?.name ?? catalog.courses.get(code)?.name ?? code;
+    courses[code] = { at, name, unit, sections };
   }
 
   return {
@@ -145,19 +139,7 @@ export function buildBaseline(
       Object.entries(units).sort(([a], [b]) => a.localeCompare(b)),
     ),
     courses: Object.fromEntries(
-      [...courses.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([code, { at, name, unit, sections }]): [string, SeenCourse] => [
-          code,
-          {
-            at,
-            name,
-            unit,
-            sections: Object.fromEntries(
-              [...sections.entries()].map(([id, { week }]) => [id, week]),
-            ),
-          },
-        ]),
+      Object.entries(courses).sort(([a], [b]) => a.localeCompare(b)),
     ),
   };
 }
@@ -363,7 +345,26 @@ export function computeBaselineChanges(
     } else if (now.kind === "unplaced") {
       (entry.unplaced ??= {})[id] = was;
     } else if (now.kind === "renamed") {
-      (entry.renamed ??= {})[id] = { was, code: now.code };
+      // If the target code already had this section in the baseline (placed or unplaced),
+      // it is not a renamed code: the old section is gone, and an unplaced target became placed.
+      const targetSections = baseline.courses[now.code]?.sections;
+      if (targetSections && Object.hasOwn(targetSections, id)) {
+        (entry.gone ??= {})[id] = was;
+        if (
+          targetSections[id] === "" &&
+          list.offered.get(now.code)?.sections.some((s) => s.id === id)
+        ) {
+          const targetEntry = entryOf(now.code);
+          targetEntry.opened = [
+            ...new Set([...(targetEntry.opened ?? []), id]),
+          ].sort((a, b) => a.localeCompare(b));
+          targetEntry.placed = [
+            ...new Set([...(targetEntry.placed ?? []), id]),
+          ].sort((a, b) => a.localeCompare(b));
+        }
+      } else if (!list.has(course)) {
+        (entry.renamed ??= {})[id] = { was, code: now.code };
+      }
     }
   }
 
@@ -534,9 +535,13 @@ export function reconcileBaselineChanges(
       ([id]) => unplacedIds?.has(id) ?? false,
     );
     const renamedEntries = Object.entries(info.renamed ?? {}).filter(
-      ([id, { code: newCode }]) =>
-        !hasInOffering(code, id) &&
-        (offeredByCourse.get(newCode)?.has(id) ?? false),
+      ([id, { was, code: newCode }]) => {
+        if (offeredByCourse.has(code) || unplacedByCourse.has(code)) {
+          return false;
+        }
+        const target = offeredByCourse.get(newCode)?.get(id);
+        return target !== undefined && describeTimes(target) === was;
+      },
     );
 
     const kept: CourseChanges = {

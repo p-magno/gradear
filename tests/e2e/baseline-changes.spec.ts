@@ -89,7 +89,9 @@ test.describe("offline with service worker enabled", () => {
     });
     const page = await context.newPage();
     let routeHits = 0;
-    const handler = async (route: Parameters<Parameters<Page["route"]>[1]>[0]) => {
+    const handler = async (
+      route: Parameters<Parameters<Page["route"]>[1]>[0],
+    ) => {
       routeHits++;
       await route.fulfill({
         status: 200,
@@ -114,8 +116,8 @@ test.describe("offline with service worker enabled", () => {
     });
     await page.reload();
     await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
-    const cached = await page.evaluate(
-      async () => Boolean(await caches.match("/data/changes.json")),
+    const cached = await page.evaluate(async () =>
+      Boolean(await caches.match("/data/changes.json")),
     );
     expect(cached).toBe(true);
 
