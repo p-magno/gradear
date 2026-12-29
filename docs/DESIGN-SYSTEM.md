@@ -74,6 +74,8 @@ Breakpoints: 1160 px (painel mais estreito), 1000 px (o painel vira menu), 760 p
 | **Passos (`Stepper`)** | Quatro paradas com número; a feita mostra ✓. No celular só a atual mostra o nome. |
 | **O que dizem do docente** | Nome, "didática X de 5", até duas frases entre aspas, e uma linha pequena com hábitos e total. Faixa de 4 px na cor da disciplina. Sem nome de fonte. |
 | **O que a disciplina abre** | "Abre N disciplinas" sob o código, em `--accent`, 12 px, com seta; o toque mostra "Abre já" e "Vem depois" em `--ink-muted`. Quem não abre nada não mostra nada. Sem turma, o número vai ao lado do nome: "(abre 7)". |
+| **Sem turma, com equivalente (ADR 0062)** | Linha própria no semestre: nome, "sem turma em 2027.1", "Conta como ela" com a data da lista, e a equivalente recuada com borda de 4 px em `--line` e o botão "Aceitar". Resumo do semestre: "· N com equivalente". |
+| **Sem turma, sem equivalente (ADR 0062)** | Linha com o dia da lista e os nomes. Um aviso só por tela, em `--mid-soft`, com os links para conferir no SIGAA. Nunca um aviso por linha. |
 | **Sem histórico** | "2 sem histórico" no fim da linha que conta as avaliações, em `--ink-muted`, só quando há alguma. Nunca em um comentário. |
 | **Página aberta (`/avaliar`)** | Coluna de leitura, como Privacidade. Busca da disciplina, depois docente e período em campos de 48 px, depois a caixa do calendário. O título de cada passo recebe o foco. |
 | **Sem avaliação** | Uma linha só para todos, em `--ink-muted`. Nunca vermelho, nunca selo de alerta: é neutro na nota. |
