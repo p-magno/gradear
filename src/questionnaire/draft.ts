@@ -1,5 +1,6 @@
-import type { Subject } from "./eligible";
+import { type Subject, pairOf } from "./eligible";
 import { type Answers, QUESTIONS, validateComment } from "./questions";
+import { loadAsked } from "./state";
 
 /** An answer that was not sent yet. The result of the transcript is never part of it. */
 export interface Draft extends Omit<Subject, "name"> {
@@ -40,7 +41,8 @@ export function loadDraft(now = new Date()): Draft | null {
     const text = localStorage.getItem(KEY);
     if (text === null) return null;
     const draft = read(text, now);
-    if (draft) return draft;
+    // Another tab may have sent the same class.
+    if (draft && !loadAsked().answered.includes(pairOf(draft))) return draft;
   } catch {
     // Storage may be blocked or contain malformed JSON.
   }

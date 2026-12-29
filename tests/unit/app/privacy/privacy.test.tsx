@@ -12,7 +12,7 @@ describe("privacy page", () => {
     render(<Privacy />);
     expect(
       screen.getByText(
-        "Enquanto você responde, o rascunho (disciplina, docente, período, respostas e comentário) fica só neste navegador. Ele é apagado quando você envia ou apaga o rascunho, ou na primeira visita à avaliação depois de 7 dias.",
+        "Enquanto você responde, o rascunho (disciplina, docente, período, respostas e comentário) fica só neste navegador. Ele é apagado quando você envia, apaga o rascunho ou apaga o histórico, ou na primeira visita à avaliação depois de 7 dias.",
       ),
     ).toBeTruthy();
   });

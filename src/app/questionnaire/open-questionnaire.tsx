@@ -177,8 +177,7 @@ function Choice({
     draft &&
     left &&
     professorsOf(left).includes(draft.professor) &&
-    terms.includes(draft.term) &&
-    !asked.answered.includes(pairOf(draft))
+    terms.includes(draft.term)
       ? { ...draft, name: left.name }
       : null;
 

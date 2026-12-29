@@ -4,6 +4,7 @@ import {
   NotATranscriptError,
   readTranscript,
 } from "../../adapters/unb/transcript";
+import { clearDraft } from "../../questionnaire/draft";
 import type { Transcript } from "../../transcript/types";
 import { curriculumCodeIn } from "../../curriculum/read";
 import { plural } from "../../text/format";
@@ -82,6 +83,8 @@ export function useTranscriptFile(
     latest.current += 1;
     setReading("idle");
     onRecord(NO_RECORD);
+    // Whoever leaves a shared device should not leave a comment there (ADR 0059).
+    clearDraft();
   }
   return { reading, load, forget };
 }

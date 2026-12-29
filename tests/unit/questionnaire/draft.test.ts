@@ -5,6 +5,8 @@ import {
   loadDraft,
   saveDraft,
 } from "../../../src/questionnaire/draft";
+import { pairOf } from "../../../src/questionnaire/eligible";
+import { saveAsked } from "../../../src/questionnaire/state";
 
 const KEY = "gradear.questionnaire.draft";
 const NOW = new Date("2027-01-04T12:00:00Z");
@@ -69,6 +71,13 @@ describe("the draft of an answer", () => {
     change(fields);
     expect(loadDraft(NOW)).toBeNull();
     expect(store.size).toBe(0);
+  });
+
+  it("is thrown away when the class was already rated, maybe in another tab", () => {
+    saveDraft(draft, NOW);
+    saveAsked({ never: false, snoozed: [], answered: [pairOf(draft)] });
+    expect(loadDraft(NOW)).toBeNull();
+    expect(store.has(KEY)).toBe(false);
   });
 
   it.each(["{", "null", "42"])("is thrown away when it reads %s", (text) => {
