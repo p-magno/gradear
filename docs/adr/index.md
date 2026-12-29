@@ -27,3 +27,4 @@ and follows the numbering of the files in `docs/adr/`.
 - [0059. Our own opinions, easier to give and clear about when they count](0059-our-own-opinions-easier-to-give.md)
 - [0057. A picture of the week in two looks](0057-a-picture-of-the-week-in-two-looks.md)
 - [0058. The campus comes from the degree](0058-the-campus-comes-from-the-degree.md)
+- [0060. The week played by recorded instruments](0060-the-week-played-by-recorded-instruments.md)
