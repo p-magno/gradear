@@ -503,25 +503,6 @@ describe("no false alarm", () => {
     expect(openedIn(news)).toEqual([["FGA0002", ["01"]]]);
   });
 
-  it("does not treat another course that already had that section as a renamed code", () => {
-    const name = "FRANCÊS 1";
-    const before = {
-      LET0468: { ...A, unit: "LET", name },
-      LET0555: { ...A, unit: "LET", name },
-    };
-    const now = {
-      LET0555: { ...A, unit: "LET", name },
-    };
-    const news = told(before, now, {
-      listed: ["LET0468", "LET0555"],
-      saved: ["LET0468-01"],
-    });
-    expect(news.opened).toEqual([]);
-    expect(news.changed).toMatchObject([
-      { course: "LET0468", id: "01", now: { kind: "gone" } },
-    ]);
-  });
-
   it("when the site goes back to an older list, and the newer one is still the last seen", () => {
     const older = follow({ FGA0001: A }, both);
     const newer = follow({ FGA0001: A2 }, { ...both, at: LATER });

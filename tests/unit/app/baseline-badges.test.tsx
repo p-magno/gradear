@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../src/adapters/unb/campus";
 import { Planner } from "../../../src/app/planner/planner";
@@ -237,7 +243,7 @@ describe("baseline change badges on a clean browser", () => {
     window.history.replaceState(
       null,
       "",
-      "/#d=FGA0001&c=gama&s=semana&a=FGA0001-01&f=FGA0001-01",
+      "/#d=FGA0001,MAT0025&c=gama&s=semana&a=FGA0001-01.MAT0025-01&f=FGA0001-01",
     );
     stubTermAndChanges(term, {
       version: 1,
@@ -250,14 +256,73 @@ describe("baseline change badges on a clean browser", () => {
           gone: { "01": "seg e qua 08:00–09:50" },
           moved: { "01": "seg e qua 08:00–09:50" },
         },
+        // Valid entry to prove changes.json actually loaded and was reconciled
+        MAT0025: {
+          since: "2026-12-21",
+          opened: ["01"],
+        },
       },
     });
     render(<Planner spawn={spawn} />);
     const region = await screen.findByRole("region", { name: "Grade aberta" });
     expect(
-      within(region).getByRole("heading", { name: "Turmas e docentes" }),
+      await within(region).findByText(/abriu depois de 21\/12/i),
     ).toBeTruthy();
     expect(screen.queryByText(/saiu da lista/i)).toBeNull();
     expect(screen.queryByText(/horário mudou/i)).toBeNull();
+  });
+
+  it("hides LostSavedNotice while SectionNotice already reports that section, and shows it after Entendi", async () => {
+    // Returning visitor: localStorage has FGA0001-09 from 2026-12-19
+    localStorage.setItem(
+      "gradear.seen",
+      JSON.stringify({
+        version: 1,
+        term: "2027.1",
+        courses: {
+          FGA0001: {
+            at: "2026-12-19",
+            name: "Estruturas de Dados 1",
+            unit: "FCTE",
+            sections: { "01": "3.0.3.0.0.0", "09": "0.c0.0.c0.0.0" },
+          },
+        },
+      }),
+    );
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0001&c=gama&s=pronta&a=FGA0001-09&f=FGA0001-09",
+    );
+    stubTermAndChanges(term, {
+      version: 1,
+      term: "2027.1",
+      at: "2027-01-18",
+      courses: {
+        FGA0001: {
+          since: "2026-12-19",
+          opened: ["01", "02"],
+          gone: { "09": "ter e qui 14:00–15:50" },
+        },
+      },
+    });
+    render(<Planner spawn={spawn} />);
+    const topCard = await screen.findByRole("region", {
+      name: "O que mudou nas turmas",
+    });
+    expect(topCard.textContent).toContain("turma 09");
+    // Wait until changes.json has loaded (opened badge visible in Codes)
+    expect(await screen.findByText(/abriu depois de 19\/12/i)).toBeTruthy();
+    // While the top card is talking about turma 09, LostSavedNotice must not duplicate it
+    expect(screen.queryByText(/saiu da lista depois de 19\/12/i)).toBeNull();
+
+    // After clicking "Entendi", the top card closes and LostSavedNotice takes over
+    fireEvent.click(within(topCard).getByRole("button", { name: "Entendi" }));
+    expect(
+      screen.queryByRole("region", { name: "O que mudou nas turmas" }),
+    ).toBeNull();
+    expect(
+      await screen.findByText(/turma 09.*saiu da lista depois de 19\/12/i),
+    ).toBeTruthy();
   });
 });

@@ -88,7 +88,9 @@ test.describe("offline with service worker enabled", () => {
       isMobile: true,
     });
     const page = await context.newPage();
-    await context.route("**/data/changes.json", async (route) => {
+    let routeHits = 0;
+    const handler = async (route: Parameters<Parameters<Page["route"]>[1]>[0]) => {
+      routeHits++;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -101,20 +103,29 @@ test.describe("offline with service worker enabled", () => {
           },
         },
       });
-    });
+    };
+    await context.route("**/data/changes.json", handler);
     await page.goto(`${baseURL}${OPEN_WEEK}`);
     const week = page.getByRole("region", { name: "Grade aberta" });
     await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
-    // Wait for the service worker to control the page, then fetch once more so SW caches changes.json
+    // Wait until the service worker is active and controlling this client, then let it cache changes.json
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
     await page.reload();
     await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
+    const cached = await page.evaluate(
+      async () => Boolean(await caches.match("/data/changes.json")),
+    );
+    expect(cached).toBe(true);
 
+    // Remove the fake route and go truly offline: the response must come from the service worker cache
+    const hitsBeforeOffline = routeHits;
+    await context.unroute("**/data/changes.json", handler);
     await context.setOffline(true);
     await page.reload();
     await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
+    expect(routeHits).toBe(hitsBeforeOffline);
     await context.close();
   });
 });

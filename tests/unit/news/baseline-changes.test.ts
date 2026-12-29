@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mergeOfferings } from "../../../scripts/merge-offerings.mjs";
 import { readCatalog } from "../../../src/adapters/unb/catalog";
 import { readOffering } from "../../../src/adapters/unb/offering";
 import {
@@ -47,7 +48,11 @@ function makeBaseline(
   const raw = rawTerm(rawList(allCourses, files[0]?.at ?? DEC19), missing);
   const catalog = readCatalog(raw);
   const offeringFiles = files.map(({ courses, at }) => rawList(courses, at));
-  return buildBaseline(offeringFiles, catalog);
+  return buildBaseline(
+    mergeOfferings(offeringFiles as Parameters<typeof mergeOfferings>[0]),
+    catalog,
+    offeringFiles,
+  );
 }
 
 describe("buildBaseline and parseBaseline", () => {
@@ -171,6 +176,25 @@ describe("buildBaseline and parseBaseline", () => {
     ]);
     expect(baseline.courses.FGA0001.at).toBe(DEC19);
     // Must keep 35T23 (from DEC21), not 24M12 (from DEC19)
+    expect(baseline.courses.FGA0001.sections["01"]).toBe("0.c0.0.c0.0.0");
+  });
+
+  it("reuses known hours via mergeOfferings when a newer file has null hours", () => {
+    const baseline = makeBaseline([
+      {
+        at: DEC19,
+        courses: {
+          FGA0001: { hours: 60, sections: { "01": "24M12" } },
+        },
+      },
+      {
+        at: DEC21,
+        courses: {
+          FGA0001: { hours: null, sections: { "01": "35T23" } },
+        },
+      },
+    ]);
+    expect(baseline.courses.FGA0001.at).toBe(DEC19);
     expect(baseline.courses.FGA0001.sections["01"]).toBe("0.c0.0.c0.0.0");
   });
 });
@@ -341,6 +365,46 @@ describe("computeBaselineChanges", () => {
         gone: { "01": "seg e qua 08:00–09:50" },
       });
       expect(diff.courses.LET0555).toBeUndefined();
+    });
+
+    it("marks old code as gone and target as placed when target had that section unplaced in the baseline", () => {
+      const baseline = makeBaseline([
+        {
+          at: DEC21,
+          courses: {
+            LET0468: {
+              unit: "LET",
+              name: "FRANCÊS 1",
+              sections: { "01": "24M12" },
+            },
+            LET0555: {
+              unit: "LET",
+              name: "FRANCÊS 1",
+              sections: { "01": "" },
+            },
+          },
+        },
+      ]);
+      const now = makeWorld(
+        {
+          LET0555: {
+            unit: "LET",
+            name: "FRANCÊS 1",
+            sections: { "01": "24M12" },
+          },
+        },
+        JAN18,
+      );
+      const diff = computeBaselineChanges(baseline, now);
+      expect(diff.courses.LET0468).toEqual({
+        since: DEC21,
+        gone: { "01": "seg e qua 08:00–09:50" },
+      });
+      expect(diff.courses.LET0555).toEqual({
+        since: DEC21,
+        opened: ["01"],
+        placed: ["01"],
+      });
     });
 
     it("keeps quiet when only professor, room, seats or meeting-time order changed", () => {
@@ -535,13 +599,22 @@ describe("browser reader and UI helpers", () => {
           },
           FGA0010: {
             since: DEC19,
+            // old course still has section 01 in offering -> never renamed
             renamed: {
-              // old still exists in offering -> silenced
               "01": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
-              // old gone, new missing -> silenced
-              "02": { was: "seg e qua 08:00–09:50", code: "FGA0099" },
-              // old gone, new exists with same section -> stays
               "03": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
+            },
+          },
+          FGA0011: {
+            since: DEC19,
+            // old course left the offering whole
+            renamed: {
+              // target missing -> silenced
+              "02": { was: "seg e qua 08:00–09:50", code: "FGA0099" },
+              // target exists with the SAME time as `was` -> stays
+              "03": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
+              // target exists with a DIFFERENT time than `was` -> silenced
+              "04": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
             },
           },
         },
@@ -562,7 +635,9 @@ describe("browser reader and UI helpers", () => {
           },
         },
         FGA0010: { sections: { "01": "24M12" } },
-        FGA0020: { sections: { "01": "24M12", "03": "24M12" } },
+        FGA0020: {
+          sections: { "01": "24M12", "03": "24M12", "04": "35T23" },
+        },
       },
       JAN18,
     );
@@ -576,7 +651,8 @@ describe("browser reader and UI helpers", () => {
       gone: { "02": "ter e qui 14:00–15:50" },
       unplaced: { "08": "seg e qua 08:00–09:50" },
     });
-    expect(reconciled.courses.FGA0010).toEqual({
+    expect(reconciled.courses.FGA0010).toBeUndefined();
+    expect(reconciled.courses.FGA0011).toEqual({
       since: DEC19,
       renamed: {
         "03": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
