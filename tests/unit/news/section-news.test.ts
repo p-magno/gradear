@@ -158,6 +158,34 @@ describe("a section that opened", () => {
     ]);
   });
 
+  it("groups each set of companions under the course it counts for", () => {
+    const before = { FGA0003: A, FGA0004: A };
+    const { opened } = told(
+      before,
+      { ...before, FGA0002: A },
+      {
+        pending: ["FGA0001", "FGA0005"],
+        missing: {
+          FGA0001: {
+            equivalents: [
+              ["FGA0002", "FGA0003"],
+              ["FGA0002", "FGA0004"],
+            ],
+          },
+          FGA0005: { equivalents: [["FGA0002"]] },
+          FGA0002: {},
+        },
+      },
+    );
+    expect(opened).toHaveLength(1);
+    expect(opened[0].countsFor).toEqual(
+      new Map([
+        ["FGA0001", [["FGA0003"], ["FGA0004"]]],
+        ["FGA0005", [[]]],
+      ]),
+    );
+  });
+
   it("leaves the equivalents of a course with sections alone, unless one was accepted", () => {
     const before = {
       FGA0001: { ...A, equivalents: [["FGA0002"]] },

@@ -340,6 +340,32 @@ describe("a course left in the degree that had no section", () => {
     expect(notice()).not.toBeNull();
   });
 
+  it("keeps both ways to count for one course and the single way for another", async () => {
+    const missing = {
+      FGA0001: {
+        equivalents: [
+          ["FGA0002", "FGA0003"],
+          ["FGA0002", "FGA0004"],
+        ],
+      },
+      FGA0005: { equivalents: [["FGA0002"]] },
+      FGA0002: {},
+    };
+    const section = { sections: { "01": "35M12" } };
+    const old = { ...before, FGA0003: section, FGA0004: section };
+    const list = "/#d=FGA0001,FGA0005&c=gama&s=disciplinas";
+    await visit(old, { hash: list, missing });
+    await visit({ ...old, FGA0002: section }, { at: LATER, missing });
+    const card = within(notice() as HTMLElement);
+    expect(
+      card.getByText(
+        "FGA0002 conta como Nome Fga0001, junto com Nome Fga0003 ou Nome Fga0004.",
+      ),
+    ).toBeTruthy();
+    expect(card.getByText("FGA0002 conta como Nome Fga0005.")).toBeTruthy();
+    expect(card.getAllByText(/turma 01/)).toHaveLength(1);
+  });
+
   it("goes to the equivalents for one on the list, and asks nothing once accepted", async () => {
     const missing = {
       FGA0001: { equivalents: [["FGA0002", "FGA0003"], ["FGA0004"]] },
