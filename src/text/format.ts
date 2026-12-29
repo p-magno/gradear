@@ -57,7 +57,7 @@ export function spansOf(meetings: readonly Meeting[]): TimeSpan[] {
 }
 
 /** "ter e qui 14:00–15:50" */
-export function describeTimes({ meetings }: Section): string {
+export function describeTimes({ meetings }: Pick<Section, "meetings">): string {
   const daysByHours = new Map<string, string[]>();
   for (const { day, starts, ends } of spansOf(meetings)) {
     const hours = `${starts}–${ends}`;

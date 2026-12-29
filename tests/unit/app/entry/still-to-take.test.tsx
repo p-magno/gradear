@@ -296,6 +296,8 @@ describe("StillToTake", () => {
         </WorkspaceProvider>,
       );
       await list();
+      // The campus goes to the address in an effect, right after the list is on the screen.
+      await act(async () => undefined);
     }
     const letters = () =>
       only(["FGA0146", "ESTRUTURAS DE DADOS 1"], ["MAT0026", "CÁLCULO 2"]);
