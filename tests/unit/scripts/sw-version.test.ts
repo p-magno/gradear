@@ -15,7 +15,7 @@ let cwd: string;
 
 beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), "sw-version-"));
-  for (const folder of ["brand", "icons", "scenery"]) {
+  for (const folder of ["brand", "icons", "scenery", "sounds"]) {
     mkdirSync(join(cwd, "public", folder), { recursive: true });
     writeFileSync(join(cwd, "public", folder, "a.png"), folder);
   }
@@ -65,6 +65,9 @@ describe("write-sw-version", () => {
     expect(first).toBeDefined();
     expect(picturesOf(run({ GITHUB_SHA: "fedcba9876543210" }))).toBe(first);
     writeFileSync(join(cwd, "public/scenery/a.png"), "repainted");
-    expect(picturesOf(run())).not.toBe(first);
+    const second = picturesOf(run());
+    expect(second).not.toBe(first);
+    writeFileSync(join(cwd, "public/sounds/a.png"), "recorded again");
+    expect(picturesOf(run())).not.toBe(second);
   });
 });
