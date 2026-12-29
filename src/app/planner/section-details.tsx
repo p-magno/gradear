@@ -154,10 +154,7 @@ export function SectionDetails({
           );
         })}
       </ul>
-      <ChangesFootnote
-        shown={hasAnyBadge}
-        at={changes?.at || offering.collectedAt}
-      />
+      <ChangesFootnote shown={hasAnyBadge} at={offering.collectedAt} />
       {reviewsPublished && (
         <div className="border-t border-line pt-2">
           <OpinionSources

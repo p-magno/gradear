@@ -1,7 +1,8 @@
 import { KNOWN_CAMPUSES } from "../adapters/unb/campus";
 import type { Catalog } from "../adapters/unb/catalog";
-import { readOffering } from "../adapters/unb/offering";
+import { type Offering, readOffering } from "../adapters/unb/offering";
 import type { World } from "../equivalents/alternatives";
+import { describeTimes } from "../text/format";
 import {
   type Following,
   type Seen,
@@ -13,6 +14,12 @@ import {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const VERSION = 1;
+
+function isValidDay(text: unknown): text is string {
+  if (typeof text !== "string" || !DAY.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
 
 /** Minimal reference snapshot of a term's offering: no professors, rooms, seats or ratings. */
 export interface Baseline {
@@ -76,7 +83,15 @@ export function buildBaseline(
   }
   const term = offeringFiles[0].term;
   const units: Record<string, string> = {};
-  const courses: Record<string, SeenCourse> = {};
+  const courses = new Map<
+    string,
+    {
+      at: string;
+      name: string;
+      unit: string | null;
+      sections: Map<string, { week: string; at: string }>;
+    }
+  >();
 
   for (const rawFile of offeringFiles) {
     if (rawFile.term !== term) {
@@ -97,28 +112,29 @@ export function buildBaseline(
       if (unit && (!units[unit] || offering.collectedAt < units[unit])) {
         units[unit] = offering.collectedAt;
       }
-      const existing = courses[code];
+      const existing = courses.get(code);
       const name =
         list.offered.get(code)?.name ??
         catalog.courses.get(code)?.name ??
         existing?.name ??
         code;
-      courses[code] = existing
-        ? {
-            at:
-              offering.collectedAt < existing.at
-                ? offering.collectedAt
-                : existing.at,
-            name,
-            unit: unit ?? existing.unit,
-            sections: { ...existing.sections, ...sections },
-          }
-        : {
-            at: offering.collectedAt,
-            name,
-            unit,
-            sections,
-          };
+      const entry = existing ?? {
+        at: offering.collectedAt,
+        name,
+        unit,
+        sections: new Map<string, { week: string; at: string }>(),
+      };
+      if (offering.collectedAt < entry.at) entry.at = offering.collectedAt;
+      entry.name = name;
+      entry.unit = unit ?? entry.unit;
+      // Same rule as mergeOfferings: when a section is in two files, the newer reading wins.
+      for (const [id, week] of Object.entries(sections)) {
+        const prev = entry.sections.get(id);
+        if (!prev || offering.collectedAt >= prev.at) {
+          entry.sections.set(id, { week, at: offering.collectedAt });
+        }
+      }
+      courses.set(code, entry);
     }
   }
 
@@ -129,7 +145,19 @@ export function buildBaseline(
       Object.entries(units).sort(([a], [b]) => a.localeCompare(b)),
     ),
     courses: Object.fromEntries(
-      Object.entries(courses).sort(([a], [b]) => a.localeCompare(b)),
+      [...courses.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([code, { at, name, unit, sections }]): [string, SeenCourse] => [
+          code,
+          {
+            at,
+            name,
+            unit,
+            sections: Object.fromEntries(
+              [...sections.entries()].map(([id, { week }]) => [id, week]),
+            ),
+          },
+        ]),
     ),
   };
 }
@@ -165,7 +193,7 @@ export function parseBaseline(text: string, expectedTerm: string): Baseline {
   }
   const unitEntries = Object.entries(file.units as Record<string, unknown>);
   for (const [unit, day] of unitEntries) {
-    if (!unit.trim() || typeof day !== "string" || !DAY.test(day)) {
+    if (!unit.trim() || !isValidDay(day)) {
       throw new Error(
         `Invalid baseline file: invalid unit entry "${unit}" -> ${String(day)}`,
       );
@@ -179,6 +207,26 @@ export function parseBaseline(text: string, expectedTerm: string): Baseline {
     throw new Error("Invalid baseline file: missing or invalid courses map");
   }
   const rawCourses = file.courses as Record<string, unknown>;
+  for (const [code, entry] of Object.entries(rawCourses)) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      throw new Error(`Invalid baseline file: invalid course entry "${code}"`);
+    }
+    const { at, sections } = entry as { at?: unknown; sections?: unknown };
+    if (!isValidDay(at)) {
+      throw new Error(
+        `Invalid baseline file: invalid date "${String(at)}" for course "${code}"`,
+      );
+    }
+    if (
+      typeof sections !== "object" ||
+      sections === null ||
+      Array.isArray(sections)
+    ) {
+      throw new Error(
+        `Invalid baseline file: invalid sections map for course "${code}"`,
+      );
+    }
+  }
   const courses = readSeen(
     JSON.stringify({
       version: VERSION,
@@ -387,7 +435,7 @@ export function readBaselineChanges(
       continue;
     }
     const item = value as Partial<Record<keyof CourseChanges, unknown>>;
-    if (typeof item.since !== "string" || !DAY.test(item.since)) continue;
+    if (!isValidDay(item.since)) continue;
     const opened = isStringArray(item.opened) ? item.opened : undefined;
     const placed = isStringArray(item.placed) ? item.placed : undefined;
     const moved = isStringRecord(item.moved) ? item.moved : undefined;
@@ -440,18 +488,105 @@ export function sectionBadgeFor(
   return null;
 }
 
+/**
+ * Checks every entry of `changes.json` against the loaded `offering`, so stale cache or mid-deploy
+ * skew between the two files never shows a contradictory badge or notice (ADR 0064).
+ */
+export function reconcileBaselineChanges(
+  changes: BaselineChanges,
+  offering: Offering,
+): BaselineChanges {
+  const offeredByCourse = new Map(
+    offering.courses.map((course) => [
+      course.code,
+      new Map(course.sections.map((section) => [section.id, section])),
+    ]),
+  );
+  const unplacedByCourse = new Map(
+    Object.entries(offering.unplaced).map(([code, ids]) => [
+      code,
+      new Set(ids),
+    ]),
+  );
+  const hasInOffering = (code: string, id: string) =>
+    (offeredByCourse.get(code)?.has(id) ?? false) ||
+    (unplacedByCourse.get(code)?.has(id) ?? false);
+
+  const courses: Record<string, CourseChanges> = {};
+  for (const [code, info] of Object.entries(changes.courses)) {
+    const offered = offeredByCourse.get(code);
+    const unplacedIds = unplacedByCourse.get(code);
+
+    const opened = info.opened?.filter((id) => offered?.has(id) ?? false);
+    const openedSet = new Set(opened ?? []);
+    const placed = info.placed?.filter((id) => openedSet.has(id));
+
+    const movedEntries = Object.entries(info.moved ?? {}).filter(
+      ([id, was]) => {
+        const section = offered?.get(id);
+        return section !== undefined && describeTimes(section) !== was;
+      },
+    );
+    const goneEntries = Object.entries(info.gone ?? {}).filter(
+      ([id]) => !hasInOffering(code, id),
+    );
+    const unplacedEntries = Object.entries(info.unplaced ?? {}).filter(
+      ([id]) => unplacedIds?.has(id) ?? false,
+    );
+    const renamedEntries = Object.entries(info.renamed ?? {}).filter(
+      ([id, { code: newCode }]) =>
+        !hasInOffering(code, id) &&
+        (offeredByCourse.get(newCode)?.has(id) ?? false),
+    );
+
+    const kept: CourseChanges = {
+      since: info.since,
+      ...(opened && opened.length > 0 && { opened }),
+      ...(placed && placed.length > 0 && { placed }),
+      ...(movedEntries.length > 0 && {
+        moved: Object.fromEntries(movedEntries),
+      }),
+      ...(goneEntries.length > 0 && { gone: Object.fromEntries(goneEntries) }),
+      ...(unplacedEntries.length > 0 && {
+        unplaced: Object.fromEntries(unplacedEntries),
+      }),
+      ...(renamedEntries.length > 0 && {
+        renamed: Object.fromEntries(renamedEntries),
+      }),
+    };
+    if (
+      kept.opened ||
+      kept.moved ||
+      kept.gone ||
+      kept.unplaced ||
+      kept.renamed
+    ) {
+      courses[code] = kept;
+    }
+  }
+  return { ...changes, courses };
+}
+
 /** Course-level summary badge for a picker or curriculum row, filtered to visible section ids. */
 export function courseHasChange(
   changes: BaselineChanges,
   course: string,
   sectionIds?: readonly string[],
-): { readonly kind: "opened" | "moved"; readonly since: string } | null {
+): {
+  readonly kind: "opened" | "placed" | "moved";
+  readonly since: string;
+} | null {
   const info = changes.courses[course];
   if (!info) return null;
   const visible = sectionIds ? new Set(sectionIds) : null;
-  const hasOpened =
-    info.opened?.some((id) => !visible || visible.has(id)) ?? false;
-  if (hasOpened) return { kind: "opened", since: info.since };
+  const visibleOpened = (info.opened ?? []).filter(
+    (id) => !visible || visible.has(id),
+  );
+  if (visibleOpened.length > 0) {
+    const placedSet = new Set(info.placed ?? []);
+    const allPlaced = visibleOpened.every((id) => placedSet.has(id));
+    return { kind: allPlaced ? "placed" : "opened", since: info.since };
+  }
   const hasMoved = Object.keys(info.moved ?? {}).some(
     (id) => !visible || visible.has(id),
   );

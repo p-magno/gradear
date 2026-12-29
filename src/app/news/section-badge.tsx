@@ -18,7 +18,9 @@ import { useTourOn } from "../tour/state";
 function badgeLabel(badge: SectionBadge): string {
   const day = shortBrazilianDay(badge.since);
   const after = day ? ` depois de ${day}` : "";
-  if (badge.kind === "placed") return `ganhou horário${after}`;
+  if (badge.kind === "placed") {
+    return `já existia e agora entra nas grades${after}`;
+  }
   if (badge.kind === "moved") return `horário mudou${after}`;
   return `abriu${after}`;
 }
@@ -75,13 +77,17 @@ export function CourseChangeBadge({
     change.kind === "moved"
       ? "bg-mid-soft text-mid"
       : "bg-accent-soft text-accent";
+  const label =
+    change.kind === "moved"
+      ? `horário mudou${after}`
+      : change.kind === "placed"
+        ? `turma já existia e agora entra nas grades${after}`
+        : `abriu turma${after}`;
   return (
     <span
       className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}
     >
-      {change.kind === "moved"
-        ? `horário mudou${after}`
-        : `abriu turma${after}`}
+      {label}
     </span>
   );
 }
@@ -119,7 +125,7 @@ function describeLost(item: LostSavedSection, name: string): string {
     return `${name}, turma ${item.id} parece ter mudado para o código ${item.now.code}${after}, no mesmo horário.`;
   }
   if (item.now.kind === "unplaced") {
-    return `${name}, turma ${item.id} (era ${item.was}) ficou sem horário${after} e não entra nas grades.`;
+    return `${name}, turma ${item.id} (era ${item.was}) continua na lista${after}, mas sem o horário ou a carga horária, e não entra nas grades.`;
   }
   return `${name}, turma ${item.id} (era ${item.was}) saiu da lista${after}.`;
 }
@@ -143,7 +149,7 @@ export function LostSavedNotice() {
   ];
   const lost = lostSavedIn(changes, savedKeys);
   if (lost.length === 0) return null;
-  const day = brazilianDay(changes.at || offering.collectedAt);
+  const day = brazilianDay(offering.collectedAt);
   return (
     <div
       role="status"

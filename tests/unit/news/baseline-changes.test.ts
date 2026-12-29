@@ -312,14 +312,26 @@ describe("computeBaselineChanges", () => {
         {
           at: DEC21,
           courses: {
-            LET0468: { unit: "LET", name: "FRANCÊS 1", sections: { "01": "24M12" } },
-            LET0555: { unit: "LET", name: "FRANCÊS 1", sections: { "01": "24M12" } },
+            LET0468: {
+              unit: "LET",
+              name: "FRANCÊS 1",
+              sections: { "01": "24M12" },
+            },
+            LET0555: {
+              unit: "LET",
+              name: "FRANCÊS 1",
+              sections: { "01": "24M12" },
+            },
           },
         },
       ]);
       const now = makeWorld(
         {
-          LET0555: { unit: "LET", name: "FRANCÊS 1", sections: { "01": "24M12" } },
+          LET0555: {
+            unit: "LET",
+            name: "FRANCÊS 1",
+            sections: { "01": "24M12" },
+          },
         },
         JAN18,
       );

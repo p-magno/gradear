@@ -22,11 +22,13 @@ export function Codes({
   names,
   term,
   changes,
+  collectedAt,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   term: string;
   changes?: BaselineChanges;
+  collectedAt?: string;
 }) {
   const [message, setMessage] = useState("");
   const hasAnyBadge =
@@ -106,7 +108,7 @@ export function Codes({
           </li>
         ))}
       </ul>
-      <ChangesFootnote shown={hasAnyBadge} at={changes?.at} />
+      <ChangesFootnote shown={hasAnyBadge} at={collectedAt} />
       <p role="status" className="text-sm text-ink-muted">
         {message}
       </p>

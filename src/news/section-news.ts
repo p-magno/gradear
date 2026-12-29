@@ -216,6 +216,7 @@ function isNewCodeOf(
   const known = seen[old];
   return (
     !list.has(old) &&
+    !seen[code]?.sections[id] &&
     known.at <= list.at &&
     known.sections[id] === weekText(week) &&
     (known.name === name ||
@@ -353,7 +354,9 @@ export function sectionNews(seen: Seen, following: Following): SectionNews {
 /** The Courses with something to tell. */
 export function unreadIn({ changed, opened }: SectionNews): Set<string> {
   return new Set([
-    ...changed.map(({ course }) => course),
+    ...changed.flatMap(({ course, now }) =>
+      now.kind === "renamed" ? [course, now.code] : [course],
+    ),
     ...opened.map(({ code }) => code),
   ]);
 }

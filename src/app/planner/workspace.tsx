@@ -50,6 +50,7 @@ import { type CurriculaState, loadCurricula } from "./use-curricula";
 import { usePlan } from "./use-plan";
 import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
+import { reconcileBaselineChanges } from "../../news/baseline-changes";
 import { useChanges } from "../news/use-changes";
 import { useTourOn } from "../tour/state";
 import { useRecord, takenOf } from "./use-transcript";
@@ -167,7 +168,11 @@ function useWorkspaceState(
   spawn?: () => Worker,
 ) {
   const [decided, save] = useChoices();
-  const changes = useChanges(offering.term);
+  const rawChanges = useChanges(offering.term);
+  const changes = useMemo(
+    () => reconcileBaselineChanges(rawChanges, offering),
+    [rawChanges, offering],
+  );
   const choices = useMemo(
     () =>
       decided.campuses.length > 0

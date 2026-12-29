@@ -160,6 +160,7 @@ export function Ready() {
         names={names}
         term={offering.term}
         changes={changes}
+        collectedAt={offering.collectedAt}
       />
       {request && (
         <Backups
