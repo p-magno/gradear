@@ -6,7 +6,10 @@ const SHELL = "/";
 const DATA = "/data/term.json";
 // Fetched only when the student opens the choice of the degree, so it is not part of the install.
 const LAZY_DATA = "/data/curricula.json";
-const isData = (pathname) => pathname === DATA || pathname === LAZY_DATA;
+// Small diff since the December reference list: fetched in parallel, cached for offline use.
+const CHANGES_DATA = "/data/changes.json";
+const isData = (pathname) =>
+  pathname === DATA || pathname === LAZY_DATA || pathname === CHANGES_DATA;
 const STATIC = "/_next/static/";
 const HASHED = /\/_next\/static\/[^"'\\\s)]+/g;
 // Only for browsers without modules, which do not run service workers either.

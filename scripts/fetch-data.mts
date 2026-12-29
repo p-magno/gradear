@@ -1,3 +1,4 @@
+import "./resolve-ts.mts";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -35,6 +36,11 @@ import {
   type TraitId,
   TRAIT_IDS,
 } from "../src/adapters/unb/reviews.ts";
+
+const { readCatalog } = await import("../src/adapters/unb/catalog.ts");
+const { readOffering } = await import("../src/adapters/unb/offering.ts");
+const { computeBaselineChanges, emptyBaselineChanges, parseBaseline } =
+  await import("../src/news/baseline-changes.ts");
 
 // Puts the data where the site serves them (ADR 0016), from the first source available:
 //   GRADEAR_DATA_DIR    a local clone of gradear-dados
@@ -548,6 +554,45 @@ const compressed = gzipSync(text, { level: 9 }).length;
 checkSize(compressed);
 writeFileSync("public/data/term.json", text);
 
+// Diff against the December reference list, kept in its own small file so term.json keeps its
+// format and weight (ADR 0064). Missing baseline warns and turns badges off; invalid stops build.
+const baselineFile =
+  process.env.GRADEAR_BASELINE_FILE ||
+  (dir
+    ? join(dir, "data/baseline", `${offering.term}.json`)
+    : "data/sample/baseline.json");
+let changes = emptyBaselineChanges(offering.term, offering.collectedAt);
+if (existsSync(baselineFile)) {
+  const baseline = parseBaseline(
+    readFileSync(baselineFile, "utf8"),
+    offering.term,
+  );
+  const parsedCatalog = readCatalog({ offering, catalog });
+  const currentUnitDates = new Map<string, string>();
+  for (const rawFile of files) {
+    for (const course of rawFile.courses as readonly { code: string }[]) {
+      const unit = parsedCatalog.courses.get(course.code)?.unit;
+      if (!unit) continue;
+      const prev = currentUnitDates.get(unit);
+      if (!prev || rawFile.collectedAt > prev) {
+        currentUnitDates.set(unit, rawFile.collectedAt);
+      }
+    }
+  }
+  changes = computeBaselineChanges(
+    baseline,
+    { offering: readOffering(offering), catalog: parsedCatalog },
+    currentUnitDates,
+  );
+} else {
+  console.warn(
+    `No baseline file at ${baselineFile}: section change badges since December are off.`,
+  );
+}
+const changesText = JSON.stringify(changes);
+const changesCompressed = gzipSync(changesText, { level: 9 }).length;
+writeFileSync("public/data/changes.json", changesText);
+
 // The curricula have a file of their own, which the page only reads when the student opens the
 // choice of the degree. Without the folder the build goes on and the screen says so.
 const curriculaTexts = loadCurricula();
@@ -579,5 +624,5 @@ if (curriculaTexts) {
   curriculaNote = `${valid.length} curricula`;
 }
 console.log(
-  `Data ready: ${sample ? "invented sample" : "gradear-dados"}, ${files.length} offering ${files.length === 1 ? "file" : "files"}, term.json ${(text.length / 1024).toFixed(0)} KB, ${(compressed / 1024).toFixed(0)} KB compressed, ${curriculaNote}`,
+  `Data ready: ${sample ? "invented sample" : "gradear-dados"}, ${files.length} offering ${files.length === 1 ? "file" : "files"}, term.json ${(text.length / 1024).toFixed(0)} KB, ${(compressed / 1024).toFixed(0)} KB compressed, changes.json ${(changesCompressed / 1024).toFixed(2)} KB compressed (${Object.keys(changes.courses).length} changed), ${curriculaNote}`,
 );
