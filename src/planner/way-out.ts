@@ -16,11 +16,15 @@ export interface Clash {
   readonly trip: boolean;
 }
 
+/** More options than this are a list to read, not a choice. */
+const MOST = 6;
+
 /** Required Courses that, once optional, let Schedules appear: never more of them than needed. */
 export interface Drop {
   readonly courses: readonly string[];
+  /** At least one: an option is only here when a Schedule was seen. */
   readonly found: number;
-  /** False when the time ended while counting: there are at least `found`. */
+  /** False when the time ended before the count did: there are at least `found`. */
   readonly complete: boolean;
 }
 
@@ -31,8 +35,10 @@ export interface DeadEnd {
   readonly tooManyCredits: boolean;
   /** No pair clashes and the credits are fine, but the whole set does not fit. */
   readonly together: boolean;
-  /** False when the time ended first: having no `drops` then proves nothing. */
+  /** False when the time ended first: there may be other `drops`, or some when there are none. */
   readonly searched: boolean;
+  /** There are other options as small as these, left out of `drops`. */
+  readonly more: boolean;
 }
 
 export interface WayOut {
@@ -183,7 +189,10 @@ function without(
   return [ordered, { ...asked, required }];
 }
 
-/** All the sets of the smallest size that works; `seen` is false when the time ended first. */
+/**
+ * The sets of the smallest size that works, up to one more than the options to give. `seen` is
+ * false when the time ended first.
+ */
 function smallestSets(
   candidates: readonly Candidate[],
   asked: Asked,
@@ -202,6 +211,7 @@ function smallestSets(
       const answer = fits(...without(gone, candidates, asked), outOfTime);
       if (answer === null) return { sets, seen: false };
       if (answer) sets.push(gone);
+      if (sets.length > MOST) return { sets, seen: true };
     }
     if (sets.length > 0) break;
   }
@@ -229,7 +239,10 @@ export function wayOut(
   );
   const smallest = smallestSets(candidates, asked, clashes, outOfTime);
   const drops = smallest.sets
+    .slice(0, MOST)
     .map((courses) => {
+      // `fits` already saw one Schedule: without time to count, that is what is known.
+      if (outOfTime()) return { courses, found: 1, complete: false };
       const [ordered, rules] = without(courses, candidates, asked);
       const { found, complete } = generateSchedules(
         ordered,
@@ -237,7 +250,7 @@ export function wayOut(
         () => null,
         outOfTime,
       );
-      return { courses, found, complete };
+      return { courses, found: Math.max(1, found), complete };
     })
     .sort((a, b) => b.found - a.found);
   return {
@@ -252,6 +265,7 @@ export function wayOut(
         present.length > 1 &&
         present.length === asked.required.length,
       searched: smallest.seen,
+      more: smallest.sets.length > MOST,
     },
   };
 }

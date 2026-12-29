@@ -10,19 +10,20 @@ When no schedule exists, the site looked for one required course that, made opti
 
 Delegated by the owner, reversible.
 
-- **At zero, the planner looks for the smallest sets of required courses to let go,** and shows every set of that size. It tries one course, then two, and so on. It only does so when the search saw everything and found nothing.
+- **At zero, the planner looks for the smallest sets of required courses to let go,** and shows the sets of that size. It tries one course, then two, and so on. It only does so when the search saw everything and found nothing.
 - **The screen names the courses that clash, with the day and the hour.** Two courses clash when no section of one goes with any section of the other, by the hour or by the trip between campuses (ADR 0002). Courses that all clash at the same time are told once.
-- **One button for each choice.** A touch makes the other courses "Se couber" and the search runs again. They stay on the list, so nothing is lost and the student may go back. The button says "Ficar com" when naming what stays is shorter than naming what goes.
-- **At most six buttons,** the ones with more schedules first, and a line says when there are others.
-- **Each reason is said only when it was proved.** Too many credits is told apart from a clash: the same courses, with no class time, still do not fit. When no pair clashes alone and the credits are fine, the screen says that the set does not fit together.
+- **One button for each choice.** A touch makes the other courses "Se couber" and the search runs again. They stay on the list, so nothing is lost and the student may go back. The button says "Ficar com" when naming what stays is shorter than naming what goes. When a course goes in every choice shown, each button names the ones that go, so that no course becomes optional in silence.
+- **At most six buttons.** They are the first six found in the order of the list, with more schedules first, and only their schedules are counted. A line says when there are others, or that there may be when the time ended.
+- **Each reason is said only when it was proved.** Too many credits is told apart from a clash: the same courses, with no class time, still do not fit. When no pair clashes alone and the credits are fine, the screen says that the set does not fit together. The limit of credits is blamed only when the credits are too many.
 - **The guided path shows the same way out** in place of the title, the grey button and "Ver melhores grades".
-- **The way out shares the 2.5 seconds of the search.** What was not proved in time is left out, and the screen says that the time ended.
+- **The way out shares the 2.5 seconds of the search.** What was not proved in time is left out, and the screen says that the time ended. A choice that was found but not counted says "pelo menos 1 grade".
 
 The calculation of the schedules, the limit of 32 credits and the format of the data stay as they were.
 
 ## Limits of this approach
 
 - **It knows the sections of the public file.** A section opened or moved on SIGAA after that is not there.
+- **The six choices follow the order of the list,** so with more than six the first course may go in all of them. The student makes another choice by hand.
 - **Only the smallest sets appear.** A student may prefer to let three light courses go instead of two, and does it by hand on the list.
 - **Pinned sections, blocked hours and the campus count as they are.** With pinned sections, the button that frees them comes first.
 - **A clash among three or more courses is not explained,** only stated.

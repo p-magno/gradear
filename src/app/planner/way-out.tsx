@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { type Drop, type ClashGroup, clashGroups } from "../../planner/way-out";
 import type { Plan } from "../../planner/plan";
 import { describeTimes, listOf, plural } from "../../text/format";
@@ -5,8 +6,6 @@ import { useWorkspace } from "./workspace";
 
 export const TOO_MANY_WEEKS =
   "São combinações demais e nenhuma apareceu a tempo. Fixe uma turma ou tire uma disciplina.";
-/** More buttons than this are a list to read, not a choice. */
-const MOST = 6;
 
 const COURSE_BUTTON =
   "min-h-11 rounded-control border border-line-strong bg-surface px-3 py-2 text-left text-sm md:min-h-9";
@@ -23,7 +22,8 @@ function clashText(group: ClashGroup, nameOf: (code: string) => string) {
 
 /**
  * The courses each option keeps, when that is the shorter way to say it: with three at the same
- * time, "fique com esta" is clearer than naming the two that go.
+ * time, "fique com esta" is clearer than naming the two that go. Not when a course goes in every
+ * option: no button would name it, and it would leave in silence.
  */
 function keptBy(drops: readonly Drop[]): string[][] | null {
   const involved = [...new Set(drops.flatMap(({ courses }) => courses))];
@@ -33,11 +33,28 @@ function keptBy(drops: readonly Drop[]): string[][] | null {
   const short = kept.every(
     (codes, i) => codes.length > 0 && codes.length <= drops[i].courses.length,
   );
-  return short ? kept : null;
+  const told = new Set(kept.flat());
+  return short && involved.every((code) => told.has(code)) ? kept : null;
+}
+
+/**
+ * For a button that leaves the screen with what it changes: the focus goes to the title, already
+ * with its new text, which is what a screen reader reads. By its id: `title` may still hold the
+ * one of a hidden panel when the address opened this one.
+ */
+function thenToTitle(change: () => void) {
+  flushSync(change);
+  document.getElementById("panel-title")?.focus({ preventScroll: true });
 }
 
 /** One button for each choice: a touch makes the others "Se couber", and the search runs again. */
-function Options({ drops }: { drops: readonly Drop[] }) {
+function Options({
+  drops,
+  others,
+}: {
+  drops: readonly Drop[];
+  others: string;
+}) {
   const { choices, choose, names } = useWorkspace();
   const nameOf = (code: string) => names.get(code) ?? code;
   const size = drops[0].courses.length;
@@ -50,14 +67,13 @@ function Options({ drops }: { drops: readonly Drop[] }) {
         : "Escolha com qual ficar:";
   }
   function letGo(courses: readonly string[]) {
-    choose({
-      wanted: choices.wanted.map((w) =>
-        courses.includes(w.code) ? { ...w, required: false } : w,
-      ),
-    });
-    // The button leaves the screen with the notice, so the focus goes to the title. By its id:
-    // `title` may still hold the one of a hidden panel when the address opened this one.
-    document.getElementById("panel-title")?.focus({ preventScroll: true });
+    thenToTitle(() =>
+      choose({
+        wanted: choices.wanted.map((w) =>
+          courses.includes(w.code) ? { ...w, required: false } : w,
+        ),
+      }),
+    );
   }
   return (
     <>
@@ -67,7 +83,7 @@ function Options({ drops }: { drops: readonly Drop[] }) {
           : `Para aparecer grade, ${size} obrigatórias precisam virar “Se couber”. ${which}`}
       </p>
       <ul className="space-y-2">
-        {drops.slice(0, MOST).map(({ courses, found, complete }, i) => (
+        {drops.map(({ courses, found, complete }, i) => (
           <li key={courses.join()}>
             <button
               type="button"
@@ -85,9 +101,7 @@ function Options({ drops }: { drops: readonly Drop[] }) {
           </li>
         ))}
       </ul>
-      {drops.length > MOST && (
-        <p className="text-sm">Há outras escolhas além destas {MOST}.</p>
-      )}
+      {others && <p className="text-sm">{others}</p>}
     </>
   );
 }
@@ -102,9 +116,21 @@ export function WayOut({ plan }: { plan: Plan }) {
   let noOption = "";
   if (!complete) noOption = TOO_MANY_WEEKS;
   else if (drops.length === 0) {
-    noOption = deadEnd?.searched
-      ? `Nenhuma disciplina da lista cabe sozinha: o Gradear monta até ${max} créditos por semestre. Troque alguma.`
-      : "Não deu tempo de achar quais tirar. Passe uma obrigatória para “Se couber” ou tire uma da lista.";
+    if (!deadEnd?.searched) {
+      noOption =
+        "Não deu tempo de achar quais tirar. Passe uma obrigatória para “Se couber” ou tire uma da lista.";
+    } else if (deadEnd.tooManyCredits) {
+      noOption = `Nenhuma disciplina da lista cabe sozinha: o Gradear monta até ${max} créditos por semestre. Troque alguma.`;
+    } else {
+      noOption =
+        "Só com estas disciplinas não sai grade. Troque alguma ou junte outra.";
+    }
+  }
+  let others = "";
+  if (deadEnd?.more) {
+    others = `Há outras escolhas além destas ${drops.length}.`;
+  } else if (!deadEnd?.searched) {
+    others = "O tempo acabou antes de olhar todas: pode haver outras.";
   }
   if (deadEnd && !(deadEnd.searched && noOption)) {
     reasons.push(
@@ -126,7 +152,7 @@ export function WayOut({ plan }: { plan: Plan }) {
       {Object.keys(choices.pinned).length > 0 && (
         <button
           type="button"
-          onClick={() => choose({ pinned: {} })}
+          onClick={() => thenToTitle(() => choose({ pinned: {} }))}
           className="min-h-11 rounded-control bg-accent px-3 text-sm font-medium text-on-accent md:min-h-9"
         >
           Soltar as turmas fixadas
@@ -135,7 +161,7 @@ export function WayOut({ plan }: { plan: Plan }) {
       {reasons.map((reason) => (
         <p key={reason}>{reason}</p>
       ))}
-      {noOption ? <p>{noOption}</p> : <Options drops={drops} />}
+      {noOption ? <p>{noOption}</p> : <Options drops={drops} others={others} />}
     </div>
   );
 }

@@ -369,7 +369,7 @@ describe("other reasons for no schedule", () => {
         "Só com estas disciplinas não sai grade. Troque alguma ou junte outra.",
       ),
     ).toBeTruthy();
-    expect(said()).not.toMatch(/32|créditos/);
+    expect(said()).not.toMatch(/até 32|cabe sozinha|passam de/);
   });
 
   it("tells a trip between campuses from classes at the same time", async () => {
