@@ -30,3 +30,4 @@ and follows the numbering of the files in `docs/adr/`.
 - [0060. The week played by recorded instruments](0060-the-week-played-by-recorded-instruments.md)
 - [0061. Say what clashes, and let more than one course go](0061-say-what-clashes-and-let-more-than-one-course-go.md)
 - [0062. A course without a section shows what counts as it](0062-a-course-without-a-section-shows-what-counts-as-it.md)
+- [0063. Say what changed in the sections since the last visit](0063-say-what-changed-in-the-sections.md)

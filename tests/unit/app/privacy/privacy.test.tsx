@@ -17,6 +17,15 @@ describe("privacy page", () => {
     ).toBeTruthy();
   });
 
+  it("says what is kept to tell what changed in the sections, and how it is erased", () => {
+    render(<Privacy />);
+    expect(
+      screen.getByText(
+        "Para avisar quando uma turma abre, muda de horário ou sai da lista, este navegador guarda as turmas como você as viu por último: código, nome, departamento e horário das disciplinas da sua lista, das grades que você guardou, das que faltam no seu curso e das equivalentes. A comparação é feita aqui e nada disso é enviado. O botão “Apagar o histórico deste navegador” apaga essa cópia, e só o que você ainda tiver na lista ou nas grades é anotado de novo.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("says what stays on the device, what reaches a server and where the data come from", () => {
     render(<Privacy />);
     expect(

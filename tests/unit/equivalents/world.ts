@@ -68,6 +68,7 @@ export function worldOf(...specs: Spec[]): {
       collectedAt: "2026-12-19",
       courses: offered,
       skipped: [],
+      unplaced: {},
     },
   };
 }

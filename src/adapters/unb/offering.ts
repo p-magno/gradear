@@ -33,6 +33,8 @@ export interface Offering {
   readonly courses: readonly OfferedCourse[];
   /** What was published but cannot be placed in a Schedule, in Portuguese. */
   readonly skipped: readonly string[];
+  /** The same Sections by the code of the Course: they exist, without a time or without hours. */
+  readonly unplaced: Readonly<Record<string, readonly string[]>>;
 }
 
 /** UnB counts one credit for each 15 hours of workload. */
@@ -87,14 +89,17 @@ export function readOffering(json: unknown): Offering {
     throw new Error("This is not a UnB offering file of version 1");
   }
   const skipped: string[] = [];
+  const unplaced: Record<string, string[]> = {};
   const courses = json.courses.flatMap(({ code, name, hours, sections }) => {
     if (hours === null) {
       skipped.push(`${code}: carga horária desconhecida`);
+      unplaced[code] = sections.map(({ id }) => id);
       return [];
     }
     const placed = sections.flatMap(({ meetingTimes, period, ...section }) => {
       if (meetingTimes === "") {
         skipped.push(`${code} turma ${section.id}: sem horário publicado`);
+        (unplaced[code] ??= []).push(section.id);
         return [];
       }
       const dates = readPeriod(period);
@@ -122,5 +127,6 @@ export function readOffering(json: unknown): Offering {
     collectedAt: json.collectedAt,
     courses,
     skipped,
+    unplaced,
   };
 }
