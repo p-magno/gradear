@@ -98,6 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On iPhone, reopening Gradear or changing a course could make the schedule search fail even when schedules were available.
 - A mandatory course without a section shows another course that counts as it, with its sections and the button to accept it. With none, the screen gives the day of the list, how old the equivalences are and where to check on SIGAA (ADR 0062).
 - When no schedule fits, the site says which required courses clash, with the day and the hour, and offers the smallest set to make optional, even when more than one must go. The first screen of the path shows the same way out (ADR 0061).
 - "Uma semana possível" counts the courses of that week, not of the whole list.
