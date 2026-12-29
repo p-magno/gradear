@@ -484,5 +484,5 @@ const AREA_OF = new Map(
 
 /** Null for a unit that nobody placed yet. */
 export function areaOf(course: string): Area | null {
-  return AREA_OF.get(course.replace(/\d.*$/, "")) ?? null;
+  return AREA_OF.get(course.split(/\d/, 1)[0]) ?? null;
 }

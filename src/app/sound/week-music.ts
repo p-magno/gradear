@@ -255,7 +255,10 @@ function dayNotes(band: Band, picks: readonly Section[], day: number) {
 
 /** Eight notes drawn from the courses and the sections together, over the chord of Monday. */
 function signature(band: Band, picks: readonly Section[]): MusicNote[] {
-  const names = picks.map(({ course, id }) => `${course}-${id}`).sort();
+  // Not localeCompare: the order, and so the music, must be the same in every language.
+  const names = picks
+    .map(({ course, id }) => `${course}-${id}`)
+    .sort((a, b) => (a < b ? -1 : 1));
   const roll = dice(`schedule:${names.join("|")}`);
   const notes = Array.from({ length: 8 }, (_, n): MusicNote => ({
     plays: band.lead.plays,

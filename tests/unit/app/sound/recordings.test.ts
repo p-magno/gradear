@@ -38,7 +38,7 @@ describe("the recording of a note", () => {
   it("is asked for once, whatever the number of notes", () => {
     const kick = { plays: "kick", pitch: null, at: 0, loud: 1 } as const;
     const notes = [kick, { ...kick, plays: "clap" } as const, kick];
-    expect(recordingsOf({ notes })).toEqual(["clap", "kick"]);
+    expect(recordingsOf({ notes })).toEqual(["kick", "clap"]);
     expect(addressOf("kick")).toBe("/sounds/kick.mp3");
   });
 });

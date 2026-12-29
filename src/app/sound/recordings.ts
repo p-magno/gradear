@@ -28,7 +28,7 @@ export function recordingOf({
 
 /** Only what this music plays is downloaded. */
 export function recordingsOf({ notes }: Pick<WeekMusic, "notes">): string[] {
-  return [...new Set(notes.map((note) => recordingOf(note).file))].sort();
+  return [...new Set(notes.map((note) => recordingOf(note).file))];
 }
 
 export const addressOf = (file: string) => `/sounds/${file}.mp3`;

@@ -44,8 +44,8 @@ Ten real schedules of 2027.1, one for each area, rendered by the code of the sit
 | --- | --- | --- | --- | --- |
 | Exact sciences and computing | 33 KB | 5,330 Hz | 8.4 | 3.6 |
 | Engineering | 34 KB | 1,340 Hz | 6.9 | 2.4 |
-| Health | 57 KB | 1,131 Hz | 5.3 | 9.4 |
-| Life, earth and field | 37 KB | 3,077 Hz | 7.7 | 2.4 |
+| Health | 57 KB | 1,141 Hz | 5.3 | 9.4 |
+| Life, earth and field | 37 KB | 3,110 Hz | 8.1 | 2.3 |
 | Humanities | 85 KB | 696 Hz | 4.0 | 9.2 |
 | Education and psychology | 21 KB | 3,687 Hz | 6.0 | 2.0 |
 | Law, management and politics | 74 KB | 830 Hz | 5.3 | 5.6 |
@@ -55,9 +55,9 @@ Ten real schedules of 2027.1, one for each area, rendered by the code of the sit
 
 Brightness is the centre of the spectrum; notes at once is the mean of the notes held together, without the echo.
 
-- **Difference between two areas** (0 is the same; median of the 45 pairs): in the spectrum 0.43, against 0.01 of the sound of today and 0.12 of the prototype; in the rhythm 0.65, against 0.02 and 0.68. So the gain over the prototype is in the instruments, not in the rhythm.
+- **Difference between two areas** (0 is the same; median of the 45 pairs): in the spectrum 0.45, against 0.01 of the sound of today and 0.12 of the prototype; in the rhythm 0.65, against 0.02 and 0.68. So the gain over the prototype is in the instruments, not in the rhythm.
 - **Closest pairs**: exact sciences and education in the rhythm (0.16), and law and design in the spectrum (0.07). They are the first to listen to.
-- **Loudness**: the ten are between -18.9 and -17.9 LUFS. In 50 other schedules, drawn from the offering, between -20.2 and -15.7, and the highest peak was -1.4 dB, so nothing breaks. It is about 12 dB louder than the sound of today.
+- **Loudness**: the ten are between -18.9 and -17.2 LUFS. In 50 other schedules, drawn from the offering, between -20.2 and -15.7, and the highest peak was -1.4 dB, so nothing breaks. It is about 12 dB louder than the sound of today.
 
 ## Consequences
 
