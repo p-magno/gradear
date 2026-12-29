@@ -9,6 +9,7 @@ import {
   lostSavedIn,
   parseBaseline,
   readBaselineChanges,
+  reconcileBaselineChanges,
   sectionBadgeFor,
   shortBrazilianDay,
 } from "../../../src/news/baseline-changes";
@@ -121,6 +122,56 @@ describe("buildBaseline and parseBaseline", () => {
     expect(() =>
       parseBaseline(JSON.stringify({ ...good, courses: null }), "2027.1"),
     ).toThrow(/courses/i);
+    // Item 6: impossible dates and sections as array must fail the build
+    expect(() =>
+      parseBaseline(
+        JSON.stringify({ ...good, units: { FCTE: "2026-99-99" } }),
+        "2027.1",
+      ),
+    ).toThrow(/unit/i);
+    expect(() =>
+      parseBaseline(
+        JSON.stringify({
+          ...good,
+          courses: {
+            FGA0001: { ...good.courses.FGA0001, at: "2026-99-99" },
+          },
+        }),
+        "2027.1",
+      ),
+    ).toThrow(/invalid/i);
+    expect(() =>
+      parseBaseline(
+        JSON.stringify({
+          ...good,
+          courses: {
+            FGA0001: { ...good.courses.FGA0001, sections: [] },
+          },
+        }),
+        "2027.1",
+      ),
+    ).toThrow(/sections|invalid/i);
+  });
+
+  it("keeps the newer reading when the same section appears in two files (same rule as mergeOfferings)", () => {
+    // Newer file comes first in array order, older file comes second
+    const baseline = makeBaseline([
+      {
+        at: DEC21,
+        courses: {
+          FGA0001: { sections: { "01": "35T23" } },
+        },
+      },
+      {
+        at: DEC19,
+        courses: {
+          FGA0001: { sections: { "01": "24M12" } },
+        },
+      },
+    ]);
+    expect(baseline.courses.FGA0001.at).toBe(DEC19);
+    // Must keep 35T23 (from DEC21), not 24M12 (from DEC19)
+    expect(baseline.courses.FGA0001.sections["01"]).toBe("0.c0.0.c0.0.0");
   });
 });
 
@@ -256,6 +307,30 @@ describe("computeBaselineChanges", () => {
       });
     });
 
+    it("marks old code as gone (not renamed) when the other code already had that section in the baseline", () => {
+      const baseline = makeBaseline([
+        {
+          at: DEC21,
+          courses: {
+            LET0468: { unit: "LET", name: "FRANCÊS 1", sections: { "01": "24M12" } },
+            LET0555: { unit: "LET", name: "FRANCÊS 1", sections: { "01": "24M12" } },
+          },
+        },
+      ]);
+      const now = makeWorld(
+        {
+          LET0555: { unit: "LET", name: "FRANCÊS 1", sections: { "01": "24M12" } },
+        },
+        JAN18,
+      );
+      const diff = computeBaselineChanges(baseline, now);
+      expect(diff.courses.LET0468).toEqual({
+        since: DEC21,
+        gone: { "01": "seg e qua 08:00–09:50" },
+      });
+      expect(diff.courses.LET0555).toBeUndefined();
+    });
+
     it("keeps quiet when only professor, room, seats or meeting-time order changed", () => {
       const baseline = makeBaseline([{ at: DEC19, courses: { FGA0001: A2 } }]);
       const now = makeWorld(
@@ -388,6 +463,10 @@ describe("browser reader and UI helpers", () => {
       kind: "opened",
       since: DEC19,
     });
+    expect(courseHasChange(changes, "FGA0001", ["03"])).toEqual({
+      kind: "placed",
+      since: DEC19,
+    });
     expect(courseHasChange(changes, "FGA0001", ["01"])).toEqual({
       kind: "moved",
       since: DEC19,
@@ -412,5 +491,84 @@ describe("browser reader and UI helpers", () => {
         now: { kind: "renamed", code: "MAT0099" },
       },
     ]);
+  });
+
+  it("reconciles stale changes.json against newer term.json and newer changes.json against stale term.json", () => {
+    const staleChanges = readBaselineChanges(
+      {
+        version: 1,
+        term: "2027.1",
+        at: JAN18,
+        courses: {
+          FGA0001: {
+            since: DEC19,
+            // 01 is back in offering -> must not stay gone; 02 is truly absent -> stays gone
+            gone: {
+              "01": "seg e qua 08:00–09:50",
+              "02": "ter e qui 14:00–15:50",
+            },
+            // 03 moved back to its original time -> must be silenced; 04 still has different time -> stays
+            moved: {
+              "03": "seg e qua 08:00–09:50",
+              "04": "seg e qua 08:00–09:50",
+            },
+            // 05 is not in offering (stale term.json or removed) -> silenced; 06 is in offering -> stays
+            opened: ["05", "06"],
+            placed: ["05", "06"],
+            // 07 is back in offering -> silenced; 08 is in unplaced -> stays
+            unplaced: {
+              "07": "seg e qua 08:00–09:50",
+              "08": "seg e qua 08:00–09:50",
+            },
+          },
+          FGA0010: {
+            since: DEC19,
+            renamed: {
+              // old still exists in offering -> silenced
+              "01": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
+              // old gone, new missing -> silenced
+              "02": { was: "seg e qua 08:00–09:50", code: "FGA0099" },
+              // old gone, new exists with same section -> stays
+              "03": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
+            },
+          },
+        },
+      },
+      "2027.1",
+    );
+
+    const { offering } = makeWorld(
+      {
+        FGA0001: {
+          sections: {
+            "01": "24M12",
+            "03": "24M12",
+            "04": "35N12",
+            "06": "46T23",
+            "07": "24M12",
+            "08": "",
+          },
+        },
+        FGA0010: { sections: { "01": "24M12" } },
+        FGA0020: { sections: { "01": "24M12", "03": "24M12" } },
+      },
+      JAN18,
+    );
+
+    const reconciled = reconcileBaselineChanges(staleChanges, offering);
+    expect(reconciled.courses.FGA0001).toEqual({
+      since: DEC19,
+      opened: ["06"],
+      placed: ["06"],
+      moved: { "04": "seg e qua 08:00–09:50" },
+      gone: { "02": "ter e qui 14:00–15:50" },
+      unplaced: { "08": "seg e qua 08:00–09:50" },
+    });
+    expect(reconciled.courses.FGA0010).toEqual({
+      since: DEC19,
+      renamed: {
+        "03": { was: "seg e qua 08:00–09:50", code: "FGA0020" },
+      },
+    });
   });
 });

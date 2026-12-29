@@ -25,7 +25,10 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-function stubTermAndChanges(term: unknown, changes: unknown | "fail") {
+function stubTermAndChanges(
+  term: unknown,
+  changes: unknown | "fail" | "broken-json",
+) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input);
     if (url.includes("/data/term.json")) {
@@ -36,6 +39,12 @@ function stubTermAndChanges(term: unknown, changes: unknown | "fail") {
     }
     if (url.includes("/data/changes.json")) {
       if (changes === "fail") return new Response("missing", { status: 404 });
+      if (changes === "broken-json") {
+        return new Response("{ broken json", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
       return new Response(JSON.stringify(changes), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -122,17 +131,133 @@ describe("baseline change badges on a clean browser", () => {
     ).toBeTruthy();
   });
 
-  it("still renders schedules normally with no badges when changes.json fails or is invalid", async () => {
+  it("still renders schedules normally with no badges when changes.json fails or has broken JSON", async () => {
+    for (const answer of ["fail", "broken-json"] as const) {
+      window.history.replaceState(
+        null,
+        "",
+        "/#d=FGA0001&c=gama&s=semana&a=FGA0001-01",
+      );
+      stubTermAndChanges(term, answer);
+      render(<Planner spawn={spawn} />);
+      expect(
+        await screen.findByRole("heading", { name: "Sua semana" }),
+      ).toBeTruthy();
+      expect(screen.queryByText(/depois de/i)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("uses offering.collectedAt (not a newer changes.at) in footnote and lost-section notice", async () => {
+    const partialTerm = rawTerm(
+      rawList(
+        {
+          FGA0001: {
+            name: "ESTRUTURAS DE DADOS 1",
+            sections: { "01": "24M12", "02": "35T23" },
+          },
+        },
+        "2026-12-19",
+      ),
+    );
     window.history.replaceState(
       null,
       "",
-      "/#d=FGA0001&c=gama&s=semana&a=FGA0001-01",
+      "/#d=FGA0001&c=gama&s=semana&a=FGA0001-02&f=FGA0001-09",
     );
-    stubTermAndChanges(term, "fail");
+    stubTermAndChanges(partialTerm, {
+      version: 1,
+      term: "2027.1",
+      at: "2027-01-18",
+      courses: {
+        FGA0001: {
+          since: "2026-12-19",
+          opened: ["02"],
+          gone: { "09": "ter e qui 10:00–11:50" },
+        },
+      },
+    });
     render(<Planner spawn={spawn} />);
+    const region = await screen.findByRole("region", { name: "Grade aberta" });
     expect(
-      await screen.findByRole("heading", { name: "Sua semana" }),
+      await within(region).findByText(/abriu depois de 19\/12/i),
     ).toBeTruthy();
-    expect(screen.queryByText(/depois de/i)).toBeNull();
+    expect(within(region).getByText(/19\/12\/2026/)).toBeTruthy();
+    expect(within(region).queryByText(/18\/01\/2027/)).toBeNull();
+    expect(
+      screen.getByText(/turma 09.*saiu da lista depois de 19\/12/i),
+    ).toBeTruthy();
+  });
+
+  it("uses honest wording for placed and unplaced sections (hours or time)", async () => {
+    const withUnplaced = rawTerm(
+      rawList(
+        {
+          FGA0001: {
+            name: "ESTRUTURAS DE DADOS 1",
+            sections: { "01": "24M12", "08": "" },
+          },
+        },
+        "2027-01-18",
+      ),
+    );
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0001&c=gama&s=semana&a=FGA0001-01&f=FGA0001-08",
+    );
+    stubTermAndChanges(withUnplaced, {
+      version: 1,
+      term: "2027.1",
+      at: "2027-01-18",
+      courses: {
+        FGA0001: {
+          since: "2026-12-19",
+          opened: ["01"],
+          placed: ["01"],
+          unplaced: { "08": "ter e qui 10:00–11:50" },
+        },
+      },
+    });
+    render(<Planner spawn={spawn} />);
+    const region = await screen.findByRole("region", { name: "Grade aberta" });
+    expect(
+      await within(region).findByText(
+        /já existia e agora entra nas grades.*depois de 19\/12/i,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /turma 08.*sem o horário ou a carga horária, e não entra nas grades/i,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("silences stale changes.json entries that disagree with the loaded offering", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/#d=FGA0001&c=gama&s=semana&a=FGA0001-01&f=FGA0001-01",
+    );
+    stubTermAndChanges(term, {
+      version: 1,
+      term: "2027.1",
+      at: "2027-01-18",
+      courses: {
+        FGA0001: {
+          since: "2026-12-19",
+          // 01 actually exists in offering with 24M12 (seg e qua 08:00–09:50)
+          gone: { "01": "seg e qua 08:00–09:50" },
+          moved: { "01": "seg e qua 08:00–09:50" },
+        },
+      },
+    });
+    render(<Planner spawn={spawn} />);
+    const region = await screen.findByRole("region", { name: "Grade aberta" });
+    expect(
+      within(region).getByRole("heading", { name: "Turmas e docentes" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/saiu da lista/i)).toBeNull();
+    expect(screen.queryByText(/horário mudou/i)).toBeNull();
   });
 });

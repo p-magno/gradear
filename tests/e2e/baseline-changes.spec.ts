@@ -73,3 +73,48 @@ test("shows no badge when there are no changes", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sua semana" })).toBeVisible();
   await expect(page.getByText(/depois de \d\d\/\d\d/i)).toHaveCount(0);
 });
+
+test.describe("offline with service worker enabled", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("keeps baseline badges working offline after the first visit", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      serviceWorkers: "allow",
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await context.route("**/data/changes.json", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        json: {
+          version: 1,
+          term: "2027.1",
+          at: "2027-01-18",
+          courses: {
+            FGA0146: { since: "2026-12-19", opened: ["01"] },
+          },
+        },
+      });
+    });
+    await page.goto(`${baseURL}${OPEN_WEEK}`);
+    const week = page.getByRole("region", { name: "Grade aberta" });
+    await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
+    // Wait for the service worker to control the page, then fetch once more so SW caches changes.json
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload();
+    await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(week.getByText("abriu depois de 19/12")).toBeVisible();
+    await context.close();
+  });
+});
