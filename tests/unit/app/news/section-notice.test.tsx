@@ -469,11 +469,16 @@ describe("what stays on the device", () => {
       "gradear.transcript",
       JSON.stringify({ passed: ["FGA0009"], pending: ["FGA0001"], names: {} }),
     );
-    await visit(BOTH, {
-      hash: "/#d=MAT0025&c=gama&s=historico",
-      missing: { FGA0001: {} },
-    });
+    await visit(
+      {
+        ...BOTH,
+        FGA0001: { name: "LÍNGUA PORTUGUESA", sections: { "01": "24M12" } },
+        FGA0002: { name: "LÍNGUA PORTUGUESA", sections: { "01": "24M12" } },
+      },
+      { hash: "/#d=MAT0025&c=gama&s=historico" },
+    );
     expect(Object.keys(seen().courses)).toEqual(["MAT0025", "FGA0001"]);
+    expect(seen().courses.FGA0001.peers).toEqual({ "01": ["FGA0002"] });
     fireEvent.click(
       screen.getByRole("button", {
         name: "Apagar o histórico deste navegador",
@@ -481,6 +486,7 @@ describe("what stays on the device", () => {
     );
     await act(async () => undefined);
     expect(Object.keys(seen().courses)).toEqual(["MAT0025"]);
+    expect(seen().courses.FGA0001).toBeUndefined();
   });
 
   it("is quiet during the tour, whose courses are not the student's", async () => {

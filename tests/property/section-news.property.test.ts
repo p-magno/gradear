@@ -71,7 +71,7 @@ describe("the news of the sections, for any two lists", () => {
         const seen = see(follow(before, student, "2026-12-19"));
         const after = follow(now, student, "2027-01-18");
         const { changed, opened } = sectionNews(seen, after);
-        for (const { course, id } of changed) {
+        for (const { course, id, now: change } of changed) {
           expect(student.saved).toContain(`${course}-${id}`);
           expect(before[course].sections[id]).toMatchObject({
             meetingTimes: expect.stringMatching(/./),
@@ -79,6 +79,23 @@ describe("the news of the sections, for any two lists", () => {
           expect(now[course]?.sections[id]).not.toEqual(
             expect.objectContaining(before[course].sections[id]),
           );
+          if (change.kind === "renamed") {
+            const peer = before[change.code];
+            const sameCourse =
+              peer?.name === before[course].name ||
+              before[course].equivalents?.some(
+                (codes) => codes.join() === change.code,
+              );
+            const timeOf = (section: Listed["sections"][string] | undefined) =>
+              typeof section === "object" && "meetingTimes" in section
+                ? section.meetingTimes
+                : section;
+            if (sameCourse) {
+              expect(timeOf(peer?.sections[id])).not.toBe(
+                timeOf(before[course].sections[id]),
+              );
+            }
+          }
         }
         for (const { code, sections, countsFor } of opened) {
           expect(countsFor.size).toBeGreaterThan(0);

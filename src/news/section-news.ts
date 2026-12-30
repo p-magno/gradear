@@ -17,6 +17,9 @@ import { describeTimes } from "../text/format";
 /** By id, the week of each Section of a Course; "" for one with no place in a week yet. */
 export type Sections = Readonly<Record<string, string>>;
 
+/** By section id, other codes that already had the same name (or counted as it) at the same time. */
+export type Peers = Readonly<Record<string, readonly string[]>>;
+
 /** A Course as the student last saw it. */
 export interface SeenCourse {
   /** The day of that list. */
@@ -27,6 +30,8 @@ export interface SeenCourse {
   readonly sections: Sections;
   /** What another list of the same day had before this one. */
   readonly before?: Sections;
+  /** Other codes that already existed alongside each Section in that list. */
+  readonly peers?: Peers;
 }
 
 /** By code. A Course whose unit nobody had read is not here: nothing is known of it. */
@@ -115,6 +120,8 @@ export interface ClassList {
    * `seen` names the unit of a Course that left the list.
    */
   sectionsOf(code: string, seen?: SeenCourse): Sections | null;
+  /** Other codes on this list that already share the name (or count as it), section and time. */
+  peersOf(code: string): Peers | undefined;
 }
 
 /**
@@ -135,6 +142,20 @@ export function classListOf(
   const has = (code: string) =>
     offered.has(code) || Object.hasOwn(offering.unplaced, code);
   const unit = (code: string) => known(code) ?? unitOf(code) ?? null;
+  let bySlot: Map<string, OfferedCourse[]> | null = null;
+  const slotIndex = () => {
+    if (bySlot) return bySlot;
+    bySlot = new Map();
+    for (const course of offered.values()) {
+      for (const { id, week } of course.sections) {
+        const key = `${id}\0${weekText(week)}`;
+        const group = bySlot.get(key);
+        if (group) group.push(course);
+        else bySlot.set(key, [course]);
+      }
+    }
+    return bySlot;
+  };
   return {
     at: offering.collectedAt,
     offered,
@@ -149,6 +170,31 @@ export function classListOf(
           weekText(week),
         ]),
       ]);
+    },
+    peersOf(code) {
+      const course = offered.get(code);
+      if (!course) return undefined;
+      const index = slotIndex();
+      const equivalents = new Set(
+        (catalog.courses.get(code)?.equivalents ?? [])
+          .filter((eq) => eq.length === 1)
+          .map((eq) => eq[0]),
+      );
+      const entries: [string, readonly string[]][] = [];
+      for (const { id, week } of course.sections) {
+        const group = index.get(`${id}\0${weekText(week)}`);
+        if (!group || group.length < 2) continue;
+        const codes = group
+          .filter(
+            (other) =>
+              other.code !== code &&
+              (other.name === course.name || equivalents.has(other.code)),
+          )
+          .map((other) => other.code)
+          .sort((a, b) => a.localeCompare(b));
+        if (codes.length > 0) entries.push([id, codes]);
+      }
+      return entries.length > 0 ? Object.fromEntries(entries) : undefined;
     },
   };
 }
@@ -218,6 +264,7 @@ function isNewCodeOf(
     !list.has(old) &&
     known.at <= list.at &&
     known.sections[id] === weekText(week) &&
+    !known.peers?.[id]?.includes(code) &&
     (known.name === name ||
       equivalentsOf(old, following).some((codes) => codes.join() === code))
   );
@@ -358,9 +405,68 @@ export function unreadIn({ changed, opened }: SectionNews): Set<string> {
   ]);
 }
 
+function samePeers(a: Peers | undefined, b: Peers | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ids = Object.keys(a);
+  return (
+    ids.length === Object.keys(b).length &&
+    ids.every(
+      (id) =>
+        a[id].length === b[id]?.length &&
+        a[id].every((code, i) => code === b[id][i]),
+    )
+  );
+}
+
+function mergePeers(
+  known: SeenCourse | undefined,
+  sections: Sections,
+  fresh: Peers | undefined,
+): Peers | undefined {
+  const entries: [string, readonly string[]][] = [];
+  for (const [id, time] of Object.entries(sections)) {
+    if (!time) continue;
+    const kept =
+      known && known.sections[id] === time ? (known.peers?.[id] ?? []) : [];
+    const now = fresh?.[id] ?? [];
+    if (kept.length === 0 && now.length === 0) continue;
+    const codes = [...new Set([...kept, ...now])].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    entries.push([id, codes]);
+  }
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+function mergeUnreadPeers(
+  known: SeenCourse,
+  sections: Sections,
+  fresh: Peers | undefined,
+): Peers | undefined {
+  if (!fresh) return known.peers;
+  const entries: [string, readonly string[]][] = [];
+  const ids = new Set([
+    ...Object.keys(known.peers ?? {}),
+    ...Object.keys(fresh),
+  ]);
+  for (const id of ids) {
+    const kept = known.peers?.[id] ?? [];
+    const time = known.sections[id];
+    const now = time && sections[id] === time ? (fresh[id] ?? []) : [];
+    if (kept.length === 0 && now.length === 0) continue;
+    const codes = [...new Set([...kept, ...now])].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    entries.push([id, codes]);
+  }
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 /**
- * The list of now as the last one seen, for the next visit. A Course with something unread stays
- * as it was, so that the notice waits for the student; so does one whose list cannot be trusted.
+ * The list of now as the last one seen, for the next visit. A Course with something unread keeps
+ * its stored state so the notice waits, only accumulating new peers on sections whose time stayed
+ * the same; a Course whose list cannot be trusted stays untouched.
  */
 export function remember(
   seen: Seen,
@@ -372,16 +478,26 @@ export function remember(
   for (const code of codes) {
     const known = seen[code];
     const sections = list.sectionsOf(code, known);
-    if (!sections || unread.has(code)) continue;
+    if (!sections) continue;
     if (known && wentBack(known, sections, list)) continue;
+    if (unread.has(code)) {
+      if (!known) continue;
+      const peers = mergeUnreadPeers(known, sections, list.peersOf(code));
+      if (!samePeers(known.peers, peers)) {
+        next[code] = { ...known, ...(peers && { peers }) };
+      }
+      continue;
+    }
     const before =
       known && !same(known.sections, sections) ? known.sections : known?.before;
+    const peers = mergePeers(known, sections, list.peersOf(code));
     next[code] = {
       at: list.at,
       name: list.offered.get(code)?.name ?? known?.name ?? code,
       unit: list.unitOf(code) ?? known?.unit ?? null,
       sections,
       ...(known?.at === list.at && before && { before }),
+      ...(peers && { peers }),
     };
   }
   return next;
@@ -401,19 +517,37 @@ function readSections(value: unknown): Sections | null {
     : null;
 }
 
+function readPeers(value: unknown): Peers | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const entries = Object.entries(value);
+  if (entries.length === 0) return null;
+  return entries.every(
+    ([, codes]) =>
+      Array.isArray(codes) &&
+      codes.length > 0 &&
+      codes.every((code) => typeof code === "string" && COURSE.test(code)),
+  )
+    ? Object.fromEntries(entries)
+    : null;
+}
+
 function readCourse(value: unknown): SeenCourse | null {
-  const { at, name, unit, sections, before } = (value ?? {}) as Partial<
+  const { at, name, unit, sections, before, peers } = (value ?? {}) as Partial<
     Record<keyof SeenCourse, unknown>
   >;
   const read = readSections(sections);
   if (!read || typeof at !== "string" || !DAY.test(at)) return null;
   const earlier = readSections(before);
+  const alongside = readPeers(peers);
   return {
     at,
     name: typeof name === "string" ? name : "",
     unit: typeof unit === "string" ? unit : null,
     sections: read,
     ...(earlier && { before: earlier }),
+    ...(alongside && { peers: alongside }),
   };
 }
 
