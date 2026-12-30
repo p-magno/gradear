@@ -718,6 +718,9 @@ describe("no false alarm", () => {
     );
     const unread = unreadIn(sectionNews(seenFirst, movedOther));
     const seenFrozen = see(movedOther, seenFirst, unread);
+    expect(seenFrozen.LET0468).toBe(seenFirst.LET0468);
+    expect(seenFrozen.LET0468.at).toBe(FIRST);
+    expect(seenFrozen.LET0468.sections).toEqual(seenFirst.LET0468.sections);
     expect(seenFrozen.LET0468.peers).toEqual({ "01": ["LET0555"] });
     const back = follow(
       {
@@ -729,6 +732,104 @@ describe("no false alarm", () => {
       { course: "LET0468", id: "01", now: { kind: "gone" } },
       { course: "LET0468", id: "02", now: { kind: "gone" } },
     ]);
+  });
+
+  it.each([
+    ["not followed", []],
+    ["also followed", ["LET0555"]],
+  ])(
+    "records a new peer for an unchanged section while another section is unread (peer %s)",
+    (_, listed) => {
+      const name = "LÍNGUA PORTUGUESA";
+      const student = { listed, saved: ["LET0468-01", "LET0468-02"] };
+      const first = follow(
+        {
+          LET0468: { name, sections: { "01": "24M12", "02": "35T23" } },
+          LET0478: { name, sections: { "02": "35T23" } },
+          FGA0009: OTHER,
+        },
+        student,
+      );
+      const seenFirst = see(first);
+      const second = follow(
+        {
+          LET0468: { name, sections: { "01": "24M12" } },
+          LET0555: { name, sections: { "01": "24M12" } },
+          FGA0009: OTHER,
+        },
+        { ...student, at: LATER },
+      );
+      const newsSecond = sectionNews(seenFirst, second);
+      expect(newsSecond.changed).toMatchObject([
+        { course: "LET0468", id: "02", now: { kind: "gone" } },
+      ]);
+      const seenSecond = see(second, seenFirst, unreadIn(newsSecond));
+      expect(seenSecond.LET0468).toEqual({
+        ...seenFirst.LET0468,
+        peers: { "01": ["LET0555"], "02": ["LET0478"] },
+      });
+      expect(sectionNews(seenSecond, second).changed).toEqual(
+        newsSecond.changed,
+      );
+      const third = follow(
+        {
+          LET0555: { name, sections: { "01": "24M12" } },
+          FGA0009: OTHER,
+        },
+        { ...student, at: "2027-02-05" },
+      );
+      expect(sectionNews(seenSecond, third).changed).toMatchObject([
+        { course: "LET0468", id: "01", now: { kind: "gone" } },
+        { course: "LET0468", id: "02", now: { kind: "gone" } },
+      ]);
+    },
+  );
+
+  it("keeps an unread rename notice unchanged across two further visits with the same and a newer list", () => {
+    const name = "LÍNGUA PORTUGUESA";
+    const student = { saved: ["LET0468-01"] };
+    const seenFirst = see(
+      follow({ LET0468: { name, sections: { "01": "24M12" } } }, student),
+    );
+    const second = follow(
+      { LET0555: { name, sections: { "01": "24M12" } } },
+      { ...student, at: LATER },
+    );
+    const newsSecond = sectionNews(seenFirst, second);
+    expect(newsSecond.changed).toMatchObject([
+      {
+        course: "LET0468",
+        id: "01",
+        now: { kind: "renamed", code: "LET0555" },
+      },
+    ]);
+    const seenSecond = see(second, seenFirst, unreadIn(newsSecond));
+    expect(seenSecond.LET0468).toBe(seenFirst.LET0468);
+    const newsThird = sectionNews(seenSecond, second);
+    expect(newsThird).toEqual(newsSecond);
+    const seenThird = see(second, seenSecond, unreadIn(newsThird));
+    expect(seenThird.LET0468).toBe(seenFirst.LET0468);
+
+    const newer = follow(
+      { LET0555: { name, sections: { "01": "24M12", "02": "35T23" } } },
+      { ...student, at: "2027-02-05" },
+    );
+    expect(sectionNews(seenThird, newer).changed).toEqual(newsSecond.changed);
+  });
+
+  it("does not duplicate peer codes when the same pair is remembered twice", () => {
+    const name = "LÍNGUA PORTUGUESA";
+    const courses = {
+      LET0468: { name, sections: { "01": "24M12" } },
+      LET0555: { name, sections: { "01": "24M12" } },
+    };
+    const student = { saved: ["LET0468-01"] };
+    const seenFirst = see(follow(courses, student));
+    const seenSecond = see(
+      follow(courses, { ...student, at: LATER }),
+      seenFirst,
+    );
+    expect(seenSecond.LET0468.peers).toEqual({ "01": ["LET0555"] });
   });
 
   it("drops old peers of a section when its time changes or the section leaves", () => {
