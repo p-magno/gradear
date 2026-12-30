@@ -142,6 +142,20 @@ export function classListOf(
   const has = (code: string) =>
     offered.has(code) || Object.hasOwn(offering.unplaced, code);
   const unit = (code: string) => known(code) ?? unitOf(code) ?? null;
+  let bySlot: Map<string, OfferedCourse[]> | null = null;
+  const slotIndex = () => {
+    if (bySlot) return bySlot;
+    bySlot = new Map();
+    for (const course of offered.values()) {
+      for (const { id, week } of course.sections) {
+        const key = `${id}\0${weekText(week)}`;
+        const group = bySlot.get(key);
+        if (group) group.push(course);
+        else bySlot.set(key, [course]);
+      }
+    }
+    return bySlot;
+  };
   return {
     at: offering.collectedAt,
     offered,
@@ -160,22 +174,24 @@ export function classListOf(
     peersOf(code) {
       const course = offered.get(code);
       if (!course) return undefined;
-      const equivalents = catalog.courses.get(code)?.equivalents ?? [];
+      const index = slotIndex();
+      const equivalents = new Set(
+        (catalog.courses.get(code)?.equivalents ?? [])
+          .filter((eq) => eq.length === 1)
+          .map((eq) => eq[0]),
+      );
       const entries: [string, readonly string[]][] = [];
       for (const { id, week } of course.sections) {
-        const time = weekText(week);
-        const codes = [...offered.values()]
+        const group = index.get(`${id}\0${weekText(week)}`);
+        if (!group || group.length < 2) continue;
+        const codes = group
           .filter(
             (other) =>
               other.code !== code &&
-              (other.name === course.name ||
-                equivalents.some((eq) => eq.join() === other.code)) &&
-              other.sections.some(
-                (section) =>
-                  section.id === id && weekText(section.week) === time,
-              ),
+              (other.name === course.name || equivalents.has(other.code)),
           )
-          .map((other) => other.code);
+          .map((other) => other.code)
+          .sort();
         if (codes.length > 0) entries.push([id, codes]);
       }
       return entries.length > 0 ? Object.fromEntries(entries) : undefined;
@@ -389,6 +405,24 @@ export function unreadIn({ changed, opened }: SectionNews): Set<string> {
   ]);
 }
 
+function mergePeers(
+  known: SeenCourse | undefined,
+  sections: Sections,
+  fresh: Peers | undefined,
+): Peers | undefined {
+  const entries: [string, readonly string[]][] = [];
+  for (const [id, time] of Object.entries(sections)) {
+    if (!time) continue;
+    const kept =
+      known && known.sections[id] === time ? (known.peers?.[id] ?? []) : [];
+    const now = fresh?.[id] ?? [];
+    if (kept.length === 0 && now.length === 0) continue;
+    const codes = [...new Set([...kept, ...now])].sort();
+    entries.push([id, codes]);
+  }
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 /**
  * The list of now as the last one seen, for the next visit. A Course with something unread stays
  * as it was, so that the notice waits for the student; so does one whose list cannot be trusted.
@@ -407,7 +441,7 @@ export function remember(
     if (known && wentBack(known, sections, list)) continue;
     const before =
       known && !same(known.sections, sections) ? known.sections : known?.before;
-    const peers = list.peersOf(code);
+    const peers = mergePeers(known, sections, list.peersOf(code));
     next[code] = {
       at: list.at,
       name: list.offered.get(code)?.name ?? known?.name ?? code,
