@@ -99,6 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A saved section whose course left the list is no longer reported as "o código parece ter mudado" when another course with the same name or equivalence already had that same section at the same time (ADR 0063).
 - Farmacologia (FCE0256) and Farmacologia Clínica (FCE0370) are no longer offered in exchange for FAR0177 or FAR0004 alone: UnB's list of 2022 said so, and SIGAA asks for something else since. The site shows what SIGAA accepts, and who had already accepted one of the two no longer gets it in the schedules (ADR 0036).
 - On iPhone, reopening Gradear or changing a course could make the schedule search fail even when schedules were available.
 - A mandatory course without a section shows another course that counts as it, with its sections and the button to accept it. With none, the screen gives the day of the list, how old the equivalences are and where to check on SIGAA (ADR 0062).

@@ -29,9 +29,9 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 
 **What stays on the device**
 
-- `gradear.seen`: for each of those courses, the code, the name, the unit, the day of the list and the time of each section. No professors, rooms or seats. Another term, or another shape, starts over in silence.
-- A course with something unread stays as it was, so the card comes back until "Entendi" or "Refazer as grades". All the others move on by themselves. After it is read, the same change is never told again.
-- "Apagar o histórico deste navegador" erases it too, because the courses left come from the transcript.
+- `gradear.seen`: for each of those courses, the code, the name, the unit, the day of the list and the time of each section, plus an optional `peers` map (delegated by the owner, reversible, still `version: 1`) that records, only for sections that have one, the course codes that already shared the same name or counted as it at the same time in that list. No professors, rooms or seats. Another term, or another shape, starts over in silence; an absent or malformed `peers` field is ignored without discarding the rest of the course.
+- A course with something unread stays as it was (including its `peers`), so the card comes back until "Entendi" or "Refazer as grades". All the others move on by themselves, updating `peers` to the last list seen. `peers` never triggers a notice about the peer course. After it is read, the same change is never told again.
+- "Apagar o histórico deste navegador" erases it too (including `peers`), because the courses left come from the transcript.
 
 **When it keeps quiet**
 
@@ -39,7 +39,7 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 |---|---|
 | A unit read for the first time | Nothing is told of a course when the last list had no other course of its unit, or when its unit is not known |
 | A unit that left the list whole | Nothing is told, and what was seen is kept |
-| A course with a new code | Never "abriu" nor "não está mais na lista". For a saved schedule, "o código parece ter mudado", when the old code left whole and the other has the same name, or counts as it, with the same section at the same time |
+| A course with a new code | Never "abriu" nor "não está mais na lista". For a saved schedule, "o código parece ter mudado", when the old code left whole and the other has the same name, or counts as it, with the same section at the same time — provided that other code did not already have that section at that time in the last list seen |
 | An equivalence that is new in the data | Nothing is told: the section was already there |
 | Another professor, room or number of seats | Nothing is told (ADR 0053 tells of the professor) |
 | The site goes back to an older list | Nothing is told, and the newer list is still the last one seen |
@@ -54,6 +54,7 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 - About one course in seven is not in the catalogue, so its unit is unknown. When such a course has its first section, or leaves whole, the card says nothing. The notices "Sem turma" still do.
 - It speaks only of lists already published. A section that opens on SIGAA is news here after the next reading goes up.
 - Safari erases what a site keeps after [seven days of use of the browser without a touch on the site](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). Then the next visit is a first visit. A site added to the home screen counts only its own days of use, so it keeps the list. The kept weeks have the same limit.
+- When `gradear.seen` was written before `peers` existed and a course leaves before the device visits again, the site cannot tell whether another course with the same name or equivalence and the same section at the same time was already there, so it keeps the earlier "o código parece ter mudado" notice until the next list is stored.
 - Another device, or another browser, is a first visit too.
 
 ## Considered Options
@@ -63,3 +64,6 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 - **Keep the whole list on the device:** nothing would depend on what the student follows, for some hundred kilobytes, and it would tell of courses that are not theirs.
 - **Tell every change:** simpler, and each correction in the data would look like news of UnB.
 - **Move the list on at every visit:** the notice would disappear before being read.
+- **Detect existing peer courses without changing `gradear.seen`** (recording peers in `followedCodes` and reading `seen[newCode]`): holding the new code in `unreadIn` drops the notice when the student also saved the new code and it leaves later; without holding it, comparing dates (`at`/`before`) fails when two lists share the same day or when another section of the new code changes while the old notice is still unread.
+- **Bump `gradear.seen` to `version: 2` for `peers`:** would silently discard the stored lists of students who already visited the site, turning the next visit into a first visit.
+- **Keep `peers` in a separate top-level map of `gradear.seen` (`version: 1`):** splits one course's state across two places that can drift apart when a course stays frozen in `unread` or is dropped on read.
