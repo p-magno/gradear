@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -116,11 +117,31 @@ async function download(token: string): Promise<string> {
   process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
   const { status } = spawnSync("tar", ["-xzf", "-", "-C", folder], {
     input: tarball,
-    stdio: ["pipe", "inherit", "inherit"],
+    // The build log gets our own error only: tar may quote more of the package than its paths.
+    stdio: ["pipe", "ignore", "ignore"],
   });
   if (status !== 0) throw new Error("Could not unpack gradear-dados");
+  checkPlainFiles(folder);
   // GitHub puts everything inside one folder, named after the commit.
   return join(folder, readdirSync(folder)[0]);
+}
+
+/** Ends the build when the package holds anything other than regular files and folders. */
+function checkPlainFiles(root: string, folder = "") {
+  const refusal =
+    "gradear-dados has something other than regular files and folders";
+  for (const name of readdirSync(join(root, folder))) {
+    const path = join(folder, name);
+    const entry = lstatSync(join(root, path));
+    if (entry.isDirectory()) {
+      checkPlainFiles(root, path);
+    } else if (!entry.isFile()) {
+      throw new Error(`${refusal}: ${JSON.stringify(path)}`);
+    } else if (entry.nlink > 1) {
+      // No path here: nothing tells the hard link from the file it repeats.
+      throw new Error(`${refusal}: a hard link`);
+    }
+  }
 }
 
 function load({ path, sample }: { path: string; sample: string }) {
