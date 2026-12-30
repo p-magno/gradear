@@ -30,7 +30,7 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 **What stays on the device**
 
 - `gradear.seen`: for each of those courses, the code, the name, the unit, the day of the list and the time of each section, plus an optional `peers` map (delegated by the owner, reversible, still `version: 1`) that accumulates, only for sections that have one, the sorted unique course codes that already shared the same name or counted as it at the same time in any list seen while that section kept the same time. If a section changes its time or leaves the list, its stored `peers` are dropped. No professors, rooms or seats. Another term, or another shape, starts over in silence; an absent or malformed `peers` field is ignored without discarding the rest of the course.
-- A course with something unread stays as it was (including its `peers`), so the card comes back until "Entendi" or "Refazer as grades". All the others move on by themselves, merging new `peers` with those already stored for sections that kept the same time. `peers` never triggers a notice about the peer course. After it is read, the same change is never told again.
+- A course with something unread keeps its stored day, name, unit, sections and `before` so the card comes back until "Entendi" or "Refazer as grades", while still merging any new `peers` for sections whose time did not change (keeping already stored `peers` for the other sections). All the others move on by themselves, merging new `peers` with those already stored for sections that kept the same time. `peers` never triggers a notice about the peer course. After it is read, the same change is never told again.
 - "Apagar o histórico deste navegador" erases it too (including `peers`), because the courses left come from the transcript.
 
 **When it keeps quiet**
@@ -56,6 +56,7 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 - Safari erases what a site keeps after [seven days of use of the browser without a touch on the site](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). Then the next visit is a first visit. A site added to the home screen counts only its own days of use, so it keeps the list. The kept weeks have the same limit.
 - When `gradear.seen` was written before `peers` existed and a course leaves before the device visits again, the site cannot tell whether another course with the same name or equivalence and the same section at the same time was already there, so it keeps the earlier "o código parece ter mudado" notice until the next list is stored.
 - If an equivalence between two courses with different names is only added to the catalogue after the last list seen, `peers` could not record the other course before, so the notice may still say "o código parece ter mudado", as before.
+- If the other course was already on the list without a time and gains the matching time on the same reading in which the old course leaves, the notice still says "o código parece ter mudado".
 - Another device, or another browser, is a first visit too.
 
 ## Considered Options
