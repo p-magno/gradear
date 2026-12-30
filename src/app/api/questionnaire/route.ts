@@ -29,6 +29,10 @@ function validateResult(input: unknown) {
     !["SS", "MS", "MM", "MI", "II", "SR"].includes(mention)
   )
     return null;
+  // UnB approves only with SS, MS or MM. "failed" is left open on purpose: a student who failed for
+  // absences may have any mention on the transcript.
+  if (status === "approved" && !["SS", "MS", "MM"].includes(mention))
+    return null;
   return { status, mention };
 }
 
