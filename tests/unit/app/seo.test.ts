@@ -89,16 +89,17 @@ describe("page metadata and social preview", () => {
     expect(new Set(descriptions).size).toBe(PAGES.length);
   });
 
-  it("aligns the home title and description with UnB schedule customization, professor ratings and gapless schedules", () => {
-    const title = String(homeMetadata.title ?? "");
-    const description = String(homeMetadata.description ?? "");
+  it("uses the home title and description the owner chose, whole, in the page and the previews", () => {
+    const title = "Gradear · A grade da UnB do jeito que você precisa";
+    const description =
+      "Personalize sua grade na UnB com filtros para escolher os melhores professores pelas avaliações, evitar lacunas entre aulas e priorizar o que importa para você.";
 
-    expect(title).toMatch(/UnB/);
-    expect(title).toMatch(/grade/i);
-    expect(description).toMatch(/UnB/);
-    expect(description).toMatch(/professor|docente/i);
-    expect(description).toMatch(/avaliaç/i);
-    expect(description).toMatch(/lacuna/i);
+    expect(homeMetadata).toMatchObject({
+      title,
+      description,
+      openGraph: { title, description },
+      twitter: { title, description },
+    });
   });
 
   it("sets complete Open Graph and Twitter card metadata on every public page", () => {
