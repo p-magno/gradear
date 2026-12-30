@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OpenQuestionnaire } from "../questionnaire/open-questionnaire";
-import { pageTitle } from "../site";
+import { pageTitle, socialMetadata } from "../site";
 
-export const metadata: Metadata = { title: pageTitle("Avaliar um docente") };
+export const metadata: Metadata = socialMetadata({
+  title: pageTitle("Avaliar um docente"),
+  description:
+    "Conte como foi ter aula com um docente da UnB em 10 perguntas rápidas, sem cadastro e sem enviar histórico. Sua avaliação ajuda outros estudantes na matrícula.",
+  path: "/avaliar",
+});
 
 export default function Rate() {
   if (process.env.NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE !== "1") notFound();

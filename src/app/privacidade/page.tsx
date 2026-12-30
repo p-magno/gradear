@@ -2,9 +2,14 @@ import { DeleteForm } from "../questionnaire/delete-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CORRECTION_URL } from "../footer";
-import { pageTitle } from "../site";
+import { pageTitle, socialMetadata } from "../site";
 
-export const metadata: Metadata = { title: pageTitle("Privacidade") };
+export const metadata: Metadata = socialMetadata({
+  title: pageTitle("Privacidade"),
+  description:
+    "Entenda o que fica só no seu navegador, como o PDF do histórico da UnB é lido localmente sem cadastro e como pedir correção ou retirada de dados no Gradear.",
+  path: "/privacidade",
+});
 
 const SECTIONS = [
   {

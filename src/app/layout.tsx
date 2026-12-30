@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans, Jersey_10 } from "next/font/google";
 import { OLD_ADDRESS_SCRIPT } from "./old-address";
-import { SITE_DESCRIPTION, SITE_URL, pageTitle } from "./site";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_URL, socialMetadata } from "./site";
 import { SCENE_SCRIPT } from "./theme";
 import "./globals.css";
 
@@ -22,8 +22,11 @@ const pixel = Jersey_10({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "./" },
-  title: pageTitle(),
-  description: SITE_DESCRIPTION,
+  ...socialMetadata({
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
+    path: "/",
+  }),
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
