@@ -409,9 +409,7 @@ describe("baseline change badges on a clean browser", () => {
       screen.queryByRole("region", { name: "O que mudou nas turmas" }),
     ).toBeNull();
     // Navigate back to a screen with Notices/Ready where LostSavedNotice renders
-    fireEvent.click(
-      screen.getByRole("button", { name: "Grade escolhida" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Grade escolhida" }));
     expect(
       await screen.findByText(/turma 09.*saiu da lista depois de 19\/12/i),
     ).toBeTruthy();
