@@ -414,4 +414,28 @@ describe("baseline change badges on a clean browser", () => {
       await screen.findByText(/turma 09.*saiu da lista depois de 19\/12/i),
     ).toBeTruthy();
   });
+
+  it("gives CourseChangeBadge a distinct background from both selected (bg-accent-soft) and unselected (bg-surface) rows", async () => {
+    window.history.replaceState(null, "", "/#d=FGA0001&c=gama&s=disciplinas");
+    stubTermAndChanges(term, {
+      version: 1,
+      term: "2027.1",
+      at: "2027-01-18",
+      courses: {
+        FGA0001: { since: "2026-12-19", opened: ["01"] },
+      },
+    });
+    render(<Planner spawn={spawn} />);
+    const chosenList = await screen.findByRole("list", {
+      name: "Disciplinas escolhidas",
+    });
+    const badge = await within(chosenList).findByText(
+      /abriu turma depois de 19\/12/i,
+    );
+    const row = badge.closest("li");
+    expect(row?.className).toContain("bg-accent-soft");
+    expect(badge.className).not.toContain("bg-accent-soft");
+    expect(badge.className).not.toContain("bg-surface");
+    expect(badge.className).toContain("bg-other-soft");
+  });
 });
