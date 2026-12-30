@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CORRECTION_URL } from "../footer";
-import { pageTitle } from "../site";
+import { pageTitle, socialMetadata } from "../site";
 import { Sources } from "./sources";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = socialMetadata({
   title: pageTitle("De onde vêm as opiniões"),
-};
+  description:
+    "Veja as cinco fontes de avaliações de docentes da UnB usadas no Gradear, quando a nota entra no cálculo da grade e como os comentários são tratados.",
+  path: "/opinioes",
+});
 
 const RULES = [
   "A nota de didática junta as cinco fontes, e cada avaliação vale o mesmo. A mesma pessoa pode ter respondido em mais de um lugar.",
