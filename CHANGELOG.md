@@ -100,6 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The build accepts only regular files and folders from the data package and stops with a clear error on anything else (#269).
+- The questionnaire refuses a result whose status is approved and whose mention does not approve (#268).
 - A saved section whose course left the list is no longer reported as "o código parece ter mudado" when another course with the same name or equivalence already had that same section at the same time (ADR 0063).
 - Farmacologia (FCE0256) and Farmacologia Clínica (FCE0370) are no longer offered in exchange for FAR0177 or FAR0004 alone: UnB's list of 2022 said so, and SIGAA asks for something else since. The site shows what SIGAA accepts, and who had already accepted one of the two no longer gets it in the schedules (ADR 0036).
 - On iPhone, reopening Gradear or changing a course could make the schedule search fail even when schedules were available.

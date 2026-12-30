@@ -2,16 +2,20 @@ import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 const script = resolve("scripts/fetch-data.mts");
@@ -208,10 +212,16 @@ describe("fetch-data from the private repository", () => {
     return dir;
   };
   /** Runs with a token, against a GitHub that answers with the body of the given expression. */
-  const download = (dir: string, answer = "new Response(tarball)") => {
+  const download = (
+    dir: string,
+    answer = "new Response(tarball)",
+    /** Changes the folder that goes into the package. */
+    change: (packed: string) => void = () => {},
+  ) => {
     const root = "p-magno-gradear-dados-7b848aa";
     const served = mkdtempSync(join(tmpdir(), "fetch-mock-"));
     cpSync(dir, join(served, root), { recursive: true });
+    change(join(served, root));
     const tarball = join(served, "data.tar.gz");
     spawnSync("tar", ["-czf", tarball, "-C", served, root]);
     const mock = join(served, "mock.mjs");
@@ -297,6 +307,79 @@ globalThis.fetch = async (url, { headers }) => {
     const { status, left } = download(repository());
     expect(status).toBe(0);
     expect(left).toEqual([]);
+  });
+
+  const OTHER = "invented-other-place";
+  const refused = (change: (packed: string) => void) => {
+    const result = download(repository(), undefined, change);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/other than regular files and folders/);
+    expect(result.stderr).not.toContain(OTHER);
+    expect(result.term).toBeNull();
+    expect(result.left).toEqual([]);
+    return result;
+  };
+
+  it("refuses a package with a symbolic link to a file, saying where", () => {
+    const { stderr } = refused((packed) => {
+      const file = join(packed, "data/reviews/undb.json");
+      renameSync(file, join(packed, OTHER));
+      symlinkSync(join("../..", OTHER), file);
+    });
+    expect(stderr).toContain("data/reviews/undb.json");
+  });
+
+  it("refuses a package where a folder is a symbolic link", () => {
+    const { stderr } = refused((packed) => {
+      renameSync(join(packed, OFFERING), join(packed, OTHER));
+      symlinkSync(join("../..", OTHER), join(packed, OFFERING));
+    });
+    expect(stderr).toContain(OFFERING);
+  });
+
+  it("refuses a package whose own folder is a symbolic link", () => {
+    refused((packed) => {
+      const other = join(mkdtempSync(join(tmpdir(), "fetch-other-")), OTHER);
+      renameSync(packed, other);
+      symlinkSync(other, packed);
+    });
+  });
+
+  it("refuses a link even in a file that the build does not read", () => {
+    refused((packed) => symlinkSync(OTHER, join(packed, "README.md")));
+  });
+
+  it("refuses a package with a hard link", () => {
+    refused((packed) => {
+      const file = join(packed, "data/reviews/undb.json");
+      renameSync(file, join(packed, OTHER));
+      linkSync(join(packed, OTHER), file);
+    });
+  });
+
+  it("refuses a package with anything else that is not a file", () => {
+    refused((packed) => spawnSync("mkfifo", [join(packed, "pipe")]));
+  });
+
+  it("does not repeat what tar says of a package it cannot unpack", () => {
+    const header = Buffer.alloc(512);
+    header.write("folder/file", 0);
+    header.write("0000644", 100);
+    header.write("00000000000", 124);
+    header.write("        1", 148);
+    header.write(OTHER, 157);
+    header.write("ustar\u000000", 257);
+    const sum = header.reduce((total, byte) => total + byte, 0);
+    header.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148);
+    const packed = gzipSync(Buffer.concat([header, Buffer.alloc(1024)]));
+    const { status, stderr, term } = download(
+      repository(),
+      `new Response(Buffer.from("${packed.toString("base64")}", "base64"))`,
+    );
+    expect(status).not.toBe(0);
+    expect(stderr).toMatch(/Could not unpack gradear-dados/);
+    expect(stderr).not.toContain(OTHER);
+    expect(term).toBeNull();
   });
 
   it("fails when the repository leaves out fcte.json", () => {

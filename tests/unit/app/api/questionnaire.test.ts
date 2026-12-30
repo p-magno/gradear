@@ -247,23 +247,51 @@ it("cancels a stream when cumulative bytes exceed the limit", async () => {
   expect(github).not.toHaveBeenCalled();
 });
 
-it.each(["SS", "MS", "MM", "MI", "II", "SR"])(
-  "accepts the mention %s of a failed course, and a name of 120 letters",
-  async (mention) => {
+it("accepts a professor name of 120 letters", async () => {
+  github
+    .mockResolvedValueOnce(listing(0))
+    .mockResolvedValueOnce(new Response(null, { status: 201 }));
+  const response = await submit({ ...valid, professor: "a".repeat(120) });
+  expect(response.status).toBe(201);
+});
+
+describe("the status and the mention of a result, together", () => {
+  const send = (result?: { status: string; mention: string }) => {
     github
       .mockResolvedValueOnce(listing(0))
       .mockResolvedValueOnce(new Response(null, { status: 201 }));
-    const response = await submit(
-      {
-        ...valid,
-        professor: "a".repeat(120),
-        result: { status: "failed", mention },
-      },
-      { "x-forwarded-for": "203.0.113.9" },
+    return submit({ ...valid, result }, { "x-forwarded-for": "203.0.113.9" });
+  };
+  it.each([
+    ["approved", "SS"],
+    ["approved", "MS"],
+    ["approved", "MM"],
+    ["failed", "SS"],
+    ["failed", "MS"],
+    ["failed", "MM"],
+    ["failed", "MI"],
+    ["failed", "II"],
+    ["failed", "SR"],
+  ])("accepts %s with %s", async (status, mention) => {
+    expect((await send({ status, mention })).status).toBe(201);
+    expect(github).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    ["approved", "MI"],
+    ["approved", "II"],
+    ["approved", "SR"],
+  ])("rejects %s with %s", async (status, mention) => {
+    const response = await send({ status, mention });
+    expect(response.status).toBe(400);
+    expect(await response.text()).toBe(
+      await (await submit({ ...valid, result: null })).text(),
     );
-    expect(response.status).toBe(201);
-  },
-);
+    expect(github).not.toHaveBeenCalled();
+  });
+  it("accepts an answer without a result", async () => {
+    expect((await send()).status).toBe(201);
+  });
+});
 
 describe("the term of an answer, by the rule of the screen it comes from", () => {
   const status = async (term: string, origin?: "open") => {
