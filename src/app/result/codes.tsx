@@ -4,6 +4,11 @@ import { useState } from "react";
 import type { Section } from "../../engine/section";
 import { sigaaLine, sigaaText } from "../../export/sigaa";
 import { describePlace, describeTimes } from "../../text/format";
+import {
+  type BaselineChanges,
+  sectionBadgeFor,
+} from "../../news/baseline-changes";
+import { ChangesFootnote, SectionChangeBadge } from "../news/section-badge";
 import { SeatsNotice } from "./seats-notice";
 
 const BUTTON =
@@ -16,12 +21,22 @@ export function Codes({
   picks,
   names,
   term,
+  changes,
+  collectedAt,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
   term: string;
+  changes?: BaselineChanges;
+  collectedAt?: string;
 }) {
   const [message, setMessage] = useState("");
+  const hasAnyBadge =
+    !!changes &&
+    picks.some(
+      (section) =>
+        sectionBadgeFor(changes, section.course, section.id) !== null,
+    );
   /** What to copy by hand: one section ("course-id") or all. The text follows the schedule. */
   const [manual, setManual] = useState<string | null>(null);
   const textOf = (what: string) => {
@@ -76,6 +91,11 @@ export function Codes({
               <span className="block text-ink-muted">
                 {describeTimes(section)} · {describePlace(section)}
               </span>
+              <SectionChangeBadge
+                changes={changes}
+                course={section.course}
+                id={section.id}
+              />
             </div>
             <button
               type="button"
@@ -88,6 +108,7 @@ export function Codes({
           </li>
         ))}
       </ul>
+      <ChangesFootnote shown={hasAnyBadge} at={collectedAt} />
       <p role="status" className="text-sm text-ink-muted">
         {message}
       </p>

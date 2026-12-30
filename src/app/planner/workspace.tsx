@@ -50,6 +50,9 @@ import { type CurriculaState, loadCurricula } from "./use-curricula";
 import { usePlan } from "./use-plan";
 import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
+import { reconcileBaselineChanges } from "../../news/baseline-changes";
+import { useChanges } from "../news/use-changes";
+import { SectionNewsProvider } from "../news/use-section-news";
 import { useTourOn } from "../tour/state";
 import { useRecord, takenOf } from "./use-transcript";
 
@@ -166,6 +169,11 @@ function useWorkspaceState(
   spawn?: () => Worker,
 ) {
   const [decided, save] = useChoices();
+  const rawChanges = useChanges(offering.term);
+  const changes = useMemo(
+    () => reconcileBaselineChanges(rawChanges, offering),
+    [rawChanges, offering],
+  );
   const choices = useMemo(
     () =>
       decided.campuses.length > 0
@@ -657,6 +665,7 @@ function useWorkspaceState(
     /** How to start a search; the tests give one on the same thread. */
     spawn,
     offering,
+    changes,
     catalog,
     reviews,
     passRates,
@@ -748,7 +757,9 @@ export function WorkspaceProvider({
           calm={CALM.includes(workspace.panel) && !!workspace.open && !tour}
         />
       )}
-      <CourseNames value={workspace.names}>{children}</CourseNames>
+      <SectionNewsProvider>
+        <CourseNames value={workspace.names}>{children}</CourseNames>
+      </SectionNewsProvider>
     </WorkspaceContext>
   );
 }

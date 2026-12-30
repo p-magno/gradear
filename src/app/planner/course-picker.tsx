@@ -7,6 +7,8 @@ import { campusName, inCampusPhrase, listOf, plural } from "../../text/format";
 import type { Catalog } from "../../adapters/unb/catalog";
 import { PrerequisiteNotice } from "./prerequisite-notice";
 import { CourseIcon } from "../icons/course-icon";
+import type { BaselineChanges } from "../../news/baseline-changes";
+import { CourseChangeBadge } from "../news/section-badge";
 
 /** A course the student wants; `required` means no schedule without it. */
 export interface Wanted {
@@ -70,6 +72,7 @@ export function CoursePicker({
   completed = null,
   onHistory,
   onOffers,
+  changes,
 }: {
   courses: readonly OfferedCourse[];
   wanted: readonly Wanted[];
@@ -90,6 +93,7 @@ export function CoursePicker({
   onHistory?: () => void;
   /** Opens the panel of equivalents. */
   onOffers?: () => void;
+  changes?: BaselineChanges;
 }) {
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -271,6 +275,18 @@ export function CoursePicker({
                     <span className="font-mono text-xs text-ink-muted">
                       {code}
                     </span>
+                    {offered && (
+                      <span className="ml-1.5">
+                        <CourseChangeBadge
+                          changes={changes}
+                          course={code}
+                          sectionIds={inCampuses(
+                            offered.sections,
+                            accepted,
+                          ).map(({ id }) => id)}
+                        />
+                      </span>
+                    )}
                     {(offers.get(code) ?? [])
                       .filter(({ courses }) =>
                         courses.every((c) => c.sections > 0),

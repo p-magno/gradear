@@ -8,7 +8,7 @@ import { brazilianDay } from "../../pwa/offline";
 import { campusName, describeTimes, listOf, plural } from "../../text/format";
 import { Want } from "../entry/still-to-take";
 import { useWorkspace } from "../planner/workspace";
-import { useSectionNews } from "./use-section-news";
+import { useSectionNews, useSharedSectionNews } from "./use-section-news";
 
 const BUTTON =
   "min-h-11 rounded-control border border-line-strong bg-surface px-3 font-semibold hover:bg-tint";
@@ -122,10 +122,39 @@ function Opened({
  * what broke a saved schedule, then what opened. It stays until the student reads it.
  */
 export function SectionNotice() {
-  const { offering, choices, choose, go, title, request } = useWorkspace();
+  const shared = useSharedSectionNews();
+  return shared ? (
+    <SectionNoticeView
+      news={shared.news}
+      read={shared.read}
+      away={shared.away}
+      setAway={shared.setAway}
+    />
+  ) : (
+    <StandaloneSectionNotice />
+  );
+}
+
+function StandaloneSectionNotice() {
   const { news, read } = useSectionNews();
-  /** Out of the way while the student looks at an equivalent; unread, it is back on the next visit. */
   const [away, setAway] = useState(false);
+  return (
+    <SectionNoticeView news={news} read={read} away={away} setAway={setAway} />
+  );
+}
+
+function SectionNoticeView({
+  news,
+  read,
+  away,
+  setAway,
+}: {
+  news: ReturnType<typeof useSectionNews>["news"];
+  read: () => void;
+  away: boolean;
+  setAway: (away: boolean) => void;
+}) {
+  const { offering, choices, choose, go, title, request } = useWorkspace();
   const { changed, opened } = news;
   if (away || changed.length + opened.length === 0) return null;
   const day = brazilianDay(offering.collectedAt);

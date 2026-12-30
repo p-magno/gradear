@@ -553,4 +553,15 @@ describe("service worker keeping what the page loaded", () => {
     expect(() => handlers.message({ data: { type: "x" } })).not.toThrow();
     expect(() => handlers.message({ data: null })).not.toThrow();
   });
+
+  it("caches /data/changes.json network-first for offline use without precaching it", async () => {
+    network.set("/data/changes.json", text('{"version":1,"courses":{}}'));
+    await lifecycle("install");
+    expect(kept()).not.toContain("/data/changes.json");
+    const online = await ask("/data/changes.json");
+    expect(await online.response?.text()).toBe('{"version":1,"courses":{}}');
+    network.set("/data/changes.json", "down");
+    const offline = await ask("/data/changes.json");
+    expect(await offline.response?.text()).toBe('{"version":1,"courses":{}}');
+  });
 });
