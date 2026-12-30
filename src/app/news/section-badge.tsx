@@ -77,7 +77,7 @@ export function CourseChangeBadge({
   const tone =
     change.kind === "moved"
       ? "bg-mid-soft text-mid"
-      : "bg-accent-soft text-accent";
+      : "bg-other-soft text-other";
   const label =
     change.kind === "moved"
       ? `horário mudou${after}`
