@@ -8,7 +8,7 @@ vi.mock("next/font/google", () => ({
 
 const { default: RootLayout, metadata } =
   await import("../../../src/app/layout");
-const { SITE_DESCRIPTION, SITE_NAME, SITE_URL } =
+const { HOME_TITLE, SITE_DESCRIPTION, SITE_URL } =
   await import("../../../src/app/site");
 
 describe("RootLayout", () => {
@@ -26,8 +26,8 @@ describe("RootLayout", () => {
     expect(html).toContain("gradear.vercel.app");
   });
 
-  it("uses the site name as the title and the site description", () => {
-    expect(metadata.title).toBe(SITE_NAME);
+  it("uses the home title and the site description", () => {
+    expect(metadata.title).toBe(HOME_TITLE);
     expect(metadata.description).toBe(SITE_DESCRIPTION);
   });
 
