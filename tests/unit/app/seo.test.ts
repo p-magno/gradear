@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Metadata } from "next";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/font/google", () => ({
   IBM_Plex_Sans: () => ({ variable: "ibm-plex-sans" }),
@@ -41,10 +41,25 @@ describe("robots.txt", () => {
   });
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("sitemap.xml", () => {
-  it("lists all four public routes with canonical gradear.com.br URLs", () => {
-    const entries = sitemap();
-    const urls = entries.map((entry) => entry.url);
+  it("lists the three always-public routes when the questionnaire flag is off", () => {
+    vi.stubEnv("NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE", undefined);
+    const urls = sitemap().map((entry) => entry.url);
+    expect(urls).toEqual([
+      SITE_URL,
+      `${SITE_URL}/opinioes`,
+      `${SITE_URL}/privacidade`,
+    ]);
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+
+  it("includes /avaliar when the questionnaire flag is enabled", () => {
+    vi.stubEnv("NEXT_PUBLIC_GRADEAR_QUESTIONNAIRE", "1");
+    const urls = sitemap().map((entry) => entry.url);
     expect(urls).toEqual([
       SITE_URL,
       `${SITE_URL}/avaliar`,
@@ -129,6 +144,6 @@ describe("Open Graph preview image", () => {
     expect(file.subarray(1, 4).toString()).toBe("PNG");
     expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1200, 630]);
     expect(file.byteLength).toBeGreaterThan(10_000);
-    expect(file.byteLength).toBeLessThan(600_000);
+    expect(file.byteLength).toBeLessThan(300_000);
   });
 });
