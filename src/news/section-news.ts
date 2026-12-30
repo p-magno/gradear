@@ -191,7 +191,7 @@ export function classListOf(
               (other.name === course.name || equivalents.has(other.code)),
           )
           .map((other) => other.code)
-          .sort();
+          .sort((a, b) => a.localeCompare(b));
         if (codes.length > 0) entries.push([id, codes]);
       }
       return entries.length > 0 ? Object.fromEntries(entries) : undefined;
@@ -417,7 +417,9 @@ function mergePeers(
       known && known.sections[id] === time ? (known.peers?.[id] ?? []) : [];
     const now = fresh?.[id] ?? [];
     if (kept.length === 0 && now.length === 0) continue;
-    const codes = [...new Set([...kept, ...now])].sort();
+    const codes = [...new Set([...kept, ...now])].sort((a, b) =>
+      a.localeCompare(b),
+    );
     entries.push([id, codes]);
   }
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
