@@ -572,7 +572,11 @@ describe("no false alarm", () => {
     });
     const news = sectionNews(seen, second);
     expect(news.changed).toMatchObject([
-      { course: "LET0468", id: "01", now: { kind: "renamed", code: "LET0555" } },
+      {
+        course: "LET0468",
+        id: "01",
+        now: { kind: "renamed", code: "LET0555" },
+      },
     ]);
     const kept = readSeen(
       seenText(see(second, seen, unreadIn(news)), "2027.1"),
@@ -618,7 +622,11 @@ describe("no false alarm", () => {
     const afterOld = follow(onlyNew, { ...student, listed: ["LET0555"] });
     const renameNews = sectionNews(seenOld, afterOld);
     expect(renameNews.changed).toMatchObject([
-      { course: "LET0468", id: "01", now: { kind: "renamed", code: "LET0555" } },
+      {
+        course: "LET0468",
+        id: "01",
+        now: { kind: "renamed", code: "LET0555" },
+      },
     ]);
     const keptRename = see(afterOld, seenOld, unreadIn(renameNews));
     expect(sectionNews(keptRename, afterOld)).toEqual(renameNews);
@@ -647,7 +655,11 @@ describe("no false alarm", () => {
       { ...student, at: "2027-02-05" },
     );
     expect(sectionNews(seenWithout, back).changed).toMatchObject([
-      { course: "LET0468", id: "01", now: { kind: "renamed", code: "LET0555" } },
+      {
+        course: "LET0468",
+        id: "01",
+        now: { kind: "renamed", code: "LET0555" },
+      },
     ]);
   });
 
@@ -672,7 +684,11 @@ describe("no false alarm", () => {
       { saved: ["LET0468-01"], at: LATER },
     );
     expect(sectionNews(legacy, now).changed).toMatchObject([
-      { course: "LET0468", id: "01", now: { kind: "renamed", code: "LET0555" } },
+      {
+        course: "LET0468",
+        id: "01",
+        now: { kind: "renamed", code: "LET0555" },
+      },
     ]);
   });
 

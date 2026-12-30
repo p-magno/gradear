@@ -86,9 +86,13 @@ describe("the news of the sections, for any two lists", () => {
               before[course].equivalents?.some(
                 (codes) => codes.join() === change.code,
               );
+            const timeOf = (section: Listed["sections"][string] | undefined) =>
+              typeof section === "object" && "meetingTimes" in section
+                ? section.meetingTimes
+                : section;
             if (sameCourse) {
-              expect(peer?.sections[id]?.meetingTimes).not.toBe(
-                before[course].sections[id].meetingTimes,
+              expect(timeOf(peer?.sections[id])).not.toBe(
+                timeOf(before[course].sections[id]),
               );
             }
           }

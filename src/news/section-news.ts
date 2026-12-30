@@ -17,6 +17,9 @@ import { describeTimes } from "../text/format";
 /** By id, the week of each Section of a Course; "" for one with no place in a week yet. */
 export type Sections = Readonly<Record<string, string>>;
 
+/** By section id, other codes that already had the same name (or counted as it) at the same time. */
+export type Peers = Readonly<Record<string, readonly string[]>>;
+
 /** A Course as the student last saw it. */
 export interface SeenCourse {
   /** The day of that list. */
@@ -27,6 +30,8 @@ export interface SeenCourse {
   readonly sections: Sections;
   /** What another list of the same day had before this one. */
   readonly before?: Sections;
+  /** Other codes that already existed alongside each Section in that list. */
+  readonly peers?: Peers;
 }
 
 /** By code. A Course whose unit nobody had read is not here: nothing is known of it. */
@@ -115,6 +120,8 @@ export interface ClassList {
    * `seen` names the unit of a Course that left the list.
    */
   sectionsOf(code: string, seen?: SeenCourse): Sections | null;
+  /** Other codes on this list that already share the name (or count as it), section and time. */
+  peersOf(code: string): Peers | undefined;
 }
 
 /**
@@ -149,6 +156,29 @@ export function classListOf(
           weekText(week),
         ]),
       ]);
+    },
+    peersOf(code) {
+      const course = offered.get(code);
+      if (!course) return undefined;
+      const equivalents = catalog.courses.get(code)?.equivalents ?? [];
+      const entries: [string, readonly string[]][] = [];
+      for (const { id, week } of course.sections) {
+        const time = weekText(week);
+        const codes = [...offered.values()]
+          .filter(
+            (other) =>
+              other.code !== code &&
+              (other.name === course.name ||
+                equivalents.some((eq) => eq.join() === other.code)) &&
+              other.sections.some(
+                (section) =>
+                  section.id === id && weekText(section.week) === time,
+              ),
+          )
+          .map((other) => other.code);
+        if (codes.length > 0) entries.push([id, codes]);
+      }
+      return entries.length > 0 ? Object.fromEntries(entries) : undefined;
     },
   };
 }
@@ -218,6 +248,7 @@ function isNewCodeOf(
     !list.has(old) &&
     known.at <= list.at &&
     known.sections[id] === weekText(week) &&
+    !known.peers?.[id]?.includes(code) &&
     (known.name === name ||
       equivalentsOf(old, following).some((codes) => codes.join() === code))
   );
@@ -376,12 +407,14 @@ export function remember(
     if (known && wentBack(known, sections, list)) continue;
     const before =
       known && !same(known.sections, sections) ? known.sections : known?.before;
+    const peers = list.peersOf(code);
     next[code] = {
       at: list.at,
       name: list.offered.get(code)?.name ?? known?.name ?? code,
       unit: list.unitOf(code) ?? known?.unit ?? null,
       sections,
       ...(known?.at === list.at && before && { before }),
+      ...(peers && { peers }),
     };
   }
   return next;
@@ -401,19 +434,37 @@ function readSections(value: unknown): Sections | null {
     : null;
 }
 
+function readPeers(value: unknown): Peers | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const entries = Object.entries(value);
+  if (entries.length === 0) return null;
+  return entries.every(
+    ([, codes]) =>
+      Array.isArray(codes) &&
+      codes.length > 0 &&
+      codes.every((code) => typeof code === "string" && COURSE.test(code)),
+  )
+    ? Object.fromEntries(entries)
+    : null;
+}
+
 function readCourse(value: unknown): SeenCourse | null {
-  const { at, name, unit, sections, before } = (value ?? {}) as Partial<
+  const { at, name, unit, sections, before, peers } = (value ?? {}) as Partial<
     Record<keyof SeenCourse, unknown>
   >;
   const read = readSections(sections);
   if (!read || typeof at !== "string" || !DAY.test(at)) return null;
   const earlier = readSections(before);
+  const alongside = readPeers(peers);
   return {
     at,
     name: typeof name === "string" ? name : "",
     unit: typeof unit === "string" ? unit : null,
     sections: read,
     ...(earlier && { before: earlier }),
+    ...(alongside && { peers: alongside }),
   };
 }
 
