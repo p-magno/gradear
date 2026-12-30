@@ -405,6 +405,20 @@ export function unreadIn({ changed, opened }: SectionNews): Set<string> {
   ]);
 }
 
+function samePeers(a: Peers | undefined, b: Peers | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const ids = Object.keys(a);
+  return (
+    ids.length === Object.keys(b).length &&
+    ids.every(
+      (id) =>
+        a[id].length === b[id]?.length &&
+        a[id].every((code, i) => code === b[id][i]),
+    )
+  );
+}
+
 function mergePeers(
   known: SeenCourse | undefined,
   sections: Sections,
@@ -425,9 +439,34 @@ function mergePeers(
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+function mergeUnreadPeers(
+  known: SeenCourse,
+  sections: Sections,
+  fresh: Peers | undefined,
+): Peers | undefined {
+  if (!fresh) return known.peers;
+  const entries: [string, readonly string[]][] = [];
+  const ids = new Set([
+    ...Object.keys(known.peers ?? {}),
+    ...Object.keys(fresh),
+  ]);
+  for (const id of ids) {
+    const kept = known.peers?.[id] ?? [];
+    const time = known.sections[id];
+    const now = time && sections[id] === time ? (fresh[id] ?? []) : [];
+    if (kept.length === 0 && now.length === 0) continue;
+    const codes = [...new Set([...kept, ...now])].sort((a, b) =>
+      a.localeCompare(b),
+    );
+    entries.push([id, codes]);
+  }
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 /**
- * The list of now as the last one seen, for the next visit. A Course with something unread stays
- * as it was, so that the notice waits for the student; so does one whose list cannot be trusted.
+ * The list of now as the last one seen, for the next visit. A Course with something unread keeps
+ * its stored state so the notice waits, only accumulating new peers on sections whose time stayed
+ * the same; a Course whose list cannot be trusted stays untouched.
  */
 export function remember(
   seen: Seen,
@@ -439,8 +478,16 @@ export function remember(
   for (const code of codes) {
     const known = seen[code];
     const sections = list.sectionsOf(code, known);
-    if (!sections || unread.has(code)) continue;
+    if (!sections) continue;
     if (known && wentBack(known, sections, list)) continue;
+    if (unread.has(code)) {
+      if (!known) continue;
+      const peers = mergeUnreadPeers(known, sections, list.peersOf(code));
+      if (!samePeers(known.peers, peers)) {
+        next[code] = { ...known, ...(peers && { peers }) };
+      }
+      continue;
+    }
     const before =
       known && !same(known.sections, sections) ? known.sections : known?.before;
     const peers = mergePeers(known, sections, list.peersOf(code));
