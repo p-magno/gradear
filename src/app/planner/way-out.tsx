@@ -111,7 +111,11 @@ function HoursToFree({
   freeing: Freeing;
   nameOf: (code: string) => string;
 }) {
-  const { releases, lost, searched } = freeing;
+  const { releases, lost, searched, more } = freeing;
+  let others = "";
+  if (more) others = `Há outros horários além destes ${releases.length}.`;
+  else if (!searched)
+    others = "O tempo acabou antes de olhar todos: pode haver outros.";
   return (
     <>
       {lost.map(({ course }) => (
@@ -127,11 +131,7 @@ function HoursToFree({
             {releases.length > 1 ? " um destes horários" : ""}:
           </p>
           <ReleaseButtons options={releases} />
-          {!searched && (
-            <p className="text-sm">
-              O tempo acabou antes de olhar todos: pode haver outros.
-            </p>
-          )}
+          {others && <p className="text-sm">{others}</p>}
         </>
       ) : (
         lost.map(({ course, weeks }) => (

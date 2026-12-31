@@ -65,7 +65,7 @@ export function waysTo(
 }
 
 /** Whether some Schedule exists, or null when the time ended before the answer. */
-function fits(
+export function fits(
   candidates: readonly Candidate[],
   asked: Asked,
   outOfTime: () => boolean,

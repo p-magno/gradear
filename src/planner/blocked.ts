@@ -1,3 +1,4 @@
+import { withinCredits } from "../engine/constraints";
 import { type Candidate, generateSchedules } from "../engine/generate";
 import { type Section, isFull } from "../engine/section";
 import {
@@ -9,7 +10,7 @@ import {
   subtract,
   unite,
 } from "../engine/week-mask";
-import { type Asked, MOST, fulfilledBy, waysTo } from "./way-out";
+import { type Asked, MOST, fits, fulfilledBy, waysTo } from "./way-out";
 
 /** The Section the Student pinned in each Course, by the code of the Course. */
 type Pinned = Readonly<Record<string, string>>;
@@ -44,6 +45,8 @@ export interface Freeing {
   readonly releases: readonly Release[];
   /** False when the time ended first: there may be other `releases`. */
   readonly searched: boolean;
+  /** There are other options, with as many hours or more, left out of `releases`. */
+  readonly more: boolean;
   readonly lost: readonly LostCourse[];
 }
 
@@ -104,16 +107,90 @@ export function conflictOf(
   );
 }
 
-/** Adds these hours, unless fewer of them are already enough. */
-function addLeast(least: WeekMask[], hours: WeekMask): void {
-  const inside = (small: WeekMask, big: WeekMask) =>
-    blocksIn(subtract(small, big)) === 0;
-  if (least.some((other) => inside(other, hours))) return;
-  const others = least.filter((other) => !inside(hours, other));
-  least.splice(0, least.length, ...others, hours);
+const inside = (small: WeekMask, big: WeekMask) =>
+  blocksIn(subtract(small, big)) === 0;
+const byFewest = (a: WeekMask, b: WeekMask) => blocksIn(a) - blocksIn(b);
+
+/** The ones that hold none of the others, the fewest hours first. */
+function smallestOf(weeks: readonly WeekMask[]): WeekMask[] {
+  const least: WeekMask[] = [];
+  for (const week of [...weeks].sort(byFewest)) {
+    if (!least.some((other) => inside(other, week))) least.push(week);
+  }
+  return least;
 }
 
-const byFewest = (a: WeekMask, b: WeekMask) => blocksIn(a) - blocksIn(b);
+/**
+ * The smallest sets of hours that let the required Courses in together, the fewest hours first, up
+ * to one more than the options to give. It goes by the number of hours: what needs more of them
+ * waits for the next round, so that a long list does not mean trying every Schedule.
+ */
+function hoursFor(
+  candidates: readonly Candidate[],
+  asked: Asked,
+  hoursOf: (picks: readonly Section[]) => WeekMask,
+  outOfTime: () => boolean,
+): { sets: WeekMask[]; seen: boolean } {
+  const { required } = asked;
+  const counts = new Map(
+    candidates.map((c) => [
+      c.code,
+      fulfilledBy(c).filter((code) => required.includes(code)),
+    ]),
+  );
+  const needed = candidates.filter(({ code }) => counts.get(code)!.length > 0);
+  const rules = { ...asked, credits: { ...asked.credits, min: 0 }, keep: 1 };
+  const possible = fits(needed, rules, outOfTime);
+  if (!possible) return { sets: [], seen: possible === false };
+
+  /**
+   * The hours each Course takes at the very least. Classes never share an hour, so they add up;
+   * the ones of part of the Term may, and count as none.
+   */
+  const floor = new Map(
+    required.map((course) => {
+      const costs = waysTo(course, needed).flatMap(({ code, sections }) =>
+        sections.map((section) =>
+          section.period
+            ? 0
+            : blocksIn(hoursOf([section])) / counts.get(code)!.length,
+        ),
+      );
+      return [course, Math.min(...costs)] as const;
+    }),
+  );
+  const sets: WeekMask[] = [];
+  let limit = [...floor.values()].reduce((sum, hours) => sum + hours, 0);
+  while (limit < Infinity && sets.length <= MOST) {
+    let next = Infinity;
+    const worth = (picks: readonly Section[]) => {
+      if (sets.length > MOST) return false;
+      const hours = hoursOf(picks);
+      if (sets.some((other) => inside(other, hours))) return false;
+      const done = new Set(picks.flatMap((pick) => counts.get(pick.course)!));
+      let least = blocksIn(hours);
+      for (const [course, more] of floor) if (!done.has(course)) least += more;
+      if (least <= limit) return true;
+      next = Math.min(next, least);
+      return false;
+    };
+    const { complete } = generateSchedules(
+      needed,
+      { ...rules, worth },
+      (picks) => {
+        sets.push(hoursOf(picks));
+        return null;
+      },
+      outOfTime,
+    );
+    if (!complete) return { sets, seen: false };
+    limit = next;
+  }
+  return { sets, seen: true };
+}
+
+/** Looks at the clock for one count: past them, "at least" is enough of an answer. */
+const LOOKS = 64;
 
 /**
  * For a search that saw everything and found nothing because of the marked hours: which of them
@@ -126,7 +203,7 @@ export function freeingOf(
   grouped: (candidates: readonly Candidate[]) => Candidate[],
   outOfTime: () => boolean = () => false,
 ): Freeing {
-  const { required } = asked;
+  const { required, credits } = asked;
   const before = inSearch(candidates, EMPTY_WEEK, pinned);
   const left = inSearch(candidates, blocked, pinned);
   const hoursOf = (picks: readonly Section[]) =>
@@ -134,35 +211,27 @@ export function freeingOf(
       picks.filter((pick) => !isPinned(pick, pinned)),
       blocked,
     );
+  /** With nothing required, one Section alone is already a Schedule. */
+  const alone = () =>
+    smallestOf(
+      before
+        .filter((c) => withinCredits(c.credits, credits))
+        .flatMap(({ sections }) => sections.map((one) => hoursOf([one]))),
+    );
+  const { sets, seen } =
+    required.length > 0
+      ? hoursFor(before, asked, hoursOf, outOfTime)
+      : { sets: alone(), seen: true };
 
-  const least: WeekMask[] = [];
-  /** Every Schedule of these candidates, for the hours each one asks to free. */
-  const look = (list: readonly Candidate[]) =>
-    generateSchedules(
-      list,
-      { ...asked, credits: { ...asked.credits, min: 0 }, keep: 1 },
-      (picks) => {
-        addLeast(least, hoursOf(picks));
-        return null;
-      },
-      outOfTime,
-    ).complete;
-  const needed = before.filter((c) =>
-    fulfilledBy(c).some((code) => required.includes(code)),
-  );
-  // With nothing required, one Section alone is already a Schedule.
-  const lists = required.length > 0 ? [needed] : before.map((c) => [c]);
-  const seen = lists.every(look);
-
-  const options = least.sort(byFewest).slice(0, MOST);
-  const releases = options.flatMap((week): Release[] => {
+  const releases = sets.slice(0, MOST).flatMap((week): Release[] => {
     // The hours came from a Schedule: without time to count, that one is what is known.
     if (outOfTime()) return [{ week, found: 1, complete: false }];
+    let looks = 0;
     const { found, complete } = generateSchedules(
       grouped(inSearch(candidates, subtract(blocked, week), pinned)),
       { ...asked, keep: 1 },
       () => null,
-      outOfTime,
+      () => (looks += 1) > LOOKS || outOfTime(),
     );
     if (complete && found === 0) return [];
     return [{ week, found: Math.max(1, found), complete }];
@@ -170,19 +239,18 @@ export function freeingOf(
 
   const lost = required.flatMap((course): LostCourse[] => {
     if (waysTo(course, left).length > 0) return [];
-    const weeks: WeekMask[] = [];
-    for (const { sections } of waysTo(course, before)) {
-      for (const section of sections) addLeast(weeks, hoursOf([section]));
-    }
-    if (weeks.length === 0) return [];
-    return [{ course, weeks: weeks.sort(byFewest).slice(0, MOST) }];
+    const sections = waysTo(course, before).flatMap((c) => c.sections);
+    if (sections.length === 0) return [];
+    const weeks = smallestOf(sections.map((section) => hoursOf([section])));
+    return [{ course, weeks: weeks.slice(0, MOST) }];
   });
 
   return {
     releases: releases.sort(
       (a, b) => byFewest(a.week, b.week) || b.found - a.found,
     ),
-    searched: seen && releases.length === options.length,
+    searched: seen,
+    more: sets.length > MOST,
     lost,
   };
 }

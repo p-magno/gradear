@@ -221,6 +221,7 @@ describe("the search with the marks", () => {
     expect(answer.freeing).toEqual({
       releases: [],
       searched: true,
+      more: false,
       lost: [{ course: "AAA0001", weeks: [at("2M12")] }],
     });
   });
@@ -273,6 +274,7 @@ describe("the search with the marks", () => {
       "24M12 23456T23 7M1234",
     );
     expect(freed(answer)).toHaveLength(6);
+    expect(answer.freeing!.more).toBe(true);
     expect(freed(answer)).not.toContain("seg e qua 08:00–09:50 (1)");
   });
   it("keeps a pinned section in, and never asks to free its hour", () => {
@@ -306,12 +308,26 @@ describe("the search with the marks", () => {
       expect(answer.freeing).toBeUndefined();
     });
     it("shows only the hours that were proved, and says there may be others", () => {
-      const answer = search(many(6), "7M1", {}, noTime);
+      const weekdays = [2, 3, 4, 5, 6].flatMap((day) => [
+        `${day}M1`,
+        `${day}M2`,
+      ]);
+      // One Schedule shows up at once. The other ways to place the free ones take all the time.
+      const answer = search(
+        [
+          course("AAA0001", ["7M1", "7M3"]),
+          ...[2, 3, 4, 5, 6, 7].map((n) => course(`AAA000${n}`, weekdays)),
+          course("AAA0008", ["7M2"]),
+        ],
+        "7M123",
+        {},
+        noTime,
+      );
       expect(answer.complete).toBe(true);
-      expect(answer.freeing).toEqual({
-        releases: [{ week: at("7M1"), found: 1, complete: false }],
+      expect(answer.freeing).toMatchObject({
+        releases: [{ week: at("7M12"), found: 1, complete: false }],
         searched: false,
-        lost: [],
+        more: false,
       });
     });
     it("says at least one when there was no time to count", () => {

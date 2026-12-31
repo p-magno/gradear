@@ -85,6 +85,15 @@ describe("generateSchedules", () => {
     expect(schedules.map((s) => s.score)).toEqual([22, 12]);
     expect(found).toBe(4);
   });
+  it("does not go on from the sections the caller gives up on", () => {
+    const { schedules, found, complete } = generateSchedules(
+      [ed1, md2],
+      { ...rules, worth: (picks) => !picks.some(({ id }) => id === "ed1-b") },
+      everyScheduleIsWorthTheSame,
+    );
+    expect(names(schedules)).toEqual(["ed1-a", "md2-a"]);
+    expect({ found, complete }).toEqual({ found: 2, complete: true });
+  });
   it("finds nothing when a required course is not offered", () => {
     expect(
       generateSchedules(
