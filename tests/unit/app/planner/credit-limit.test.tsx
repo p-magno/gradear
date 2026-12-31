@@ -175,3 +175,33 @@ it.each([base, base.replace("&c=gama", "")])(
     expect(location.hash).toBe("#" + base + "&m=1111-1&s=semana");
   },
 );
+
+it("reopens a saved week without celebrating and keeps it across degree and version changes", async () => {
+  const hash = named + "&s=pronta";
+  localStorage.setItem(
+    "gradear.kept",
+    JSON.stringify({ term: "2027.1", weeks: ["ABC0001-01+ABC0002-01"] }),
+  );
+  const maxNow = await open(hash);
+  for (const [code, max] of [
+    ["1111-1", 30],
+    ["1111-2", 32],
+    ["3333-1", 28],
+  ] as const) {
+    if (code !== "1111-1")
+      await act(async () => address(hash.replace("1111-1", code)));
+    expect(maxNow()).toBe(max);
+    expect(button("1 guardada")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Grade escolhida" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("ACHOOU!")).toBeNull();
+    expect(
+      screen.getByRole("checkbox", { name: /Alfa Turma 01 deferida/ }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: /Beta Turma 01 deferida/ }),
+    ).toBeTruthy();
+    expect(location.hash).toContain("a=ABC0001-01.ABC0002-01");
+  }
+});
