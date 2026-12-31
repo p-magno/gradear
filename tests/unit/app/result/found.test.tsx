@@ -39,6 +39,11 @@ class FakeWorker {
   }
 }
 
+/** A search that is still going on when the test ends. */
+class SlowWorker extends FakeWorker {
+  override postMessage() {}
+}
+
 const COURSES = "FGA0146,FGA0157,FGA0313";
 const SLOW = 30_000;
 
@@ -115,6 +120,20 @@ async function swapOne() {
   }
   await waitFor(() => expect(window.location.hash).not.toBe(before));
 }
+/** A week the student kept before, as the device holds it. */
+const keep = (week: string) =>
+  localStorage.setItem(
+    "gradear.kept",
+    JSON.stringify({ term: "2027.1", weeks: [week] }),
+  );
+/** Stays with the kept week, on the last screen, and waits for the address to name it. */
+async function takeTheKept(week: string) {
+  const named = `a=${week.replaceAll("+", ".")}`;
+  expect(window.location.hash).not.toContain(named);
+  click("1 guardada");
+  click("Ficar com a guardada 1");
+  await waitFor(() => expect(window.location.hash).toContain(named));
+}
 /** From the panel of the courses, takes this many off the list. */
 async function takeOff(count: number) {
   visitFrom("rail", "Disciplinas");
@@ -176,7 +195,7 @@ describe("the title when the student has just chosen", () => {
       await lastQuestion("Baralho");
       await enabled(/Ficar com esta/);
       click(/Ficar com esta/);
-      await found();
+      expect(await found()).toBeTruthy();
     },
     SLOW,
   );
@@ -280,6 +299,34 @@ describe("the title when the student has just chosen", () => {
     },
     SLOW,
   );
+
+  it(
+    "keeps the same title when the student stays with a kept week",
+    async () => {
+      const week = "FGA0146-01+FGA0157-01+FGA0313-01";
+      keep(week);
+      await fromTheList();
+      const title = await found();
+      await takeTheKept(week);
+      expect(await found()).toBe(title);
+    },
+    SLOW,
+  );
+
+  it(
+    "celebrates while the schedules are still being searched again",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      vi.stubGlobal("Worker", SlowWorker);
+      visitFrom("rail", "Pesos");
+      fireEvent.click(screen.getAllByRole("button", { name: /^Descer/ })[0]);
+      visitFrom("menu", "Grade escolhida");
+      expect(await found()).toBeTruthy();
+      expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+    },
+    SLOW,
+  );
 });
 
 describe("the title when nothing was just chosen", () => {
@@ -331,6 +378,53 @@ describe("the title when nothing was just chosen", () => {
       click(/Levar ao SIGAA/);
       await chosen();
       noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "does not start to celebrate in the middle of a visit, with a backup",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      await takeOff(1);
+      visitFrom("menu", "Grade escolhida");
+      const title = await chosen();
+      await swapOne();
+      expect(await chosen()).toBe(title);
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "does not start to celebrate in the middle of a visit, with a kept week",
+    async () => {
+      const week = "FGA0157-01+FGA0313-01";
+      keep(week);
+      await open("grades");
+      await pickOnTheList();
+      await takeOff(1);
+      visitFrom("menu", "Grade escolhida");
+      const title = await chosen();
+      await takeTheKept(week);
+      expect(await chosen()).toBe(title);
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "does not celebrate a choice that no longer fits while the search still shows it",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      vi.stubGlobal("Worker", SlowWorker);
+      await takeOff(1);
+      visitFrom("menu", "Grade escolhida");
+      expect(await chosen()).toBeTruthy();
+      noParty();
+      expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
     },
     SLOW,
   );
