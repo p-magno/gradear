@@ -11,6 +11,7 @@ it("reads the largest whole credit count from the published file", () => {
     ),
   });
   expect(publishedLimit(() => file)).toBe(37);
+  expect(creditLimit(14, 37)).toBe(0);
   expect(creditLimit(464, 37)).toBe(30);
   expect(creditLimit(null, 37)).toBe(37);
   expect(creditLimit(undefined, 37)).toBe(37);
