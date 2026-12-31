@@ -114,6 +114,30 @@ describe("the step of the professors", () => {
     expect(screen.queryByText(/O link desta página/)).toBeNull();
   });
 
+  it("counts the reviews of who has no rating and no sentence to read", () => {
+    setup([
+      course(
+        "FGA0001",
+        section("FGA0001", "01", "DORA NUNES"),
+        section("FGA0001", "02", "ENZO PRADO"),
+      ),
+    ]);
+    cleanup();
+    const counted = { count: 1, teaching: null, recommend: null };
+    workspace.current.reviews = {
+      ratings: new Map(),
+      of: (_: string, name: string) => (name === "DORA NUNES" ? [counted] : []),
+      opinions: () => [],
+    };
+    render(<ProfessorsPanel />);
+    const card = (name: string) => of(name).getByText("Quero").closest("li");
+    expect(card("Dora Nunes")?.textContent).toContain(
+      "1 avaliação, ainda sem nota",
+    );
+    expect(card("Enzo Prado")?.textContent).toContain("sem avaliação");
+    expect(screen.queryByText(/relatos/)).toBeNull();
+  });
+
   it("puts who has no review apart, open when one of them is chosen", () => {
     setup();
     const apart = screen

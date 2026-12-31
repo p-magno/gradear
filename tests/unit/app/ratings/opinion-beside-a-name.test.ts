@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { Reviews } from "../../../../src/adapters/unb/reviews";
+import type { Review, Reviews } from "../../../../src/adapters/unb/reviews";
 import {
   describeRating,
   describeTeachers,
   shortOpinion,
 } from "../../../../src/app/ratings/describe";
+import {
+  describeSummary,
+  summaryOf,
+} from "../../../../src/app/ratings/summary";
 import type { Section } from "../../../../src/engine/section";
 
 // Invented names.
 const reviews = ({
   ratings = {} as Record<string, number>,
   opinions = 0,
-  of = 0,
+  of = [] as object[],
 }) =>
   ({
     ratings: new Map(
@@ -21,8 +25,11 @@ const reviews = ({
       ]),
     ),
     opinions: () => Array(opinions).fill({}),
-    of: () => Array(of).fill({}),
+    of: () => of,
   }) as unknown as Reviews;
+
+/** Counted by a source that has too few of them to publish a number. */
+const counted = (count: number) => ({ count, teaching: null, recommend: null });
 
 describe("what is said beside the name of a professor", () => {
   const say = (known: Parameters<typeof reviews>[0]) =>
@@ -34,12 +41,32 @@ describe("what is said beside the name of a professor", () => {
     expect(said).toContain("2 avaliações");
   });
 
-  it("tells reports without a rating apart from nothing at all", () => {
-    const nothing = say({});
-    const commented = say({ opinions: 1 });
-    expect(say({ of: 1 })).toBe(commented);
-    expect(commented).not.toBe(nothing);
-    for (const said of [commented, nothing]) expect(said).toMatch(/^\D+$/);
+  it("promises reports only when there is a sentence to read", () => {
+    expect(say({ opinions: 1 })).toBe("sem nota, há relatos");
+    expect(say({ opinions: 1, of: [counted(2)] })).toBe("sem nota, há relatos");
+    expect(say({})).toBe("sem avaliação");
+  });
+
+  it("counts the reviews when they are all there is", () => {
+    expect(say({ of: [counted(1)] })).toBe("1 avaliação, ainda sem nota");
+    expect(say({ of: [counted(2)] })).toBe("2 avaliações, ainda sem nota");
+  });
+
+  it("adds up the sources, as the details of the section do", () => {
+    const of = [counted(1), counted(2)];
+    expect(say({ of })).toBe("3 avaliações, ainda sem nota");
+    expect(describeSummary(summaryOf(of as unknown as Review[]))).toContain(
+      "3 avaliações",
+    );
+  });
+
+  it("keeps the rating of whoever has one, even with a single review here", () => {
+    const ratings = { "ANA INVENTADA": 0.8 };
+    expect(say({ ratings, of: [counted(1)] })).toBe(say({ ratings }));
+  });
+
+  it("never counts zero reviews for whoever has only the habits told", () => {
+    expect(say({ of: [counted(0)] })).not.toMatch(/\d/);
   });
 
   it("counts a single review in the singular", () => {

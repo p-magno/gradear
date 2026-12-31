@@ -85,6 +85,46 @@ describe("Compare", () => {
     expect(table.textContent).toContain("Ana Lima: sem avaliação");
     expect(table.textContent).toContain("a definir");
   });
+  it("counts the reviews of who has no rating and no sentence to read", () => {
+    const [first, second] = schedules;
+    const { course } = first.picks[0];
+    const taught = {
+      ...first,
+      picks: first.picks.map((pick, i) => ({
+        ...pick,
+        professors: i === 0 ? ["ANA LIMA", "BIA SOUZA"] : [],
+      })),
+    };
+    const review = (professor: string, count: number) => ({
+      course,
+      professor,
+      count,
+      teaching: null,
+      recommend: null,
+      difficulty: null,
+    });
+    const reviews = readReviews([
+      {
+        schemaVersion: 1,
+        source: "avaliaunb",
+        collectedAt: "2026-12-20",
+        reviews: [review("ANA LIMA", 1), review("BIA SOUZA", 2)],
+      },
+    ]);
+    render(
+      <Compare
+        schedules={[taught, second]}
+        names={names}
+        reviews={reviews}
+        onClose={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("table", { name: "Docentes" }).textContent,
+    ).toContain(
+      "Ana Lima: 1 avaliação, ainda sem nota; Bia Souza: 2 avaliações, ainda sem nota",
+    );
+  });
   it("says when a course is in only one of them", () => {
     const [first] = schedules;
     const shorter = { ...first, picks: first.picks.slice(0, 1) };
