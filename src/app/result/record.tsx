@@ -174,6 +174,7 @@ export function Record({
     if (drag.current?.pointer === event.pointerId) drag.current = null;
   };
   const degrees = Math.round(((turn % 360) + 360) % 360) % 360;
+  const busy = walk.sound === "loading";
   const next = walk.playing ? "pause" : walk.day === null ? "play" : "resume";
   return (
     <div className="space-y-5">
@@ -285,6 +286,7 @@ export function Record({
               <Tonearm
                 day={walk.day ?? (landed ? 0 : null)}
                 next={next}
+                busy={busy}
                 base={armBase}
                 onTouch={() => {
                   markUsed(ARM_HINT);
@@ -297,7 +299,7 @@ export function Record({
             <button
               type="button"
               onClick={walk.toggle}
-              aria-busy={walk.sound === "loading"}
+              aria-busy={busy}
               className="min-h-11 w-full rounded-control bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover md:w-auto"
             >
               {PLAY[next]}
@@ -305,7 +307,7 @@ export function Record({
           </div>
           <Wave picks={picks} playing={walk.day} />
           <p aria-live="polite" className="text-sm text-ink-muted">
-            {walk.sound === "loading"
+            {busy
               ? "Buscando os instrumentos…"
               : walk.sound === "failed"
                 ? "Os instrumentos não chegaram. Confira a internet e toque de novo; a semana passa sem som."

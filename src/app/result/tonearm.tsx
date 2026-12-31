@@ -52,6 +52,7 @@ function Turned({
 export function Tonearm({
   day,
   next,
+  busy,
   base,
   onTouch,
 }: {
@@ -59,6 +60,8 @@ export function Tonearm({
   day: number | null;
   /** What a touch on it does now. */
   next: keyof typeof NAMES;
+  /** The instruments are on their way. */
+  busy: boolean;
   /** The round part at the corner, for an arrow to point to. */
   base: Ref<HTMLSpanElement>;
   onTouch: () => void;
@@ -71,6 +74,7 @@ export function Tonearm({
           type="button"
           onClick={onTouch}
           aria-label={`Braço do disco: ${NAMES[next]}`}
+          aria-busy={busy}
           className="pointer-events-auto absolute hidden rounded-full outline-none md:block"
           style={{
             left: -HALF,
