@@ -160,3 +160,15 @@ it("keeps the backup until the student explicitly replans around a granted secti
     await screen.findByText(/o máximo da sua matriz por semestre/),
   ).toBeTruthy();
 });
+
+it("keeps a week already visible without a key when the curriculum arrives", async () => {
+  const pending = Promise.withResolvers<{ curricula: typeof curricula }>();
+  const hash = base + "&m=1111-1&s=semana";
+  const maxNow = await open(hash, pending.promise);
+  const week = () => screen.queryByRole("region", { name: "Grade aberta" });
+  expect(week()).toBeTruthy();
+  await act(async () => pending.resolve({ curricula }));
+  expect(maxNow()).toBe(30);
+  expect(week()).toBeTruthy();
+  expect(location.hash).toBe("#" + hash);
+});
