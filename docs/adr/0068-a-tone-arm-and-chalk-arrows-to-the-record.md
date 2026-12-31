@@ -36,7 +36,7 @@ Delegated by the owner, reversible.
 
 **A record turned by hand while the arm rests.** At rest the tip is outside the record.
 
-1. **The arm lands on the edge, where the first day is, and stays there until a week ends.** Chosen: the needle is where the sound is, and it costs one flag.
+1. **The arm lands on the edge, where the first day is, and stays there until a week ends or another schedule comes.** Chosen: the needle is where the sound is, and it costs one flag.
 2. The arm goes back when the hand leaves. The slider and the keyboard have no such moment.
 3. The grooves sound by the angle of the resting arm. The student would hear a needle that touches nothing.
 
