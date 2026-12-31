@@ -137,7 +137,9 @@ describe.each([
     localStorage.setItem("gradear.choices", choices);
     localStorage.setItem("gradear.kept", kept);
     await open("");
-    expect(screen.getByRole("heading", { name: "Grade escolhida" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Grade escolhida" }),
+    ).toBeTruthy();
     expect(screen.getAllByText(/FCE0001/).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain(old);
     fireEvent.click(screen.getByRole("button", { name: "0 guardadas" }));
