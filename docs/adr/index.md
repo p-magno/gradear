@@ -32,3 +32,4 @@ and follows the numbering of the files in `docs/adr/`.
 - [0062. A course without a section shows what counts as it](0062-a-course-without-a-section-shows-what-counts-as-it.md)
 - [0063. Say what changed in the sections since the last visit](0063-say-what-changed-in-the-sections.md)
 - [0064. Mark what changed in the sections since the December reference list](0064-mark-what-changed-since-december.md)
+- [0065. The shift beside the curriculum code](0065-the-shift-beside-the-curriculum-code.md)

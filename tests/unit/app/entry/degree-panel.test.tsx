@@ -12,7 +12,15 @@ import { DegreePanel } from "../../../../src/app/entry/degree-panel";
 import { Start } from "../../../../src/app/entry/start";
 import { Planner } from "../../../../src/app/planner/planner";
 import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
-import { curricula, sampleOf, serve, spawn, term, withUnits } from "./world";
+import {
+  curricula,
+  sampleOf,
+  serve,
+  spawn,
+  term,
+  withDegree,
+  withUnits,
+} from "./world";
 
 async function open(hash = "/", record?: object) {
   window.localStorage.clear();
@@ -77,6 +85,108 @@ describe("DegreePanel", () => {
       .map((option) => option.textContent);
     expect(versions).toEqual(["6360/2 (atual)", "6360/1"]);
     expect(window.location.hash).toBe("#c=gama&m=6360-2");
+  });
+
+  describe("the shift beside the code (ADR 0065)", () => {
+    const administration = withDegree("ADMINISTRAÇÃO", [
+      ["8117/1", "2020.1"],
+      ["8150/1", "2018.2"],
+    ]);
+    const versions = () =>
+      within(screen.getByLabelText("Matriz"))
+        .getAllByRole("option")
+        .map((option) => option.textContent);
+    const chosen = () =>
+      screen.getByLabelText<HTMLSelectElement>("Matriz").value;
+    const fromTranscript = (curriculum: string) => ({
+      passed: ["MAT0025"],
+      pending: [],
+      names: {},
+      curriculum,
+    });
+
+    it("tells the day from the night and marks the newest version of each", async () => {
+      serve("file", administration);
+      await open();
+      pick("Curso", "Administração");
+      expect(versions()).toEqual([
+        "8117/1 diurno (atual)",
+        "8150/1 noturno (atual)",
+      ]);
+    });
+
+    it("keeps picking the same version by the name of the degree", async () => {
+      serve("file", administration);
+      await open();
+      pick("Curso", "Administração");
+      expect(chosen()).toBe("8117/1");
+      pick("Matriz", "8150/1");
+      expect(chosen()).toBe("8150/1");
+      expect(window.location.hash).toContain("m=8150-1");
+    });
+
+    it("changes nothing in a degree with two codes and no confirmed shift", async () => {
+      serve(
+        "file",
+        withDegree("CURSO SEM TURNO", [
+          ["9100/1", "2017.2"],
+          ["9200/1", "2016.1"],
+        ]),
+      );
+      await open();
+      pick("Curso", "Curso Sem Turno");
+      expect(versions()).toEqual(["9100/1 (atual)", "9200/1"]);
+    });
+
+    it("writes the shift only beside the code that a document confirms", async () => {
+      serve(
+        "file",
+        withDegree("FÍSICA", [
+          ["1112/2", "2027.1"],
+          ["1147/1", "2018.2"],
+          ["931/1", "2017.2"],
+        ]),
+      );
+      await open();
+      pick("Curso", "Física");
+      expect(versions()).toEqual([
+        "1112/2 (atual)",
+        "1147/1 noturno (atual)",
+        "931/1",
+      ]);
+    });
+
+    it("keeps the version that was in the address", async () => {
+      serve("file", administration);
+      await open("/#m=8150-1");
+      await screen.findByLabelText("Matriz");
+      expect(chosen()).toBe("8150/1");
+      expect(window.location.hash).toContain("m=8150-1");
+    });
+
+    it("keeps the version of the transcript, day or night, out of the address", async () => {
+      for (const code of ["8117/1", "8150/1"]) {
+        serve("file", administration);
+        await open("/", fromTranscript(code));
+        await screen.findByLabelText("Matriz");
+        expect(chosen()).toBe(code);
+        expect(
+          screen.getByText(new RegExp(`Achada no seu histórico: ${code}`)),
+        ).toBeTruthy();
+        expect(window.location.hash).not.toContain("m=");
+        cleanup();
+      }
+    });
+
+    it("goes back to the version of the transcript when the degree is picked again by name", async () => {
+      serve("file", administration);
+      await open("/", fromTranscript("8150/1"));
+      await screen.findByLabelText("Matriz");
+      pick("Curso", "Engenharia de Software");
+      pick("Curso", "Administração");
+      expect(chosen()).toBe("8150/1");
+      expect(window.location.hash).not.toContain("m=");
+    });
   });
 
   it("does not ask for the version when the degree has only one", async () => {
