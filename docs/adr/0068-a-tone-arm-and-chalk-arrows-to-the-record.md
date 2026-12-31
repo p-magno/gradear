@@ -30,6 +30,8 @@ Delegated by the owner, reversible.
 
 **The tip of the second arrow** is right above the round part of the arm, at any width. In the drawing it was aligned to the column, and pointed about 97 px to the right of the arm.
 
+**The first arrow** points to the middle of the tab "Disco"; in the drawing it was about 12 px to the right. On a phone where the button of the kept weeks takes the first line, the tabs start from the right of the second one, as on the left the phrase would leave the window.
+
 **The needle.** What counts is the angle of the tip, seen from the centre of the record, on the day it is at. The spin of the music counts as well, so a record paused half way still sounds the criterion that goes by the arm.
 
 **A record turned by hand while the arm rests.** At rest the tip is outside the record.
