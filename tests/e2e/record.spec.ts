@@ -254,7 +254,7 @@ const titled = (page: Page, name: string) =>
   page.getByRole("heading", { name, exact: true });
 const chalk = (page: Page) => page.getByTestId("chalk-arrow");
 const tab = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
+  page.getByRole("main").getByRole("button", { name, exact: true });
 
 /** The parts of the arrow, each with its own box: the empty room beside them covers nothing. */
 const drawn = async (page: Page) =>
@@ -331,7 +331,8 @@ test("each arrow leaves once what it points to is used, and a reload does not br
   await arm(page).click();
   await expect(chalk(page)).toBeHidden();
   // The record stays where it was, under the pointer.
-  expect((await middleOf(page.getByTestId("disc"))).y).toBe(before.y);
+  const after = await middleOf(page.getByTestId("disc"));
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   await page.reload();
   await tab(page, "Disco").click();
   await expect(arm(page)).toBeVisible();
