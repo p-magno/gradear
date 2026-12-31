@@ -8,7 +8,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
-import { groovesCrossed } from "../../../../src/app/result/geometry";
+import {
+  armAngle,
+  groovesCrossed,
+  needleAt,
+} from "../../../../src/app/result/geometry";
 import { Record } from "../../../../src/app/result/record";
 import {
   grooveNotes,
@@ -371,18 +375,19 @@ describe("the notes", () => {
 describe("the record", () => {
   it("passes every groove once in a full turn, either way", () => {
     const rings = [0, 1, 2, 3].map((i) => ({ angle: -90 + i * 48 }));
-    expect(groovesCrossed(rings, 0, 360)).toEqual([0, 1, 2, 3]);
-    expect(groovesCrossed(rings, 10, -350)).toEqual([0, 1, 2, 3]);
-    expect(groovesCrossed(rings, 1, 20)).toEqual([]);
-    expect(groovesCrossed(rings, 0, -50)).toEqual([0, 1]);
+    expect(groovesCrossed(rings, 0, 360, -90)).toEqual([0, 1, 2, 3]);
+    expect(groovesCrossed(rings, 10, -350, -90)).toEqual([0, 1, 2, 3]);
+    expect(groovesCrossed(rings, 1, 20, -90)).toEqual([]);
+    expect(groovesCrossed(rings, 0, -50, -90)).toEqual([0, 1]);
   });
 
   it("turns with the slider and shows the criterion under the needle", () => {
     setSound(true);
     render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
     const slider = screen.getByRole("slider", { name: "Girar o disco" });
-    fireEvent.change(slider, { target: { value: "306" } });
-    expect(slider.getAttribute("aria-valuetext")).toContain("306 graus");
+    // The second groove starts at -42, and the needle of the first day is close to 13.
+    fireEvent.change(slider, { target: { value: "60" } });
+    expect(slider.getAttribute("aria-valuetext")).toContain("60 graus");
     expect(slider.getAttribute("aria-valuetext")).toContain("Dias livres");
     expect(started).toHaveBeenCalledWith(grooveNotes(parts[1])[0].pitch);
   });
@@ -429,6 +434,24 @@ describe("the record", () => {
     expect(slider.getAttribute("aria-valuetext")).toContain("90 graus");
   });
 
+  it("reads the groove under the needle the student sees, also on a record stopped half way", () => {
+    render(<Record picks={[section("2M12")]} parts={parts} score={50} />);
+    const slider = screen.getByRole("slider");
+    // The music was paused with the record a third of a turn ahead of the slider.
+    const spin = 120;
+    const cos = Math.cos((spin * Math.PI) / 180);
+    const sin = Math.sin((spin * Math.PI) / 180);
+    vi.stubGlobal("getComputedStyle", () => ({
+      transform: `matrix(${cos}, ${sin}, ${-sin}, ${cos}, 0, 0)`,
+    }));
+    const toSecond = needleAt(0).angle - -42 - spin;
+    const at = (turn: number) => String(((Math.round(turn) % 360) + 360) % 360);
+    fireEvent.change(slider, { target: { value: at(toSecond + 6) } });
+    expect(slider.getAttribute("aria-valuetext")).not.toContain("Dias livres");
+    fireEvent.change(slider, { target: { value: at(toSecond - 6) } });
+    expect(slider.getAttribute("aria-valuetext")).toContain("Dias livres");
+  });
+
   it("pauses when its panel is hidden and starts again with another schedule", async () => {
     const view = (hidden: boolean, code: string) => (
       <div role="region" hidden={hidden}>
@@ -466,6 +489,8 @@ describe("the record", () => {
       .find((li) => li.getAttribute("aria-current"))?.textContent;
   const wait = (seconds: number) =>
     act(() => vi.advanceTimersByTime(seconds * 1000));
+  const arm = () => screen.getByTestId("tonearm").style.rotate;
+  const at = (day: number | null) => `${armAngle(day)}deg`;
   const press = async (name: string) => {
     fireEvent.click(screen.getByRole("button", { name }));
     await arrive();
@@ -477,8 +502,10 @@ describe("the record", () => {
     const picks = [section("2M12 4T23")];
     const { notes } = weekMusic(picks);
     render(<Record picks={picks} parts={parts} score={50} />);
+    expect(arm()).toBe(at(null));
     await press("Tocar a grade");
     expect(current()).toContain("Segunda");
+    expect(arm()).toBe(at(0));
     // The whole week goes to the audio clock at once, and the days on screen follow it.
     expect(recorded).toHaveBeenCalledTimes(notes.length);
     wait(DAY_LENGTH);
@@ -488,6 +515,7 @@ describe("the record", () => {
     expect(stopped).toHaveBeenCalled();
     wait(DAY_LENGTH);
     expect(current()).toContain("Terça");
+    expect(arm()).toBe(at(1));
     recorded.mockClear();
     await press("Continuar");
     // It goes on from Tuesday: Monday is not heard again.
@@ -499,8 +527,10 @@ describe("the record", () => {
     wait(DAY_LENGTH);
     // The signature is still in the air.
     expect(current()).toContain("Sábado");
+    expect(arm()).toBe(at(5));
     wait(SIGNATURE_LENGTH);
     expect(current()).toBeUndefined();
+    expect(arm()).toBe(at(null));
     expect(screen.getByRole("button", { name: "Tocar a grade" })).toBeTruthy();
   });
 
@@ -521,6 +551,7 @@ describe("the record", () => {
     expect(screen.getByText("Buscando os instrumentos…")).toBeTruthy();
     wait(DAY_LENGTH * 3);
     expect(current()).toContain("Segunda");
+    expect(arm()).toBe(at(0));
     come();
     await arrive();
     expect(screen.getByText(/soa como Arquitetura e design/)).toBeTruthy();
@@ -544,6 +575,7 @@ describe("the record", () => {
     expect(recorded).not.toHaveBeenCalled();
     wait(DAY_LENGTH * 2);
     expect(current()).toBeUndefined();
+    expect(arm()).toBe(at(null));
     // Another touch is another chance.
     refused = false;
     await press("Tocar a grade");
@@ -633,6 +665,7 @@ describe("the record", () => {
     expect(recorded).not.toHaveBeenCalled();
     wait(DAY_LENGTH);
     expect(current()).toContain("Terça");
+    expect(arm()).toBe(at(1));
     // Another try asks for them again.
     fetched.mockResolvedValue({
       ok: true,
