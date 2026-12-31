@@ -44,16 +44,50 @@ export function grooveRings(
 }
 
 /**
- * The grooves whose start went under the needle, at the top, while the record turned between
- * these two angles, in degrees. One full turn passes every groove once.
+ * The arm, in parts of the width of the record: where it turns, at the corner, and how far from
+ * there the tip of its needle is.
+ */
+export const ARM = { x: 0.939, y: 0.061, reach: 0.546 } as const;
+/** In degrees, clockwise from straight down. */
+const AT_REST = -15;
+const ON_THE_FIRST_DAY = -3.4;
+const EACH_DAY = 4.98;
+
+/** How far the arm is turned on a day of the week, or at rest beside the record. */
+export function armAngle(day: number | null): number {
+  return day === null ? AT_REST : ON_THE_FIRST_DAY + day * EACH_DAY;
+}
+
+/**
+ * Where the tip of the needle is, seen from the centre of the record: the angle, in degrees
+ * clockwise from three o'clock as in the rings, and the distance, in parts of the width.
+ */
+export function needleAt(day: number | null): {
+  readonly angle: number;
+  readonly radius: number;
+} {
+  const turned = (armAngle(day) * Math.PI) / 180;
+  const x = ARM.x - ARM.reach * Math.sin(turned) - 0.5;
+  const y = ARM.y + ARM.reach * Math.cos(turned) - 0.5;
+  return {
+    angle: (Math.atan2(y, x) * 180) / Math.PI,
+    radius: Math.hypot(x, y),
+  };
+}
+
+/**
+ * The grooves whose start went by the needle while the record turned between two angles, in
+ * degrees; the needle is where the student sees it, from the centre. One full turn passes every
+ * groove once.
  */
 export function groovesCrossed(
   rings: readonly Pick<Ring, "angle">[],
   from: number,
   to: number,
+  needle: number,
 ): number[] {
   return rings.flatMap(({ angle }, i) => {
-    const turns = (at: number) => Math.floor((at + 90 + angle) / 360);
+    const turns = (at: number) => Math.floor((at + angle - needle) / 360);
     return turns(from) === turns(to) ? [] : [i];
   });
 }

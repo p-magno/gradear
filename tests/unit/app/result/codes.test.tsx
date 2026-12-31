@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -35,6 +36,7 @@ const names = new Map([
   ["A", "Cálculo"],
   ["B", "Física"],
 ]);
+const COPIED = "Copiado! Agora é no SIGAA.";
 const picks = [section("A", "01"), section("B", "03")];
 
 function clipboard(write: () => Promise<void>) {
@@ -58,7 +60,7 @@ describe("Codes", () => {
     render(<Codes picks={picks} names={names} term="2027.1" />);
     fireEvent.click(screen.getByRole("button", { name: "Copiar B turma 03" }));
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain("copiado"),
+      expect(screen.getByRole("status").textContent).toBe(COPIED),
     );
     expect(writeText).toHaveBeenCalledWith("B · Turma 03");
   });
@@ -72,6 +74,46 @@ describe("Codes", () => {
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith("A · Turma 01\nB · Turma 03"),
     );
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(COPIED),
+    );
+  });
+
+  it("says so only after the copy worked, and again for each copy", async () => {
+    let finish = () => {};
+    clipboard(() => new Promise((resolve) => (finish = resolve)));
+    render(<Codes picks={picks} names={names} term="2027.1" />);
+    const status = screen.getByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: "Copiar A turma 01" }));
+    expect(status.textContent).toBe("");
+    await act(async () => finish());
+    const first = screen.getByText(COPIED);
+    expect(status.contains(first)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Copiar B turma 03" }));
+    await act(async () => finish());
+    // A new node with the same words: it is announced again, and moves again.
+    expect(screen.getByText(COPIED)).not.toBe(first);
+    expect(screen.getByRole("status")).toBe(status);
+  });
+
+  it("goes from the copy that worked to the one that failed, and back", async () => {
+    let blocked = false;
+    clipboard(async () => {
+      if (blocked) throw new Error("blocked");
+    });
+    render(<Codes picks={picks} names={names} term="2027.1" />);
+    const all = screen.getByRole("button", { name: /Copiar os 2 códigos/ });
+    const status = screen.getByRole("status");
+    for (const [now, says] of [
+      [false, COPIED],
+      [true, "O navegador não deixou copiar. Selecione o texto abaixo."],
+      [false, COPIED],
+    ] as const) {
+      blocked = now;
+      await act(async () => fireEvent.click(all));
+      expect(status.textContent).toBe(says);
+      expect(screen.queryAllByRole("textbox")).toHaveLength(now ? 1 : 0);
+    }
   });
 
   it("offers the text to copy by hand when the browser blocks the clipboard", async () => {

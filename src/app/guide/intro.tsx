@@ -40,7 +40,7 @@ export function Intro({
           <>
             <p className="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">
               {total === null
-                ? "Contando as grades…"
+                ? "Embaralhando as grades…"
                 : `Há ${complete ? "" : "pelo menos "}${plural(total, "grade", "grades")} sem choque de horário. Responda a três perguntas e leve os códigos das turmas para o SIGAA.`}
             </p>
             <div className="flex flex-wrap items-center gap-2">

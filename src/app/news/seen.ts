@@ -1,4 +1,10 @@
-import { type Seen, readSeen, seenText } from "../../news/section-news";
+import {
+  type OpenedCourse,
+  type Seen,
+  markShown,
+  readSeen,
+  seenText,
+} from "../../news/section-news";
 
 /** The Sections as the student last saw them, on the device only (ADR 0063). */
 const KEY = "gradear.seen";
@@ -18,6 +24,18 @@ export function saveSeen(seen: Seen, term: string) {
   } catch {
     // No room for the new list: comparing with the old one would tell the same news forever.
     clearSeen();
+  }
+}
+
+/** Marks the new Sections the card showed, so that it celebrates each one only once. */
+export function saveShown(opened: readonly OpenedCourse[], term: string) {
+  const seen = loadSeen(term);
+  const marked = markShown(seen, opened);
+  if (marked === seen) return;
+  try {
+    localStorage.setItem(KEY, seenText(marked, term));
+  } catch {
+    // No room for the mark: the list stays as it was, and the card may celebrate again.
   }
 }
 

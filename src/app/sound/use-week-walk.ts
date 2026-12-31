@@ -87,5 +87,5 @@ export function useWeekWalk(
     setPlaying(!playing);
   }
   const told = on && (playing || sound === "refused");
-  return { day, playing, toggle, sound: told ? sound : null };
+  return { schedule, day, playing, toggle, sound: told ? sound : null };
 }

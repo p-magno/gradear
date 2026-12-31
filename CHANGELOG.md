@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The record has a tone arm: it lands when "Tocar a grade" plays, goes in a little each day and rests at the end, and on a computer a click on it plays the week too. Two chalk arrows point to what the student has not used yet, from the week to "Disco" ("ouça a sua grade") and from there to the arm ("toque no braço e ouça"). Each one goes away for good after the first use, kept on the device only. "Tocar a grade" and the days of the week come right below the record (ADR 0068).
 - "Meu curso" writes "diurno" or "noturno" beside the code of the curriculum when an official document of UnB confirms it, and puts "(atual)" on the newest version of each shift: in Administração, "8117/1 diurno (atual)" and "8150/1 noturno (atual)". The version chosen by the name of the degree does not change (ADR 0065).
 - Search engines and link previews: `robots.txt`, `sitemap.xml`, a title and a description for each page, and a 1200×630 preview card for WhatsApp and Telegram (#270).
 - Discreet badges mark, already on the first visit and on shared links, sections that opened or changed times since the December 2026 reference list (using each unit's exact reading day), and an inline notice tells when a section from a shared or pinned schedule left the list. The diff is computed at build time into `/data/changes.json` using the same silence rules as ADR 0063, reconciled against the loaded offering in the browser, without changing `term.json` (ADR 0064).
@@ -81,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Schedule searches follow the credit limit per semester of the chosen curriculum, no longer 32 for everyone; when the degree or its limit is not known, the highest published limit applies. Saved and shared schedules still open above the limit. Eight terms of Medicina that had no schedule now have one (#277, ADR 0067).
+- Four sentences in the spirit of "ACHOOU!": "ABRIU TURMA!" on the first visit that shows a new section (ADR 0063), "PEGOU TUDO!" when the last granted section is marked (ADR 0038), "Copiado! Agora é no SIGAA." after a copy, and "Embaralhando as grades…" while the schedules are counted (ADR 0043).
 - The last screen says "ACHOOU!" to who has just chosen a schedule, and "Grade escolhida", its name in the menu, to who opens it again. It was "É esta" for both (ADR 0043).
 - The standing format of the picture of the week is called "Em pé"; it was "Em pé, para story".
 - A visit asks the network only for what can change: from 9 requests to 4 from the third visit on. The planner works offline right after an update (#240).

@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import {
+  HEAR_THE_SCHEDULE,
+  TOUCH_THE_ARM,
+} from "../../../../src/app/chalk/phrases";
 import { Ready } from "../../../../src/app/result/ready";
 import { EMPTY_WEEK } from "../../../../src/engine/week-mask";
 import type { Section } from "../../../../src/engine/section";
@@ -13,7 +17,11 @@ vi.mock("../../../../src/app/planner/workspace", () => ({
   useWorkspace: () => workspace.current,
 }));
 
-afterEach(cleanup);
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const pick: Section = {
   course: "A",
@@ -104,5 +112,67 @@ describe("Ready", () => {
     const title = screen.getByRole("heading", { name: "Achou!" });
     expect(title.textContent).toContain("ACHOOU!");
     expect(title.className).toContain("motion-safe:animate-[arrive_");
+  });
+});
+
+describe("the chalk arrows of the chosen schedule", () => {
+  /** The outlines on the screen, without the ones that only keep their place. */
+  const arrows = () =>
+    screen
+      .queryAllByTestId("chalk-arrow")
+      .filter(({ className }) => !className.includes("invisible"))
+      .map((arrow) => arrow.querySelector("path")?.getAttribute("d"));
+  const press = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  /** Another visit, with what the device remembers. */
+  const visit = () => {
+    cleanup();
+    setup({ picks: [pick], score: 80, parts: [part] });
+    render(<Ready />);
+  };
+
+  it("point to the record from the week, and then to the arm, never both", () => {
+    visit();
+    expect(arrows()).toEqual([HEAR_THE_SCHEDULE.outline]);
+    press("Disco");
+    expect(arrows()).toEqual([TOUCH_THE_ARM.outline]);
+    press("Semana");
+    expect(arrows()).toEqual([]);
+  });
+
+  it("do not come back after what they point to was used", () => {
+    visit();
+    press("Disco");
+    visit();
+    expect(arrows()).toEqual([]);
+    press("Disco");
+    expect(arrows()).toEqual([TOUCH_THE_ARM.outline]);
+    press("Braço do disco: tocar");
+    expect(arrows()).toEqual([]);
+    visit();
+    press("Disco");
+    expect(arrows()).toEqual([]);
+  });
+
+  it("stay for who only looks at the week", () => {
+    visit();
+    press("Semana");
+    visit();
+    expect(arrows()).toEqual([HEAR_THE_SCHEDULE.outline]);
+  });
+
+  it("do not break the screen when the storage is blocked", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    visit();
+    expect(arrows()).toEqual([HEAR_THE_SCHEDULE.outline]);
+    press("Disco");
+    press("Braço do disco: tocar");
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeTruthy();
+    expect(arrows()).toEqual([]);
   });
 });

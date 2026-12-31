@@ -1,7 +1,12 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  ARM,
+  armAngle,
   daySpans,
   grooveRings,
+  groovesCrossed,
+  needleAt,
   waveBars,
   waveRange,
 } from "../../../src/app/result/geometry";
@@ -73,6 +78,59 @@ describe("grooveRings", () => {
     expect(apart(a, b)).toBeGreaterThan(15);
     expect(apart(b, c)).toBeGreaterThan(15);
     expect(apart(a, c)).toBeGreaterThan(15);
+  });
+});
+
+describe("the arm", () => {
+  const week = [0, 1, 2, 3, 4, 5];
+  it("rests with its needle off the record", () => {
+    expect(needleAt(null).radius).toBeGreaterThan(0.5);
+  });
+  it("lands at the edge on the first day and goes in a little each day", () => {
+    const radii = week.map((day) => needleAt(day).radius);
+    expect(radii[0]).toBeLessThan(0.5);
+    expect(radii[0]).toBeGreaterThan(180 / 400);
+    expect(radii).toEqual([...radii].sort((a, b) => b - a));
+    expect(new Set(radii).size).toBe(week.length);
+    // The label starts at 80 of the 400 of the drawing.
+    expect(radii[5]).toBeGreaterThan(80 / 400);
+  });
+  it("takes the same step from one day to the next", () => {
+    const steps = week.slice(1).map((day) => armAngle(day) - armAngle(day - 1));
+    for (const step of steps) expect(step).toBeCloseTo(steps[0], 5);
+    expect(armAngle(0)).toBeGreaterThan(armAngle(null));
+  });
+  it("has its needle where the arm, turned, really reaches", () => {
+    for (const day of [null, ...week]) {
+      const { angle, radius } = needleAt(day);
+      const seen = (angle * Math.PI) / 180;
+      const x = 0.5 + radius * Math.cos(seen) - ARM.x;
+      const y = 0.5 + radius * Math.sin(seen) - ARM.y;
+      expect(Math.hypot(x, y)).toBeCloseTo(ARM.reach, 5);
+      // Straight down is zero, and the arm goes clockwise, to the left.
+      expect((Math.atan2(-x, y) * 180) / Math.PI).toBeCloseTo(armAngle(day), 5);
+    }
+  });
+});
+
+describe("groovesCrossed", () => {
+  const angle = fc.integer({ min: -720, max: 720 });
+  it("passes every groove once in a full turn, wherever the needle is", () => {
+    fc.assert(
+      fc.property(angle, angle, angle, (groove, needle, from) => {
+        const rings = [{ angle: groove }];
+        expect(groovesCrossed(rings, from, from + 360, needle)).toEqual([0]);
+        expect(groovesCrossed(rings, from, from - 360, needle)).toEqual([0]);
+      }),
+    );
+  });
+  it("tells the groove whose start goes under the needle, and no other", () => {
+    const rings = [{ angle: -90 }, { angle: -42 }, { angle: 6 }];
+    // The start of the second one is at 12 with the record turned 54.
+    expect(groovesCrossed(rings, 50, 58, 12)).toEqual([1]);
+    expect(groovesCrossed(rings, 58, 50, 12)).toEqual([1]);
+    expect(groovesCrossed(rings, 58, 62, 12)).toEqual([]);
+    expect(groovesCrossed(rings, 0, 58, 12)).toEqual([1, 2]);
   });
 });
 
