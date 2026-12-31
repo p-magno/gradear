@@ -34,7 +34,7 @@ class FakeWorker {
 
 const COURSES = "FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071";
 
-async function open() {
+async function open(worker: typeof FakeWorker = FakeWorker) {
   window.history.replaceState(null, "", `/#d=${COURSES}&s=caminho`);
   vi.stubGlobal(
     "fetch",
@@ -44,7 +44,7 @@ async function open() {
       json: async () => ({ sample: true, offering, reviews }),
     }),
   );
-  vi.stubGlobal("Worker", FakeWorker);
+  vi.stubGlobal("Worker", worker);
   render(<Planner />);
   await screen.findByRole("heading", { name: /Sua grade em cinco minutos/ });
   await act(async () => undefined);
@@ -63,6 +63,16 @@ afterEach(() => {
 });
 
 describe("Guide", () => {
+  it("shuffles the schedules on the first screen while they are counted", async () => {
+    await open(
+      class extends FakeWorker {
+        postMessage() {}
+      },
+    );
+    expect(screen.getByText("Embaralhando as grades…")).toBeTruthy();
+    expect(screen.queryByText(/sem choque/)).toBeNull();
+  });
+
   it("opens with the exact number of schedules and the funnel", async () => {
     await open();
     await waitFor(() =>
@@ -70,6 +80,23 @@ describe("Guide", () => {
     );
     const funnel = screen.getByText("Todas").closest("ol") as HTMLElement;
     expect(within(funnel).getByText("120")).toBeTruthy();
+  });
+
+  it("shuffles the schedules before the deck and before the question by time", async () => {
+    await open();
+    await screen.findByText(/Há \d+ grades? sem choque/);
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    const waiting = () =>
+      screen.queryByRole("heading", { name: "Embaralhando as grades…" });
+    expect(waiting()).not.toBeNull();
+    await waitFor(() => expect(waiting()).toBeNull());
+    click("Por horário");
+    const pick = await screen.findAllByRole("button", { name: /^Escolher/ });
+    fireEvent.click(pick[0]);
+    expect(waiting()).not.toBeNull();
+    await waitFor(() => expect(waiting()).toBeNull());
   });
 
   it("shows how many schedules each option leaves, and blocks the ones that leave none", async () => {
@@ -236,7 +263,7 @@ describe("Guide", () => {
         "b",
       )?.textContent;
     await waitFor(() => expect(Number(funnel())).toBeGreaterThan(0));
-    await waitFor(() => expect(screen.queryByText(/Contando/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Embaralhando/)).toBeNull());
     const left = funnel();
     click("Baralho");
     await screen.findByText(new RegExp(`^1 de ${left}$`));
@@ -272,7 +299,7 @@ describe("Guide", () => {
     // Back to the first card, with the kept week still kept.
     await screen.findByText(/^1 de \d+$/);
     expect(screen.getByText(/1 guardada/)).toBeTruthy();
-    expect(screen.queryByText(/Contando/)).toBeNull();
+    expect(screen.queryByText(/Embaralhando/)).toBeNull();
     expect(window.location.hash).toMatch(/noWeekend\.\w/);
   });
 

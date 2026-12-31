@@ -6,6 +6,7 @@ import {
   type Seen,
   classListOf,
   followedCodes,
+  markShown,
   readSeen,
   remember,
   sectionNews,
@@ -1032,6 +1033,75 @@ describe("the list last seen", () => {
       "FGA0005",
       "FGA0008",
     ]);
+  });
+});
+
+describe("the new sections the card already showed", () => {
+  const student = { listed: ["FGA0001", "FGA0002"] };
+  const before = { FGA0001: A, FGA0002: A };
+  const A3 = { sections: { ...A2.sections, "03": "35T45" } };
+  const seen = see(follow(before, student));
+  const after = follow({ ...before, FGA0001: A2 }, { ...student, at: LATER });
+  const { opened } = sectionNews(seen, after);
+  const shown = markShown(seen, opened);
+
+  it("are written down once, only on their own course", () => {
+    expect(shown).toEqual({
+      ...seen,
+      FGA0001: { ...seen.FGA0001, shown: ["02"] },
+    });
+    expect(markShown(shown, opened)).toBe(shown);
+    expect(markShown(seen, [])).toBe(seen);
+  });
+
+  it("are still told on every visit, with the mark, until they are read", () => {
+    expect(sectionNews(shown, after)).toEqual(sectionNews(seen, after));
+    const waiting = see(after, shown, unreadIn({ changed: [], opened }));
+    expect(waiting.FGA0001).toEqual(shown.FGA0001);
+    expect(markShown(waiting, opened)).toBe(waiting);
+    expect(see(after, waiting).FGA0001).not.toHaveProperty("shown");
+  });
+
+  it("tell apart one that opened later, in the same course or in another", () => {
+    for (const [now, code, ids] of [
+      [{ ...before, FGA0001: A3 }, "FGA0001", ["02", "03"]],
+      [{ FGA0001: A2, FGA0002: A2 }, "FGA0002", ["02"]],
+    ] as const) {
+      const news = sectionNews(shown, follow(now, { ...student, at: LATER }));
+      expect(markShown(shown, news.opened)[code].shown).toEqual(ids);
+    }
+  });
+
+  it("count one that was there without a time", () => {
+    const untimed = see(
+      follow({ FGA0001: { sections: { "01": "" } } }, student),
+    );
+    const timed = follow({ FGA0001: A }, { ...student, at: LATER });
+    const news = sectionNews(untimed, timed);
+    expect(markShown(untimed, news.opened).FGA0001.shown).toEqual(["01"]);
+  });
+
+  it("leave no mark where the list was erased, or already has them", () => {
+    expect(markShown({}, opened)).toEqual({});
+    const read = see(after, seen);
+    expect(markShown(read, opened)).toBe(read);
+  });
+
+  it("come back as they were written, and an odd mark costs nothing else", () => {
+    const back = (value: unknown) =>
+      readSeen(
+        JSON.stringify({
+          version: 1,
+          term: "2027.1",
+          courses: { FGA0001: { ...seen.FGA0001, shown: value } },
+        }),
+        "2027.1",
+      ).FGA0001;
+    expect(readSeen(seenText(shown, "2027.1"), "2027.1")).toEqual(shown);
+    for (const odd of [undefined, null, 4, "02", {}, { "02": true }, [], [2]]) {
+      expect(back(odd)).toEqual(seen.FGA0001);
+    }
+    expect(back(["02"])).toEqual(shown.FGA0001);
   });
 });
 

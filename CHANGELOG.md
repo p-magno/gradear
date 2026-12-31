@@ -82,6 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Four sentences in the spirit of "ACHOOU!": "ABRIU TURMA!" on the first visit that shows a new section (ADR 0063), "PEGOU TUDO!" when the last granted section is marked (ADR 0038), "Copiado! Agora é no SIGAA." after a copy, and "Embaralhando as grades…" while the schedules are counted (ADR 0043).
 - The last screen says "ACHOOU!" to who has just chosen a schedule, and "Grade escolhida", its name in the menu, to who opens it again. It was "É esta" for both (ADR 0043).
 - The standing format of the picture of the week is called "Em pé"; it was "Em pé, para story".
 - A visit asks the network only for what can change: from 9 requests to 4 from the third visit on. The planner works offline right after an update (#240).

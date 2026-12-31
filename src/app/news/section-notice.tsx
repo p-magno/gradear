@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SECTIONS_PAGE } from "../../adapters/unb/sigaa";
 import { isFull } from "../../engine/section";
 import type { ChangedSection, OpenedCourse } from "../../news/section-news";
@@ -8,7 +8,11 @@ import { brazilianDay } from "../../pwa/offline";
 import { campusName, describeTimes, listOf, plural } from "../../text/format";
 import { Want } from "../entry/still-to-take";
 import { useWorkspace } from "../planner/workspace";
-import { useSectionNews, useSharedSectionNews } from "./use-section-news";
+import {
+  type SectionNewsState,
+  useSectionNews,
+  useSharedSectionNews,
+} from "./use-section-news";
 
 const BUTTON =
   "min-h-11 rounded-control border border-line-strong bg-surface px-3 font-semibold hover:bg-tint";
@@ -124,39 +128,33 @@ function Opened({
 export function SectionNotice() {
   const shared = useSharedSectionNews();
   return shared ? (
-    <SectionNoticeView
-      news={shared.news}
-      read={shared.read}
-      away={shared.away}
-      setAway={shared.setAway}
-    />
+    <SectionNoticeView {...shared} />
   ) : (
     <StandaloneSectionNotice />
   );
 }
 
 function StandaloneSectionNotice() {
-  const { news, read } = useSectionNews();
+  const visit = useSectionNews();
   const [away, setAway] = useState(false);
-  return (
-    <SectionNoticeView news={news} read={read} away={away} setAway={setAway} />
-  );
+  return <SectionNoticeView {...visit} away={away} setAway={setAway} />;
 }
 
 function SectionNoticeView({
   news,
+  celebrates,
+  show,
   read,
   away,
   setAway,
-}: {
-  news: ReturnType<typeof useSectionNews>["news"];
-  read: () => void;
-  away: boolean;
-  setAway: (away: boolean) => void;
-}) {
+}: SectionNewsState) {
   const { offering, choices, choose, go, title, request } = useWorkspace();
   const { changed, opened } = news;
-  if (away || changed.length + opened.length === 0) return null;
+  const visible = !away && changed.length + opened.length > 0;
+  useEffect(() => {
+    if (visible) show();
+  }, [visible, show]);
+  if (!visible) return null;
   const day = brazilianDay(offering.collectedAt);
 
   function done() {
@@ -201,7 +199,18 @@ function SectionNoticeView({
       {changed.length > 0 && <Changed changed={changed} />}
       {opened.length > 0 && (
         <div className="rounded-control bg-accent-soft p-3">
-          <h2 className="text-base font-bold">Abriu turma</h2>
+          <h2
+            className={`text-base font-bold ${celebrates ? "motion-safe:animate-[arrive_200ms_ease-out]" : ""}`}
+          >
+            {celebrates ? (
+              <>
+                <span aria-hidden>ABRIU TURMA!</span>
+                <span className="sr-only">Abriu turma!</span>
+              </>
+            ) : (
+              "Abriu turma"
+            )}
+          </h2>
           {rows(opened.slice(0, COURSES))}
           {more.length > 0 && (
             <details className="mt-2">
