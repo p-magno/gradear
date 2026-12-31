@@ -32,6 +32,8 @@ export interface SeenCourse {
   readonly before?: Sections;
   /** Other codes that already existed alongside each Section in that list. */
   readonly peers?: Peers;
+  /** The new Sections the card already showed, while they wait to be read. */
+  readonly shown?: readonly string[];
 }
 
 /** By code. A Course whose unit nobody had read is not here: nothing is known of it. */
@@ -405,6 +407,26 @@ export function unreadIn({ changed, opened }: SectionNews): Set<string> {
   ]);
 }
 
+/**
+ * The list seen, with the mark of the new Sections that the card shows. It is the same object when
+ * all of them were already marked: then the card tells nothing for the first time. The mark goes
+ * away by itself when the Course moves on (`remember`).
+ */
+export function markShown(seen: Seen, opened: readonly OpenedCourse[]): Seen {
+  let next = seen;
+  for (const { code, sections } of opened) {
+    const known = seen[code];
+    if (!known) continue;
+    const shown = known.shown ?? [];
+    const fresh = sections
+      .map(({ id }) => id)
+      .filter((id) => !known.sections[id] && !shown.includes(id));
+    if (fresh.length === 0) continue;
+    next = { ...next, [code]: { ...known, shown: [...shown, ...fresh] } };
+  }
+  return next;
+}
+
 function samePeers(a: Peers | undefined, b: Peers | undefined): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -533,14 +555,22 @@ function readPeers(value: unknown): Peers | null {
     : null;
 }
 
+function readShown(value: unknown): readonly string[] | null {
+  return Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((id) => typeof id === "string")
+    ? value
+    : null;
+}
+
 function readCourse(value: unknown): SeenCourse | null {
-  const { at, name, unit, sections, before, peers } = (value ?? {}) as Partial<
-    Record<keyof SeenCourse, unknown>
-  >;
+  const { at, name, unit, sections, before, peers, shown } = (value ??
+    {}) as Partial<Record<keyof SeenCourse, unknown>>;
   const read = readSections(sections);
   if (!read || typeof at !== "string" || !DAY.test(at)) return null;
   const earlier = readSections(before);
   const alongside = readPeers(peers);
+  const marked = readShown(shown);
   return {
     at,
     name: typeof name === "string" ? name : "",
@@ -548,6 +578,7 @@ function readCourse(value: unknown): SeenCourse | null {
     sections: read,
     ...(earlier && { before: earlier }),
     ...(alongside && { peers: alongside }),
+    ...(marked && { shown: marked }),
   };
 }
 
