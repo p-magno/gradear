@@ -64,6 +64,18 @@ test("plan B swaps only the full section, and the swap survives a reload", async
   expect(await codes(page)).toEqual(after);
 });
 
+/** How much taller than the screen the page is, once the entrance of the screen is over. */
+const pageBeyondScreen = (page: Page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => (a as CSSAnimation).animationName === "arrive")
+        .map((a) => a.finished),
+    );
+    return document.documentElement.scrollHeight - window.innerHeight;
+  });
+
 test("celebrates when the last granted section is marked, and only until one is unmarked", async ({
   page,
 }) => {
@@ -72,6 +84,8 @@ test("celebrates when the last granted section is marked, and only until one is 
   const cheers = granted.getByText("PEGOU TUDO!", { exact: true });
   const boxes = granted.getByRole("checkbox");
   await expect(boxes).toHaveCount(3);
+  // Only the window scrolls: words hidden at its end must not make the page taller.
+  expect(await pageBeyondScreen(page)).toBe(0);
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await expect(cheers).toHaveCount(0);
@@ -79,6 +93,7 @@ test("celebrates when the last granted section is marked, and only until one is 
   await expect(cheers).toBeVisible();
   await expect(granted.getByRole("status")).toHaveText(/Pegou tudo!$/);
   await expect(boxes.nth(2)).toBeFocused();
+  expect(await pageBeyondScreen(page)).toBe(0);
   await boxes.nth(1).uncheck();
   await expect(cheers).toHaveCount(0);
 });
