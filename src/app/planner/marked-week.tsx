@@ -107,23 +107,22 @@ export function MarkedWeek({ record }: { record?: ReactNode }) {
     effect = "Nenhuma turma fora da busca por horário.";
   }
   return (
-    <div>
-      <Week
-        picks={open.picks}
-        names={names}
-        looks={looks}
-        avoid={avoid}
-        blocked={blocked}
-        onMark={(at, as) => {
-          setChanged(true);
-          mark(at, as);
-        }}
-        record={record}
-      />
+    <Week
+      picks={open.picks}
+      names={names}
+      looks={looks}
+      avoid={avoid}
+      blocked={blocked}
+      onMark={(at, as) => {
+        setChanged(true);
+        mark(at, as);
+      }}
+      record={record}
+    >
       <p role="status" className="mt-2 text-sm font-medium">
         {effect}
       </p>
       <ConflictNotice />
-    </div>
+    </Week>
   );
 }

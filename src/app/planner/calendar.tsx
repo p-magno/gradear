@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type ReactNode,
   type RefObject,
   useId,
   useRef,
@@ -37,9 +38,10 @@ const CLASS_TONES: Record<Mark, string> = {
   avoid: "border-2 border-dashed border-mid",
   blocked: "border-2 border-bad bg-(image:--stripes)",
 };
-const LABEL_TONES: Record<Mark, string> = {
-  avoid: "bg-mid-soft text-mid",
-  blocked: "bg-bad-soft text-bad",
+/** Over a class the word is a strip at the foot of the hour, one with the border. */
+const STRIP_TONES: Record<Mark, string> = {
+  avoid: "bg-mid text-mid-soft",
+  blocked: "bg-bad text-bad-soft",
 };
 const STRIPES =
   "repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--bad) 24%, transparent) 5px 7px)";
@@ -166,7 +168,7 @@ function SlotBar({
       }}
       className="sticky -bottom-6 z-5 mt-2 flex flex-wrap items-center gap-2 border-t border-line bg-surface py-3 outline-none md:-bottom-9"
     >
-      <p className="mr-auto min-w-0 basis-40 text-sm">
+      <p className="mr-auto min-w-0 basis-full text-sm md:basis-40">
         <b className="block">{span}</b>
         <span className="block text-ink-muted">
           {taken ? `${taken.name} · turma ${taken.section.id}` : "Livre"}
@@ -208,12 +210,15 @@ export function Calendar({
   avoid,
   blocked,
   onMark,
+  children,
 }: {
   grid: RefObject<HTMLDivElement | null>;
   classes: readonly DrawnClass[];
   avoid: WeekMask;
   blocked: WeekMask;
   onMark: OnMark;
+  /** What the marks did, right under the hours. */
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState<Slot | null>(null);
   const [night, setNight] = useState(false);
@@ -349,7 +354,7 @@ export function Calendar({
                 {mark &&
                   (taken ? (
                     <span
-                      className={`absolute inset-x-px bottom-px rounded-[4px] text-[9.5px] leading-[1.35] font-bold tracking-[-0.03em] whitespace-nowrap @min-[34rem]:text-[11px] @min-[34rem]:tracking-normal ${LABEL_TONES[mark]}`}
+                      className={`absolute -inset-x-0.5 -bottom-0.5 rounded-b-[7px] text-[9.5px] leading-[1.5] font-bold tracking-[-0.06em] whitespace-nowrap @min-[20.5rem]:tracking-[-0.03em] @min-[34rem]:text-[11px] @min-[34rem]:tracking-normal ${STRIP_TONES[mark]}`}
                     >
                       {MARK_NAMES[mark]}
                     </span>
@@ -361,6 +366,18 @@ export function Calendar({
           }),
         )}
       </div>
+      {open && (
+        <SlotBar
+          ref={bar}
+          id={barId}
+          span={hoursOf({ ...open, ...DAY_BLOCKS[open.block] })}
+          taken={classAt(open)}
+          mark={markOf(open)}
+          onMark={(as) => close(open, () => onMark(weekOf([open]), as))}
+          onClose={() => close(open)}
+        />
+      )}
+      {children}
       {!evening && (
         <button
           type="button"
@@ -377,17 +394,6 @@ export function Calendar({
         Toque em um horário, com ou sem aula. “Evitar” só reduz a nota; “Não
         posso” tira da busca as turmas com aula ali, e fica só neste aparelho.
       </p>
-      {open && (
-        <SlotBar
-          ref={bar}
-          id={barId}
-          span={hoursOf({ ...open, ...DAY_BLOCKS[open.block] })}
-          taken={classAt(open)}
-          mark={markOf(open)}
-          onMark={(as) => close(open, () => onMark(weekOf([open]), as))}
-          onClose={() => close(open)}
-        />
-      )}
     </>
   );
 }

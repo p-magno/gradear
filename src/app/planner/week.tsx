@@ -51,6 +51,7 @@ export function Week({
   blocked,
   onMark,
   record,
+  children,
 }: {
   picks: readonly Section[];
   names: ReadonlyMap<string, string>;
@@ -61,6 +62,8 @@ export function Week({
   onMark: OnMark;
   /** The week as a record (ADR 0033), as a third way to see it. */
   record?: ReactNode;
+  /** What the marks did: right under the calendar, and under the other ways to see the week. */
+  children?: ReactNode;
 }) {
   const [view, setView] = useState<View>("calendar");
   const classes = classesOf(picks, names, looks);
@@ -90,7 +93,12 @@ export function Week({
       </div>
       {view === "table" && <ClassTable classes={classes} />}
       {view === "record" && record}
-      {view === "calendar" && <Calendar {...marks} grid={grid} />}
+      {view === "calendar" && (
+        <Calendar {...marks} grid={grid}>
+          {children}
+        </Calendar>
+      )}
+      {view !== "calendar" && children}
       {view !== "record" && (
         <MarkedHours
           {...marks}
