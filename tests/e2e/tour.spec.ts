@@ -19,8 +19,12 @@ test("someone new goes through the site and starts with an empty list", async ({
   await expect(page.getByText("6 de 7")).toBeVisible();
   // The screen behind the card works: the record opens and plays.
   await page.getByRole("button", { name: "Disco", exact: true }).click();
-  await page.getByRole("button", { name: "Tocar a grade" }).click();
-  await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Tocar a grade", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Pausar", exact: true }),
+  ).toBeVisible();
   await next.click();
   await page.getByRole("button", { name: "Começar com as minhas" }).click();
   await expect(

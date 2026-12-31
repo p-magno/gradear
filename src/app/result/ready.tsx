@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { plural } from "../../text/format";
+import { ChalkArrow } from "../chalk/arrow";
+import { markUsed } from "../chalk/hints";
+import { HEAR_THE_SCHEDULE } from "../chalk/phrases";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
 import { WeekNotes } from "../ratings/week-notes";
@@ -25,6 +28,9 @@ const VIEWS: readonly (readonly [View, string])[] = [
   ["week", "Semana"],
   ["record", "Disco"],
 ];
+
+/** What the first arrow points to, once the student used it (ADR 0068). */
+const DISC_HINT = "disc";
 
 /** The chosen schedule, ready for SIGAA (#106), as a week or as a record (#105). */
 export function Ready() {
@@ -51,6 +57,7 @@ export function Ready() {
   const { keys, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
   const [view, setView] = useState<View>("week");
+  const recordTab = useRef<HTMLButtonElement>(null);
   const kept = keys.flatMap((key) => scheduleFor(key) ?? []);
   // Taking out the last one leaves the dialog open, to say that there is none.
   const keptWeeks = (keys.length > 0 || showKept) && (
@@ -128,18 +135,33 @@ export function Ready() {
           </p>
         </div>
         {keptWeeks}
-        <div className="flex gap-1 rounded-control bg-surface-2 p-1">
-          {VIEWS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => setView(id)}
-              className={`min-h-11 rounded-control px-4 text-sm font-medium md:min-h-9 ${view === id ? "bg-accent text-on-accent" : "hover:bg-tint"}`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* On a phone, a line of its own still starts from the right: the phrase needs the room. */}
+        <div className="max-md:ml-auto">
+          <div className="flex gap-1 rounded-control bg-surface-2 p-1">
+            {VIEWS.map(([id, label]) => (
+              <button
+                key={id}
+                ref={id === "record" ? recordTab : undefined}
+                type="button"
+                aria-pressed={view === id}
+                onClick={() => {
+                  if (id === "record") markUsed(DISC_HINT);
+                  setView(id);
+                }}
+                className={`min-h-11 rounded-control px-4 text-sm font-medium md:min-h-9 ${view === id ? "bg-accent text-on-accent" : "hover:bg-tint"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {view === "week" && (
+            <ChalkArrow
+              phrase={HEAR_THE_SCHEDULE}
+              target={recordTab}
+              hint={DISC_HINT}
+              direction="up"
+            />
+          )}
         </div>
       </div>
       <NamedNotice picks={picks} names={names} term={offering.term} />
@@ -154,7 +176,7 @@ export function Ready() {
           onAvoid={(avoid) => choose({ avoid })}
         />
       ) : (
-        <Record picks={picks} parts={parts} score={score} />
+        <Record picks={picks} parts={parts} score={score} arrow />
       )}
       <WeekNotes
         picks={picks}
