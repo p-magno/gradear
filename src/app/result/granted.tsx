@@ -32,7 +32,7 @@ export function Granted({
     setCompleted(picks.every((pick) => next.has(pick.course)));
   }
   return (
-    <section aria-labelledby="granted-title" className="space-y-3">
+    <section aria-labelledby="granted-title" className="relative space-y-3">
       <h3 id="granted-title" className="text-xl font-bold">
         Saiu o resultado?
       </h3>
@@ -58,7 +58,8 @@ export function Granted({
           </li>
         ))}
       </ul>
-      {/* It is here before the words, so that a screen reader announces them. */}
+      {/* It is here before the words, so that a screen reader announces them. What is hidden in it
+          stays inside the section ("relative"): else it would make the whole page taller. */}
       <p role="status" className="text-xl font-bold empty:sr-only">
         {completed && (
           <span className="inline-block motion-safe:animate-[arrive_200ms_ease-out]">
