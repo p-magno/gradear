@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { currentVersions } from "../../../src/curriculum/current";
 import { degreesOf, readCurricula } from "../../../src/curriculum/read";
