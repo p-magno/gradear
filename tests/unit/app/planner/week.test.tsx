@@ -272,7 +272,7 @@ describe("the marked hours in words", () => {
       "Liberar Quarta 08:00–09:50",
     ]);
     expect(list.getByText(/Terça/).textContent).toBe(
-      "Terça 14:00–14:55 (tem Estruturas de Dados 1) ×",
+      "Terça 14:00–14:55 (tem Estruturas de Dados 1)\u00a0×",
     );
     fireEvent.click(button("Liberar Segunda 08:00–09:50"));
     expect(onMark).toHaveBeenLastCalledWith(at("2M12"), null);

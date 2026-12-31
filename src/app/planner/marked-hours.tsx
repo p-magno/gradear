@@ -6,6 +6,9 @@ import { type DrawnClass, type OnMark, hoursOf } from "./marks";
 
 const CHIP = "min-h-11 rounded-control px-3 md:min-h-9";
 
+/** Never alone on a line. */
+const TAKE_OFF = "\u00a0×";
+
 /** The classes at any of these hours, for who reads the list and not the calendar. */
 function covering(classes: readonly DrawnClass[], span: TimeSpan): string {
   const names = classes
@@ -61,7 +64,8 @@ export function MarkedHours({
                   className={`${CHIP} border border-bad bg-bad-soft text-bad`}
                 >
                   {hoursOf(span)}
-                  {covering(classes, span)} ×
+                  {covering(classes, span)}
+                  {TAKE_OFF}
                 </button>
               </li>
             ))}
@@ -88,7 +92,8 @@ export function MarkedHours({
                     className={`${CHIP} border border-dashed border-mid bg-mid-soft text-mid`}
                   >
                     {name}
-                    {covering(classes, span)} ×
+                    {covering(classes, span)}
+                    {TAKE_OFF}
                   </button>
                 </li>
               );
