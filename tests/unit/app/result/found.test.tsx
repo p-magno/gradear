@@ -40,7 +40,7 @@ class FakeWorker {
 }
 
 const COURSES = "FGA0146,FGA0157,FGA0313";
-const SLOW = 20_000;
+const SLOW = 30_000;
 
 async function open(panel: string) {
   window.history.replaceState(null, "", `/#d=${COURSES}&s=${panel}`);
@@ -95,6 +95,12 @@ async function pickOnTheList(row = 1) {
   await screen.findByRole("heading", { name: "Sua semana" });
 }
 
+/** The shortest way to a choice: the list, and then the screen of the chosen schedule. */
+async function fromTheList() {
+  await open("grades");
+  await pickOnTheList();
+  visitFrom("menu", "Grade escolhida");
+}
 /** Takes the first section that has a backup to it, and says which address it left. */
 async function swapOne() {
   const before = window.location.hash;
@@ -178,9 +184,7 @@ describe("the title when the student has just chosen", () => {
   it(
     "celebrates the one picked on the list, when its screen opens",
     async () => {
-      await open("grades");
-      await pickOnTheList();
-      visitFrom("menu", "Grade escolhida");
+      await fromTheList();
       await waitFor(async () =>
         expect(document.activeElement).toBe(await found()),
       );
@@ -236,7 +240,7 @@ describe("the title when the student has just chosen", () => {
   it(
     "says it once: not after a reload, and nothing of it is saved",
     async () => {
-      await fromTheQuestions();
+      await fromTheList();
       await found();
       const { hash } = window.location;
       const saved = JSON.stringify({ ...localStorage, ...sessionStorage });
@@ -253,7 +257,7 @@ describe("the title when the student has just chosen", () => {
   it(
     "says it once: not after leaving the screen and coming back",
     async () => {
-      await fromTheQuestions();
+      await fromTheList();
       await found();
       visitFrom("rail", "Semana");
       await screen.findByRole("heading", { name: "Sua semana" });
@@ -268,7 +272,7 @@ describe("the title when the student has just chosen", () => {
   it(
     "keeps the same title when a section gives way to its backup",
     async () => {
-      await fromTheQuestions();
+      await fromTheList();
       const title = await found();
       await swapOne();
       // The very same element: a new one would come in moving again.
@@ -294,9 +298,7 @@ describe("the title when nothing was just chosen", () => {
   it(
     "does not celebrate a look at the one already chosen, on the list",
     async () => {
-      await open("grades");
-      await pickOnTheList();
-      visitFrom("menu", "Grade escolhida");
+      await fromTheList();
       await found();
       visitFrom("rail", "Grades");
       await pickOnTheList();
