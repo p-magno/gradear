@@ -42,3 +42,17 @@ Delegated by the owner, reversible.
 ## Update on 2026-12-24
 
 Every sentence now tells its count, "Relato de uma pessoa" or "N relatos", never "N pessoas", as the data do not tell who wrote each one (delegated by the owner, reversible); this replaces the rule that a sentence without a number comes from one person.
+
+## Update on 2026-12-31
+
+The last screen said "É esta" to who had just chosen, to who came back days later and to who had no schedule open. The owner approved two titles:
+
+- **"ACHOOU!"** when the student has just chosen, in the questions, in the deck, on the list or after comparing. It comes in with the short movement the site already had, and stays during that visit to the screen. A screen reader gets "Achou!".
+- **"Grade escolhida"**, the name the menu already gives to the screen, in every other case and without movement: the page was opened again, the student left the screen and came back, or no schedule is open.
+
+Delegated by the owner, reversible:
+
+- "Just chosen" lives in the memory of the page only. It goes neither in the address nor on the device, so a reload or a shared link never celebrates.
+- The list opens "Sua semana" first, and the comparison goes back to the list. There the title waits for the first time the chosen schedule opens on its own screen.
+- A change made on the screen itself, plan B or a kept week, leaves the title as it was. The best schedule, opened by the steps with no choice made, is not celebrated either.
+- For who asks for less motion, nothing moves.

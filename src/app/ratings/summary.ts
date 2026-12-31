@@ -95,6 +95,16 @@ export function describeSummary({
   return [...told, open].filter(Boolean).join(" · ");
 }
 
+/** Reviews to count, with neither a rating nor a sentence to read. */
+export function countedOnly(people: number): string {
+  // A space that does not break: in the narrow cells of a phone the number would end a line alone.
+  const count = plural(people, "avaliação", "avaliações").replace(
+    " ",
+    "\u00a0",
+  );
+  return `${count}, ainda sem nota`;
+}
+
 export interface Habit {
   readonly id: TraitId;
   readonly label: string;
@@ -210,11 +220,12 @@ export function shortTold(
   course: string,
   professor: string,
 ): string {
-  const { teaching, people } = summaryOf(of(course, professor));
+  const { teaching, recommend, people } = summaryOf(of(course, professor));
   if (teaching !== null) return `didática ${outOfFive(teaching)}`;
-  if (people > 0 || opinions(course, professor).length > 0) {
-    return "há comentários, sem nota";
-  }
+  const read = opinions(course, professor).length > 0;
+  // The recommendation alone is a rating too: in no pair of 2027.1, and with no words chosen yet.
+  if (!read && people > 0 && recommend === null) return countedOnly(people);
+  if (read || people > 0) return "há comentários, sem nota";
   const elsewhere = ratings.get(professor);
   return elsewhere
     ? `nota ${Math.round(elsewhere.value * 100)}% em outras disciplinas`

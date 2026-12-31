@@ -5,7 +5,7 @@ import type { Section } from "../../engine/section";
 import { sectionKey } from "../../guide/next-question";
 import { listOf, personName } from "../../text/format";
 
-/** The Sections seen without a Professor in "É esta", on the device only: another one starts over. */
+/** The Sections seen without a Professor in "Grade escolhida", on the device only: another one starts over. */
 const KEY = "gradear.unnamed";
 
 function readUnnamed(term: string): readonly string[] {

@@ -82,6 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The last screen says "ACHOOU!" to who has just chosen a schedule, and "Grade escolhida", its name in the menu, to who opens it again. It was "É esta" for both (ADR 0043).
+- The standing format of the picture of the week is called "Em pé"; it was "Em pé, para story".
 - A visit asks the network only for what can change: from 9 requests to 4 from the third visit on. The planner works offline right after an update (#240).
 - Mutation testing asks for more: the floors go from 70% to 85% in the domain and from 50% to 80% in the rest, after new tests took the scores of `main` from 88.27% to 93.53% and from 83.19% to 92.34% (#203).
 - The build reads gradear-dados in one request instead of more than 400, all from the same commit (#220).
@@ -103,6 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A professor with no rating and no sentence to read no longer shows "há relatos" or "há comentários": the step of the professors and the compare screen tell how many reviews there are, as in "1 avaliação, ainda sem nota" (#274).
 - The build accepts only regular files and folders from the data package and stops with a clear error on anything else (#269).
 - The questionnaire refuses a result whose status is approved and whose mention does not approve (#268).
 - A saved section whose course left the list is no longer reported as "o código parece ter mudado" when another course with the same name or equivalence already had that same section at the same time (ADR 0063).

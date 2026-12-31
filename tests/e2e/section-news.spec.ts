@@ -42,9 +42,13 @@ test("who comes back is told what changed, until it is read", async ({
 }) => {
   const notice = page.getByRole("region", { name: "O que mudou nas turmas" });
   await page.goto(CHOSEN);
-  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Grade escolhida" }),
+  ).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Grade escolhida" }),
+  ).toBeVisible();
   await expect(notice).toHaveCount(0);
 
   await publish(page, (sections) => {

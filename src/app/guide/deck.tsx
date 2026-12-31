@@ -18,6 +18,7 @@ import {
   WeekGrid,
   spansOfSection,
 } from "./week-grid";
+import { CARD, TABLE, type Side, placed, useLeaving } from "./leaving";
 import { waitOf } from "./third";
 import { DeckPriorities } from "./deck-priorities";
 import type { Context, CriterionId } from "../../criteria/criteria";
@@ -125,6 +126,8 @@ export function DeckView({
   const previous = pool[index - 1];
   const [tab, setTab] = useState<"said" | "weights">("said");
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const table = useRef<HTMLDivElement>(null);
+  const { away, leave, back } = useLeaving(table);
   const about = useRef<HTMLElement>(null);
   const start = useRef<{ x: number; y: number; card: string } | null>(null);
 
@@ -151,7 +154,10 @@ export function DeckView({
       </button>
       <button
         type="button"
-        onClick={onUndo}
+        onClick={() => {
+          back(index - 1);
+          onUndo();
+        }}
         disabled={state.history.length === 0}
         aria-label="Desfazer"
         className={quiet}
@@ -164,8 +170,9 @@ export function DeckView({
 
   if (busy) {
     return (
-      <section className="space-y-3" aria-busy>
+      <section className="relative space-y-3" aria-busy>
         {head}
+        {away}
         <StepTitle>Contando as grades…</StepTitle>
         <p className="text-sm text-ink-muted" role="status">
           Procurando o que cabe com as suas escolhas.
@@ -183,8 +190,9 @@ export function DeckView({
   }
   if (!card) {
     return (
-      <section className="space-y-3">
+      <section className="relative space-y-3">
         {head}
+        {away}
         <StepTitle>
           {kept.length
             ? "Qual você quer levar?"
@@ -271,6 +279,51 @@ export function DeckView({
   const isKept = kept.some((s) => scheduleKey(s) === scheduleKey(card));
   /** The next two weeks: their edges on a phone, two whole cards of a hand on a wide screen. */
   const behind = pool.slice(index + 1, index + 3);
+  const face = (
+    <>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
+          <Ring score={card.score} size={38} />
+          <strong>Grade #{index + 1}</strong>
+          {isKept && (
+            <span className="text-xs font-semibold text-accent">Guardada</span>
+          )}
+        </span>
+        <small className="text-ink-muted">{stats(card)}</small>
+      </div>
+      <AvoidedNotice names={avoided(card.picks)} />
+      {told(card.picks) > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setTab("said");
+            about.current?.scrollIntoView?.({ block: "start" });
+          }}
+          className="mb-2 min-h-11 w-full rounded-control bg-accent-soft px-3 text-left text-[13px] font-semibold text-accent xl:hidden"
+        >
+          {plural(
+            told(card.picks),
+            "docente com opinião",
+            "docentes com opinião",
+          )}
+          : ver o que dizem ↓
+        </button>
+      )}
+      <WeekGrid
+        label={`Semana da grade ${index + 1}`}
+        events={events}
+        end={end}
+        free={free}
+        short
+      />
+    </>
+  );
+  /** The decision is taken at once; only the picture of the card takes its time to leave. */
+  function judge(side: Side, x = 0) {
+    leave({ index, side, x, face });
+    if (side > 0) onKeep();
+    else onPass();
+  }
   function release(event: PointerEvent) {
     const from = start.current;
     start.current = null;
@@ -280,8 +333,7 @@ export function DeckView({
     const dx = event.clientX - from.x;
     const dy = event.clientY - from.y;
     if (Math.abs(dx) > FAR && Math.abs(dx) > Math.abs(dy)) {
-      if (dx > 0) onKeep();
-      else onPass();
+      judge(dx > 0 ? 1 : -1, dx);
     }
   }
   function key(event: KeyboardEvent) {
@@ -291,16 +343,17 @@ export function DeckView({
     if (dealing || over) return;
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      onKeep();
+      judge(1);
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      onPass();
+      judge(-1);
     }
   }
 
   return (
-    <section className="space-y-3" aria-busy={dealing}>
+    <section className="relative space-y-3" aria-busy={dealing}>
       {head}
+      {away}
       <div className="flex items-baseline justify-between gap-2">
         <StepTitle>Você guardaria esta semana?</StepTitle>
         <b className="shrink-0 text-sm text-ink-muted tabular-nums">
@@ -328,6 +381,7 @@ export function DeckView({
       </p>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div
+          ref={table}
           role="group"
           tabIndex={0}
           aria-label="Baralho de semanas"
@@ -353,7 +407,7 @@ export function DeckView({
             start.current = null;
             setDrag(null);
           }}
-          className="relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 lg:px-22 lg:py-3 xl:max-[85rem]:px-12"
+          className={`relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 ${TABLE}`}
         >
           {behind.map((next, i) => (
             <div
@@ -378,52 +432,8 @@ export function DeckView({
               <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
             </div>
           ))}
-          <div
-            className="rounded-card border border-line bg-surface p-2 shadow-(--shadow-lift) [rotate:var(--tilt)] motion-reduce:[rotate:0deg] md:p-4"
-            style={{
-              translate: drag ? `${drag.x}px 0` : undefined,
-              ["--tilt" as string]: drag
-                ? `${Math.max(-8, Math.min(8, drag.x / 20))}deg`
-                : "0deg",
-            }}
-          >
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <Ring score={card.score} size={38} />
-                <strong>Grade #{index + 1}</strong>
-                {isKept && (
-                  <span className="text-xs font-semibold text-accent">
-                    Guardada
-                  </span>
-                )}
-              </span>
-              <small className="text-ink-muted">{stats(card)}</small>
-            </div>
-            <AvoidedNotice names={avoided(card.picks)} />
-            {told(card.picks) > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setTab("said");
-                  about.current?.scrollIntoView?.({ block: "start" });
-                }}
-                className="mb-2 min-h-11 w-full rounded-control bg-accent-soft px-3 text-left text-[13px] font-semibold text-accent xl:hidden"
-              >
-                {plural(
-                  told(card.picks),
-                  "docente com opinião",
-                  "docentes com opinião",
-                )}
-                : ver o que dizem ↓
-              </button>
-            )}
-            <WeekGrid
-              label={`Semana da grade ${index + 1}`}
-              events={events}
-              end={end}
-              free={free}
-              short
-            />
+          <div className={CARD} style={placed(drag?.x ?? 0)}>
+            {face}
           </div>
         </div>
         <aside
@@ -488,7 +498,7 @@ export function DeckView({
         <span className="ml-auto" />
         <button
           type="button"
-          onClick={onPass}
+          onClick={() => judge(-1)}
           disabled={dealing}
           className={quiet}
         >
@@ -499,7 +509,7 @@ export function DeckView({
         </button>
         <button
           type="button"
-          onClick={onKeep}
+          onClick={() => judge(1)}
           disabled={dealing}
           className={primary}
         >
