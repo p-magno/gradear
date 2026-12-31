@@ -31,7 +31,8 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 
 - `gradear.seen`: for each of those courses, the code, the name, the unit, the day of the list and the time of each section, plus an optional `peers` map (delegated by the owner, reversible, still `version: 1`) that accumulates, only for sections that have one, the sorted unique course codes that already shared the same name or counted as it at the same time in any list seen while that section kept the same time. If a section changes its time or leaves the list, its stored `peers` are dropped. No professors, rooms or seats. Another term, or another shape, starts over in silence; an absent or malformed `peers` field is ignored without discarding the rest of the course.
 - A course with something unread keeps its stored day, name, unit, sections and `before` so the card comes back until "Entendi" or "Refazer as grades", while still merging any new `peers` for sections whose time did not change (keeping already stored `peers` for the other sections). All the others move on by themselves, merging new `peers` with those already stored for sections that kept the same time. `peers` never triggers a notice about the peer course. After it is read, the same change is never told again.
-- "Apagar o histórico deste navegador" erases it too (including `peers`), because the courses left come from the transcript.
+- An optional `shown` list in the same course (still `version: 1`, see the update below): the ids of the new sections the card already showed, only while they are unread. Absent or malformed, it is ignored without discarding the rest of the course.
+- "Apagar o histórico deste navegador" erases it too (including `peers` and `shown`), because the courses left come from the transcript.
 
 **When it keeps quiet**
 
@@ -69,3 +70,18 @@ Asked for by the owner. The details below are delegated by the owner, reversible
 - **Detect existing peer courses without changing `gradear.seen`** (recording peers in `followedCodes` and reading `seen[newCode]`): holding the new code in `unreadIn` drops the notice when the student also saved the new code and it leaves later; without holding it, comparing dates (`at`/`before`) fails when two lists share the same day or when another section of the new code changes while the old notice is still unread.
 - **Bump `gradear.seen` to `version: 2` for `peers`:** would silently discard the stored lists of students who already visited the site, turning the next visit into a first visit.
 - **Keep `peers` in a separate top-level map of `gradear.seen` (`version: 1`):** splits one course's state across two places that can drift apart when a course stays frozen in `unread` or is dropped on read.
+
+## Update on 2026-12-31
+
+The owner chose the sentence **"ABRIU TURMA!"** for the title "Abriu turma", in the spirit of "ACHOOU!" (ADR 0043). It comes in with the short movement the site already had, and a screen reader gets "Abriu turma!".
+
+- Only the first visit that shows a new section celebrates it, and for as long as that visit lasts. The card still comes back until it is read, with the title "Abriu turma". A reload is another visit.
+- A section that opens later is other news, and celebrates, even beside one that was already shown.
+- A list kept before this update has no mark, so what is still unread there celebrates once.
+
+Delegated by the owner, reversible:
+
+- **No celebration beside "Mudou na sua grade".** What harms the student comes first. That visit still counts as the first one: if only the new section is left later, the title stays "Abriu turma".
+- **Where the first time is kept:** the list `shown` inside each course of `gradear.seen`. It lives as long as the unread news of that course and leaves with it, so nothing has to be cleaned up. A key of its own could drift apart from the list, as was seen with `peers`; a new `version` would discard the lists already kept.
+
+When there is no room to write the mark, the list seen stays as it was and the card may celebrate again on the next visit. The tour writes nothing.

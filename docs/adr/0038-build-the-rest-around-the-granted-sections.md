@@ -26,3 +26,11 @@ Delegated by the owner, reversible.
 
 - Refresh the seats twice a day during the whole enrollment.
 - Take the seats out of the site for good.
+
+## Update on 2026-12-31
+
+The owner chose the sentence **"PEGOU TUDO!"** for when every section of the schedule was granted, in the spirit of "ACHOOU!" (ADR 0043). A screen reader gets "Pegou tudo!".
+
+- It comes at the moment the student marks the last section that was missing, and leaves when one is unmarked.
+- Who opens the screen with everything already marked does not see it, nor does a schedule without sections.
+- The mark stays under the finger: the focus does not move, and "Montar o resto da grade" stays as it was.
