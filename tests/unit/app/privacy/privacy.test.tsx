@@ -26,6 +26,15 @@ describe("privacy page", () => {
     ).toBeTruthy();
   });
 
+  it("says that the hours marked as not possible stay on the device, and how to erase them", () => {
+    render(<Privacy />);
+    expect(
+      screen.getByText(
+        "Os horários que você marca com “Não posso” ficam só neste navegador: não vão para o endereço da página, e quem recebe o seu link não vê. Para apagar, use “Limpar” ou “Liberar” em cada um. Os que você marca com “Evitar” são preferência e vão no link.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("says what stays on the device, what reaches a server and where the data come from", () => {
     render(<Privacy />);
     expect(
