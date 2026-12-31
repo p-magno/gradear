@@ -30,7 +30,7 @@ _Evitar_: flowchart, fluxograma (no código)
 Um curso de graduação da universidade, como Engenharia de Software, que tem uma ou mais versões do seu **Curriculum**.
 
 **Curriculum version** (matriz):
-Uma versão de um **Curriculum**, escrita como o código do curso e a versão, como 6360/2; a que está em vigor vem primeiro, e o **Transcript** do estudante diz qual ele segue.
+Uma versão de um **Curriculum**, escrita como o código do curso e a versão, como 6360/2; a que está em vigor vem primeiro, e o **Transcript** do estudante diz qual ele segue. A que não tem o número do SIGAA é escrita pelo **Term** e pelo tipo, como "2019.2 bacharelado", e nunca é dita em vigor.
 _Evitar_: grade, flowchart
 
 **Shift** (turno):

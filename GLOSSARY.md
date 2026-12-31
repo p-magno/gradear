@@ -28,7 +28,7 @@ _Avoid_: flowchart, fluxograma
 A course of study of the university, such as Software Engineering, which has one or more versions of its **Curriculum** (UI: *curso*).
 
 **Curriculum version**:
-One version of a **Curriculum**, written as the degree code and the version, such as 6360/2; the one in force comes first, and the student's **Transcript** names the one they follow (UI: *matriz*).
+One version of a **Curriculum**, written as the degree code and the version, such as 6360/2; the one in force comes first, and the student's **Transcript** names the one they follow (UI: *matriz*). One without the number of SIGAA is written by its **Term** and type, such as "2019.2 bacharelado", and is never called the one in force.
 _Avoid_: grade, flowchart
 
 **Shift**:

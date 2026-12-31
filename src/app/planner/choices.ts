@@ -3,6 +3,7 @@ import type { CriterionId, Shift } from "../../criteria/criteria";
 import { KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { type WeekMask, EMPTY_WEEK } from "../../engine/week-mask";
 import { type Tier, CRITERION_IDS, TIERS } from "../../scoring/weights";
+import { isUnnumberedCode } from "../../curriculum/unnumbered";
 import type { Wanted } from "./course-picker";
 
 const PANEL_SLUGS = {
@@ -44,7 +45,10 @@ export interface Choices {
   readonly campuses: readonly string[];
   /** Keys of the equivalent alternatives accepted (ADR 0031), as `alternativesFor` writes them. */
   readonly alternatives: readonly string[];
-  /** The Curriculum the student picked by hand, as "6360/2"; the one in the transcript stays off the address. */
+  /**
+   * The Curriculum the student picked by hand, as "6360/2" or, without a number, as
+   * "direito-bacharelado-2019.2" (ADR 0066); the one in the transcript stays off the address.
+   */
   readonly curriculum: string | null;
 }
 
@@ -159,6 +163,13 @@ function readAlternative(value: string): string | null {
   return codes.every((code) => ALTERNATIVE.test(code)) ? codes.join("+") : null;
 }
 
+/** Only the form is checked here: the text counts when a loaded Curriculum has exactly this code. */
+function readCurriculum(value: string): string | null {
+  const [, degree, version] = CURRICULUM.exec(value) ?? [];
+  if (degree) return `${degree}/${version}`;
+  return isUnnumberedCode(value) ? value : null;
+}
+
 function readProfessors(items: readonly string[]): ProfessorChoices {
   const read: Record<string, Record<string, Stance>> = {};
   for (const item of items) {
@@ -191,7 +202,6 @@ export function fromHash(hash: string): Choices {
       ([id, tier]) =>
         CRITERION_IDS.includes(id as CriterionId) && Object.hasOwn(TIERS, tier),
     );
-  const [, degree, version] = CURRICULUM.exec(parts.get("m") ?? "") ?? [];
   return {
     panel:
       PANELS.find((panel) => PANEL_SLUGS[panel] === parts.get("s")) ?? null,
@@ -219,6 +229,6 @@ export function fromHash(hash: string): Choices {
           .filter((key) => key !== null),
       ),
     ],
-    curriculum: degree ? `${degree}/${version}` : null,
+    curriculum: readCurriculum(parts.get("m") ?? ""),
   };
 }
