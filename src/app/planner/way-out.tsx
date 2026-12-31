@@ -1,3 +1,4 @@
+import { wholeCredits } from "../../curriculum/credit-limit";
 import { flushSync } from "react-dom";
 import { type Drop, type ClashGroup, clashGroups } from "../../planner/way-out";
 import type { Plan } from "../../planner/plan";
@@ -108,7 +109,7 @@ function Options({
 
 /** What stands in the way of a schedule, and a touch to get out of it (ADR 0061). */
 export function WayOut({ plan }: { plan: Plan }) {
-  const { request, choices, choose, names } = useWorkspace();
+  const { degree, request, choices, choose, names } = useWorkspace();
   const { drops, deadEnd, complete } = plan;
   const max = request?.credits.max;
   const nameOf = (code: string) => names.get(code) ?? code;
@@ -138,7 +139,7 @@ export function WayOut({ plan }: { plan: Plan }) {
     );
     if (deadEnd.tooManyCredits) {
       reasons.push(
-        `Juntas, as obrigatórias passam de ${max} créditos, o máximo que o Gradear monta por semestre.`,
+        `Juntas, as obrigatórias passam de ${max} créditos, o máximo ${wholeCredits(degree?.maxHoursPerTerm) === null ? "que o Gradear monta" : "da sua matriz"} por semestre.`,
       );
     }
     if (deadEnd.together) {

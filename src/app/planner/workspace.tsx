@@ -22,6 +22,8 @@ import { type PassRates, readPassRates } from "../../adapters/unb/pass-rates";
 import type { Reviews } from "../../adapters/unb/reviews";
 import { type Catalog, readCatalog } from "../../adapters/unb/catalog";
 import { type Context, NO_CONTEXT } from "../../criteria/criteria";
+import { creditLimit } from "../../curriculum/credit-limit";
+import { usePublishedCredits } from "./published-credits";
 import { homeCampusesOf } from "../../curriculum/home-campus";
 import { findCurriculum } from "../../curriculum/read";
 import { lockedIn } from "../../curriculum/unlocks";
@@ -47,6 +49,7 @@ import { scheduleKey } from "./schedule-list";
 import { toTop } from "./to-top";
 import { useChoices } from "./use-choices";
 import { type CurriculaState, loadCurricula } from "./use-curricula";
+import { useOpenedWeek } from "./use-opened-week";
 import { usePlan } from "./use-plan";
 import { termDates } from "../../adapters/unb/terms";
 import { Invite } from "../questionnaire/invite";
@@ -58,7 +61,6 @@ import { useRecord, takenOf } from "./use-transcript";
 
 /** How many Schedules the search keeps, the best ones. */
 export const KEPT = 20;
-const MAX_CREDITS = 32;
 const COLORS = 7;
 
 const NO_CATALOG = readCatalog(null);
@@ -253,6 +255,10 @@ function useWorkspaceState(
       findCurriculum(curricula.curricula, code);
     return find(choices.curriculum) ?? find(record.curriculum);
   }, [curricula, choices.curriculum, record.curriculum]);
+  const maxCredits = creditLimit(
+    degree?.maxHoursPerTerm,
+    usePublishedCredits(),
+  );
   const home = useMemo(
     () =>
       degree
@@ -320,7 +326,8 @@ function useWorkspaceState(
     });
     return {
       candidates,
-      credits: { min: 1, max: MAX_CREDITS },
+      // Reopening a named week keeps its sections even above a newer limit.
+      credits: { min: 1, max: Number.POSITIVE_INFINITY },
       // A required course with no section at an accepted campus stays required: no grade. One
       // that nobody offers waits for its alternative, and is left out when it has none.
       required: accepted.required.filter(
@@ -353,12 +360,13 @@ function useWorkspaceState(
     () =>
       everything && {
         ...everything,
+        credits: { min: 1, max: maxCredits },
         candidates: everything.candidates.map((candidate) => ({
           ...candidate,
           sections: withSeat(candidate.sections),
         })),
       },
-    [everything],
+    [everything, maxCredits],
   );
   const { plan, searching, failed } = usePlan(request, spawn);
   /** The offering names win; the catalogue and the transcript name what nobody offers. */
@@ -519,18 +527,26 @@ function useWorkspaceState(
         : null,
     [selected, everything],
   );
+  const opened = useOpenedWeek(
+    choices,
+    panel,
+    waitingForDegree && !searching ? schedules[0] : undefined,
+  );
   /** The chosen one, even when it is not among the best; else the best one. */
   const open = useMemo(
     () =>
-      schedules.find((s) => scheduleKey(s) === selected) ??
+      schedules.find((s) => scheduleKey(s) === opened) ??
       chosen ??
+      (!selected && opened && everything
+        ? chosenSchedule(opened, everything, travelMinutes)
+        : null) ??
       schedules.at(0),
-    [schedules, selected, chosen],
+    [schedules, opened, chosen, selected, everything],
   );
   // The last screen opened on another one, as the choice no longer fits: the visit stays without
   // the celebration, whatever the student changes there.
   if (panel === "ready" && picked && !chosen) setPicked(false);
-  /** A week named by its key, when it still fits every rule of the search. */
+  /** A named week still has to fit the other choices and the offering. */
   const scheduleFor = (key: string) =>
     schedules.find((s) => scheduleKey(s) === key) ??
     (everything && chosenSchedule(key, everything, travelMinutes));
@@ -709,6 +725,7 @@ function useWorkspaceState(
       !waitingForDegree && (decided.campuses.length > 0 || home.length === 0),
     /** The Curriculum the student is in, once it was read, and what it still has locked. */
     degree,
+    maxCredits,
     /** The campuses where the degree is given; empty when it is not known. */
     home,
     locked,
