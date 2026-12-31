@@ -225,15 +225,17 @@ test("with reduced motion nothing spins and the arm goes at once", async ({
     .evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration));
   expect(move).toBeLessThan(0.001);
   await expect.poll(radius(page)).toBeLessThan(0.49);
-  const moving = await page.evaluate(() =>
-    document
-      .getAnimations()
-      .filter(({ playState }) => playState === "running")
-      .map(({ effect }) =>
-        (effect as KeyframeEffect).target?.outerHTML.slice(0, 120),
-      ),
-  );
-  expect(moving).toEqual([]);
+  // What changes still takes 0.01 ms, element by element, for a few frames. A spin never ends.
+  const moving = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter(({ playState }) => playState === "running")
+        .map(({ effect }) =>
+          (effect as KeyframeEffect).target?.outerHTML.slice(0, 120),
+        ),
+    );
+  await expect.poll(moving).toEqual([]);
 });
 
 /** Picks the second schedule of the list and opens its screen, whose title then celebrates. */
