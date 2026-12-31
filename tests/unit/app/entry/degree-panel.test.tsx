@@ -189,6 +189,163 @@ describe("DegreePanel", () => {
     });
   });
 
+  describe("in a degree without the number of SIGAA (ADR 0066)", () => {
+    const NAME = "Direito Inventado";
+    const versions = () =>
+      [...screen.getByLabelText<HTMLSelectElement>("Matriz").options].map(
+        ({ textContent }) => textContent,
+      );
+    const chosen = () =>
+      screen.getByLabelText<HTMLSelectElement>("Matriz").selectedOptions[0]
+        .textContent;
+    /** Everything a student, a screen reader or a copied link can get from the page. */
+    const nothingRaw = () => {
+      const everything = `${document.body.innerHTML} ${window.location.href}`;
+      expect(everything).not.toMatch(/nf-|\/-\d/);
+    };
+    beforeEach(() =>
+      serve(
+        "file",
+        withDegree("DIREITO INVENTADO", [
+          ["nf-direito-inventado-bacharelado-2017.2", "2017.2"],
+          ["nf-direito-inventado-bacharelado-2019.2", "2019.2"],
+        ]),
+      ),
+    );
+
+    it("lists the degree, opens the newest version and says it is not confirmed", async () => {
+      await open();
+      await screen.findByLabelText("Curso");
+      pick("Curso", NAME);
+      expect(versions()).toEqual(["2019.2 bacharelado", "2017.2 bacharelado"]);
+      expect(chosen()).toBe("2019.2 bacharelado");
+      expect(screen.getByText(/Currículo não confirmado/)).toBeTruthy();
+      expect(
+        screen.getByRole("region", { name: "O que você já cursou" }),
+      ).toBeTruthy();
+      expect(window.location.hash).toContain(
+        "m=direito-inventado-bacharelado-2019.2",
+      );
+      nothingRaw();
+    });
+
+    it("keeps the version picked by hand when the address is opened again", async () => {
+      await open();
+      await screen.findByLabelText("Curso");
+      pick("Curso", NAME);
+      pick("Matriz", "direito-inventado-bacharelado-2017.2");
+      const { hash } = window.location;
+      cleanup();
+      await open(`/${hash}`);
+      expect(await screen.findByLabelText("Matriz")).toBeTruthy();
+      expect(chosen()).toBe("2017.2 bacharelado");
+      nothingRaw();
+    });
+
+    it("keeps the version saved in the browser, with a number or without", async () => {
+      for (const saved of [
+        "#m=direito-inventado-bacharelado-2017.2",
+        "#m=6360-1",
+      ]) {
+        window.localStorage.clear();
+        window.localStorage.setItem("gradear.choices", saved);
+        window.history.replaceState(null, "", "/");
+        render(
+          <WorkspaceProvider term={term} spawn={spawn}>
+            <DegreePanel />
+          </WorkspaceProvider>,
+        );
+        await screen.findByLabelText("Matriz");
+        expect(chosen()).toBe(
+          saved === "#m=6360-1" ? "6360/1" : "2017.2 bacharelado",
+        );
+        cleanup();
+      }
+    });
+
+    it("opens with no degree chosen when the version left the data", async () => {
+      await open("/#m=direito-inventado-bacharelado-2010.1");
+      expect((await screen.findByLabelText("Curso")).textContent).toContain(
+        NAME,
+      );
+      expect(screen.getByLabelText<HTMLSelectElement>("Curso").value).toBe("");
+      expect(screen.queryByLabelText("Matriz")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("leaves the curriculum of the transcript alone", async () => {
+      await open("/", {
+        passed: ["MAT0025"],
+        pending: [],
+        names: {},
+        curriculum: "6360/2",
+      });
+      expect(
+        await screen.findByText(/Achada no seu histórico: 6360\/2/),
+      ).toBeTruthy();
+      pick("Curso", NAME);
+      expect(chosen()).toBe("2019.2 bacharelado");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Usar a do histórico" }),
+      );
+      expect(chosen()).toBe("6360/2 (atual)");
+    });
+
+    it("keeps the current one of a degree that has numbers, and lists the copies after", async () => {
+      serve(
+        "file",
+        withDegree("DIREITO INVENTADO", [
+          ["nf-direito-inventado-bacharelado-2026.1", "2026.1"],
+          ["7777/1", "2015.1"],
+          ["7777/-1", "2010.1"],
+        ]),
+      );
+      await open();
+      await screen.findByLabelText("Curso");
+      pick("Curso", NAME);
+      expect(versions()).toEqual(["7777/1 (atual)", "2026.1 bacharelado"]);
+      expect(chosen()).toBe("7777/1 (atual)");
+      nothingRaw();
+    });
+
+    it("tells the old versions of História by the shift, with no version called current", async () => {
+      serve(
+        "file",
+        withDegree("HISTÓRIA INVENTADA", [
+          ["nf-historia-inventada-licenciatura-2020.1", "2020.1"],
+          ["3417/-2", "2019.2"],
+          ["3476/-2", "2017.1"],
+        ]),
+      );
+      await open();
+      await screen.findByLabelText("Curso");
+      pick("Curso", "História Inventada");
+      expect([...versions()].sort()).toEqual([
+        "2017.1 noturno",
+        "2019.2 diurno",
+        "2020.1 licenciatura",
+      ]);
+      nothingRaw();
+    });
+
+    it("names a refused one by the degree and the term", async () => {
+      const file = withDegree("DIREITO INVENTADO", [
+        ["nf-direito-inventado-bacharelado-2019.2", "2019.2"],
+      ]);
+      serve("file", {
+        ...file,
+        curricula: file.curricula.map((c) =>
+          c.degree === "DIREITO INVENTADO" ? { ...c, courses: [] } : c,
+        ),
+      });
+      await open();
+      expect((await screen.findByRole("alert")).textContent).toMatch(
+        /^A matriz Direito Inventado 2019\.2 não pôde ser lida/,
+      );
+      nothingRaw();
+    });
+  });
+
   it("does not ask for the version when the degree has only one", async () => {
     await open();
     pick("Curso", "Engenharia de Testes");
