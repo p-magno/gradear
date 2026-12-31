@@ -296,11 +296,11 @@ describe("shortTold", () => {
   });
   it("counts the reviews when they are all there is in the course", () => {
     expect(shortTold(reviews, "A", "CAIO REIS")).toBe(
-      "1 avaliação, ainda sem nota",
+      "1\u00a0avaliação, ainda sem nota",
     );
     // The rating is of the other course: here there are only two reviews.
     expect(shortTold(reviews, "A", "BIA SOUZA")).toBe(
-      "2 avaliações, ainda sem nota",
+      "2\u00a0avaliações, ainda sem nota",
     );
   });
   it("says the rating of the course, or why there is none", () => {

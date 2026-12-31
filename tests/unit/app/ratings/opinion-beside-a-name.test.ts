@@ -47,14 +47,15 @@ describe("what is said beside the name of a professor", () => {
     expect(say({})).toBe("sem avaliação");
   });
 
+  // The space does not break: in a narrow cell the number would end the line alone.
   it("counts the reviews when they are all there is", () => {
-    expect(say({ of: [counted(1)] })).toBe("1 avaliação, ainda sem nota");
-    expect(say({ of: [counted(2)] })).toBe("2 avaliações, ainda sem nota");
+    expect(say({ of: [counted(1)] })).toBe("1\u00a0avaliação, ainda sem nota");
+    expect(say({ of: [counted(2)] })).toBe("2\u00a0avaliações, ainda sem nota");
   });
 
   it("adds up the sources, as the details of the section do", () => {
     const of = [counted(1), counted(2)];
-    expect(say({ of })).toBe("3 avaliações, ainda sem nota");
+    expect(say({ of })).toBe("3\u00a0avaliações, ainda sem nota");
     expect(describeSummary(summaryOf(of as unknown as Review[]))).toContain(
       "3 avaliações",
     );

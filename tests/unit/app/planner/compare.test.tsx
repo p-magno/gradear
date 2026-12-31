@@ -122,7 +122,7 @@ describe("Compare", () => {
     expect(
       screen.getByRole("table", { name: "Docentes" }).textContent,
     ).toContain(
-      "Ana Lima: 1 avaliação, ainda sem nota; Bia Souza: 2 avaliações, ainda sem nota",
+      "Ana Lima: 1\u00a0avaliação, ainda sem nota; Bia Souza: 2\u00a0avaliações, ainda sem nota",
     );
   });
   it("says when a course is in only one of them", () => {

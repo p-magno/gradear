@@ -132,7 +132,7 @@ describe("the step of the professors", () => {
     render(<ProfessorsPanel />);
     const card = (name: string) => of(name).getByText("Quero").closest("li");
     expect(card("Dora Nunes")?.textContent).toContain(
-      "1 avaliação, ainda sem nota",
+      "1\u00a0avaliação, ainda sem nota",
     );
     expect(card("Enzo Prado")?.textContent).toContain("sem avaliação");
     expect(screen.queryByText(/relatos/)).toBeNull();
