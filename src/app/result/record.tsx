@@ -101,12 +101,16 @@ export function Record({
   const disc = useRef<HTMLDivElement>(null);
   const armBase = useRef<HTMLSpanElement>(null);
   const walk = useWeekWalk(picks, disc);
-  /** Turned by hand at rest, the needle lands on the edge; the end of a week takes it back. */
+  /**
+   * Turned by hand at rest, the needle lands on the edge. The end of a week takes it back, and so
+   * does another schedule.
+   */
   const [landed, setLanded] = useState(false);
-  const [lastDay, setLastDay] = useState(walk.day);
-  if (lastDay !== walk.day) {
-    setLastDay(walk.day);
-    if (walk.day === null) setLanded(false);
+  const { schedule, day } = walk;
+  const [last, setLast] = useState({ schedule, day });
+  if (last.schedule !== schedule || last.day !== day) {
+    setLast({ schedule, day });
+    if (day === null) setLanded(false);
   }
   const drag = useRef<{
     pointer: number;
