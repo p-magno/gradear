@@ -51,7 +51,7 @@ test("the open schedule goes to a calendar file and to a picture", async ({
   expect((await calendar).suggestedFilename()).toBe("gradear-2027.1.ics");
   const picture = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar imagem" }).click();
-  await page.getByRole("radio", { name: "Em pé, para story" }).check();
+  await page.getByRole("radio", { name: "Em pé", exact: true }).check();
   await page.getByRole("button", { name: "Baixar esta imagem" }).click();
   const path = await (await picture).path();
   const { readFileSync } = await import("node:fs");
@@ -236,7 +236,7 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
     await answers.first().click();
     await page.waitForTimeout(300);
   }
-  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Achou!" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Copiar os 3 códigos" }),
   ).toBeVisible();

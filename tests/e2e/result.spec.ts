@@ -4,7 +4,9 @@ test("the ready screen shows the record, the SIGAA codes and plan B", async ({
   page,
 }) => {
   await page.goto("/#d=FGA0146,FGA0157,FGA0313&s=pronta");
-  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Grade escolhida" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Disco", exact: true }).click();
   await expect(page.getByText("de 100", { exact: true })).toBeVisible();
   await expect(

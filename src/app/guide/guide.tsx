@@ -75,6 +75,7 @@ export function Guide() {
     choices,
     choose,
     go,
+    pickSchedule,
     names,
     looks,
     scheduleFor,
@@ -209,7 +210,7 @@ export function Guide() {
   }
   /** The weights are in place since question 3 began, and may have been changed by hand. */
   function finish(key: string) {
-    go("ready", key);
+    pickSchedule("ready", key);
   }
   const candidates = trail.length
     ? restrict(request.candidates, trail)

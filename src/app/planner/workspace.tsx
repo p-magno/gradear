@@ -209,6 +209,8 @@ function useWorkspaceState(
     });
   }, []);
   const title = useRef<HTMLHeadingElement>(null);
+  /** From a choice until its screen closes. In memory only: a reload does not celebrate (ADR 0043). */
+  const [picked, setPicked] = useState(false);
   const {
     wanted,
     avoid,
@@ -509,16 +511,25 @@ function useWorkspaceState(
         return schedule;
       });
   }, [plan, campuses, request, selected, favourites]);
-  /** The one the student chose, even when it is not among the best; else the best one. */
+  /** The one the student chose, while it fits. The rules tell it at once, before any search ends. */
+  const chosen = useMemo(
+    () =>
+      selected && everything
+        ? chosenSchedule(selected, everything, travelMinutes)
+        : null,
+    [selected, everything],
+  );
+  /** The chosen one, even when it is not among the best; else the best one. */
   const open = useMemo(
     () =>
       schedules.find((s) => scheduleKey(s) === selected) ??
-      (selected && everything
-        ? chosenSchedule(selected, everything, travelMinutes)
-        : null) ??
+      chosen ??
       schedules.at(0),
-    [schedules, selected, everything],
+    [schedules, selected, chosen],
   );
+  // The last screen opened on another one, as the choice no longer fits: the visit stays without
+  // the celebration, whatever the student changes there.
+  if (panel === "ready" && picked && !chosen) setPicked(false);
   /** A week named by its key, when it still fits every rule of the search. */
   const scheduleFor = (key: string) =>
     schedules.find((s) => scheduleKey(s) === key) ??
@@ -621,13 +632,27 @@ function useWorkspaceState(
     toTop();
   }, [panel]);
 
+  // The visit to the last screen is over, whatever took the student out of it.
+  useEffect(() => {
+    if (panel !== "ready") return;
+    return () => setPicked(false);
+  }, [panel]);
+
   function go(next: Panel, key = selected) {
     moved.current = next !== panel;
+    // With no schedule named, the last screen opens the best one: nobody chose it.
+    if (!key) setPicked(false);
     if (next === "ready" && panel !== "ready") play("found");
     // The schedule on the last screen gets a name in the address: it is still the same one after
     // the result, when the best one may be another.
     const named = next === "ready" && open ? scheduleKey(open) : null;
     choose({ panel: next, selected: key ?? named });
+  }
+
+  /** The student chose this one. On the list, a touch on the one already chosen only opens it. */
+  function pickSchedule(next: "ready" | "week", key: string) {
+    if (next === "ready" || key !== selected) setPicked(true);
+    go(next, key);
   }
 
   /**
@@ -690,6 +715,9 @@ function useWorkspaceState(
     /** The panel on screen, and the way to another one. */
     panel,
     go,
+    pickSchedule,
+    /** The Schedule on the last screen is the one just chosen, and not another in its place. */
+    justChosen: picked && !!chosen,
     /** The title of the panel gets the focus when the panel changes. */
     title,
     names,

@@ -26,7 +26,7 @@ Where to check: on the enrollment screen of SIGAA, after signing in, one symbol 
 
 Delegated by the owner, reversible.
 
-- One notice per screen, never one per section: above the codes in "É esta", and above the sections of the open week when at least one shows its seats.
+- One notice per screen, never one per section: above the codes in "Grade escolhida", and above the sections of the open week when at least one shows its seats.
 - It never gives a number of reserved seats: it says that the public list does not tell.
 - It changes by itself with the date (`src/adapters/unb/enrollment.ts`):
 
