@@ -23,10 +23,13 @@ export function Granted({
           .map(({ course }) => course),
       ),
   );
+  /** The student has just marked the last one: opening the screen with all marked is not it. */
+  const [completed, setCompleted] = useState(false);
   function toggle(course: string) {
     const next = new Set(granted);
     if (!next.delete(course)) next.add(course);
     setGranted(next);
+    setCompleted(picks.every((pick) => next.has(pick.course)));
   }
   return (
     <section aria-labelledby="granted-title" className="space-y-3">
@@ -55,6 +58,15 @@ export function Granted({
           </li>
         ))}
       </ul>
+      {/* It is here before the words, so that a screen reader announces them. */}
+      <p role="status" className="text-xl font-bold empty:sr-only">
+        {completed && (
+          <span className="inline-block motion-safe:animate-[arrive_200ms_ease-out]">
+            <span aria-hidden>PEGOU TUDO!</span>
+            <span className="sr-only">Pegou tudo!</span>
+          </span>
+        )}
+      </p>
       <button
         type="button"
         className="primary"
