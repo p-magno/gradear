@@ -224,7 +224,7 @@ describe("the title when the student has just chosen", () => {
       click("Fechar");
       await pickOnTheList();
       visitFrom("menu", "Grade escolhida");
-      await found();
+      expect(await found()).toBeTruthy();
     },
     SLOW,
   );
@@ -251,7 +251,7 @@ describe("the title when the student has just chosen", () => {
       fireEvent.click(
         dialog.getByRole("button", { name: "Ficar com a guardada 2" }),
       );
-      await found();
+      expect(await found()).toBeTruthy();
     },
     SLOW,
   );
