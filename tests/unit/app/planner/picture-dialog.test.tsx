@@ -105,10 +105,10 @@ describe("choosing the picture of the week", () => {
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
   });
 
-  it("paints again for a story, and says what stays out", async () => {
+  it("paints again standing up, and says what stays out", async () => {
     await open();
     written.length = 0;
-    fireEvent.click(screen.getByRole("radio", { name: /story/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Em pé" }));
     expect(save().disabled).toBe(true);
     await ready();
     expect([canvas().width, canvas().height]).toEqual([1080, 1920]);
