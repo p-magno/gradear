@@ -31,6 +31,10 @@ A course of study of the university, such as Software Engineering, which has one
 One version of a **Curriculum**, written as the degree code and the version, such as 6360/2; the one in force comes first, and the student's **Transcript** names the one they follow (UI: *matriz*).
 _Avoid_: grade, flowchart
 
+**Shift**:
+When the classes of a **Degree** are given, by day or by night; it belongs to the degree code, and is told only when a document of the university confirms that code (UI: *turno*, *diurno*, *noturno*).
+_Avoid_: period, turno
+
 **Level**:
 The place of a **Course** in the **Curriculum** version, as it suggests (UI: *nível*); optional courses have none.
 _Avoid_: term, semester

@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { type Shift, shiftOf } from "../../adapters/unb/shifts";
+import { currentVersions } from "../../curriculum/current";
 import { byLevel } from "../../curriculum/progress";
 import { type Curriculum, type CurriculumCourse } from "../../curriculum/read";
 import { listOf } from "../../text/format";
@@ -11,8 +13,15 @@ import { semesterName, useDegree } from "./use-degree";
 
 const NONE: readonly Curriculum[] = [];
 
-const versionLabel = ({ code }: Curriculum, current: boolean) =>
-  current ? `${code} (atual)` : code;
+const SHIFT: Record<Shift, string> = { day: "diurno", night: "noturno" };
+
+/** "8150/1 noturno (atual)"; without a confirmed shift, "6360/2 (atual)" or "6360/1". */
+function versionLabel({ code }: Curriculum, current: boolean): string {
+  const shift = shiftOf(code);
+  return [code, shift && SHIFT[shift], current && "(atual)"]
+    .filter(Boolean)
+    .join(" ");
+}
 
 const SELECT =
   "mt-1 min-h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px]";
@@ -69,10 +78,10 @@ export function DegreePanel() {
   const versions =
     degrees.find(({ name }) => name === active?.degree)?.versions ?? [];
 
-  /** The newest version that is already in force in the term of the offering. */
-  const inForce = versions.find(
-    ({ inForceFrom }) =>
-      (inForceFrom ?? 0) <= Number(offering.term.slice(0, 4)),
+  const current = currentVersions(
+    versions,
+    Number(offering.term.slice(0, 4)),
+    shiftOf,
   );
 
   /** Picking the one the transcript names takes it off the address again. */
@@ -156,7 +165,7 @@ export function DegreePanel() {
             >
               {versions.map((version) => (
                 <option key={version.code} value={version.code}>
-                  {versionLabel(version, version === inForce)}
+                  {versionLabel(version, current.has(version.code))}
                 </option>
               ))}
             </select>

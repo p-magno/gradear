@@ -57,14 +57,31 @@ export function spawn(): Worker {
   return worker as unknown as Worker;
 }
 
+/** The sample with one more degree, whose versions only borrow the courses of the sample. */
+export const withDegree = (degree: string, versions: [string, string][]) => ({
+  ...curricula,
+  curricula: [
+    ...curricula.curricula,
+    ...versions.map(([code, effectiveFrom]) => ({
+      ...curricula.curricula[0],
+      degree,
+      code,
+      effectiveFrom,
+    })),
+  ],
+});
+
 /** What the server answers to /data/curricula.json: the file, or not found. */
-export function serve(answer: "file" | "missing" | "down") {
+export function serve(
+  answer: "file" | "missing" | "down",
+  file: object = curricula,
+) {
   const fetch = vi.fn(async () => {
     if (answer === "down") throw new TypeError("offline");
     return {
       ok: answer === "file",
       status: answer === "file" ? 200 : 404,
-      json: async () => curricula,
+      json: async () => file,
     };
   });
   vi.stubGlobal("fetch", fetch);

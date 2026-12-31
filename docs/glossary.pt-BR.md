@@ -33,6 +33,10 @@ Um curso de graduação da universidade, como Engenharia de Software, que tem um
 Uma versão de um **Curriculum**, escrita como o código do curso e a versão, como 6360/2; a que está em vigor vem primeiro, e o **Transcript** do estudante diz qual ele segue.
 _Evitar_: grade, flowchart
 
+**Shift** (turno):
+Quando são as aulas de um **Degree**, de dia ou à noite; pertence ao código do curso e só aparece quando um documento da universidade confirma aquele código (na tela: *diurno*, *noturno*).
+_Evitar_: period, turno (no código)
+
 **Level** (nível):
 O lugar de uma **Course** na versão do **Curriculum**, como ela sugere; optativas não têm.
 _Evitar_: term, semester
