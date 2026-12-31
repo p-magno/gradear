@@ -65,7 +65,9 @@ export function ChalkArrow({
   useLayoutEffect(() => {
     const [to, line, drawing] = [target.current, row.current, chalk.current];
     if (!to || !line || !drawing) return;
-    return onResize([to, line], () => {
+    return onResize([to, line], (visible) => {
+      // The panel was left: the place it kept goes too.
+      if (!visible) return setDrawn(false);
       const { left, width } = to.getBoundingClientRect();
       const tip = line.getBoundingClientRect().right - fromRight;
       drawing.style.translate = `${left + width / 2 - tip}px`;
