@@ -76,7 +76,8 @@ export function ChalkArrow({
     <span
       ref={row}
       aria-hidden
-      className={`pointer-events-none block text-accent ${className}`}
+      // The place it goes to keeps the width it has without the arrow.
+      className={`contain-inline-size pointer-events-none block text-accent ${className}`}
     >
       {/* Its size never changes, so it only tells whether this part of the page is on the screen. */}
       <span ref={place} className="block h-0 w-px" />
