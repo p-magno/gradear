@@ -15,7 +15,7 @@ Thirteen degrees had only these: Ciência da Computação, Ciências Contábeis,
 
 ## Decisions
 
-All of them delegated by the owner, reversible. The text of the option is new on the screen, so the owner sees it before the merge.
+The owner chose the text of the options on 2026-12-31, after seeing the screens. The rest is delegated by the owner, reversible.
 
 ### What enters
 
@@ -27,6 +27,12 @@ All of them delegated by the owner, reversible. The text of the option is new on
   The rule is one function, `withoutReplacedVersions`, with its own test.
 
 ### How it is written
+
+Three texts were proposed, and the owner chose the first:
+
+1. **"2019.2 bacharelado".** Chosen.
+2. **"desde 2019.2, bacharelado".**
+3. **"2019.2 bacharelado (não confirmada)".** It repeats in the option what the notice right below already says.
 
 - The term, the shift when a public document confirms the code of the degree (ADR 0065), and the type when the data tells: "2024.2 licenciatura", "2019.2 bacharelado", "2019.2 diurno". Neither "nf-" nor the negative number shows anywhere. If two versions of a degree still read the same, the second one gets "(2)".
 - The shift of the old versions of História holds for them too. The open data of UnB names the 3476/-2 (2017.1) "HISTÓRIA - BRASÍLIA - - N - Licenciado", and the course project gives the day to the code 3417, whatever the version.
@@ -51,7 +57,9 @@ The choice is saved as `m=6360-2`. A version without a number needs a value too:
 ## Consequences
 
 - The field lists the 112 degrees. The 99 that were there keep the same first choice, order and "(atual)"; 39 of them gain copies at the end of the list.
-- If a version leaves the data, its link opens with no degree chosen, and the site does not pick another one in silence. When SIGAA's number of one of these is found, the links to the copy stop working the same way.
+- If a version leaves the data, its link opens with no degree chosen, and the site does not pick another one in silence. The choice saved in the browser stays as it was, so it opens again if the version comes back.
+- **Required by the owner:** when a version without a number gets the one of SIGAA, the provisional address and the choice saved on the device must go on opening the same version. The correspondence between the provisional code and the official one enters the site before the official number enters the data, or together with it. It is not built yet. `findCurriculum` is the only place that needs to know it, as every screen finds the chosen version there.
+- That correspondence does not cover the three old versions of História and Comunicação Social - Jornalismo when it is another version of the degree that gets a number: the old one then leaves the list, by the rule above, and its link opens with no degree chosen.
 - The curriculum in a transcript is still read only by its number, so a student of one of these degrees picks it by hand.
 - A curriculum that still cannot be read is told by the notice that was there, by its degree and term.
 - No copy tells the maximum of hours for a term, so the search uses the published limit, as with no degree chosen, and the screen does not call it the limit of the curriculum (ADR 0067). The three old versions that enter have their own.
