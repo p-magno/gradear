@@ -3,10 +3,10 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { publishCatalog } from "../../../../scripts/publish-catalog.mts";

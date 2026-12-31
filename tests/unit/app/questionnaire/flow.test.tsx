@@ -3,10 +3,10 @@ import {
   act,
   cleanup,
   renderHook,
-  render,
   screen,
   fireEvent,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";

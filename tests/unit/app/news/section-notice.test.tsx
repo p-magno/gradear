@@ -3,10 +3,10 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Planner } from "../../../../src/app/planner/planner";
 import { setTour } from "../../../../src/app/tour/state";
