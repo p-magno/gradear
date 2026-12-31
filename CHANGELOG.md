@@ -102,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A professor with no rating and no sentence to read no longer shows "há relatos" or "há comentários": the step of the professors and the compare screen tell how many reviews there are, as in "1 avaliação, ainda sem nota" (#274).
 - The build accepts only regular files and folders from the data package and stops with a clear error on anything else (#269).
 - The questionnaire refuses a result whose status is approved and whose mention does not approve (#268).
 - A saved section whose course left the list is no longer reported as "o código parece ter mudado" when another course with the same name or equivalence already had that same section at the same time (ADR 0063).
