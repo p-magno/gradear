@@ -210,7 +210,7 @@ describe("the notice of what changed in the sections", () => {
     expect(
       await screen.findByRole("heading", { name: "Melhores grades" }),
     ).toBeTruthy();
-    expect(screen.getByText(/^1 grade possível/)).toBeTruthy();
+    expect(await screen.findByText(/^1 grade possível/)).toBeTruthy();
   });
 
   it("keeps the chosen schedule when it only gained options", async () => {
