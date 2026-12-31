@@ -6,6 +6,7 @@ import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
 import { WeekNotes } from "../ratings/week-notes";
 import { ExportButtons } from "../planner/export-buttons";
+import { PANEL_LABELS } from "../planner/navigation";
 import { scheduleKey } from "../planner/schedule-list";
 import { useWorkspace } from "../planner/workspace";
 import { Week } from "../planner/week";
@@ -33,6 +34,7 @@ export function Ready() {
     go,
     choose,
     title,
+    justChosen,
     names,
     looks,
     request,
@@ -83,9 +85,16 @@ export function Ready() {
       id="panel-title"
       ref={title}
       tabIndex={-1}
-      className="text-[21px] leading-tight font-bold tracking-tight lg:text-2xl"
+      className={`text-[21px] leading-tight font-bold tracking-tight lg:text-2xl ${justChosen ? "motion-safe:animate-[arrive_200ms_ease-out]" : ""}`}
     >
-      É esta
+      {justChosen ? (
+        <>
+          <span aria-hidden>ACHOOU!</span>
+          <span className="sr-only">Achou!</span>
+        </>
+      ) : (
+        PANEL_LABELS.ready
+      )}
     </h2>
   );
   if (!open) {

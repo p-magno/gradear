@@ -202,6 +202,7 @@ function Panels() {
     saveRecord,
     panel,
     go,
+    pickSchedule,
     title,
     names,
     looks,
@@ -430,7 +431,7 @@ function Panels() {
                 comparing={compared.map(scheduleKey)}
                 reviews={reviewsPublished ? reviews : undefined}
                 professors={professors}
-                onSelect={(key) => go("week", key)}
+                onSelect={(key) => pickSchedule("week", key)}
                 onCompare={(key) => setComparing(toggled(comparing, key))}
               />
             </div>
