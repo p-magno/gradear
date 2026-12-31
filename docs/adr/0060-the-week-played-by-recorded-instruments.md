@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-28
 - **Status:** Accepted
+- **Credit limit since 2026-12-31:** [ADR 0067](0067-the-credit-limit-of-the-curriculum.md)
 - **Amends:** 0040 (the sounds had no file; "Tocar a grade" was a tune of 6.7 seconds made by the browser)
 - **Specification:** `specs/007-music-of-the-week`
 

@@ -48,7 +48,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("the department of the example", () => {
   it("is the one with most courses, wherever it is on the list", () => {
-    expect(codes(exampleWeek(twoDepartments, ["gama"], []))).toEqual([
+    expect(codes(exampleWeek(twoDepartments, ["gama"], [], 32))).toEqual([
       "TST0001",
       "TST0002",
     ]);
@@ -59,22 +59,23 @@ describe("the department of the example", () => {
   });
 
   it("is counted only among the courses at an accepted campus", () => {
-    expect(codes(exampleWeek(elsewhere, ["gama"], []))).toEqual(["MAT0001"]);
+    expect(codes(exampleWeek(elsewhere, ["gama"], [], 32))).toEqual([
+      "MAT0001",
+    ]);
     expect(mostTold(elsewhere, ["gama"], { opinions })).toEqual(["MAT0001"]);
   });
 });
 
 describe("the week of the example", () => {
   it("ignores a course still to take that is not on offer", () => {
-    expect(codes(exampleWeek(twoDepartments, ["gama"], ["XYZ9999"]))).toEqual([
-      "TST0001",
-      "TST0002",
-    ]);
+    expect(
+      codes(exampleWeek(twoDepartments, ["gama"], ["XYZ9999"], 32)),
+    ).toEqual(["TST0001", "TST0002"]);
   });
 
   it("leaves out a course that clashes with the ones already in", () => {
     const clashing = offering(["TST0001", "2M12"], ["TST0002", "2M12"]);
-    expect(codes(exampleWeek(clashing, ["gama"], []))).toHaveLength(1);
+    expect(codes(exampleWeek(clashing, ["gama"], [], 32))).toHaveLength(1);
   });
 
   it("shows a better set of courses found after the first one tried", () => {
@@ -86,7 +87,7 @@ describe("the week of the example", () => {
       ["TST0005", "5M12"],
       ["TST0006", "6M12"],
     );
-    expect(codes(exampleWeek(sixCourses, ["gama"], []))).toEqual([
+    expect(codes(exampleWeek(sixCourses, ["gama"], [], 32))).toEqual([
       "TST0002",
       "TST0003",
       "TST0004",
@@ -98,6 +99,10 @@ describe("the week of the example", () => {
   it("gives up instead of blocking the screen when the time is over", () => {
     let now = 0;
     vi.spyOn(Date, "now").mockImplementation(() => (now += 1000));
-    expect(exampleWeek(twoDepartments, ["gama"], [])).toBeNull();
+    expect(exampleWeek(twoDepartments, ["gama"], [], 32)).toBeNull();
   });
+});
+
+it("keeps the example under the current limit", () => {
+  expect(codes(exampleWeek(twoDepartments, ["gama"], [], 4))).toHaveLength(1);
 });

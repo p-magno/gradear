@@ -2,6 +2,7 @@ import {
   type ReactNode,
   createContext,
   createElement,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -14,6 +15,7 @@ import {
   type SectionNews,
   classListOf,
   followedCodes,
+  markShown,
   remember,
   sectionNews,
   unreadIn,
@@ -22,15 +24,24 @@ import { useKept } from "../kept/use-kept";
 import { takenOf } from "../planner/use-transcript";
 import { useWorkspace } from "../planner/workspace";
 import { useTourOn } from "../tour/state";
-import { loadSeen, saveSeen } from "./seen";
+import { loadSeen, saveSeen, saveShown } from "./seen";
 
 const NO_NEWS: SectionNews = { changed: [], opened: [] };
+
+interface NewsOfVisit {
+  readonly news: SectionNews;
+  /** Only new Sections to tell, and at least one that no visit before this one showed. */
+  readonly celebrates: boolean;
+  /** The card is on the screen with these news. */
+  readonly show: () => void;
+  readonly read: () => void;
+}
 
 /**
  * What changed in the Sections the student follows since the last list seen on this device, and
  * how to say it was read. The list seen moves on by itself, except for what is still unread.
  */
-export function useSectionNews(): { news: SectionNews; read: () => void } {
+export function useSectionNews(): NewsOfVisit {
   const {
     offering,
     catalog,
@@ -108,28 +119,34 @@ export function useSectionNews(): { news: SectionNews; read: () => void } {
     const codes = followedCodes(following);
     saveSeen(remember(loadSeen(term), codes, list, unreadIn(news)), term);
   }, [quiet, following, list, news, term]);
+  const celebrates =
+    news.changed.length === 0 && markShown(seen, news.opened) !== seen;
+  /** The device is told at once; this visit goes on celebrating what it began to celebrate. */
+  const show = useCallback(() => {
+    saveShown(news.opened, term);
+    // Beside what broke a schedule the first time goes by without a celebration.
+    if (news.changed.length > 0) setSeen((was) => markShown(was, news.opened));
+  }, [news, term]);
   /** With nothing unread, the effect above writes the whole list down. */
   const read = () =>
     setSeen(remember(loadSeen(term), followedCodes(following), list));
-  return { news, read };
+  return { news, celebrates, show, read };
 }
 
-type SectionNewsState = {
-  readonly news: SectionNews;
-  readonly read: () => void;
+export interface SectionNewsState extends NewsOfVisit {
   readonly away: boolean;
   readonly setAway: (away: boolean) => void;
-};
+}
 
 const SectionNewsContext = createContext<SectionNewsState | null>(null);
 
 /** Shares a single `useSectionNews` state between `SectionNotice` and `LostSavedNotice`. */
 export function SectionNewsProvider({ children }: { children: ReactNode }) {
-  const { news, read } = useSectionNews();
+  const visit = useSectionNews();
   const [away, setAway] = useState(false);
   return createElement(
     SectionNewsContext,
-    { value: { news, read, away, setAway } },
+    { value: { ...visit, away, setAway } },
     children,
   );
 }

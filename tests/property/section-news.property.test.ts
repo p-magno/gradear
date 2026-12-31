@@ -6,6 +6,7 @@ import {
   type Following,
   classListOf,
   followedCodes,
+  markShown,
   readSeen,
   remember,
   sectionNews,
@@ -141,6 +142,23 @@ describe("the news of the sections, for any two lists", () => {
         for (const { code } of news.opened) {
           expect(again.opened.map((course) => course.code)).toContain(code);
         }
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  it("says the same with or without the mark of what was shown, and marks it once", async () => {
+    await fc.assert(
+      fc.property(lists, lists, students, (before, now, student) => {
+        const seen = see(follow(before, student, "2026-12-19"));
+        const after = follow(now, student, "2027-01-18");
+        const news = sectionNews(seen, after);
+        const shown = markShown(seen, news.opened);
+        expect(shown === seen).toBe(news.opened.length === 0);
+        expect(sectionNews(shown, after)).toEqual(news);
+        const text = seenText(see(after, shown, unreadIn(news)), "2027.1");
+        const again = readSeen(text, "2027.1");
+        expect(markShown(again, news.opened)).toBe(again);
       }),
       { numRuns: 1000 },
     );

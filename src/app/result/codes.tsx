@@ -30,7 +30,8 @@ export function Codes({
   changes?: BaselineChanges;
   collectedAt?: string;
 }) {
-  const [message, setMessage] = useState("");
+  /** How many copies worked: each one says so again, with the same words. */
+  const [copies, setCopies] = useState(0);
   const hasAnyBadge =
     !!changes &&
     picks.some(
@@ -45,14 +46,13 @@ export function Codes({
     return section ? sigaaLine(section) : null;
   };
   const byHand = manual === null ? null : textOf(manual);
-  async function copy(what: string, done: string) {
+  async function copy(what: string) {
     const text = textOf(what) ?? "";
     try {
       await navigator.clipboard.writeText(text);
       setManual(null);
-      setMessage(done);
+      setCopies((before) => before + 1);
     } catch {
-      setMessage("O navegador não deixou copiar. Selecione o texto abaixo.");
       setManual(what);
     }
   }
@@ -66,13 +66,7 @@ export function Codes({
         <h3 id="codes-title" className="text-xl font-bold">
           Códigos do SIGAA
         </h3>
-        <button
-          type="button"
-          className="primary"
-          onClick={() =>
-            copy("all", `${picks.length} códigos e turmas copiados`)
-          }
-        >
+        <button type="button" className="primary" onClick={() => copy("all")}>
           Copiar os {picks.length} códigos
         </button>
       </div>
@@ -101,7 +95,7 @@ export function Codes({
               type="button"
               className={BUTTON}
               aria-label={`Copiar ${section.course} turma ${section.id}`}
-              onClick={() => copy(keyOf(section), "Código e turma copiados")}
+              onClick={() => copy(keyOf(section))}
             >
               Copiar
             </button>
@@ -110,7 +104,16 @@ export function Codes({
       </ul>
       <ChangesFootnote shown={hasAnyBadge} at={collectedAt} />
       <p role="status" className="text-sm text-ink-muted">
-        {message}
+        {manual !== null
+          ? "O navegador não deixou copiar. Selecione o texto abaixo."
+          : copies > 0 && (
+              <span
+                key={copies}
+                className="inline-block motion-safe:animate-[arrive_200ms_ease-out]"
+              >
+                Copiado! Agora é no SIGAA.
+              </span>
+            )}
       </p>
       {byHand !== null && (
         <textarea

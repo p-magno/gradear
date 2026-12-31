@@ -3,11 +3,11 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

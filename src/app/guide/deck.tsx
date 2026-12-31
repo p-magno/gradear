@@ -173,7 +173,7 @@ export function DeckView({
       <section className="relative space-y-3" aria-busy>
         {head}
         {away}
-        <StepTitle>Contando as grades…</StepTitle>
+        <StepTitle>Embaralhando as grades…</StepTitle>
         <p className="text-sm text-ink-muted" role="status">
           Procurando o que cabe com as suas escolhas.
         </p>

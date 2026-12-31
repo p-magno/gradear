@@ -1,5 +1,11 @@
+import { publishedLimit } from "../curriculum/published-limit";
 import { Planner } from "./planner/planner";
+import { PublishedCredits } from "./planner/published-credits";
 
 export default function Home() {
-  return <Planner />;
+  return (
+    <PublishedCredits value={publishedLimit()}>
+      <Planner />
+    </PublishedCredits>
+  );
 }

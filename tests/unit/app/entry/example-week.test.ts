@@ -9,7 +9,7 @@ const offering = readOffering(
 
 describe("exampleWeek", () => {
   it("finds a week without clashes from the courses on offer", () => {
-    const week = exampleWeek(offering, ["gama"], []);
+    const week = exampleWeek(offering, ["gama"], [], 32);
     expect(week).not.toBeNull();
     expect(week?.picks.length).toBeGreaterThan(1);
     const slots = week?.picks.flatMap((p) =>
@@ -23,27 +23,29 @@ describe("exampleWeek", () => {
     const first = offering.courses
       .filter((c) => c.sections.some((s) => s.campus === "gama"))
       .at(-1)?.code as string;
-    const week = exampleWeek(offering, ["gama"], [first]);
+    const week = exampleWeek(offering, ["gama"], [first], 32);
     expect(week?.picks.map((p) => p.course)).toContain(first);
   });
 
   it("shows the best week of a few sets of courses, the same one every time", () => {
-    const week = exampleWeek(offering, ["gama"], []);
+    const week = exampleWeek(offering, ["gama"], [], 32);
     expect(week?.score).toBeGreaterThan(80);
-    expect(exampleWeek(offering, ["gama"], [])?.picks).toEqual(week?.picks);
+    expect(exampleWeek(offering, ["gama"], [], 32)?.picks).toEqual(week?.picks);
   });
 
   it("keeps the pending courses in the week whatever the order tried", () => {
     const pending = ["FGA0313", "FGA0071"];
-    const week = exampleWeek(offering, ["gama"], pending);
+    const week = exampleWeek(offering, ["gama"], pending, 32);
     expect(week?.picks.map((p) => p.course)).toEqual(
       expect.arrayContaining(pending),
     );
   });
 
   it("gives nothing when no section is at an accepted campus", () => {
-    expect(exampleWeek(offering, ["planaltina"], [])).toBeNull();
-    expect(exampleWeek({ ...offering, courses: [] }, ["gama"], [])).toBeNull();
+    expect(exampleWeek(offering, ["planaltina"], [], 32)).toBeNull();
+    expect(
+      exampleWeek({ ...offering, courses: [] }, ["gama"], [], 32),
+    ).toBeNull();
   });
 });
 

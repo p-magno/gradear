@@ -118,9 +118,13 @@ export function Question({
         </span>
         <span>
           <strong className="block text-sm md:text-base">{label}</strong>
-          <small className="block text-xs text-ink-muted md:text-sm">
+          {/* The wait is on every option: a screen reader hears it once, in the bar below. */}
+          <small
+            aria-hidden={counting || undefined}
+            className="block text-xs text-ink-muted md:text-sm"
+          >
             {counting
-              ? "Contando as grades…"
+              ? "Embaralhando as grades…"
               : none
                 ? "Nenhuma grade combina com o que você marcou"
                 : full

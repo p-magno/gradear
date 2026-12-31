@@ -113,6 +113,7 @@ function freeDays(picks: PlannedSchedule["picks"]): string {
 export function Start() {
   const {
     offering,
+    maxCredits,
     sample,
     choices,
     choose,
@@ -130,8 +131,8 @@ export function Start() {
   const told = record.passed.length > 0 || left.length > 0;
 
   const example = useMemo(
-    () => open ?? exampleWeek(offering, choices.campuses, []),
-    [offering, choices.campuses, open],
+    () => open ?? exampleWeek(offering, choices.campuses, [], maxCredits),
+    [offering, choices.campuses, open, maxCredits],
   );
   const own = !!open;
 

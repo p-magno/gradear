@@ -3,10 +3,10 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogCourse } from "../../../../src/adapters/unb/catalog";
 import { StillToTake } from "../../../../src/app/entry/still-to-take";

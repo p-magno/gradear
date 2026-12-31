@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { renderPlanner as render } from "../../fixtures/render-planner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../src/adapters/unb/campus";
 import { Planner } from "../../../src/app/planner/planner";

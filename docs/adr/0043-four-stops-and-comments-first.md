@@ -56,3 +56,10 @@ Delegated by the owner, reversible:
 - The list opens "Sua semana" first, and the comparison goes back to the list. There the title waits for the first time the chosen schedule opens on its own screen.
 - A change made on the screen itself, plan B or a kept week, leaves the title as it was. The best schedule, opened by the steps with no choice made, is not celebrated either.
 - For who asks for less motion, nothing moves.
+
+On the same day the owner chose four more sentences in the same spirit: "ABRIU TURMA!" (ADR 0063), "PEGOU TUDO!" (ADR 0038) and the two below.
+
+- **"Copiado! Agora é no SIGAA."** after a copy that worked, of one code or of all. Each copy says it again. When the browser does not let the site copy, the message is the one of before.
+- **"Embaralhando as grades…"** while the schedules are counted, in place of "Contando as grades…". In questions 1 and 2 it is on every option, and a screen reader hears of the wait only once, in the bar at the bottom ("Contando…").
+
+Delegated by the owner, reversible: the new sentence of the wait is in the four places that had the old one, the first screen, questions 1 and 2, the deck and "Por horário".

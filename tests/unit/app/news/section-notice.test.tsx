@@ -3,10 +3,10 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Planner } from "../../../../src/app/planner/planner";
 import { setTour } from "../../../../src/app/tour/state";
@@ -277,6 +277,175 @@ describe("the notice of what changed in the sections", () => {
     expect(notice()?.textContent).toContain(
       "08:00–09:50 · Gama · já existia e agora entra nas grades",
     );
+  });
+});
+
+describe("the title of what opened", () => {
+  const seen = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
+  const heading = () =>
+    within(notice() as HTMLElement).getByRole("heading", {
+      name: /^abriu turma/i,
+    });
+  const title = () => heading().innerHTML;
+  /** One text for who sees it, another for who hears it. */
+  const CHEERS =
+    '<span aria-hidden="true">ABRIU TURMA!</span><span class="sr-only">Abriu turma!</span>';
+  const PLAIN = "Abriu turma";
+  /** Another address in the same visit. */
+  const goTo = (hash: string) =>
+    act(() => {
+      window.history.replaceState(null, "", hash);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+  /** A section of the chosen schedule changes its time too. */
+  const MIXED: Courses = {
+    ...MORE,
+    IFD0171: { ...PHYSICS, sections: { "01": "35T45" } },
+  };
+  const LATEST: Courses = {
+    ...MORE,
+    MAT0025: {
+      ...CALCULUS,
+      sections: { ...MORE.MAT0025.sections, "03": "6N12" },
+    },
+  };
+
+  it("celebrates on the first visit that tells it, and only then", async () => {
+    await visit(BOTH, { hash: LIST });
+    await visit(MORE, { at: LATER });
+    expect(title()).toBe(CHEERS);
+    expect(heading().className).toContain("motion-safe:animate-[arrive_");
+    await visit(MORE, { at: LATER });
+    expect(title()).toBe(PLAIN);
+    expect(heading().className).not.toContain("animate");
+    await visit(MORE, { at: "2027-01-25" });
+    expect(title()).toBe(PLAIN);
+  });
+
+  it("keeps celebrating while the visit goes on, on any screen", async () => {
+    await visit(BOTH, { hash: LIST });
+    await visit(MORE, { at: LATER });
+    goTo(LIST.replace("disciplinas", "grades"));
+    expect(title()).toBe(CHEERS);
+  });
+
+  it("does not celebrate beside what broke the schedule, nor when only the new section is left", async () => {
+    await visit(BOTH, { hash: CHOSEN });
+    await visit(MIXED, { at: LATER });
+    expect(notice()?.textContent).toContain("Mudou na sua grade");
+    expect(title()).toBe(PLAIN);
+    await visit(MORE, { at: LATER });
+    expect(notice()?.textContent).not.toContain("Mudou na sua grade");
+    expect(title()).toBe(PLAIN);
+  });
+
+  it("does not start to celebrate when what broke the schedule leaves in the same visit", async () => {
+    await visit(BOTH, { hash: CHOSEN });
+    await visit(MIXED, { at: LATER });
+    goTo(LIST);
+    expect(notice()?.textContent).not.toContain("Mudou na sua grade");
+    expect(title()).toBe(PLAIN);
+  });
+
+  it("celebrates a section that opened later, read or not what came before", async () => {
+    await visit(BOTH, { hash: LIST });
+    await visit(MORE, { at: LATER });
+    await visit(LATEST, { at: "2027-01-25" });
+    expect(notice()?.textContent).toContain("turma 02");
+    expect(notice()?.textContent).toContain("turma 03");
+    expect(title()).toBe(CHEERS);
+    touch("Entendi");
+    await visit(
+      {
+        ...LATEST,
+        IFD0171: { ...PHYSICS, sections: { "01": "35M12", "02": "6M12" } },
+      },
+      { at: "2027-02-01" },
+    );
+    expect(title()).toBe(CHEERS);
+  });
+
+  it("starts from a list kept before the mark existed, or with an odd mark", async () => {
+    for (const odd of [undefined, null, "02", 4, {}, [2]]) {
+      await visit(BOTH, { hash: LIST });
+      const old = seen();
+      old.courses.MAT0025.shown = odd;
+      localStorage.setItem(KEY, JSON.stringify(old));
+      await visit(MORE, { at: LATER });
+      expect(title()).toBe(CHEERS);
+      expect(seen().courses.MAT0025).toMatchObject({
+        at: "2026-12-19",
+        sections: { "01": "3.0.3.0.0.0" },
+        shown: ["02"],
+      });
+      localStorage.clear();
+    }
+  });
+
+  it("still tells it when the storage closes in the middle of the visit", async () => {
+    await visit(BOTH, { hash: LIST });
+    const read = Storage.prototype.getItem;
+    let open = true;
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+    ) {
+      if (!open) throw new Error("closed");
+      // The list is read once, and nothing else after it.
+      open = key !== KEY;
+      return read.call(this, key);
+    });
+    for (const method of ["setItem", "removeItem"] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error("closed");
+      });
+    }
+    await visit(MORE, { at: LATER });
+    expect(title()).toBe(CHEERS);
+    touch("Entendi");
+    expect(notice()).toBeNull();
+  });
+
+  it("does not lose the list for want of room for the mark", async () => {
+    // Nothing else changes in the list: only the mark asks for room.
+    await visit(
+      { MAT0025: CALCULUS },
+      { hash: "/#d=MAT0025&c=gama&s=disciplinas" },
+    );
+    const kept = localStorage.getItem(KEY);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    await visit({ MAT0025: MORE.MAT0025 }, { at: LATER });
+    expect(title()).toBe(CHEERS);
+    expect(localStorage.getItem(KEY)).toBe(kept);
+  });
+
+  it("leaves with the transcript, and does not come back in the same visit", async () => {
+    localStorage.setItem(
+      "gradear.transcript",
+      JSON.stringify({ passed: ["FGA0009"], pending: [], names: {} }),
+    );
+    await visit(BOTH, { hash: "/#d=MAT0025&c=gama&s=historico" });
+    await visit(MORE, { at: LATER });
+    expect(localStorage.getItem(KEY)).toContain('"shown":["02"]');
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Apagar o histórico deste navegador",
+      }),
+    );
+    await act(async () => undefined);
+    expect(localStorage.getItem(KEY)).not.toContain("shown");
+  });
+
+  it("writes nothing during the tour, and celebrates after it", async () => {
+    await visit(BOTH, { hash: LIST });
+    const before = localStorage.getItem(KEY);
+    setTour({ step: 0, before: null, lent: "" });
+    await visit(MORE, { at: LATER });
+    expect(localStorage.getItem(KEY)).toBe(before);
+    act(() => setTour(null));
+    expect(title()).toBe(CHEERS);
   });
 });
 
