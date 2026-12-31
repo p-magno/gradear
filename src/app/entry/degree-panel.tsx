@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { type Shift, shiftOf } from "../../adapters/unb/shifts";
+import { shiftOf } from "../../adapters/unb/shifts";
 import { currentVersions } from "../../curriculum/current";
 import { byLevel } from "../../curriculum/progress";
 import { type Curriculum, type CurriculumCourse } from "../../curriculum/read";
@@ -10,18 +10,9 @@ import { useCurricula } from "../planner/use-curricula";
 import { marked, unmarked } from "../planner/use-transcript";
 import { useWorkspace } from "../planner/workspace";
 import { semesterName, useDegree } from "./use-degree";
+import { versionLabel } from "./version-name";
 
 const NONE: readonly Curriculum[] = [];
-
-const SHIFT: Record<Shift, string> = { day: "diurno", night: "noturno" };
-
-/** "8150/1 noturno (atual)"; without a confirmed shift, "6360/2 (atual)" or "6360/1". */
-function versionLabel({ code }: Curriculum, current: boolean): string {
-  const shift = shiftOf(code);
-  return [code, shift && SHIFT[shift], current && "(atual)"]
-    .filter(Boolean)
-    .join(" ");
-}
 
 const SELECT =
   "mt-1 min-h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px]";
@@ -165,7 +156,7 @@ export function DegreePanel() {
             >
               {versions.map((version) => (
                 <option key={version.code} value={version.code}>
-                  {versionLabel(version, current.has(version.code))}
+                  {versionLabel(version, versions, current.has(version.code))}
                 </option>
               ))}
             </select>

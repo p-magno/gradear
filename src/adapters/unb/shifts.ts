@@ -97,7 +97,10 @@ export const CONFIRMED_SHIFTS: ReadonlyMap<string, ConfirmedShift> = new Map([
   ],
 ]);
 
-/** The shift of "8150/1", or null when no document confirms the code "8150". */
+/**
+ * The shift of "8150/1", or null when no document confirms the code "8150". An old version, as
+ * "3476-antiga-2-2017.1", starts with the same code of the degree (ADR 0066).
+ */
 export function shiftOf(curriculumCode: string): Shift | null {
-  return CONFIRMED_SHIFTS.get(curriculumCode.split("/")[0])?.shift ?? null;
+  return CONFIRMED_SHIFTS.get(curriculumCode.split(/[/-]/)[0])?.shift ?? null;
 }

@@ -78,6 +78,21 @@ describe("currentVersions", () => {
     expect(current([])).toEqual([]);
   });
 
+  it("never marks a version without a number, whatever else the degree has", () => {
+    const copy = "nf-curso-inventado-bacharelado-2020.1";
+    expect(current(versionsOf([copy, "2020.1"]))).toEqual([]);
+    expect(current(versionsOf([copy, "2020.1"], ["100/-2", "2017.1"]))).toEqual(
+      [],
+    );
+    expect(current(versionsOf([copy, "2020.1"], ["100/1", "2011.1"]))).toEqual([
+      "100/1",
+    ]);
+    // The only one with a number is not in force yet: the copy does not take its place.
+    expect(current(versionsOf([copy, "2020.1"], ["100/1", "2028.1"]))).toEqual(
+      [],
+    );
+  });
+
   it("never loses the mark there was before the shifts, and adds at most one for each", () => {
     fc.assert(
       fc.property(

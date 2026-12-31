@@ -16,7 +16,7 @@ import {
   WorkspaceProvider,
   useWorkspace,
 } from "../../../../src/app/planner/workspace";
-import { FCTE, serve, spawn, term } from "./world";
+import { FCTE, serve, spawn, term, withDegree } from "./world";
 
 async function open(hash = "/", record?: object, using: Term = term) {
   window.localStorage.clear();
@@ -283,6 +283,23 @@ describe("StillToTake", () => {
     await open("/#m=4120-1");
     await list();
     expect(screen.getByText(/Currículo não confirmado/)).toBeTruthy();
+  });
+
+  it("names a version without a number by its term, never by the code of the data", async () => {
+    serve(
+      "file",
+      withDegree("CURSO INVENTADO", [
+        ["nf-curso-inventado-bacharelado-2019.2", "2019.2"],
+      ]),
+    );
+    await open("/#m=curso-inventado-bacharelado-2019.2");
+    expect(
+      await screen.findByText(
+        /Obrigatórias de Curso Inventado \(2019\.2 bacharelado\)/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Currículo não confirmado/)).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain("nf-");
   });
 
   it("counts only the sections at the accepted campuses", async () => {

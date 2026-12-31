@@ -128,6 +128,34 @@ describe("the curriculum picked by hand in the address", () => {
       expect(fromHash(`#m=${value}`).curriculum).toBeNull();
     },
   );
+  it.each(["direito-bacharelado-2019.2", "3417-antiga-2-2019.2"])(
+    "is written as it is when the version has no number: %s",
+    (curriculum) => {
+      const hash = toHash({ ...NO_CHOICES, curriculum });
+      expect(hash).toBe(`#m=${curriculum}`);
+      expect(fromHash(hash).curriculum).toBe(curriculum);
+    },
+  );
+  it.each([
+    "direito",
+    "direito-bacharelado",
+    "direito-bacharelado-2019",
+    "direito-bacharelado-2019.",
+    "direito-bacharelado-2019.2x",
+    "Direito-bacharelado-2019.2",
+    "direito bacharelado-2019.2",
+    "<b>-2019.2",
+    "-2019.2",
+    "6360-2019.2",
+    "3417-antiga--2-2019.2",
+    `${"a".repeat(121)}-2019.2`,
+    `${"a-".repeat(5000)}2019.2`,
+  ])("leaves out the malformed %.40j too", (value) => {
+    expect(fromHash(`#m=${encodeURIComponent(value)}&c=gama`)).toEqual({
+      ...NO_CHOICES,
+      campuses: ["gama"],
+    });
+  });
   it("has its own panel", () => {
     expect(toHash({ ...NO_CHOICES, panel: "degree" })).toBe("#s=curso");
     expect(fromHash("#s=curso").panel).toBe("degree");

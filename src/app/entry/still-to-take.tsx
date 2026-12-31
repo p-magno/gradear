@@ -17,6 +17,7 @@ import { useCurricula } from "../planner/use-curricula";
 import { useWorkspace } from "../planner/workspace";
 import { EquivalentItem, checkOf } from "./equivalents-panel";
 import { semesterName, useDegree } from "./use-degree";
+import { versionName } from "./version-name";
 
 const CARD = "rounded-card border border-line bg-surface p-4";
 const NONE: readonly Curriculum[] = [];
@@ -382,9 +383,8 @@ export function StillToTake() {
   const { go, record, offering, choices, names, catalog, completed, direct } =
     useWorkspace();
   const state = useCurricula();
-  const { active, pending, offered, offerAt, fulfilled, nameOf } = useDegree(
-    state.status === "ready" ? state.curricula : NONE,
-  );
+  const { degrees, active, pending, offered, offerAt, fulfilled, nameOf } =
+    useDegree(state.status === "ready" ? state.curricula : NONE);
   const { wanted, campuses } = choices;
   const equivalents = useMemo<Equivalents>(() => {
     const codes = new Set([
@@ -493,6 +493,8 @@ export function StillToTake() {
       </section>
     );
   }
+  const versions =
+    degrees.find(({ name }) => name === active.degree)?.versions ?? [];
   const semesters = pending
     .map(({ level, courses }) => ({
       level,
@@ -530,8 +532,8 @@ export function StillToTake() {
       <div>
         <h3 className="text-lg font-bold">Falta no seu curso</h3>
         <p className="text-sm text-ink-muted">
-          Obrigatórias de {active.degree} ({active.code}), no semestre em que o
-          curso sugere cada uma.
+          Obrigatórias de {active.degree} ({versionName(active, versions)}), no
+          semestre em que o curso sugere cada uma.
         </p>
         {state.status === "ready" && state.sample && (
           <span className="mt-1 inline-block rounded-full border border-dashed border-line-strong px-2 text-xs font-medium text-ink-muted">

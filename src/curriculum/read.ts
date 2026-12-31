@@ -1,4 +1,13 @@
 import { titleCase } from "../adapters/unb/offering";
+import {
+  type Unnumbered,
+  identityOf,
+  isNumberedCode,
+  isOldCode,
+  newestUnnumbered,
+  numberedDegrees,
+  withoutReplacedVersions,
+} from "./unnumbered";
 
 export interface CurriculumCourse {
   readonly code: string;
@@ -19,8 +28,10 @@ export type CurriculumConfidence = "official" | "hours-match" | "unconfirmed";
 export interface Curriculum {
   /** "ENGENHARIA DE SOFTWARE", as the university writes it, in title case. */
   readonly degree: string;
-  /** "6360/2": the degree and the version. */
+  /** "6360/2": the degree and the version. Not for the screen when `unnumbered` is there. */
   readonly code: string;
+  /** What names the version instead of the code, when SIGAA's number is not known (ADR 0066). */
+  readonly unnumbered?: Unnumbered;
   /** Whether the mandatory list is confirmed in SIGAA or inferred from a community copy. */
   readonly confidence: CurriculumConfidence;
   /** The year this version came into force, when the data tells. */
@@ -96,9 +107,9 @@ function courseOf(value: unknown): CurriculumCourse | null {
 
 function curriculumOf(value: unknown): Curriculum | null {
   const entry = record(value);
-  const code = String(entry?.code ?? "");
+  const identity = identityOf(String(entry?.code ?? ""), entry?.effectiveFrom);
   const degree = typeof entry?.degree === "string" ? entry.degree : "";
-  if (!entry || !CURRICULUM_CODE.test(code) || !degree) return null;
+  if (!entry || !identity || !degree) return null;
   // A file with a bad course is refused whole: with fewer courses, "nothing is left" could be a lie.
   const listed = Array.isArray(entry.courses) ? entry.courses : [];
   const courses = listed.map(courseOf);
@@ -107,8 +118,12 @@ function curriculumOf(value: unknown): Curriculum | null {
   }
   return {
     degree: titleCase(degree),
-    code: code.replace(/\s+/g, ""),
-    confidence: confidenceOf(entry.confidence),
+    ...identity,
+    // Nobody checked a copy without a number against SIGAA, whatever its file says.
+    confidence:
+      identity.unnumbered && !identity.unnumbered.old
+        ? "unconfirmed"
+        : confidenceOf(entry.confidence),
     inForceFrom: yearOf(entry.effectiveFrom),
     optionalHours: count(entry.minElectiveHours),
     minHoursPerTerm: count(entry.minHoursPerTerm),
@@ -117,8 +132,19 @@ function curriculumOf(value: unknown): Curriculum | null {
   };
 }
 
-/** The newest version first: the one in force when the file tells, else the highest version. */
+const isUnnumbered = (
+  curriculum: Curriculum,
+): curriculum is Curriculum & { unnumbered: Unnumbered } =>
+  curriculum.unnumbered !== undefined;
+
+/**
+ * The newest version first: the one in force when the file tells, else the highest version. One
+ * without a number comes after all that have it, however recent, so it is never the first choice
+ * where SIGAA's own is known.
+ */
 function newest(a: Curriculum, b: Curriculum): number {
+  if (isUnnumbered(a) && isUnnumbered(b)) return newestUnnumbered(a, b);
+  if (isUnnumbered(a) || isUnnumbered(b)) return isUnnumbered(a) ? 1 : -1;
   const [yearA, yearB] = [a.inForceFrom ?? 0, b.inForceFrom ?? 0];
   return yearB - yearA || versionOf(b.code) - versionOf(a.code);
 }
@@ -126,15 +152,23 @@ function versionOf(code: string): number {
   return Number(code.split("/")[1]);
 }
 
+/** Each item of the file with the Curriculum it gives, null when it is not one. */
+function itemsOf(data: unknown) {
+  const list = record(data)?.curricula;
+  return (Array.isArray(list) ? list : []).map((item) => ({
+    entry: record(item),
+    curriculum: curriculumOf(item),
+  }));
+}
+
 /**
  * Reads what `scripts/fetch-data.mts` put in curricula.json. What is not a Curriculum is left
  * out, and no file at all gives an empty list, which the screen tells apart from "not loaded".
  */
 export function readCurricula(data: unknown): Curriculum[] {
-  const list = record(data)?.curricula;
-  return (Array.isArray(list) ? list : [])
-    .flatMap((item) => curriculumOf(item) ?? [])
-    .sort((a, b) => a.degree.localeCompare(b.degree, "pt-BR") || newest(a, b));
+  return withoutReplacedVersions(
+    itemsOf(data).flatMap(({ curriculum }) => curriculum ?? []),
+  ).sort((a, b) => a.degree.localeCompare(b.degree, "pt-BR") || newest(a, b));
 }
 
 /** The degrees, each with its versions, the one in force first. */
@@ -168,14 +202,24 @@ export function findCurriculum(
     : undefined;
 }
 
-/** The codes of the curricula the file has but this reader refused, so the screen can say so. */
+/**
+ * The curricula the file has but this reader refused, so the screen can say so: by the code when it
+ * is one the student knows, else by the degree and the term. An old version of a degree that has
+ * one with a number would be left out anyway, so it is no refusal.
+ */
 export function refusedIn(data: unknown): string[] {
-  const list = record(data)?.curricula;
-  return (Array.isArray(list) ? list : []).flatMap((item) => {
-    const entry = record(item);
-    const code = String(entry?.code ?? "");
-    return entry && CURRICULUM_CODE.test(code) && !curriculumOf(item)
-      ? [code]
-      : [];
+  const items = itemsOf(data);
+  const numbered = numberedDegrees(
+    items.flatMap(({ curriculum }) => curriculum ?? []),
+  );
+  return items.flatMap(({ entry, curriculum }) => {
+    if (typeof entry?.code !== "string" || curriculum) return [];
+    const { code, effectiveFrom } = entry;
+    if (isNumberedCode(code)) return [code];
+    const degree =
+      typeof entry.degree === "string" ? titleCase(entry.degree) : "";
+    if (isOldCode(code) && numbered.has(degree)) return [];
+    const term = identityOf(code, effectiveFrom)?.unnumbered?.term;
+    return [[degree || "sem nome", term].filter(Boolean).join(" ")];
   });
 }
