@@ -236,7 +236,7 @@ test("in a few touches: from the first screen to the codes of SIGAA", async ({
     await answers.first().click();
     await page.waitForTimeout(300);
   }
-  await expect(page.getByRole("heading", { name: "É esta" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Achou!" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Copiar os 3 códigos" }),
   ).toBeVisible();

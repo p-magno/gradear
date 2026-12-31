@@ -60,7 +60,9 @@ describe("Ready", () => {
   it("shows the calendar and the way back when no schedule is open", () => {
     const { go } = setup(undefined);
     render(<Ready />);
-    expect(screen.getByRole("heading", { name: "É esta" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Grade escolhida" }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ver as grades" }));
     expect(go).toHaveBeenCalledWith("schedules");
   });
@@ -89,5 +91,18 @@ describe("Ready", () => {
       screen.getByRole("heading", { name: "Códigos do SIGAA" }),
     ).toBeTruthy();
     expect(screen.getByText(/A · Turma 01/)).toBeTruthy();
+  });
+
+  it("moves the title in only when it celebrates, and never for who asks for less motion", () => {
+    setup({ picks: [pick], score: 80, parts: [] });
+    render(<Ready />);
+    const still = screen.getByRole("heading", { name: "Grade escolhida" });
+    expect(still.className).not.toContain("animate");
+    cleanup();
+    workspace.current.justChosen = true;
+    render(<Ready />);
+    const title = screen.getByRole("heading", { name: "Achou!" });
+    expect(title.textContent).toContain("ACHOOU!");
+    expect(title.className).toContain("motion-safe:animate-[arrive_");
   });
 });

@@ -1,0 +1,349 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { withFreshSeats } from "../../../../scripts/merge-offerings.mjs";
+import { travelMinutes } from "../../../../src/adapters/unb/campus";
+import { Planner } from "../../../../src/app/planner/planner";
+import { type PlanRequest, plan } from "../../../../src/planner/plan";
+
+const sampleOf = (name: string) =>
+  JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
+const offering = withFreshSeats(sampleOf("offering"));
+const reviews = [sampleOf("reviews-undb")];
+
+/** The real search, on the same thread. */
+class FakeWorker {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  terminate() {}
+  postMessage(request: PlanRequest) {
+    queueMicrotask(() =>
+      this.onmessage?.({ data: plan(request, travelMinutes) }),
+    );
+  }
+}
+
+const COURSES = "FGA0146,FGA0157,FGA0313";
+const SLOW = 20_000;
+
+async function open(panel: string) {
+  window.history.replaceState(null, "", `/#d=${COURSES}&s=${panel}`);
+  await visit();
+}
+/** The page as the browser opens it: with the address and what is saved, and nothing else. */
+async function visit() {
+  render(<Planner />);
+  await screen.findByRole("navigation", { name: "Principal" });
+  await act(async () => undefined);
+}
+
+const button = (name: RegExp | string) => screen.getByRole("button", { name });
+const click = (name: RegExp | string) => fireEvent.click(button(name));
+const enabled = (name: RegExp | string) =>
+  waitFor(() => expect(button(name)).toHaveProperty("disabled", false));
+/** The rail and the menu have buttons of the same name. */
+function visitFrom(nav: "rail" | "menu", name: string) {
+  const place =
+    nav === "rail"
+      ? screen.getByRole("navigation", { name: "Principal" })
+      : screen.getByRole("complementary", { name: "Menu" });
+  fireEvent.click(within(place).getByRole("button", { name }));
+}
+
+const found = () => screen.findByRole("heading", { name: "Achou!" });
+const chosen = () => screen.findByRole("heading", { name: "Grade escolhida" });
+const noParty = () => expect(screen.queryByText("ACHOOU!")).toBeNull();
+
+async function lastQuestion(view: "Baralho" | "Por horário") {
+  await open("caminho");
+  await enabled(/Começar/);
+  click(/Começar/);
+  await screen.findByRole("heading", { name: /não pode faltar/ });
+  click(/Continuar/);
+  await screen.findByRole("heading", { name: /estraga/ });
+  await enabled(/Ver finalistas/);
+  click(/Ver finalistas/);
+  await screen.findByText(/Pergunta 3 de 3/);
+  click(view);
+}
+async function fromTheQuestions() {
+  await lastQuestion("Por horário");
+  await waitFor(() => expect(button(/Ficar com a melhor/)).toBeTruthy());
+  click(/Ficar com a melhor/);
+}
+async function pickOnTheList(row = 1) {
+  const list = await screen.findByRole("list", { name: "Melhores grades" });
+  fireEvent.click(
+    within(list).getAllByRole("button", { name: /Grade #/ })[row],
+  );
+  await screen.findByRole("heading", { name: "Sua semana" });
+}
+
+/** Takes the first section that has a backup to it, and says which address it left. */
+async function swapOne() {
+  const before = window.location.hash;
+  for (const plan of screen.getAllByRole("button", { name: /^Plano B para/ })) {
+    fireEvent.click(plan);
+    const swap = screen.queryByRole("button", { name: /^Trocar para a turma/ });
+    if (swap) {
+      fireEvent.click(swap);
+      break;
+    }
+    click("Fechar");
+  }
+  await waitFor(() => expect(window.location.hash).not.toBe(before));
+}
+/** From the panel of the courses, takes this many off the list. */
+async function takeOff(count: number) {
+  visitFrom("rail", "Disciplinas");
+  for (let left = 0; left < count; left += 1) {
+    const list = await screen.findByRole("list", {
+      name: "Disciplinas escolhidas",
+    });
+    fireEvent.click(within(list).getAllByRole("button", { name: /^Tirar/ })[0]);
+    await act(async () => undefined);
+  }
+}
+
+beforeAll(() => {
+  // jsdom does not open dialogs by itself.
+  HTMLDialogElement.prototype.showModal ??= function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close ??= function () {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ sample: true, offering, reviews }),
+    }),
+  );
+  vi.stubGlobal("Worker", FakeWorker);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("the title when the student has just chosen", () => {
+  it(
+    "celebrates what the questions left, and takes the focus",
+    async () => {
+      await fromTheQuestions();
+      const title = await found();
+      expect(within(title).getByText("ACHOOU!")).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(title));
+      expect(screen.getByText(/^Grade #1 · nota \d+$/)).toBeTruthy();
+    },
+    SLOW,
+  );
+
+  it(
+    "celebrates the card of the deck",
+    async () => {
+      await lastQuestion("Baralho");
+      await enabled(/Ficar com esta/);
+      click(/Ficar com esta/);
+      await found();
+    },
+    SLOW,
+  );
+
+  it(
+    "celebrates the one picked on the list, when its screen opens",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      visitFrom("menu", "Grade escolhida");
+      await waitFor(async () =>
+        expect(document.activeElement).toBe(await found()),
+      );
+    },
+    SLOW,
+  );
+
+  it(
+    "celebrates the one picked after comparing two of the list",
+    async () => {
+      await open("grades");
+      const list = await screen.findByRole("list", { name: "Melhores grades" });
+      const boxes = within(list).getAllByRole("checkbox");
+      fireEvent.click(boxes[0]);
+      fireEvent.click(boxes[1]);
+      click("Comparar grades");
+      await screen.findByRole("heading", { name: "Comparar 2 grades" });
+      click("Fechar");
+      await pickOnTheList();
+      visitFrom("menu", "Grade escolhida");
+      await found();
+    },
+    SLOW,
+  );
+
+  it(
+    "celebrates the one picked after comparing the kept weeks",
+    async () => {
+      await lastQuestion("Baralho");
+      for (const count of ["1 guardada", "2 guardadas"]) {
+        await enabled("Guardar");
+        click("Guardar");
+        await screen.findByRole("button", { name: count });
+      }
+      click("2 guardadas");
+      const dialog = within(screen.getByRole("dialog"));
+      fireEvent.click(dialog.getByLabelText("Comparar a guardada 1"));
+      fireEvent.click(dialog.getByLabelText("Comparar a guardada 2"));
+      fireEvent.click(
+        dialog.getByRole("button", { name: "Comparar 2 guardadas" }),
+      );
+      fireEvent.click(
+        dialog.getAllByRole("button", { name: "Fechar" }).at(-1)!,
+      );
+      fireEvent.click(
+        dialog.getByRole("button", { name: "Ficar com a guardada 2" }),
+      );
+      await found();
+    },
+    SLOW,
+  );
+
+  it(
+    "says it once: not after a reload, and nothing of it is saved",
+    async () => {
+      await fromTheQuestions();
+      await found();
+      const { hash } = window.location;
+      const saved = JSON.stringify({ ...localStorage, ...sessionStorage });
+      expect(hash + saved).not.toMatch(/achou|found|fresh|picked/i);
+      cleanup();
+      await visit();
+      await chosen();
+      noParty();
+      expect(window.location.hash).toBe(hash);
+    },
+    SLOW,
+  );
+
+  it(
+    "says it once: not after leaving the screen and coming back",
+    async () => {
+      await fromTheQuestions();
+      await found();
+      visitFrom("rail", "Semana");
+      await screen.findByRole("heading", { name: "Sua semana" });
+      visitFrom("menu", "Grade escolhida");
+      const title = await chosen();
+      noParty();
+      await waitFor(() => expect(document.activeElement).toBe(title));
+    },
+    SLOW,
+  );
+
+  it(
+    "keeps the same title when a section gives way to its backup",
+    async () => {
+      await fromTheQuestions();
+      const title = await found();
+      await swapOne();
+      // The very same element: a new one would come in moving again.
+      expect(await found()).toBe(title);
+    },
+    SLOW,
+  );
+});
+
+describe("the title when nothing was just chosen", () => {
+  it(
+    "does not celebrate a swap on a schedule opened again",
+    async () => {
+      await open("pronta");
+      await chosen();
+      await swapOne();
+      await chosen();
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "does not celebrate a look at the one already chosen, on the list",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      visitFrom("menu", "Grade escolhida");
+      await found();
+      visitFrom("rail", "Grades");
+      await pickOnTheList();
+      visitFrom("menu", "Grade escolhida");
+      await chosen();
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "does not celebrate the best one, opened by the steps with no choice made",
+    async () => {
+      await open("disciplinas");
+      await enabled(/Levar ao SIGAA/);
+      click(/Levar ao SIGAA/);
+      await chosen();
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "does not celebrate another schedule in the place of one that no longer fits",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      await takeOff(1);
+      await enabled(/Levar ao SIGAA/);
+      click(/Levar ao SIGAA/);
+      await chosen();
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
+    "keeps the name of the screen when no schedule is open",
+    async () => {
+      await open("grades");
+      await pickOnTheList();
+      await takeOff(3);
+      visitFrom("menu", "Grade escolhida");
+      await chosen();
+      noParty();
+      expect(screen.getByText("Ainda não há uma grade aberta.")).toBeTruthy();
+    },
+    SLOW,
+  );
+});
