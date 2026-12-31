@@ -16,7 +16,7 @@ const LOOKS: readonly (readonly [Look, string])[] = [
 ];
 const SHAPES: readonly (readonly [PictureShape, string])[] = [
   ["wide", "Deitada"],
-  ["story", "Em pé, para story"],
+  ["story", "Em pé"],
 ];
 
 function Choice<T extends string>({
