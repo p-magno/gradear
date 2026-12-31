@@ -89,3 +89,60 @@ test("optional filters count schedules across both questions on a phone", async 
     .click();
   await expect(button(/Manhãs livres/)).toHaveAttribute("aria-pressed", "true");
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+]) {
+  test(`a judged card slides out of the deck on a screen ${width} px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/#d=${COURSES}&s=caminho`);
+    await page.getByRole("button", { name: /Começar/ }).click();
+    await page.getByRole("button", { name: /Continuar/ }).click();
+    await page.getByRole("button", { name: /Ver finalistas/ }).click();
+    await expect(page.getByText(/^1 de \d+$/)).toBeVisible();
+    await page.getByLabel("Baralho de semanas").focus();
+
+    // The slide is held at its start and near its end, to be measured without a race.
+    const slide = await page.evaluate(async () => {
+      const deck = document.activeElement!;
+      const top = deck.querySelector(":scope > :not([inert])")!;
+      const place = (el: Element) => {
+        const { x, y, width } = el.getBoundingClientRect();
+        return [x, y, width].map(Math.round);
+      };
+      const before = place(top);
+      deck.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+      await Promise.resolve();
+      const card = document.querySelector('[data-testid="leaving"]')!;
+      const [run] = card.getAnimations();
+      run.pause();
+      run.currentTime = 0;
+      const start = place(card);
+      run.currentTime = 190;
+      const wider = [
+        document.documentElement,
+        document.querySelector(".content")!,
+      ].map((el) => el.scrollWidth - el.clientWidth);
+      const [end] = place(card);
+      run.play();
+      return { before, start, moved: end - start[0], wider };
+    });
+    expect(slide.start).toEqual(slide.before);
+    // More than half of the card is past its place.
+    expect(slide.moved).toBeGreaterThan(slide.before[2] / 2);
+    expect(slide.wider).toEqual([0, 0]);
+
+    await expect(page.getByTestId("leaving")).toHaveCount(0);
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowLeft"]) {
+      await page.keyboard.press(key);
+    }
+    await expect(page.getByText(/^5 de \d+$/)).toBeVisible();
+    await expect(page.getByText("2 guardadas")).toBeVisible();
+    await expect(page.getByTestId("leaving")).toHaveCount(0);
+  });
+}
