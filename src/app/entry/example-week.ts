@@ -77,6 +77,7 @@ export function exampleWeek(
   offering: Offering,
   accepted: readonly string[],
   first: readonly string[],
+  maxCredits: number,
 ): PlannedSchedule | null {
   const available = offering.courses
     .map((course) => ({
@@ -96,7 +97,7 @@ export function exampleWeek(
   const context = NO_CONTEXT;
   const requestFor = (candidates: readonly OfferedCourse[]): PlanRequest => ({
     candidates,
-    credits: { min: 1, max: 32 },
+    credits: { min: 1, max: maxCredits },
     required: candidates.map(({ code }) => code),
     keep: 1,
     weights: relevantWeights(weightsFromTiers(NO_CHOICES.tiers), context),

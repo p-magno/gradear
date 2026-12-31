@@ -3,11 +3,11 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withFreshSeats } from "../../../../scripts/merge-offerings.mjs";

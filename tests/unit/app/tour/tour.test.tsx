@@ -3,11 +3,11 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
@@ -154,7 +154,7 @@ describe("the tour", () => {
   /** A course of the main department that the plain example does not take, with a comment. */
   function commented(published: boolean) {
     const offering = readOffering(sample("offering"));
-    const plain = exampleWeek(offering, ["gama"], [])!.picks.map(
+    const plain = exampleWeek(offering, ["gama"], [], 32)!.picks.map(
       (pick) => pick.course,
     );
     const course = offering.courses.find(

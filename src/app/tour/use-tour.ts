@@ -13,6 +13,7 @@ const listed = ({ wanted }: Pick<Choices, "wanted">) =>
 export function useTour() {
   const {
     offering,
+    maxCredits,
     reviews,
     reviewsPublished,
     request,
@@ -30,7 +31,7 @@ export function useTour() {
   /** The courses of an example week at the campuses accepted now; none when no week fits. */
   function example() {
     const told = reviewsPublished ? mostTold(offering, campuses, reviews) : [];
-    const week = exampleWeek(offering, campuses, told);
+    const week = exampleWeek(offering, campuses, told, maxCredits);
     return (week?.picks ?? []).map(({ course }) => ({
       code: course,
       required: true,

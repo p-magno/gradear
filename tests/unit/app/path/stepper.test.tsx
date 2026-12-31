@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { afterEach, describe, expect, it } from "vitest";
 import { Stepper } from "../../../../src/app/path/stepper";
 import { WorkspaceProvider } from "../../../../src/app/planner/workspace";
