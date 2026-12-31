@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Planner } from "../../../../src/app/planner/planner";
-import { PublishedCredits } from "../../../../src/app/planner/published-credits";
 import { publishedLimit } from "../../../../src/curriculum/published-limit";
+import { renderPlanner } from "../../../fixtures/render-planner";
 import { spawn } from "../entry/world";
 
 // The limit of ADR 0067 in the versions without a number of ADR 0066. All of it is invented.
@@ -57,7 +57,7 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-/** Opens the schedules with the limit this file publishes, and gives the one the search got. */
+/** Opens the schedules, with 32 credits published, and gives the limit the search got. */
 async function open(m: string, hours = 240) {
   const offering = {
     schemaVersion: 1,
@@ -80,22 +80,18 @@ async function open(m: string, hours = 240) {
     "",
     `/#d=ABC0001,ABC0002&c=gama&s=grades&m=${m}`,
   );
-  render(
-    <PublishedCredits
-      value={publishedLimit(() => JSON.stringify({ curricula }))}
-    >
-      <Planner
-        spawn={() => {
-          const worker = spawn();
-          const post = worker.postMessage.bind(worker);
-          worker.postMessage = (request) => {
-            limits.push(request.credits.max);
-            post(request);
-          };
-          return worker;
-        }}
-      />
-    </PublishedCredits>,
+  renderPlanner(
+    <Planner
+      spawn={() => {
+        const worker = spawn();
+        const post = worker.postMessage.bind(worker);
+        worker.postMessage = (request) => {
+          limits.push(request.credits.max);
+          post(request);
+        };
+        return worker;
+      }}
+    />,
   );
   await screen.findByRole("navigation", { name: "Principal" });
   await act(async () => undefined);
@@ -107,7 +103,7 @@ it("publishes no limit of an old version that a numbered one replaced", () => {
 });
 
 it("searches a copy without a limit with the published one, as with no degree", async () => {
-  expect(await open("direito-inventado-bacharelado-2019.2")).toBe(40);
+  expect(await open("direito-inventado-bacharelado-2019.2")).toBe(32);
   expect(await screen.findByText(/^1 grade possível/)).toBeTruthy();
 });
 
@@ -115,7 +111,7 @@ it("does not say the limit is of the copy when it is not", async () => {
   await open("direito-inventado-bacharelado-2019.2", 690);
   expect(
     screen.getByText(
-      "Nenhuma disciplina da lista cabe sozinha: o Gradear monta até 40 créditos por semestre. Troque alguma.",
+      "Nenhuma disciplina da lista cabe sozinha: o Gradear monta até 32 créditos por semestre. Troque alguma.",
     ),
   ).toBeTruthy();
   expect(document.body.textContent).not.toContain("a sua matriz");
