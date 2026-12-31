@@ -63,6 +63,13 @@ afterEach(() => {
 });
 
 describe("Guide", () => {
+  it("shuffles the schedules on the first screen until they are counted", async () => {
+    await open();
+    expect(screen.getByText("Embaralhando as grades…")).toBeTruthy();
+    await screen.findByText(/Há \d+ grades? sem choque/);
+    expect(screen.queryByText("Embaralhando as grades…")).toBeNull();
+  });
+
   it("opens with the exact number of schedules and the funnel", async () => {
     await open();
     await waitFor(() =>
@@ -70,6 +77,23 @@ describe("Guide", () => {
     );
     const funnel = screen.getByText("Todas").closest("ol") as HTMLElement;
     expect(within(funnel).getByText("120")).toBeTruthy();
+  });
+
+  it("shuffles the schedules before the deck and before the question by time", async () => {
+    await open();
+    await screen.findByText(/Há \d+ grades? sem choque/);
+    click(/Começar/);
+    click(/Continuar/);
+    click(/Ver finalistas/);
+    const waiting = () =>
+      screen.queryByRole("heading", { name: "Embaralhando as grades…" });
+    expect(waiting()).not.toBeNull();
+    await waitFor(() => expect(waiting()).toBeNull());
+    click("Por horário");
+    const pick = await screen.findAllByRole("button", { name: /^Escolher/ });
+    fireEvent.click(pick[0]);
+    expect(waiting()).not.toBeNull();
+    await waitFor(() => expect(waiting()).toBeNull());
   });
 
   it("shows how many schedules each option leaves, and blocks the ones that leave none", async () => {
@@ -236,7 +260,7 @@ describe("Guide", () => {
         "b",
       )?.textContent;
     await waitFor(() => expect(Number(funnel())).toBeGreaterThan(0));
-    await waitFor(() => expect(screen.queryByText(/Contando/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Embaralhando/)).toBeNull());
     const left = funnel();
     click("Baralho");
     await screen.findByText(new RegExp(`^1 de ${left}$`));
@@ -272,7 +296,7 @@ describe("Guide", () => {
     // Back to the first card, with the kept week still kept.
     await screen.findByText(/^1 de \d+$/);
     expect(screen.getByText(/1 guardada/)).toBeTruthy();
-    expect(screen.queryByText(/Contando/)).toBeNull();
+    expect(screen.queryByText(/Embaralhando/)).toBeNull();
     expect(window.location.hash).toMatch(/noWeekend\.\w/);
   });
 
