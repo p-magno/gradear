@@ -182,7 +182,8 @@ describe("two chalk arrows", () => {
     expect(seen()).toHaveLength(1);
   });
 
-  it("do not count the one in a hidden panel, until it comes to the screen", () => {
+  /** Panels that stay in the page, hidden, while another one is on the screen. */
+  function hidePanels() {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (
       this: Element,
@@ -190,16 +191,20 @@ describe("two chalk arrows", () => {
       const rects = this.closest("[hidden]") ? [] : [new DOMRect()];
       return rects as unknown as DOMRectList;
     });
-    const site = (panel: string) => (
-      <>
-        <div hidden={panel !== "week"}>
-          <Hint hint="calendar" />
-        </div>
-        <div hidden={panel !== "ready"}>
-          <Hint hint="disc" />
-        </div>
-      </>
-    );
+  }
+  const site = (panel: string) => (
+    <>
+      <div hidden={panel !== "week"}>
+        <Hint hint="calendar" />
+      </div>
+      <div hidden={panel !== "ready"}>
+        <Hint hint="disc" />
+      </div>
+    </>
+  );
+
+  it("do not count the one in a hidden panel, until it comes to the screen", () => {
+    hidePanels();
     const { rerender } = render(site("ready"));
     expect(pointed()).toEqual(["disc"]);
     rerender(site("week"));
@@ -208,6 +213,25 @@ describe("two chalk arrows", () => {
     rerender(site("neither"));
     resize();
     expect(pointed()).toEqual([]);
+  });
+
+  it("leave nothing behind in a panel that was left, used or not", () => {
+    hidePanels();
+    const { rerender } = render(site("week"));
+    expect(arrows()).toHaveLength(1);
+    rerender(site("ready"));
+    resize();
+    expect(pointed()).toEqual(["disc"]);
+    expect(arrows()).toHaveLength(1);
+    // Used there, it keeps its place only while the student is there.
+    act(() => markUsed("disc"));
+    expect(arrows()).toHaveLength(1);
+    rerender(site("week"));
+    resize();
+    expect(pointed()).toEqual(["calendar"]);
+    rerender(site("ready"));
+    resize();
+    expect(arrows()).toHaveLength(0);
   });
 
   it("keep quiet during the tour", () => {
