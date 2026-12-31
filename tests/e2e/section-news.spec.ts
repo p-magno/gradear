@@ -85,3 +85,32 @@ test("who comes back is told what changed, until it is read", async ({
   ).toBeVisible();
   await expect(notice).toHaveCount(0);
 });
+
+test("a section that opened is celebrated on the first visit that tells it", async ({
+  page,
+}) => {
+  const title = (name: string) =>
+    page.getByRole("heading", { name, exact: true });
+  const settled = page.getByRole("heading", { name: "Grade escolhida" });
+  await page.goto(CHOSEN);
+  await expect(settled).toBeVisible();
+  await publish(page, (sections) =>
+    sections("FGA0073").push({
+      ...sections("FGA0073")[0],
+      id: "09",
+      meetingTimes: "46N34",
+    }),
+  );
+  await page.reload();
+  await expect(title("Abriu turma!")).toBeVisible();
+  await expect(page.getByText("ABRIU TURMA!", { exact: true })).toBeVisible();
+  expect(
+    await title("Abriu turma!").evaluate(
+      (heading) => getComputedStyle(heading).animationName,
+    ),
+  ).toBe("arrive");
+
+  await page.reload();
+  await expect(title("Abriu turma")).toBeVisible();
+  await expect(page.getByText("ABRIU TURMA!")).toHaveCount(0);
+});

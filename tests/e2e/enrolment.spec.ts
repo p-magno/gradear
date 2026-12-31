@@ -19,7 +19,7 @@ test("copies to the clipboard exactly the codes shown for SIGAA", async ({
   await page.goto(READY);
   const shown = await codes(page);
   await page.getByRole("button", { name: "Copiar os 3 códigos" }).click();
-  await expect(page.getByText("3 códigos e turmas copiados")).toBeVisible();
+  await expect(page.getByText("Copiado! Agora é no SIGAA.")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     shown.join("\n"),
   );
@@ -62,6 +62,40 @@ test("plan B swaps only the full section, and the swap survives a reload", async
   await expect(row.getByText(course, { exact: true })).toBeVisible();
   await page.reload();
   expect(await codes(page)).toEqual(after);
+});
+
+/** How much taller than the screen the page is, once the entrance of the screen is over. */
+const pageBeyondScreen = (page: Page) =>
+  page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => (a as CSSAnimation).animationName === "arrive")
+        .map((a) => a.finished),
+    );
+    return document.documentElement.scrollHeight - window.innerHeight;
+  });
+
+test("celebrates when the last granted section is marked, and only until one is unmarked", async ({
+  page,
+}) => {
+  await page.goto(READY);
+  const granted = page.getByRole("region", { name: "Saiu o resultado?" });
+  const cheers = granted.getByText("PEGOU TUDO!", { exact: true });
+  const boxes = granted.getByRole("checkbox");
+  await expect(boxes).toHaveCount(3);
+  // Only the window scrolls: words hidden at its end must not make the page taller.
+  expect(await pageBeyondScreen(page)).toBe(0);
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await expect(cheers).toHaveCount(0);
+  await boxes.nth(2).check();
+  await expect(cheers).toBeVisible();
+  await expect(granted.getByRole("status")).toHaveText(/Pegou tudo!$/);
+  await expect(boxes.nth(2)).toBeFocused();
+  expect(await pageBeyondScreen(page)).toBe(0);
+  await boxes.nth(1).uncheck();
+  await expect(cheers).toHaveCount(0);
 });
 
 test("after the result, the granted section stays in every new schedule", async ({
