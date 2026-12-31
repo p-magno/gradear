@@ -114,6 +114,15 @@ describe("the step of the professors", () => {
     expect(screen.queryByText(/O link desta página/)).toBeNull();
   });
 
+  it("does not say that the professor is to be defined when the marked hours took every section", () => {
+    setup([maths, course("FGA0001")]);
+    const physics = screen.getByRole("region", { name: "Física 1" });
+    expect(physics.textContent).toContain(
+      "Sem turma nos horários em que você pode.",
+    );
+    expect(physics.textContent).not.toContain("Docente a definir");
+  });
+
   it("counts the reviews of who has no rating and no sentence to read", () => {
     setup([
       course(

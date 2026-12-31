@@ -1,53 +1,21 @@
 // @vitest-environment jsdom
 import {
-  act,
   cleanup,
   fireEvent,
   screen,
   within,
 } from "@testing-library/react";
-import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { travelMinutes } from "../../../../src/adapters/unb/campus";
-import { Planner } from "../../../../src/app/planner/planner";
-import { type PlanRequest, plan } from "../../../../src/planner/plan";
+import { plan } from "../../../../src/planner/plan";
 import { FIVE_CODES, FIVE_REQUIRED } from "../../../fixtures/five-required";
+import {
+  type Clock,
+  always,
+  course,
+  open,
+} from "../../../fixtures/open-planner";
 
-interface Offered {
-  readonly code: string;
-  readonly name: string;
-  readonly hours: number;
-  readonly sections: readonly {
-    readonly meetingTimes: string;
-    readonly campus: string;
-  }[];
-}
-function course(
-  code: string,
-  name: string,
-  times: readonly string[],
-  hours = 60,
-): Offered {
-  return {
-    code,
-    name,
-    hours,
-    sections: times.map((text, i) => {
-      const [meetingTimes, campus = "gama"] = text.split("@");
-      return {
-        id: `0${i + 1}`,
-        professors: [],
-        meetingTimes,
-        campus,
-        room: null,
-        seats: null,
-      };
-    }),
-  };
-}
-
-type Clock = (request: PlanRequest) => () => boolean;
-const always: Clock = () => () => true;
 /** The clock that ends when the search has found this many options. */
 const cutWith =
   (options: number): Clock =>
@@ -63,45 +31,6 @@ const cutWith =
     return after(looks);
   };
 
-/** The search on the same thread; the clock cuts it like the one of the real worker. */
-const spawnWith = (clock?: Clock) => () => {
-  const worker = {
-    onmessage: null as ((event: { data: unknown }) => void) | null,
-    terminate: () => undefined,
-    postMessage: (request: PlanRequest) =>
-      queueMicrotask(() =>
-        worker.onmessage?.({
-          data: plan(request, travelMinutes, clock?.(request)),
-        }),
-      ),
-  };
-  return worker as unknown as Worker;
-};
-
-async function open(courses: readonly Offered[], hash: string, clock?: Clock) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        sample: true,
-        reviews: [],
-        offering: {
-          schemaVersion: 1,
-          university: "unb",
-          term: "2027.1",
-          collectedAt: "2026-12-21",
-          courses,
-        },
-      }),
-    }),
-  );
-  window.history.replaceState(null, "", `/#${hash}`);
-  render(<Planner spawn={spawnWith(clock)} />);
-  await screen.findByRole("navigation", { name: "Principal" });
-  await act(async () => undefined);
-}
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const wantedNow = () =>
   new URLSearchParams(window.location.hash.slice(1)).get("d");

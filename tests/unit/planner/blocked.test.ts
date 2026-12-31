@@ -7,7 +7,11 @@ import {
 import { NO_CONTEXT } from "../../../src/criteria/criteria";
 import type { Candidate } from "../../../src/engine/generate";
 import { EMPTY_WEEK } from "../../../src/engine/week-mask";
-import { conflictOf, withoutBlocked } from "../../../src/planner/blocked";
+import {
+  conflictOf,
+  inSearch,
+  withoutBlocked,
+} from "../../../src/planner/blocked";
 import { type PlanRequest, plan } from "../../../src/planner/plan";
 import { weightsFromPoints } from "../../../src/scoring/weights";
 import { describeTimes } from "../../../src/text/format";
@@ -106,6 +110,49 @@ describe("the sections out of the hours the student cannot be in", () => {
       "seg 08:55–09:50, sex 14:55–15:50",
     );
     expect(conflictOf(picks, at("7M1"))).toEqual(EMPTY_WEEK);
+  });
+});
+
+describe("the full sections and the hours marked", () => {
+  const seated = (code: string, times: readonly [string, "free" | "full"][]) =>
+    course(
+      code,
+      times.map(([text]) => text),
+    ).sections.map((section, i) => ({
+      ...section,
+      seats: { offered: 40, taken: times[i][1] === "full" ? 40 : 10 },
+    }));
+  const maths = {
+    ...course("AAA0001", []),
+    sections: seated("AAA0001", [
+      ["2M12", "free"],
+      ["3M12", "full"],
+    ]),
+  };
+
+  it("tries a full section only when it is what the hours leave", () => {
+    expect(ids(inSearch([maths], EMPTY_WEEK, {}))).toEqual(["AAA0001-01"]);
+    expect(ids(inSearch([maths], at("2M1"), {}))).toEqual(["AAA0001-02"]);
+    expect(ids(inSearch([maths], at("23M1"), {}))).toEqual([]);
+  });
+  it("counts what the search will find once the hour is free", () => {
+    const other = course("BBB0001", ["3M12", "4M12"]);
+    const week = at("2M1 4M1");
+    const candidates = [maths, other];
+    const answer = plan(
+      {
+        candidates: inSearch(candidates, week, {}),
+        credits: { min: 1, max: 32 },
+        required: ["AAA0001", "BBB0001"],
+        keep: 5,
+        weights: weightsFromPoints({}),
+        context: NO_CONTEXT,
+        blocked: { week, candidates, pinned: {} },
+      },
+      travelMinutes,
+    );
+    // The free section on Monday leaves the full one out of the search again.
+    expect(freed(answer)).toEqual(["seg 08:00–08:55 (1)"]);
   });
 });
 
