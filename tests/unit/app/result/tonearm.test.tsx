@@ -104,6 +104,23 @@ describe("the arm of the record", () => {
     expect(rotation()).toBe(at(null));
   });
 
+  it("goes back to rest with another schedule, and not when the search makes the same one again", () => {
+    const view = (id: string) => (
+      <Record picks={[{ ...section("2M12"), id }]} parts={parts} score={50} />
+    );
+    const { rerender } = render(view("01"));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "12" } });
+    rerender(view("01"));
+    expect(rotation()).toBe(at(0));
+    rerender(view("02"));
+    expect(rotation()).toBe(at(null));
+    // It stays at rest on the way back, and lands again with the next turn.
+    rerender(view("01"));
+    expect(rotation()).toBe(at(null));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "24" } });
+    expect(rotation()).toBe(at(0));
+  });
+
   it("does not turn the record when it is pressed or dragged", () => {
     show();
     const disc = screen.getByTestId("disc");

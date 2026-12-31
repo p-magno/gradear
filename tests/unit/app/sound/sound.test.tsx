@@ -632,12 +632,16 @@ describe("the record", () => {
     const picks = [{ ...section("2M12"), course: "PED0060" }];
     render(<Record picks={picks} parts={parts} score={50} />);
     await press("Tocar a grade");
-    const button = screen.getByRole("button", { name: "Pausar" });
-    expect(button.getAttribute("aria-busy")).toBe("true");
+    // The arm does the same as the button, so both say that they wait.
+    const busy = () =>
+      ["Pausar", "Braço do disco: pausar"].map((name) =>
+        screen.getByRole("button", { name }).getAttribute("aria-busy"),
+      );
+    expect(busy()).toEqual(["true", "true"]);
     limit.abort();
     await arrive();
     expect(screen.getByText(/Os instrumentos não chegaram/)).toBeTruthy();
-    expect(button.getAttribute("aria-busy")).toBe("false");
+    expect(busy()).toEqual(["false", "false"]);
     timeout.mockRestore();
     fetched.mockReset().mockResolvedValue({
       ok: true,
