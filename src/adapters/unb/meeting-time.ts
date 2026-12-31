@@ -63,3 +63,12 @@ export function parseMeetingTimes(text: string): UnbMeetingTimes {
     .map(([, meeting]) => meeting);
   return { meetings, week: weekOf(meetings) };
 }
+
+/** The other way round: the hours of the blocks marked on a week. */
+export function meetingsOf(week: WeekMask): Meeting[] {
+  return week.flatMap((taken, day) =>
+    DAY_BLOCKS.flatMap((hours, block) =>
+      (taken & (1 << block)) === 0 ? [] : [{ day, block, ...hours }],
+    ),
+  );
+}

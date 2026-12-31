@@ -7,6 +7,7 @@ import { conditionsOf } from "../guide/conditions";
 import { type Left, sectionKey } from "../guide/next-question";
 import { type ScorePart, breakdownOf, scoreOf } from "../scoring/score";
 import type { Weights } from "../scoring/weights";
+import { type Blocked, type Freeing, freeingOf } from "./blocked";
 import { groupSameTimes, twinsOf } from "./same-times";
 import { type DeadEnd, type Drop, wayOut } from "./way-out";
 
@@ -24,6 +25,11 @@ export interface PlanRequest {
   readonly avoided?: readonly string[];
   /** The answers of the guided path, as the mask of `maskFor`; absent outside it. */
   readonly guide?: { readonly must: number };
+  /**
+   * What the hours marked "Não posso" already took out of `candidates` (ADR 0069), only to say
+   * which ones to free when nothing fits. Absent or null when they took nothing out.
+   */
+  readonly blocked?: Blocked | null;
 }
 
 /** What the guided path needs to show its funnel and to ask the next question. */
@@ -47,6 +53,8 @@ export interface Plan {
   readonly drops: readonly Drop[];
   /** Only when nothing fits and the search saw everything: why. */
   readonly deadEnd?: DeadEnd;
+  /** Only when nothing fits and hours marked "Não posso" took Sections out: which ones to free. */
+  readonly freeing?: Freeing;
   readonly guide?: GuideCounts;
 }
 
@@ -78,11 +86,14 @@ export function plan(
     guide,
     preferred,
     avoided,
+    blocked,
     ...rules
   } = request;
   const first = new Set(preferred);
   const last = new Set(avoided);
-  const candidates = groupSameTimes(all, { context, weights }, first, last);
+  const grouped = (list: readonly Candidate[]) =>
+    groupSameTimes(list, { context, weights }, first, last);
+  const candidates = grouped(all);
   // Only masks actually seen need entries, even as more optional filters are added.
   const tally: number[] = [];
   const sections: Record<string, number> = {};
@@ -127,15 +138,21 @@ export function plan(
     }
   }
   /** Only a search that saw everything can say that nothing fits. */
-  const stuck =
-    found === 0 && complete
-      ? wayOut(candidates, { ...rules, travelMinutes }, outOfTime)
+  const nothing = found === 0 && complete;
+  // First the hours to free: with little time left, they are what the student can change here.
+  const freeing =
+    nothing && blocked
+      ? freeingOf(blocked, { ...rules, travelMinutes }, grouped, outOfTime)
       : null;
+  const stuck = nothing
+    ? wayOut(candidates, { ...rules, travelMinutes }, outOfTime)
+    : null;
   return {
     found,
     complete,
     drops: stuck?.drops ?? [],
     ...(stuck && { deadEnd: stuck.deadEnd }),
+    ...(freeing && { freeing }),
     ...(guide && { guide: { tally, left, sections } }),
     schedules: schedules.map(({ picks }) => scheduleOf(picks, request)),
   };

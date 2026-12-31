@@ -239,31 +239,45 @@ describe("the search with the marks", () => {
       "seg e qua 14:00–14:55 (1)",
     ]);
   });
-  it("claims nothing when the time ends before the answer", () => {
-    // Enough combinations for the search to look at the clock.
-    const many = Array.from({ length: 6 }, (_, i) =>
-      course(`AAA000${i}`, ["2M1", "3M1", "4M1", "5M1", "6M1", "7M1"]),
-    );
-    let looks = 0;
-    const answer = search(many, "7M1", {}, () => (looks += 1) > 0);
-    expect(answer.freeing?.releases ?? []).toEqual([]);
-    expect(answer.freeing?.searched ?? false).toBe(false);
-  });
-  it("says at least one when there was no time to count", () => {
-    let looks = 0;
-    const answer = search(
-      [course("AAA0001", ["2M12"])],
-      "2M1",
-      {},
-      () => (looks += 1) > 0,
-    );
-    expect(answer.freeing!.releases).toEqual([
-      { week: at("2M1"), found: 1, complete: false },
-    ]);
+  describe("when the time ends", () => {
+    /** One hour a day for many courses: enough combinations for the search to look at the clock. */
+    const many = (courses: number, hours = "1") =>
+      Array.from({ length: courses }, (_, i) =>
+        course(
+          `AAA000${i}`,
+          [2, 3, 4, 5, 6, 7].flatMap((day) =>
+            [...hours].map((hour) => `${day}M${hour}`),
+          ),
+        ),
+      );
+    const noTime = () => true;
+
+    it("claims nothing before the search itself is over", () => {
+      const credits = { min: 1, max: 28 };
+      const answer = search(many(8, "12"), "7M1", { credits }, noTime);
+      expect(answer).toMatchObject({ found: 0, complete: false });
+      expect(answer.freeing).toBeUndefined();
+    });
+    it("shows only the hours that were proved, and says there may be others", () => {
+      const answer = search(many(6), "7M1", {}, noTime);
+      expect(answer.complete).toBe(true);
+      expect(answer.freeing).toEqual({
+        releases: [{ week: at("7M1"), found: 1, complete: false }],
+        searched: false,
+        lost: [],
+      });
+    });
+    it("says at least one when there was no time to count", () => {
+      const answer = search([course("AAA0001", ["2M12"])], "2M1", {}, noTime);
+      expect(answer.freeing!.releases).toEqual([
+        { week: at("2M1"), found: 1, complete: false },
+      ]);
+      expect(answer.freeing!.searched).toBe(true);
+    });
   });
   it("says nothing of hours to free when nothing is marked", () => {
     const stuck = [course("AAA0001", ["2M12"]), course("BBB0001", ["2M12"])];
-    const { blocked: _, ...request } = {
+    const request: PlanRequest = {
       candidates: stuck,
       credits: { min: 1, max: 32 },
       required: ["AAA0001", "BBB0001"],

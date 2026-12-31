@@ -60,7 +60,7 @@ const lists: fc.Arbitrary<Candidate[]> = fc
       })),
     })),
   );
-const pins = fc.dictionary(
+const pins: fc.Arbitrary<Record<string, string>> = fc.dictionary(
   fc.constantFrom("C0", "C1"),
   fc.constantFrom("0", "1"),
 );
