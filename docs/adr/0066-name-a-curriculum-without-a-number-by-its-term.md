@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-31
 - **Status:** Accepted
-- **Relates to:** ADR 0005 and 0012 (the choices live in the address and in the browser), ADR 0065 (the shift beside the code)
+- **Relates to:** ADR 0005 and 0012 (the choices live in the address and in the browser), ADR 0065 (the shift beside the code), ADR 0067 (the credit limit)
 
 ## Context
 
@@ -54,4 +54,5 @@ The choice is saved as `m=6360-2`. A version without a number needs a value too:
 - If a version leaves the data, its link opens with no degree chosen, and the site does not pick another one in silence. When SIGAA's number of one of these is found, the links to the copy stop working the same way.
 - The curriculum in a transcript is still read only by its number, so a student of one of these degrees picks it by hand.
 - A curriculum that still cannot be read is told by the notice that was there, by its degree and term.
+- No copy tells the maximum of hours for a term, so the search uses the published limit, as with no degree chosen, and the screen does not call it the limit of the curriculum (ADR 0067). The three old versions that enter have their own.
 - The site shows no notice for a version whose hours match, in any degree, so the two old ones of História have none.
