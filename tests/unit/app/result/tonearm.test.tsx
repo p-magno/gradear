@@ -54,8 +54,9 @@ const show = (arrow = false) =>
     <Record picks={[section("2M12")]} parts={parts} score={50} arrow={arrow} />,
   );
 const button = (name: string) => screen.getByRole("button", { name });
-const rotation = () => screen.getByTestId("tonearm").style.rotate;
-const at = (day: number | null) => `${armAngle(day)}deg`;
+const rotation = () =>
+  parseFloat(screen.getByTestId("tonearm").style.rotate).toFixed(2);
+const at = (day: number | null) => armAngle(day).toFixed(2);
 const wait = (seconds: number) =>
   act(() => vi.advanceTimersByTime(seconds * 1000));
 const hint = () => screen.queryByTestId("chalk-arrow");

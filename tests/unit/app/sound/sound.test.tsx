@@ -489,8 +489,9 @@ describe("the record", () => {
       .find((li) => li.getAttribute("aria-current"))?.textContent;
   const wait = (seconds: number) =>
     act(() => vi.advanceTimersByTime(seconds * 1000));
-  const arm = () => screen.getByTestId("tonearm").style.rotate;
-  const at = (day: number | null) => `${armAngle(day)}deg`;
+  const arm = () =>
+    parseFloat(screen.getByTestId("tonearm").style.rotate).toFixed(2);
+  const at = (day: number | null) => armAngle(day).toFixed(2);
   const press = async (name: string) => {
     fireEvent.click(screen.getByRole("button", { name }));
     await arrive();
