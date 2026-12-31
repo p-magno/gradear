@@ -97,7 +97,12 @@ export function describeSummary({
 
 /** Reviews to count, with neither a rating nor a sentence to read. */
 export function countedOnly(people: number): string {
-  return `${plural(people, "avaliação", "avaliações")}, ainda sem nota`;
+  // A space that does not break: in the narrow cells of a phone the number would end a line alone.
+  const count = plural(people, "avaliação", "avaliações").replace(
+    " ",
+    "\u00a0",
+  );
+  return `${count}, ainda sem nota`;
 }
 
 export interface Habit {
