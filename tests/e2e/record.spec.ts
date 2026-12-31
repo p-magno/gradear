@@ -235,3 +235,137 @@ test("with reduced motion nothing spins and the arm goes at once", async ({
   );
   expect(moving).toEqual([]);
 });
+
+/** Picks the second schedule of the list and opens its screen, whose title then celebrates. */
+async function pick(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(READY.replace("pronta", "grades"));
+  await page
+    .getByRole("list", { name: "Melhores grades" })
+    .getByRole("button", { name: /Grade #02/ })
+    .click();
+  await page
+    .getByRole("complementary", { name: "Menu" })
+    .getByRole("button", { name: "Grade escolhida" })
+    .click();
+  await expect(titled(page, "Achou!")).toBeVisible();
+}
+const titled = (page: Page, name: string) =>
+  page.getByRole("heading", { name, exact: true });
+const chalk = (page: Page) => page.getByTestId("chalk-arrow");
+const tab = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+/** The parts of the arrow, each with its own box: the empty room beside them covers nothing. */
+const drawn = async (page: Page) =>
+  Promise.all((await chalk(page).locator("svg").all()).map(middleOf));
+async function touches(page: Page, part: Locator) {
+  const box = await middleOf(part);
+  return (await drawn(page)).some(
+    (ink) =>
+      Math.abs(ink.x - box.x) < (ink.width + box.width) / 2 &&
+      Math.abs(ink.y - box.y) < (ink.height + box.height) / 2,
+  );
+}
+
+test("the first arrow covers nothing of the title, the tabs and the kept weeks", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "gradear.kept",
+      JSON.stringify({
+        term: "2027.1",
+        weeks: ["FGA0146-01+FGA0157-01+FGA0313-01"],
+      }),
+    ),
+  );
+  await pick(page);
+  for (const name of ["Achou!", "Grade escolhida"]) {
+    if (name !== "Achou!") await page.reload();
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(chalk(page)).toBeVisible();
+      for (const part of [
+        titled(page, name),
+        page.getByText(/^Grade #\d+ · nota/),
+        page.getByRole("button", { name: "1 guardada" }),
+        tab(page, "Semana"),
+        tab(page, "Disco"),
+      ])
+        expect(await touches(page, part), `${name} at ${width}`).toBe(false);
+      // The tip is right below the tab, and the whole drawing is inside the window.
+      const [phrase, arrow] = await drawn(page);
+      const disco = await middleOf(tab(page, "Disco"));
+      const tip = arrow.x - arrow.width / 2 + 33;
+      expect(Math.abs(tip - disco.x)).toBeLessThan(1);
+      const gap = arrow.y - arrow.height / 2 - (disco.y + disco.height / 2);
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(12);
+      const content = await middleOf(page.locator(".content"));
+      expect(phrase.x - phrase.width / 2).toBeGreaterThan(
+        content.x - content.width / 2,
+      );
+    }
+  }
+});
+
+test("each arrow leaves once what it points to is used, and a reload does not bring it back", async ({
+  page,
+}) => {
+  await pick(page);
+  await expect(chalk(page)).toHaveCount(1);
+  await tab(page, "Disco").click();
+  // The second one takes the place of the first: never both.
+  await expect(chalk(page)).toHaveCount(1);
+  await expect(chalk(page)).toBeVisible();
+  await tab(page, "Semana").click();
+  await expect(chalk(page)).toHaveCount(0);
+  await page.reload();
+  await expect(tab(page, "Disco")).toBeVisible();
+  await expect(chalk(page)).toHaveCount(0);
+
+  await tab(page, "Disco").click();
+  await expect(chalk(page)).toBeVisible();
+  const before = await middleOf(page.getByTestId("disc"));
+  await arm(page).click();
+  await expect(chalk(page)).toBeHidden();
+  // The record stays where it was, under the pointer.
+  expect((await middleOf(page.getByTestId("disc"))).y).toBe(before.y);
+  await page.reload();
+  await tab(page, "Disco").click();
+  await expect(arm(page)).toBeVisible();
+  await expect(chalk(page)).toHaveCount(0);
+});
+
+test("the tip of the second arrow follows the arm when the window changes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openRecord(page);
+  for (const width of [1440, 1280, 1024, 768, 1160, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(chalk(page)).toBeVisible();
+    const off = async () => {
+      const [, arrow] = await drawn(page);
+      const base = await middleOf(page.getByTestId("arm-base"));
+      return Math.abs(arrow.x - arrow.width / 2 + 35 - base.x);
+    };
+    await expect.poll(off, `at ${width}`).toBeLessThan(1);
+    const [, arrow] = await drawn(page);
+    const disc = await middleOf(page.getByTestId("disc"));
+    // The point is 8 px before the end of the drawing, and the arm starts where the record does.
+    const gap = disc.y - disc.height / 2 - (arrow.y + arrow.height / 2 - 8);
+    expect(gap).toBeGreaterThan(4);
+    expect(gap).toBeLessThan(16);
+  }
+  await page.setViewportSize(PHONE);
+  await expect(chalk(page)).toBeHidden();
+});
+
+test("the record of the menu has the arm and no arrow", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openRecord(page, READY.replace("pronta", "semana"));
+  await expect(arm(page)).toBeVisible();
+  await expect(chalk(page)).toHaveCount(0);
+});
