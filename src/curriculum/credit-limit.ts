@@ -1,8 +1,6 @@
 /** A partial credit cannot raise the limit for the term (ADR 0067). */
-export function wholeCredits(hours: unknown): number | null {
-  return typeof hours === "number" && Number.isSafeInteger(hours) && hours > 0
-    ? Math.floor(hours / 15)
-    : null;
+export function wholeCredits(hours: number | null | undefined): number | null {
+  return hours != null && hours >= 15 ? Math.floor(hours / 15) : null;
 }
 
 export function creditLimit(

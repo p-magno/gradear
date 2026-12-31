@@ -7,15 +7,17 @@
 
 ## Context
 
-The same ceiling of 32 credits ruled out eight terms of Medicina in the 2027.1 offering. On 31 December, 201 of the 351 published curricula allowed fewer than 32 credits, 49 allowed exactly 32, 28 allowed more and 73 gave no maximum.
+The same ceiling of 32 credits ruled out eight terms of Medicina in the 2027.1 offering. On 31 December, 201 of the 351 published curricula allowed fewer than 32 credits, 49 allowed exactly 32, 28 allowed more and 73 gave no maximum. At eab8bfd the reader accepted 173 entries and excluded 105 with negative version numbers and 73 with codes starting with `nf-`. The highest accepted limit was still 64 credits.
 
 ## Decision
 
 The owner decided to remove the fixed limit, including for students who have yet to pick a degree. “Acredito que seja válido aumentar também para quem não escolheu o curso, porque esse limite não faz sentido”.
 
-Divide the chosen curriculum's `maxHoursPerTerm` by 15 and round down. Use the highest published limit when the degree or its maximum is unknown, including while the file loads and after a failed download. This fallback, currently 64 credits, is “delegado por mim, reversível”. The current degree and version determine the limit on every search, including the example week and the tour.
+Treat a maximum below 15 hours as missing because no whole credit fits. Divide the chosen curriculum's `maxHoursPerTerm` by 15 and round down. Use the highest published limit when the degree or its maximum is unknown, including while the file loads and after a failed download. This fallback, currently 64 credits, is “delegado por mim, reversível”. The current degree and version determine the limit on every search, including the example week and the tour.
 
-The delivery choice was “delegada por mim, reversível”. During static rendering, read the same `public/data/curricula.json` that the build serves. Send only the largest credit count in the page. Fail the build if the file is missing, unreadable or contains no valid maximum. ADR 0016 ties these static files to the deployment.
+The delivery choice was “delegada por mim, reversível”. During static rendering, read the same `public/data/curricula.json` that the build serves. Compute the maximum over the curricula that `readCurricula` accepts, so a rejected version cannot set a limit for everyone. Send only the largest credit count in the page. Fail the build if the file is missing, unreadable or contains no valid maximum. ADR 0016 ties these static files to the deployment.
+
+Both explanations for excess credits name the source of the limit. The second wording, “Nenhuma disciplina da lista cabe sozinha: a sua matriz permite até N créditos por semestre. Troque alguma.”, is “delegada, reversível”. Both explanations keep Gradear as the subject when the published maximum applies.
 
 ## Options for delivering the maximum
 

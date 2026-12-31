@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { readCurricula } from "./read";
 import { wholeCredits } from "./credit-limit";
 
 const FILE = "public/data/curricula.json";
@@ -15,12 +16,10 @@ export function publishedLimit(
       cause,
     });
   }
-  let max = -1;
-  if (Array.isArray(data?.curricula)) {
-    for (const entry of data.curricula) {
-      max = Math.max(max, wholeCredits(entry?.maxHoursPerTerm) ?? -1);
-    }
+  let max = 0;
+  for (const { maxHoursPerTerm } of readCurricula(data)) {
+    max = Math.max(max, wholeCredits(maxHoursPerTerm) ?? 0);
   }
-  if (max < 0) throw new Error(`No valid maxHoursPerTerm in ${FILE}`);
+  if (!max) throw new Error(`No valid maxHoursPerTerm in ${FILE}`);
   return max;
 }

@@ -112,6 +112,7 @@ export function WayOut({ plan }: { plan: Plan }) {
   const { degree, request, choices, choose, names } = useWorkspace();
   const { drops, deadEnd, complete } = plan;
   const max = request?.credits.max;
+  const matrixLimit = wholeCredits(degree?.maxHoursPerTerm);
   const nameOf = (code: string) => names.get(code) ?? code;
   const reasons: string[] = [];
   let noOption = "";
@@ -121,7 +122,7 @@ export function WayOut({ plan }: { plan: Plan }) {
       noOption =
         "Não deu tempo de achar quais tirar. Passe uma obrigatória para “Se couber” ou tire uma da lista.";
     } else if (deadEnd.tooManyCredits) {
-      noOption = `Nenhuma disciplina da lista cabe sozinha: o Gradear monta até ${max} créditos por semestre. Troque alguma.`;
+      noOption = `Nenhuma disciplina da lista cabe sozinha: ${matrixLimit ? "a sua matriz permite" : "o Gradear monta"} até ${max} créditos por semestre. Troque alguma.`;
     } else {
       noOption =
         "Só com estas disciplinas não sai grade. Troque alguma ou junte outra.";
@@ -139,7 +140,7 @@ export function WayOut({ plan }: { plan: Plan }) {
     );
     if (deadEnd.tooManyCredits) {
       reasons.push(
-        `Juntas, as obrigatórias passam de ${max} créditos, o máximo ${wholeCredits(degree?.maxHoursPerTerm) === null ? "que o Gradear monta" : "da sua matriz"} por semestre.`,
+        `Juntas, as obrigatórias passam de ${max} créditos, o máximo ${matrixLimit ? "da sua matriz" : "que o Gradear monta"} por semestre.`,
       );
     }
     if (deadEnd.together) {
