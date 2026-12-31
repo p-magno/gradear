@@ -73,8 +73,12 @@ Um conjunto de **Sections**, no máximo uma por **Pending course**, que não que
 _Evitar_: timetable, grade (no código), combination
 
 **Hard constraint** (restrição rígida):
-Uma regra cuja violação torna uma **Schedule** impossível: um choque de horário, um **Campus travel conflict**, créditos fora da faixa permitida, um pré-requisito não cumprido ou uma **Course** já aprovada.
+Uma regra cuja violação torna uma **Schedule** impossível: um choque de horário, um **Campus travel conflict**, créditos fora da faixa permitida, um pré-requisito não cumprido, uma **Course** já aprovada ou uma aula em **Blocked hour**.
 _Evitar_: filter
+
+**Blocked hour** (horário que não pode):
+Um horário da semana que o aluno marca como impossível ("não posso" na tela). As **Sections** com aula nele saem da busca, menos a fixada. A marca fica no aparelho. Um horário a evitar ("evitar" na tela) é um **Criterion**.
+_Evitar_: unavailable slot, busy hour
 
 **Campus travel conflict** (conflito de deslocamento):
 Dois **Meeting times** consecutivos em **Campuses** diferentes sem tempo suficiente para ir de um ao outro.

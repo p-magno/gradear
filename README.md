@@ -21,7 +21,8 @@ the reason behind every point, and helps them compare and choose. It covers the 
 ## What it does
 
 - **Every possible schedule, nothing impossible.** It cuts only what cannot happen: a time clash, Gama and Darcy Ribeiro without
-  time to travel, credits out of range, a course already passed ([ADR 0002](docs/adr/0002-only-impossible-constraints-cut-a-schedule.md)).
+  time to travel, credits out of range, a course already passed ([ADR 0002](docs/adr/0002-only-impossible-constraints-cut-a-schedule.md)),
+  or an hour the student marks with "Não posso" ([ADR 0069](docs/adr/0069-hours-the-student-cannot-take.md)).
 - **A score from 0 to 100 with the reason for each point.** Twelve criteria (free lunch, free days, gaps, professor ratings,
   slots to avoid…) weighed by a priority list the student moves around ([ADR 0003](docs/adr/0003-weighted-score-with-gamified-weights.md),
   [ADR 0026](docs/adr/0026-criteria-thresholds-and-tier-weights.md)).
