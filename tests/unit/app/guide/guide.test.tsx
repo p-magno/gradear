@@ -34,7 +34,7 @@ class FakeWorker {
 
 const COURSES = "FGA0146,FGA0108,FGA0157,FGA0313,FGA0073,FGA0071";
 
-async function open() {
+async function open(worker: typeof FakeWorker = FakeWorker) {
   window.history.replaceState(null, "", `/#d=${COURSES}&s=caminho`);
   vi.stubGlobal(
     "fetch",
@@ -44,7 +44,7 @@ async function open() {
       json: async () => ({ sample: true, offering, reviews }),
     }),
   );
-  vi.stubGlobal("Worker", FakeWorker);
+  vi.stubGlobal("Worker", worker);
   render(<Planner />);
   await screen.findByRole("heading", { name: /Sua grade em cinco minutos/ });
   await act(async () => undefined);
@@ -63,11 +63,14 @@ afterEach(() => {
 });
 
 describe("Guide", () => {
-  it("shuffles the schedules on the first screen until they are counted", async () => {
-    await open();
+  it("shuffles the schedules on the first screen while they are counted", async () => {
+    await open(
+      class extends FakeWorker {
+        postMessage() {}
+      },
+    );
     expect(screen.getByText("Embaralhando as grades…")).toBeTruthy();
-    await screen.findByText(/Há \d+ grades? sem choque/);
-    expect(screen.queryByText("Embaralhando as grades…")).toBeNull();
+    expect(screen.queryByText(/sem choque/)).toBeNull();
   });
 
   it("opens with the exact number of schedules and the funnel", async () => {
