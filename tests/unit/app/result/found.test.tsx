@@ -336,6 +336,29 @@ describe("the title when nothing was just chosen", () => {
   );
 
   it(
+    "forgets the choice that left with the example of the tour",
+    async () => {
+      window.history.replaceState(null, "", "/");
+      await visit();
+      visitFrom("menu", "Conhecer o site");
+      visitFrom("rail", "Grades");
+      await pickOnTheList();
+      click("Sair");
+      await waitFor(() => expect(window.location.hash).not.toMatch(/[#&]a=/));
+      visitFrom("rail", "Disciplinas");
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "FGA0146" },
+      });
+      click(/^FGA0146/);
+      await enabled(/Levar ao SIGAA/);
+      click(/Levar ao SIGAA/);
+      await chosen();
+      noParty();
+    },
+    SLOW,
+  );
+
+  it(
     "keeps the name of the screen when no schedule is open",
     async () => {
       await open("grades");
