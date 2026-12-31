@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-29
 - **Status:** Accepted
+- **Credit limit since 2026-12-31:** [ADR 0067](0067-the-credit-limit-of-the-curriculum.md)
 - **Relates to:** ADR 0002, ADR 0004, ADR 0032
 
 When no schedule exists, the site looked for one required course that, made optional, let schedules appear. With LIP0101, LIP0133 and LIP0135 required, each has one section and the three are on Monday and Wednesday from 16:00 to 17:50. Two of them must go, so no single course solves it. The screen then said only that nothing fit, without the reason, and the guided path stopped at a grey button.

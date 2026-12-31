@@ -3,11 +3,11 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderPlanner as render } from "../../../fixtures/render-planner";
 import { readFileSync } from "node:fs";
 import {
   afterEach,
@@ -24,6 +24,9 @@ import Home from "../../../../src/app/page";
 import { Planner } from "../../../../src/app/planner/planner";
 import { type PlanRequest, plan } from "../../../../src/planner/plan";
 
+vi.mock("../../../../src/curriculum/published-limit", () => ({
+  publishedLimit: () => 32,
+}));
 const sampleOf = (name: string) =>
   JSON.parse(readFileSync(`data/sample/${name}.json`, "utf8"));
 /** As the build publishes it: the seats of December are not shown (ADR 0038). */
