@@ -86,10 +86,10 @@ describe("two sentences at a glance", () => {
 });
 
 describe("the cell of a professor with comments and no answers", () => {
-  const cell = (comments: object[]) =>
+  const cell = (comments: object[], of: object[] = []) =>
     shortTold(
       {
-        of: () => [],
+        of: () => of,
         opinions: () => comments,
         ratings: new Map(),
       } as unknown as Reviews,
@@ -100,5 +100,10 @@ describe("the cell of a professor with comments and no answers", () => {
   it("is not the same as knowing nothing, and shows no number", () => {
     expect(cell([{}])).not.toBe(cell([]));
     expect(cell([{}])).toMatch(/^\D+$/);
+  });
+
+  it("does not deny a rating to who has only the recommendation told", () => {
+    const recommended = { count: 4, teaching: null, recommend: 0.75 };
+    expect(cell([], [recommended])).not.toContain("ainda sem nota");
   });
 });

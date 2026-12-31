@@ -1,6 +1,7 @@
 import type { Reviews } from "../../adapters/unb/reviews";
 import type { Section } from "../../engine/section";
 import { personName, plural } from "../../text/format";
+import { countedOnly, summaryOf } from "./summary";
 
 /** The rating the score uses for a Professor, always with how many reviews are behind it. */
 export function describeRating(rating: { value: number; reviews: number }) {
@@ -33,7 +34,7 @@ export function describeTeachers(
   return `Docentes: ${told.join(" · ")}${without > 0 ? ` · ${without} sem nota` : ""}`;
 }
 
-/** The short form beside a name: the rating, sentences without one, or nothing at all. */
+/** The short form beside a name: the rating, or what there is to read or count without one. */
 export function shortOpinion(
   reviews: Reviews,
   course: string,
@@ -41,8 +42,10 @@ export function shortOpinion(
 ): string {
   const rating = reviews.ratings.get(professor);
   if (rating) return describeRating(rating);
-  const told =
-    reviews.opinions(course, professor).length > 0 ||
-    reviews.of(course, professor).length > 0;
-  return told ? "sem nota, há relatos" : "sem avaliação";
+  const known = reviews.of(course, professor);
+  const { people } = summaryOf(known);
+  const read = reviews.opinions(course, professor).length > 0;
+  if (!read && people > 0) return countedOnly(people);
+  // Only the habits told, by nobody counted: in no pair of 2027.1, and with no words chosen yet.
+  return read || known.length > 0 ? "sem nota, há relatos" : "sem avaliação";
 }

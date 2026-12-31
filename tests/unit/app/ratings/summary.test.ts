@@ -264,6 +264,9 @@ describe("shortTold", () => {
         reviews: [
           ["A", "ANA LIMA", 6, 0.9],
           ["A", "BIA SOUZA", 2, null],
+          ["A", "CAIO REIS", 1, null],
+          ["A", "DORA NUNES", 2, null],
+          ["B", "BIA SOUZA", 6, 0.8],
         ].map(([course, professor, count, value]) => ({
           course,
           professor,
@@ -274,13 +277,34 @@ describe("shortTold", () => {
         })),
       },
     ],
-    [],
+    [
+      {
+        course: "A",
+        professor: "DORA NUNES",
+        aspect: "teaching",
+        stance: "positive",
+        text: "explica bem.",
+        count: 1,
+        latest: "2026-03",
+      },
+    ],
   );
-  it("says the rating of the course, or why there is none", () => {
-    expect(shortTold(reviews, "A", "ANA LIMA")).toBe("didática 4,5 de 5");
-    expect(shortTold(reviews, "A", "BIA SOUZA")).toBe(
+  it("promises comments only when there is a sentence to read", () => {
+    expect(shortTold(reviews, "A", "DORA NUNES")).toBe(
       "há comentários, sem nota",
     );
+  });
+  it("counts the reviews when they are all there is in the course", () => {
+    expect(shortTold(reviews, "A", "CAIO REIS")).toBe(
+      "1\u00a0avaliação, ainda sem nota",
+    );
+    // The rating is of the other course: here there are only two reviews.
+    expect(shortTold(reviews, "A", "BIA SOUZA")).toBe(
+      "2\u00a0avaliações, ainda sem nota",
+    );
+  });
+  it("says the rating of the course, or why there is none", () => {
+    expect(shortTold(reviews, "A", "ANA LIMA")).toBe("didática 4,5 de 5");
     expect(shortTold(reviews, "B", "ANA LIMA")).toBe(
       "nota 90% em outras disciplinas",
     );
