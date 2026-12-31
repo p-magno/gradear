@@ -1,5 +1,5 @@
 import { type Candidate, generateSchedules } from "../engine/generate";
-import type { Section } from "../engine/section";
+import { type Section, isFull } from "../engine/section";
 import {
   EMPTY_WEEK,
   type WeekMask,
@@ -14,9 +14,10 @@ import { type Asked, MOST, fulfilledBy, waysTo } from "./way-out";
 /** The Section the Student pinned in each Course, by the code of the Course. */
 type Pinned = Readonly<Record<string, string>>;
 
-/** The hours the Student cannot be in class, and the search as it was before they counted. */
+/** The hours the Student cannot be in class, and all there was to choose from before them. */
 export interface Blocked {
   readonly week: WeekMask;
+  /** Every Section, the full ones too: `inSearch` tells which ones the search tries. */
   readonly candidates: readonly Candidate[];
   readonly pinned: Pinned;
 }
@@ -68,6 +69,30 @@ export function withoutBlocked(
   }));
 }
 
+/**
+ * Only the Sections with a seat. When all of them are full they stay: a seat may still open, and
+ * the screen says it. A pinned one came alone, so it stays too.
+ */
+function withSeat(sections: readonly Section[]): readonly Section[] {
+  const free = sections.filter((section) => !isFull(section));
+  return free.length > 0 ? free : sections;
+}
+
+/**
+ * What the search tries with these hours marked. The hours come before the seats: with the free
+ * Sections gone, a full one may be what is left of the Course.
+ */
+export function inSearch(
+  candidates: readonly Candidate[],
+  blocked: WeekMask,
+  pinned: Pinned,
+): Candidate[] {
+  return withoutBlocked(candidates, blocked, pinned).map((candidate) => ({
+    ...candidate,
+    sections: withSeat(candidate.sections),
+  }));
+}
+
 /** The marked hours in which these Sections have a class. */
 export function conflictOf(
   picks: readonly Pick<Section, "week">[],
@@ -102,7 +127,8 @@ export function freeingOf(
   outOfTime: () => boolean = () => false,
 ): Freeing {
   const { required } = asked;
-  const left = withoutBlocked(candidates, blocked, pinned);
+  const before = inSearch(candidates, EMPTY_WEEK, pinned);
+  const left = inSearch(candidates, blocked, pinned);
   const hoursOf = (picks: readonly Section[]) =>
     conflictOf(
       picks.filter((pick) => !isPinned(pick, pinned)),
@@ -121,11 +147,11 @@ export function freeingOf(
       },
       outOfTime,
     ).complete;
-  const needed = candidates.filter((c) =>
+  const needed = before.filter((c) =>
     fulfilledBy(c).some((code) => required.includes(code)),
   );
   // With nothing required, one Section alone is already a Schedule.
-  const lists = required.length > 0 ? [needed] : candidates.map((c) => [c]);
+  const lists = required.length > 0 ? [needed] : before.map((c) => [c]);
   const seen = lists.every(look);
 
   const options = least.sort(byFewest).slice(0, MOST);
@@ -133,7 +159,7 @@ export function freeingOf(
     // The hours came from a Schedule: without time to count, that one is what is known.
     if (outOfTime()) return [{ week, found: 1, complete: false }];
     const { found, complete } = generateSchedules(
-      grouped(withoutBlocked(candidates, subtract(blocked, week), pinned)),
+      grouped(inSearch(candidates, subtract(blocked, week), pinned)),
       { ...asked, keep: 1 },
       () => null,
       outOfTime,
@@ -145,7 +171,7 @@ export function freeingOf(
   const lost = required.flatMap((course): LostCourse[] => {
     if (waysTo(course, left).length > 0) return [];
     const weeks: WeekMask[] = [];
-    for (const { sections } of waysTo(course, candidates)) {
+    for (const { sections } of waysTo(course, before)) {
       for (const section of sections) addLeast(weeks, hoursOf([section]));
     }
     if (weeks.length === 0) return [];

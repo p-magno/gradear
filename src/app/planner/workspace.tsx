@@ -30,23 +30,35 @@ import { lockedIn } from "../../curriculum/unlocks";
 import type { Candidate } from "../../engine/generate";
 import { type Section, isFull } from "../../engine/section";
 import {
+  EMPTY_WEEK,
+  type WeekMask,
+  blocksIn,
+  clashes,
+  subtract,
+  unite,
+} from "../../engine/week-mask";
+import {
   type Alternative,
   alternativesFor,
   haveOf,
   keyOf,
 } from "../../equivalents/alternatives";
 import { candidatesWith } from "../../equivalents/candidates";
+import { conflictOf, inSearch } from "../../planner/blocked";
 import { chosenSchedule } from "../../planner/chosen";
 import { type PlanRequest, scheduleOf } from "../../planner/plan";
+import { dealAgain } from "../guide/session";
 import { play } from "../sound/play";
 import { sectionsByChoice, withoutCourses } from "../../planner/professors";
 import { withSections } from "../../planner/same-times";
 import { relevantWeights, weightsFromTiers } from "../../scoring/weights";
 import type { Choices, Panel } from "./choices";
 import type { Wanted } from "./course-picker";
+import type { Mark } from "./marks";
 import { shortNames } from "../../text/short-name";
 import { scheduleKey } from "./schedule-list";
 import { toTop } from "./to-top";
+import { useBlocked } from "./use-blocked";
 import { useChoices } from "./use-choices";
 import { type CurriculaState, loadCurricula } from "./use-curricula";
 import { useOpenedWeek } from "./use-opened-week";
@@ -87,13 +99,18 @@ function pinnedOr(
   return pin.length > 0 ? pin : sections;
 }
 
-/**
- * Only the Sections with a seat. When all of them are full they stay: a seat may still open, and
- * the screen says it. A pinned one came alone, so it stays too.
- */
-function withSeat(sections: readonly Section[]): readonly Section[] {
-  const free = sections.filter((section) => !isFull(section));
-  return free.length > 0 ? free : sections;
+/** The wanted Courses for which every way to take them, themselves or an Alternative, is so. */
+function wantedWhere(
+  wanted: readonly Wanted[],
+  candidates: readonly Candidate[],
+  so: (candidate: Candidate) => boolean,
+): Wanted[] {
+  return wanted.filter(({ code }) => {
+    const ways = candidates.filter((c) =>
+      (c.fulfils ?? [c.code]).includes(code),
+    );
+    return ways.length > 0 && ways.every(so);
+  });
 }
 
 /** Add another campus only if the alternative cannot be taken at an accepted one. */
@@ -215,7 +232,6 @@ function useWorkspaceState(
   const [picked, setPicked] = useState(false);
   const {
     wanted,
-    avoid,
     tiers,
     shift,
     pinned,
@@ -225,6 +241,15 @@ function useWorkspaceState(
     alternatives,
     selected,
   } = choices;
+  const [blocked, saveBlocked] = useBlocked();
+  /** One mark for each hour: what a link asks to avoid gives way to "Não posso" of this device. */
+  const avoid = useMemo(
+    () =>
+      clashes(choices.avoid, blocked)
+        ? subtract(choices.avoid, blocked)
+        : choices.avoid,
+    [choices.avoid, blocked],
+  );
   /** An address from before the guided path has no panel: with a schedule, it opens the week. */
   let opening: Panel = "start";
   if (selected) opening = "week";
@@ -356,18 +381,37 @@ function useWorkspaceState(
     campuses,
     waysToOpen,
   ]);
-  const request = useMemo<PlanRequest | null>(
+  /** The search as if no hour were marked "Não posso": what is on offer to this student. */
+  const unblocked = useMemo<PlanRequest | null>(
     () =>
       everything && {
         ...everything,
         credits: { min: 1, max: maxCredits },
-        candidates: everything.candidates.map((candidate) => ({
-          ...candidate,
-          sections: withSeat(candidate.sections),
-        })),
+        candidates: inSearch(everything.candidates, EMPTY_WEEK, pinned),
       },
-    [everything, maxCredits],
+    [everything, maxCredits, pinned],
   );
+  /** How many Sections the hours marked "Não posso" took out of the search (ADR 0069). */
+  const removed = useMemo(
+    () =>
+      (unblocked?.candidates ?? [])
+        .flatMap(({ sections }) => sections)
+        .filter(
+          ({ course, id, week }) =>
+            clashes(week, blocked) && pinned[course] !== id,
+        ).length,
+    [unblocked, blocked, pinned],
+  );
+  const request = useMemo<PlanRequest | null>(() => {
+    if (!everything || removed === 0) return unblocked;
+    const { candidates } = everything;
+    return {
+      ...everything,
+      credits: { min: 1, max: maxCredits },
+      candidates: inSearch(candidates, blocked, pinned),
+      blocked: { week: blocked, candidates, pinned },
+    };
+  }, [everything, unblocked, removed, blocked, pinned, maxCredits]);
   const { plan, searching, failed } = usePlan(request, spawn);
   /** The offering names win; the catalogue and the transcript name what nobody offers. */
   const names = useMemo(
@@ -498,7 +542,8 @@ function useWorkspaceState(
     );
   }, [wanted, names, replaces]);
 
-  // The last plan stays on screen while a new one is searched: never with a turned-away campus.
+  // The last plan stays on screen while a new one is searched: never with a turned-away campus,
+  // nor with a class in an hour just marked "Não posso".
   const schedules = useMemo(() => {
     const offered = request?.candidates.flatMap((c) => c.sections) ?? [];
     const named = [...(selected ? [selected] : []), ...favourites].map(
@@ -507,7 +552,9 @@ function useWorkspaceState(
     return (plan?.schedules ?? [])
       .filter(({ picks }) =>
         picks.every(
-          ({ campus }) => campus === "unknown" || campuses.includes(campus),
+          ({ campus, week, course, id }) =>
+            (campus === "unknown" || campuses.includes(campus)) &&
+            (!clashes(week, blocked) || pinned[course] === id),
         ),
       )
       .map((schedule) => {
@@ -518,7 +565,7 @@ function useWorkspaceState(
         }
         return schedule;
       });
-  }, [plan, campuses, request, selected, favourites]);
+  }, [plan, campuses, blocked, pinned, request, selected, favourites]);
   /** The one the student chose, while it fits. The rules tell it at once, before any search ends. */
   const chosen = useMemo(
     () =>
@@ -543,9 +590,15 @@ function useWorkspaceState(
       schedules.at(0),
     [schedules, opened, chosen, selected, everything],
   );
-  // The last screen opened on another one, as the choice no longer fits: the visit stays without
-  // the celebration, whatever the student changes there.
-  if (panel === "ready" && picked && !chosen) setPicked(false);
+  /** The hours marked "Não posso" in which the open Schedule has a class. */
+  const conflict = useMemo(
+    () => conflictOf(open?.picks ?? [], blocked),
+    [open, blocked],
+  );
+  // The last screen opened on another one, as the choice no longer fits, or it has a class where
+  // the student cannot be: the visit stays without the celebration, whatever changes there.
+  if (panel === "ready" && picked && (!chosen || blocksIn(conflict) > 0))
+    setPicked(false);
   /** A named week still has to fit the other choices and the offering. */
   const scheduleFor = (key: string) =>
     schedules.find((s) => scheduleKey(s) === key) ??
@@ -565,16 +618,32 @@ function useWorkspaceState(
       inCampuses(course.sections, campuses).length === 0
     );
   });
+  const allFull = ({ code, sections }: Candidate) =>
+    !(code in pinned) && sections.every(isFull);
+  /** Every section has a class in an hour marked "Não posso". */
+  const emptied = wantedWhere(
+    wanted,
+    request?.candidates ?? [],
+    ({ sections }) => sections.length === 0,
+  );
   /** Every section of the course, and of what may take its place, is full. */
-  const crowded = wanted.filter(({ code }) => {
-    const ways = (request?.candidates ?? []).filter((c) =>
-      (c.fulfils ?? [c.code]).includes(code),
+  const crowded = wantedWhere(
+    wanted,
+    unblocked?.candidates ?? [],
+    allFull,
+  ).filter((course) => !emptied.includes(course));
+  /** There are seats, but only in the hours marked "Não posso". */
+  const onlyFull = wantedWhere(
+    wanted,
+    request?.candidates ?? [],
+    allFull,
+  ).filter((course) => !crowded.includes(course) && !emptied.includes(course));
+  /** Pinned by hand, these sections stay in the search in spite of the marks. */
+  const pinnedInBlocked = (everything?.candidates ?? [])
+    .flatMap(({ sections }) => sections)
+    .filter(
+      ({ course, id, week }) => pinned[course] === id && clashes(week, blocked),
     );
-    return (
-      ways.length > 0 &&
-      ways.every((c) => !(c.code in pinned) && c.sections.every(isFull))
-    );
-  });
   const elsewhere = KNOWN_CAMPUSES.filter(
     (campus) =>
       !campuses.includes(campus) &&
@@ -585,6 +654,27 @@ function useWorkspaceState(
   /** Turning a campus away lets go of the sections pinned there. */
   function chooseCampuses(next: string[]) {
     choose({ campuses: next, pinned: pinnedWithin(next, pinned, offering) });
+  }
+  /**
+   * One mark for each hour: the new one takes the place of the other. An hour marked "Não posso"
+   * does not change the week on screen, which gets a name to stay there with its notice.
+   */
+  function mark(at: WeekMask, as: Mark | null) {
+    const avoided =
+      as === "avoid" ? unite(choices.avoid, at) : subtract(choices.avoid, at);
+    const showing = panel === "week" || panel === "ready";
+    const named =
+      as === "blocked" && showing && !selected && open
+        ? scheduleKey(open)
+        : null;
+    if (named || avoided.join() !== choices.avoid.join())
+      choose({ avoid: avoided, ...(named && { selected: named }) });
+    const cannot =
+      as === "blocked" ? unite(blocked, at) : subtract(blocked, at);
+    if (cannot.join() === blocked.join()) return;
+    saveBlocked(cannot);
+    // Other weeks, another deck: the answers stay, and the cards start again.
+    dealAgain();
   }
   /**
    * Accepting takes the campus of the alternative in, when no section is at an accepted one. With
@@ -747,6 +837,13 @@ function useWorkspaceState(
     chooseWanted,
     keepGranted,
     request,
+    unblocked,
+    /** The hours marked "Evitar", which only lower the score, and "Não posso" (ADR 0069). */
+    avoid,
+    blocked,
+    mark,
+    removed,
+    conflict,
     plan,
     searching,
     failed,
@@ -763,6 +860,9 @@ function useWorkspaceState(
     missing,
     stranded,
     crowded,
+    emptied,
+    onlyFull,
+    pinnedInBlocked,
     elsewhere,
     chooseCampuses,
   };

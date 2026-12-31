@@ -11,8 +11,8 @@ import { WeekNotes } from "../ratings/week-notes";
 import { ExportButtons } from "../planner/export-buttons";
 import { PANEL_LABELS } from "../planner/navigation";
 import { scheduleKey } from "../planner/schedule-list";
+import { MarkedWeek } from "../planner/marked-week";
 import { useWorkspace } from "../planner/workspace";
-import { Week } from "../planner/week";
 import { avoidedIn } from "../../planner/professors";
 import { AvoidedNotice } from "../professors/avoided-notice";
 import { LinkNotice } from "../professors/link-notice";
@@ -44,6 +44,7 @@ export function Ready() {
     names,
     looks,
     request,
+    blocked,
     offering,
     changes,
     choices,
@@ -77,6 +78,7 @@ export function Ready() {
           looks={looks}
           reviews={reviewsPublished ? reviews : undefined}
           professors={professors}
+          blocked={blocked}
           onDrop={drop}
           onPick={(selected) => {
             choose({ selected });
@@ -168,13 +170,7 @@ export function Ready() {
       <AvoidedNotice names={avoidedIn(picks, professors)} />
       <LostSavedNotice />
       {view === "week" ? (
-        <Week
-          picks={picks}
-          names={names}
-          looks={looks}
-          avoid={choices.avoid}
-          onAvoid={(avoid) => choose({ avoid })}
-        />
+        <MarkedWeek />
       ) : (
         <Record picks={picks} parts={parts} score={score} arrow />
       )}
