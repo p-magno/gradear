@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The 13 degrees that were missing from the field "Curso", such as Direito, Psicologia and Ciência da Computação, are there now. A curriculum without the number of SIGAA is named by its term, as in "2019.2 bacharelado", with the notice that it is not confirmed, and never gets "(atual)" (ADR 0066).
 - "Meu curso" writes "diurno" or "noturno" beside the code of the curriculum when an official document of UnB confirms it, and puts "(atual)" on the newest version of each shift: in Administração, "8117/1 diurno (atual)" and "8150/1 noturno (atual)". The version chosen by the name of the degree does not change (ADR 0065).
 - Search engines and link previews: `robots.txt`, `sitemap.xml`, a title and a description for each page, and a 1200×630 preview card for WhatsApp and Telegram (#270).
 - Discreet badges mark, already on the first visit and on shared links, sections that opened or changed times since the December 2026 reference list (using each unit's exact reading day), and an inline notice tells when a section from a shared or pinned schedule left the list. The diff is computed at build time into `/data/changes.json` using the same silence rules as ADR 0063, reconciled against the loaded offering in the browser, without changing `term.json` (ADR 0064).

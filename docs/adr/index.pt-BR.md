@@ -32,3 +32,4 @@ dos arquivos em `docs/adr/`. Os registros estão em inglês.
 - [0063. Say what changed in the sections since the last visit](0063-say-what-changed-in-the-sections.md)
 - [0064. Mark what changed in the sections since the December reference list](0064-mark-what-changed-since-december.md)
 - [0065. The shift beside the curriculum code](0065-the-shift-beside-the-curriculum-code.md)
+- [0066. Name a curriculum without a number by its term](0066-name-a-curriculum-without-a-number-by-its-term.md)
