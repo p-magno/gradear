@@ -511,16 +511,25 @@ function useWorkspaceState(
         return schedule;
       });
   }, [plan, campuses, request, selected, favourites]);
-  /** The one the student chose, even when it is not among the best; else the best one. */
+  /** The one the student chose, while it fits. The rules tell it at once, before any search ends. */
+  const chosen = useMemo(
+    () =>
+      selected && everything
+        ? chosenSchedule(selected, everything, travelMinutes)
+        : null,
+    [selected, everything],
+  );
+  /** The chosen one, even when it is not among the best; else the best one. */
   const open = useMemo(
     () =>
       schedules.find((s) => scheduleKey(s) === selected) ??
-      (selected && everything
-        ? chosenSchedule(selected, everything, travelMinutes)
-        : null) ??
+      chosen ??
       schedules.at(0),
-    [schedules, selected, everything],
+    [schedules, selected, chosen],
   );
+  // The last screen opened on another one, as the choice no longer fits: the visit stays without
+  // the celebration, whatever the student changes there.
+  if (panel === "ready" && picked && !chosen) setPicked(false);
   /** A week named by its key, when it still fits every rule of the search. */
   const scheduleFor = (key: string) =>
     schedules.find((s) => scheduleKey(s) === key) ??
@@ -708,7 +717,7 @@ function useWorkspaceState(
     go,
     pickSchedule,
     /** The Schedule on the last screen is the one just chosen, and not another in its place. */
-    justChosen: picked && !!open && scheduleKey(open) === selected,
+    justChosen: picked && !!chosen,
     /** The title of the panel gets the focus when the panel changes. */
     title,
     names,
