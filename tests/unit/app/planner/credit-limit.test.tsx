@@ -36,6 +36,7 @@ const curricula = [
   ["1111/2", 480],
   ["2222/1", null],
   ["3333/1", 420],
+  ["4444/1", 14],
 ].map(([code, maxHoursPerTerm]) => ({
   degree: String(code).split("/")[0],
   code,
@@ -48,13 +49,17 @@ function address(hash: string) {
   window.history.replaceState(null, "", "/#" + hash);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
-async function open(hash: string, file = Promise.resolve({ curricula })) {
+async function open(
+  hash: string,
+  file = Promise.resolve({ curricula }),
+  offered = offering,
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => ({
       ok: true,
       json: async () =>
-        url.includes("curricula") ? file : { offering, reviews: [] },
+        url.includes("curricula") ? file : { offering: offered, reviews: [] },
     })),
   );
   const limits: number[] = [];
@@ -94,6 +99,7 @@ it("replans on the same page across versions, degrees, missing hours and no degr
     ["1111-2", 32],
     ["3333-1", 28],
     ["2222-1", 40],
+    ["4444-1", 40],
     ["", 40],
   ] as const) {
     await act(async () => address(base + "&s=grades&m=" + code));
@@ -204,4 +210,19 @@ it("reopens a saved week without celebrating and keeps it across degree and vers
     ).toBeTruthy();
     expect(location.hash).toContain("a=ABC0001-01.ABC0002-01");
   }
+});
+
+it.each([
+  ["1111-1", "a sua matriz permite até 30"],
+  ["", "o Gradear monta até 40"],
+  ["2222-1", "o Gradear monta até 40"],
+  ["4444-1", "o Gradear monta até 40"],
+])("names the source when no single course fits (%s)", async (code, source) => {
+  const heavy = { ...offering, courses: [{ ...courses[0], hours: 690 }] };
+  await open("d=ABC0001&c=gama&s=grades&m=" + code, undefined, heavy);
+  expect(
+    screen.getByText(
+      `Nenhuma disciplina da lista cabe sozinha: ${source} créditos por semestre. Troque alguma.`,
+    ),
+  ).toBeTruthy();
 });

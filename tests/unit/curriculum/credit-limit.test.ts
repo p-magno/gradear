@@ -1,17 +1,47 @@
 import { expect, it } from "vitest";
 import { publishedLimit } from "../../../src/curriculum/published-limit";
-import { creditLimit } from "../../../src/curriculum/credit-limit";
+import {
+  creditLimit,
+  wholeCredits,
+} from "../../../src/curriculum/credit-limit";
 import { generateSchedules } from "../../../src/engine/generate";
 import { parseMeetingTimes } from "../../../src/adapters/unb/meeting-time";
 
+const curriculum = (maxHoursPerTerm: unknown, index: number) => ({
+  code: "1234/" + (index + 1),
+  degree: "TESTES",
+  courses: [{ code: "ABC0001", name: "ALFA", hours: 60 }],
+  maxHoursPerTerm,
+});
+
+it("ignores limits from curricula the student cannot choose", () => {
+  const rejected = { ...curriculum(900, 1), courses: [] };
+  expect(
+    publishedLimit(() =>
+      JSON.stringify({ curricula: [curriculum(450, 0), rejected] }),
+    ),
+  ).toBe(30);
+  expect(() =>
+    publishedLimit(() => JSON.stringify({ curricula: [rejected] })),
+  ).toThrow(/maxHoursPerTerm/);
+});
+
+it("treats less than a credit as missing in both the planner and the build", () => {
+  const hours = Array.from({ length: 14 }, (_, i) => i + 1);
+  for (const value of hours) {
+    expect(wholeCredits(value)).toBeNull();
+    expect(creditLimit(value, 37)).toBe(37);
+  }
+  expect(creditLimit(15, 37)).toBe(1);
+  expect(() =>
+    publishedLimit(() => JSON.stringify({ curricula: hours.map(curriculum) })),
+  ).toThrow(/maxHoursPerTerm/);
+});
 it("reads the largest whole credit count from the published file", () => {
   const file = JSON.stringify({
-    curricula: [450, null, 556, 480, -5, 999.9, "999"].map(
-      (maxHoursPerTerm) => ({ maxHoursPerTerm }),
-    ),
+    curricula: [450, null, 556, 480, -5, 999.9, "999"].map(curriculum),
   });
   expect(publishedLimit(() => file)).toBe(37);
-  expect(creditLimit(14, 37)).toBe(0);
   expect(creditLimit(464, 37)).toBe(30);
   expect(creditLimit(null, 37)).toBe(37);
   expect(creditLimit(undefined, 37)).toBe(37);
