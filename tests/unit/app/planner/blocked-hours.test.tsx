@@ -294,6 +294,20 @@ describe("a pinned section with a class in the marked hour", () => {
 describe("a required course with no section left", () => {
   const LIST = "d=MAT0025,FGA0100&c=gama&s=grades";
 
+  it("reports a timeout even before the first release is found", async () => {
+    vi.spyOn(blocked, "freeingOf").mockReturnValue({
+      releases: [],
+      searched: false,
+      more: false,
+      lost: [],
+    });
+    block("24M12 6M3");
+    await open(both, LIST);
+    expect(said()).toContain(
+      "O tempo acabou antes de olhar todos: pode haver outros.",
+    );
+  });
+
   it("says which one and which hour to free, and one touch gives schedules", async () => {
     block("24M12 6M3");
     await open(both, LIST);

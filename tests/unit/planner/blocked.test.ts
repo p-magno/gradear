@@ -60,7 +60,7 @@ function search(
   const week = times ? at(times) : EMPTY_WEEK;
   return plan(
     {
-      candidates: withoutBlocked(candidates, week, pinned),
+      candidates: inSearch(candidates, week, pinned),
       credits,
       required,
       keep: 5,
@@ -135,6 +135,55 @@ describe("the full sections and the hours marked", () => {
     expect(ids(inSearch([maths], at("2M1"), {}))).toEqual(["AAA0001-02"]);
     expect(ids(inSearch([maths], at("23M1"), {}))).toEqual([]);
   });
+  it("keeps a full section when freeing Wednesday leaves Monday blocked", () => {
+    const list = [maths, course("BBB0001", ["2M2 3M12", "2M2 4M12"])];
+    expect(search(list, "2M1").found).toBe(1);
+    const answer = search(list, "2M1 4M1");
+    expect(freed(answer)).toEqual(["qua 08:00–08:55 (1)"]);
+    expect(answer.freeing!.searched).toBe(true);
+  });
+
+  it("rejects a full section displaced by a free one even without time to count", () => {
+    const list = [maths, course("BBB0001", ["2M1", "3M1 4M1"])];
+    const answer = search(list, "2M1 4M1", {}, () => true);
+    expect(answer.freeing!.releases).toEqual([
+      { week: at("24M1"), found: 1, complete: false },
+    ]);
+  });
+
+  it("offers each release once when optional courses reach the minimum", () => {
+    const list = [
+      maths,
+      course("BBB0001", ["4M1"]),
+      course("CCC0001", ["5M1"]),
+    ];
+    const answer = search(list, "23M1", {
+      required: ["AAA0001"],
+      credits: { min: 8, max: 32 },
+    });
+    expect(freed(answer)).toEqual([
+      "seg 08:00–08:55 (3)",
+      "ter 08:00–08:55 (3)",
+    ]);
+  });
+
+  it("never promises a partial count below the credit minimum", () => {
+    const answer = search(
+      [maths],
+      "23M1",
+      { credits: { min: 8, max: 32 } },
+      () => true,
+    );
+    expect(answer.freeing!.releases).toEqual([]);
+  });
+
+  it("also offers the full section when no course is required", () => {
+    expect(freed(search([maths], "23M1", { required: [] }))).toEqual([
+      "seg 08:00–08:55 (1)",
+      "ter 08:00–08:55 (1)",
+    ]);
+  });
+
   it("counts what the search will find once the hour is free", () => {
     const other = course("BBB0001", ["3M12", "4M12"]);
     const week = at("2M1 4M1");
@@ -152,7 +201,10 @@ describe("the full sections and the hours marked", () => {
       travelMinutes,
     );
     // The free section on Monday leaves the full one out of the search again.
-    expect(freed(answer)).toEqual(["seg 08:00–08:55 (1)"]);
+    expect(freed(answer)).toEqual([
+      "seg 08:00–08:55 (1)",
+      "qua 08:00–08:55 (1)",
+    ]);
   });
 });
 
