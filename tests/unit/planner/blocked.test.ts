@@ -277,6 +277,45 @@ describe("the search with the marks", () => {
     expect(answer.freeing!.more).toBe(true);
     expect(freed(answer)).not.toContain("seg e qua 08:00–09:50 (1)");
   });
+  it("says there are no others when the six are all of them", () => {
+    const days = ["2M1", "3M1", "4M1", "5M1", "6M1", "7M1"];
+    const answer = search([course("AAA0001", days)], "234567M1");
+    expect(freed(answer)).toHaveLength(6);
+    expect(answer.freeing!.more).toBe(false);
+  });
+  it("puts first, among the ones with as many hours, the one that gives more schedules", () => {
+    const answer = search(
+      [course("AAA0001", ["2M1", "3M1", "3M1", "3M1"])],
+      "23M1",
+    );
+    expect(freed(answer)).toEqual([
+      "ter 08:00–08:55 (3)",
+      "seg 08:00–08:55 (1)",
+    ]);
+  });
+  it("offers nothing when freeing the hour still gives no schedule", () => {
+    const credits = { min: 12, max: 32 };
+    const answer = search([course("AAA0001", ["2M1"])], "2M1", { credits });
+    expect(answer.freeing!.releases).toEqual([]);
+    expect(answer.freeing!.lost).toEqual([
+      { course: "AAA0001", weeks: [at("2M1")] },
+    ]);
+  });
+  it("stops a long count, and says at least", () => {
+    const hours = ["M1", "M2", "M3", "M4", "T2", "T3", "T4"];
+    const optional = [3, 4, 5, 6, 7, 2].map((day, i) =>
+      course(
+        `BBB000${i}`,
+        hours.map((hour) => `${day}${hour}`),
+      ),
+    );
+    const answer = search([course("AAA0001", ["2M1"]), ...optional], "2M1", {
+      required: ["AAA0001"],
+    });
+    const [release] = answer.freeing!.releases;
+    expect(release).toMatchObject({ week: at("2M1"), complete: false });
+    expect(release.found).toBeGreaterThan(1000);
+  });
   it("keeps a pinned section in, and never asks to free its hour", () => {
     const pinned = { AAA0001: "01" };
     const [first] = list;
