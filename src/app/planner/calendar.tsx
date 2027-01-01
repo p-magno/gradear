@@ -32,7 +32,7 @@ const HOUR_HINT = "hour";
 
 const FREE_TONES: Record<Mark, string> = {
   avoid: "border border-dashed border-mid bg-mid-soft font-medium text-mid",
-  blocked: "border-2 border-bad bg-bad-soft px-1 font-semibold text-bad",
+  blocked: "border-2 border-bad bg-bad-soft px-0.5 font-semibold text-bad",
 };
 const CLASS_TONES: Record<Mark, string> = {
   avoid: "border-2 border-dashed border-mid",
@@ -267,7 +267,7 @@ export function Calendar({
       />
       <div
         ref={grid}
-        className="@container grid gap-0.5 text-xs [--axis:1.8rem] md:gap-1 md:[--axis:2.6rem]"
+        className="@container grid gap-0.5 max-[350px]:gap-x-px text-xs [--axis:1.8rem] md:gap-1 md:[--axis:2.6rem]"
         style={
           {
             gridTemplateColumns: "var(--axis) repeat(6, minmax(0, 1fr))",
