@@ -54,6 +54,8 @@ describe("a provisional code with its official one in the list", () => {
   });
 
   it("finds the very code first, and nothing when neither is loaded", () => {
+    const both = [...read(official), ...read(copy)];
+    expect(findCurriculum(both, PROVISIONAL, LIST)?.code).toBe(PROVISIONAL);
     expect(findCurriculum(read(copy), PROVISIONAL, LIST)?.code).toBe(
       PROVISIONAL,
     );
@@ -119,7 +121,9 @@ describe("the three old versions that were already published", () => {
       );
       const current = currentVersions(versions, 2027, shiftOf);
       expect(
-        versions.map((one) => versionLabel(one, versions, current.has(one.code))),
+        versions.map((one) =>
+          versionLabel(one, versions, current.has(one.code)),
+        ),
       ).toEqual(["9999/1 (atual)", label]);
     },
   );
