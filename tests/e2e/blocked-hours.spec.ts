@@ -165,3 +165,23 @@ test.describe("the arrow in chalk on the calendar", () => {
     await expect(arrow).toHaveCount(0);
   });
 });
+
+test.describe("free hours on the chosen schedule", () => {
+  test.use({ ...PHONE, viewport: { width: 390, height: 844 } });
+
+  test("leaves space beside the mark", async ({ page }) => {
+    await page.goto(`/#${LIST}&s=pronta&${CHOSEN}`);
+    await button(page, "Quarta 16:00").tap();
+    await button(page, "Não posso").tap();
+    const marked = button(page, "Quarta 16:00, não posso");
+    await page.evaluate(() => document.fonts.ready);
+    const margin = await marked.evaluate((square) => {
+      const word = document.createRange();
+      word.selectNodeContents(square);
+      const text = word.getBoundingClientRect();
+      const room = square.getBoundingClientRect();
+      return Math.min(text.left - room.left, room.right - text.right);
+    });
+    expect(margin).toBeGreaterThanOrEqual(4);
+  });
+});

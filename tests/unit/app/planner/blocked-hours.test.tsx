@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import * as blocked from "../../../../src/planner/blocked";
 import { TOUCH_THE_HOUR } from "../../../../src/app/chalk/phrases";
 import { always, course, open } from "../../../fixtures/open-planner";
 
@@ -61,6 +62,20 @@ const both = [CALC, PROG];
 const WEEK = "d=MAT0025,FGA0100&s=semana";
 
 describe("an hour marked “Não posso”", () => {
+  it("moves focus through the marks in the table and back to its tab", async () => {
+    block("2M1 3M1");
+    await open(both, `${WEEK}&e=0.0.1.0.0.0`);
+    await press("Tabela");
+    for (const [remove, next] of [
+      ["Liberar Segunda 08:00–08:55", "Liberar Terça 08:00–08:55"],
+      ["Liberar Terça 08:00–08:55", "Deixar de evitar Quarta 08:00"],
+      ["Deixar de evitar Quarta 08:00", "Tabela"],
+    ]) {
+      button(remove).focus();
+      await press(remove);
+      expect(document.activeElement === button(next)).toBe(true);
+    }
+  });
   it("takes out the sections with a class there, and says how many", async () => {
     await open(both, "d=MAT0025,FGA0100&s=semana&a=MAT0025-02.FGA0100-02");
     expect(said()).toContain("5 grades possíveis");
@@ -237,6 +252,22 @@ describe("the schedule on the screen with a class in the marked hour", () => {
 describe("a pinned section with a class in the marked hour", () => {
   const pinned = "d=MAT0025&c=gama&f=MAT0025-01";
 
+  it("only frees unpinned hours when the search returned no releases", async () => {
+    vi.spyOn(blocked, "freeingOf").mockReturnValue({
+      releases: [],
+      searched: false,
+      more: false,
+      lost: [],
+    });
+    block("2M1 6M3");
+    await open(
+      both,
+      "d=MAT0025,FGA0100&f=MAT0025-01&s=semana&a=MAT0025-01.FGA0100-02",
+    );
+    expect(button("Soltar a turma")).toBeTruthy();
+    await press(/^Liberar [a-z]/);
+    expect(localStorage.getItem("gradear.blocked")).toBe("[1,0,0,0,0,0]");
+  });
   it("stays in the schedules, with a notice and the way to let it go", async () => {
     block("2M1");
     await open([CALC], `${pinned}&s=semana`);
@@ -337,6 +368,24 @@ describe("a required course with no section left", () => {
 describe("the guided path after an hour is marked", () => {
   const path = () => JSON.parse(sessionStorage.getItem("gradear.guide")!);
 
+  it("warns about a kept week opened from the deck", async () => {
+    block("2M1");
+    localStorage.setItem(
+      "gradear.kept",
+      JSON.stringify({ term: "2027.1", weeks: ["MAT0025-01+FGA0100-02"] }),
+    );
+    await open(both, "d=MAT0025,FGA0100&c=gama&s=caminho");
+    await press(/Começar/);
+    await press(/Continuar/);
+    await press(/Ver finalistas/);
+    await screen.findByText(/Pergunta 3 de 3/);
+    await press("1 guardada");
+    expect(
+      within(
+        screen.getByRole("list", { name: "Semanas guardadas" }),
+      ).queryByText(/Tem aula em seg 08:00/),
+    ).toBeTruthy();
+  });
   it("keeps the answers and the screen, and deals the cards again", async () => {
     await open(both, "d=MAT0025,FGA0100&c=gama&s=caminho");
     await press(/Começar/);
