@@ -20,7 +20,7 @@ The owner chose the text of the options on 2026-12-31, after seeing the screens.
 ### What enters
 
 - Every copy without a number enters, always as "unconfirmed", whatever its file says, with the notice the screen already has.
-- An old version enters only when the degree has no version with a number. Two rules were weighed:
+- An old version enters only when the degree has no version with a number, except the three that were already published, below. Two rules were weighed:
   1. **Only when the degree has nothing else, not even a copy.** Fewer options, but História would show only an unconfirmed copy and hide two versions whose hours match.
   2. **When the degree has no version with a number.** Chosen. With today's data the two rules differ only in História and in Comunicação Social - Jornalismo.
 
@@ -54,12 +54,22 @@ The choice is saved as `m=6360-2`. A version without a number needs a value too:
 
 `m=6360-2` is written and read as before. The text of the address is only compared with the curricula that were loaded: nothing is built from it.
 
+### When the official number comes
+
+**Required by the owner:** when a version without a number gets the one of SIGAA, the provisional address and the choice saved on the device must go on opening the same version. How it is done was delegated by the owner, reversible:
+
+- `src/curriculum/official-codes.ts` has one line for each version that got its number, from the provisional code, as the address writes it, to the official one: `"direito-bacharelado-2019.2": "1234/1"`. It starts empty. A test checks the form of every line, but not whether the two codes are the same curriculum.
+- **The order:** the line enters the site before the official number enters the data, or together with it. It stays for good, as old links go on using the code on its left.
+- `findCurriculum` looks for the very code and, if it is not loaded, for its official one. Every screen finds the chosen version there. The address and the saved choice keep the provisional code until the student picks another version.
+- A version whose official one is loaded leaves the list, so the student does not see the same curriculum twice while the data has both. Until then it stays.
+- The three old versions that were on the site before any number, 2019.2 and 2017.1 of História and 2016.1 of Comunicação Social - Jornalismo, stay when another version of the degree appears with a number. They are a fixed list in `src/curriculum/unnumbered.ts`, and not something read from the lines above, so it also holds when the version with the number was never provisional. Each one leaves when its own official code is loaded.
+- What another version replaces is no refusal when it cannot be read. One of those three is, even in a degree that has a number.
+
 ## Consequences
 
 - The field lists the 112 degrees. The 99 that were there keep the same first choice, order and "(atual)"; 39 of them gain copies at the end of the list.
 - If a version leaves the data, its link opens with no degree chosen, and the site does not pick another one in silence. The choice saved in the browser stays as it was, so it opens again if the version comes back.
-- **Required by the owner:** when a version without a number gets the one of SIGAA, the provisional address and the choice saved on the device must go on opening the same version. The correspondence between the provisional code and the official one enters the site before the official number enters the data, or together with it. It is not built yet. `findCurriculum` is the only place that needs to know it, as every screen finds the chosen version there.
-- That correspondence does not cover the three old versions of História and Comunicação Social - Jornalismo when it is another version of the degree that gets a number: the old one then leaves the list, by the rule above, and its link opens with no degree chosen.
+- If the official number enters the data without its line, the copy stays beside it and its link goes on opening the copy, until the copy leaves the data: from then on the link opens with no degree chosen, and the line brings it back.
 - The curriculum in a transcript is still read only by its number, so a student of one of these degrees picks it by hand.
 - A curriculum that still cannot be read is told by the notice that was there, by its degree and term.
 - No copy tells the maximum of hours for a term, so the search uses the published limit, as with no degree chosen, and the screen does not call it the limit of the curriculum (ADR 0067). The three old versions that enter have their own.
