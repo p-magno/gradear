@@ -131,7 +131,6 @@ function HoursToFree({
             {releases.length > 1 ? " um destes horários" : ""}:
           </p>
           <ReleaseButtons options={releases} />
-          {others && <p className="text-sm">{others}</p>}
         </>
       ) : (
         lost.map(({ course, weeks }) => (
@@ -144,6 +143,7 @@ function HoursToFree({
           </div>
         ))
       )}
+      {others && <p className="text-sm">{others}</p>}
     </>
   );
 }
