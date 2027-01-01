@@ -63,39 +63,6 @@ function checked(value: unknown): { equivalencesCheckedAt?: string } {
     : {};
 }
 
-type Equivalences = Pick<
-  CatalogCourse,
-  "equivalents" | "equivalencesCheckedAt"
->;
-
-/**
- * TEMPORARY: delete it, with its use below and its tests, when p-magno/gradear-dados#165 is
- * published. UnB's list of 2022-03-28 takes FAR0177 alone for FCE0256 and FAR0004 alone for
- * FCE0370; this is what SIGAA said on 2026-12-29, the same that pull request brings (ADR 0036).
- */
-const READ_ON_SIGAA: ReadonlyMap<string, Equivalences> = new Map(
-  [
-    ["FCE0256", "FCE0932"],
-    ["FCE0370", "FCE0936"],
-  ].map(([code, own]) => [
-    code,
-    {
-      equivalents: [["FAR0004", "FAR0172", "FAR0177"], [own]],
-      equivalencesCheckedAt: "2026-12-29",
-    },
-  ]),
-);
-
-/** What the data says it checked always wins over what is written here. */
-function equivalences(
-  code: string,
-  entry: Record<string, unknown> | null,
-): Equivalences {
-  const day = checked(entry?.equivalencesCheckedAt);
-  const held = day.equivalencesCheckedAt ? undefined : READ_ON_SIGAA.get(code);
-  return held ?? { equivalents: alternatives(entry?.equivalents), ...day };
-}
-
 function readVerified(value: unknown): CatalogVerified | null {
   const verified = record(value);
   const [title, publisher, url, checkedAt] = [
@@ -157,8 +124,9 @@ export function readCatalog(data: unknown): Catalog {
         code,
         name: titleCase(name),
         unit: text(entry?.unit),
-        ...equivalences(code, entry),
+        equivalents: alternatives(entry?.equivalents),
         prerequisites: alternatives(entry?.prerequisites),
+        ...checked(entry?.equivalencesCheckedAt),
       });
     }
   }
@@ -171,8 +139,9 @@ export function readCatalog(data: unknown): Catalog {
       code,
       name: titleCase(text(course.name) ?? code),
       unit: text(course.unit),
-      ...equivalences(code, course),
+      equivalents: alternatives(course.equivalents),
       prerequisites: alternatives(course.prerequisites),
+      ...checked(course.equivalencesCheckedAt),
     });
   }
   return { source: readSource(record(record(data)?.catalog)?.source), courses };

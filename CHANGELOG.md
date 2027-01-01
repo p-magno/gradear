@@ -84,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The equivalences of Farmacologia (FCE0256) and Farmacologia Clínica (FCE0370) come from the published data again, like those of every other course, and no longer from the site itself. Nothing changes on the screen (ADR 0036).
 - Schedule searches follow the credit limit per semester of the chosen curriculum, no longer 32 for everyone; when the degree or its limit is not known, the highest published limit applies. Saved and shared schedules still open above the limit. Eight terms of Medicina that had no schedule now have one (#277, ADR 0067).
 - Four sentences in the spirit of "ACHOOU!": "ABRIU TURMA!" on the first visit that shows a new section (ADR 0063), "PEGOU TUDO!" when the last granted section is marked (ADR 0038), "Copiado! Agora é no SIGAA." after a copy, and "Embaralhando as grades…" while the schedules are counted (ADR 0043).
 - The last screen says "ACHOOU!" to who has just chosen a schedule, and "Grade escolhida", its name in the menu, to who opens it again. It was "É esta" for both (ADR 0043).

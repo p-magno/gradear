@@ -37,6 +37,8 @@ SIGAA, read on 2026-12-29, no longer accepts two equivalences of the 2022 list t
 
 Asked for by the coordinating agent, reversible. The owner's review is pending.
 
+**Removed on 2027-01-01:** p-magno/gradear-dados#165 is published, so `READ_ON_SIGAA` and its tests are gone, and the two courses come from the overlay like every other one. Read with the data of that day, the catalogue is the same with and without the exception. A test goes from the overlay to what the site reads.
+
 ## Considered Options
 
 - **Overlay file `data/catalog/verified.json` in `gradear-dados` (chosen):** separates official open data from manual SIGAA checks, keeps provenance and dates per course, and requires no site code change to add future degree checks.
