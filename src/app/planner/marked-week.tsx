@@ -1,3 +1,4 @@
+import type { WeekMask } from "../../engine/week-mask";
 import { type ReactNode, useState } from "react";
 import { blocksIn, clashes } from "../../engine/week-mask";
 import { conflictOf } from "../../planner/blocked";
@@ -11,8 +12,8 @@ import { Week } from "./week";
 import { useWorkspace } from "./workspace";
 
 /** What to do when the open Schedule has a class where the student cannot be. */
-function WhatNow() {
-  const { conflict, schedules, plan, searching, choose } = useWorkspace();
+function WhatNow({ others }: { others: WeekMask }) {
+  const { schedules, plan, searching, choose } = useWorkspace();
   const best = schedules.at(0);
   if (searching) return <p>Procurando outra grade…</p>;
   if (plan && best) {
@@ -39,7 +40,7 @@ function WhatNow() {
       </p>
       {/* Without its own hours in the way, this same schedule fits. */}
       <ReleaseButtons
-        options={releases.length > 0 ? releases : [{ week: conflict }]}
+        options={releases.length > 0 ? releases : [{ week: others }]}
       />
     </>
   );
@@ -85,7 +86,7 @@ function ConflictNotice() {
       {/* Another schedule would have the same pinned section. */}
       {blocksIn(others) > 0 && (
         <div className="mt-2 space-y-2">
-          <WhatNow />
+          <WhatNow others={others} />
         </div>
       )}
     </div>

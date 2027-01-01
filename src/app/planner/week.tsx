@@ -68,6 +68,8 @@ export function Week({
   const [view, setView] = useState<View>("calendar");
   const classes = classesOf(picks, names, looks);
   const grid = useRef<HTMLDivElement>(null);
+  const active = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const marks = { classes, avoid, blocked, onMark };
   return (
     <div>
@@ -82,6 +84,7 @@ export function Week({
               key={id}
               type="button"
               data-tour={id === "record" ? "disc" : undefined}
+              ref={view === id ? active : undefined}
               aria-pressed={view === id}
               onClick={() => setView(id)}
               className="min-h-11 rounded-[9px] px-3.5 text-[13px] font-bold text-ink-muted aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm md:min-h-9"
@@ -100,11 +103,20 @@ export function Week({
       )}
       {view !== "calendar" && children}
       {view !== "record" && (
-        <MarkedHours
-          {...marks}
-          // The hour it was about takes the focus, when the calendar is there.
-          onGone={({ day, first }) => focusSlot(grid, { day, block: first })}
-        />
+        <div ref={list}>
+          <MarkedHours
+            {...marks}
+            onGone={({ day, first }, index) => {
+              if (grid.current) return focusSlot(grid, { day, block: first });
+              const buttons = list.current?.querySelectorAll("button");
+              (
+                buttons?.[index] ??
+                buttons?.[index - 1] ??
+                active.current
+              )?.focus();
+            }}
+          />
+        </div>
       )}
     </div>
   );

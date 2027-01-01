@@ -41,13 +41,13 @@ export function MarkedHours({
   blocked: WeekMask;
   onMark: OnMark;
   /** The touched one left the list: the focus needs another place. */
-  onGone: (span: TimeSpan) => void;
+  onGone: (span: TimeSpan, index: number) => void;
 }) {
   const cannot = spansOf(meetingsOf(blocked));
   const unwanted = meetingsOf(avoid);
-  function letGo(span: TimeSpan) {
+  function letGo(span: TimeSpan, index: number) {
     flushSync(() => onMark(blocksOf(span), null));
-    onGone(span);
+    onGone(span, index);
   }
   return (
     <>
@@ -55,12 +55,12 @@ export function MarkedHours({
         <div className="mt-3 text-sm">
           <p className="font-medium">Você não pode</p>
           <ul aria-label="Você não pode" className="mt-1 flex flex-wrap gap-2">
-            {cannot.map((span) => (
+            {cannot.map((span, index) => (
               <li key={`${span.day}-${span.first}`}>
                 <button
                   type="button"
                   aria-label={`Liberar ${hoursOf(span)}`}
-                  onClick={() => letGo(span)}
+                  onClick={() => letGo(span, index)}
                   className={`${CHIP} border border-bad bg-bad-soft text-bad`}
                 >
                   {hoursOf(span)}
@@ -79,7 +79,7 @@ export function MarkedHours({
             aria-label="Você quer evitar"
             className="mt-1 flex flex-wrap gap-2"
           >
-            {unwanted.map((meeting) => {
+            {unwanted.map((meeting, index) => {
               const { day, block, starts } = meeting;
               const span = { ...meeting, first: block, last: block };
               const name = `${DAY_NAMES[day]} ${starts}`;
@@ -88,7 +88,7 @@ export function MarkedHours({
                   <button
                     type="button"
                     aria-label={`Deixar de evitar ${name}`}
-                    onClick={() => letGo(span)}
+                    onClick={() => letGo(span, cannot.length + index)}
                     className={`${CHIP} border border-dashed border-mid bg-mid-soft text-mid`}
                   >
                     {name}

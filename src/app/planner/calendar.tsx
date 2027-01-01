@@ -32,7 +32,7 @@ const HOUR_HINT = "hour";
 
 const FREE_TONES: Record<Mark, string> = {
   avoid: "border border-dashed border-mid bg-mid-soft font-medium text-mid",
-  blocked: "border-2 border-bad bg-bad-soft font-semibold text-bad",
+  blocked: "border-2 border-bad bg-bad-soft px-1 font-semibold text-bad",
 };
 const CLASS_TONES: Record<Mark, string> = {
   avoid: "border-2 border-dashed border-mid",

@@ -73,6 +73,7 @@ export function Guide() {
   const {
     request,
     unblocked,
+    blocked,
     choices,
     choose,
     go,
@@ -455,6 +456,7 @@ export function Guide() {
           looks={looks}
           reviews={reviewsPublished ? reviews : undefined}
           professors={professors}
+          blocked={blocked}
           onDrop={drop}
           onPick={(id) => {
             setShowKept(false);
