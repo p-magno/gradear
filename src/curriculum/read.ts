@@ -1,11 +1,13 @@
 import { titleCase } from "../adapters/unb/offering";
+import { OFFICIAL_CODES, type OfficialCodes } from "./official-codes";
 import {
   type Unnumbered,
+  codeOfRefused,
   identityOf,
   isNumberedCode,
   isOldCode,
   newestUnnumbered,
-  numberedDegrees,
+  replacedIn,
   withoutReplacedVersions,
 } from "./unnumbered";
 
@@ -165,9 +167,13 @@ function itemsOf(data: unknown) {
  * Reads what `scripts/fetch-data.mts` put in curricula.json. What is not a Curriculum is left
  * out, and no file at all gives an empty list, which the screen tells apart from "not loaded".
  */
-export function readCurricula(data: unknown): Curriculum[] {
+export function readCurricula(
+  data: unknown,
+  official: OfficialCodes = OFFICIAL_CODES,
+): Curriculum[] {
   return withoutReplacedVersions(
     itemsOf(data).flatMap(({ curriculum }) => curriculum ?? []),
+    official,
   ).sort((a, b) => a.degree.localeCompare(b.degree, "pt-BR") || newest(a, b));
 }
 
@@ -193,24 +199,34 @@ export function curriculumCodeIn(text: string | undefined): string | undefined {
   return found ? `${found[1]}/${found[2]}` : undefined;
 }
 
+/**
+ * The Curriculum with this very code, else the one with the official code that took its place: a
+ * link or a choice saved with a provisional code goes on opening the same version (ADR 0066).
+ */
 export function findCurriculum(
   curricula: readonly Curriculum[],
   code: string | null | undefined,
+  official: OfficialCodes = OFFICIAL_CODES,
 ): Curriculum | undefined {
-  return code
-    ? curricula.find((curriculum) => curriculum.code === code)
-    : undefined;
+  if (!code) return undefined;
+  const withCode = (wanted: string | undefined) =>
+    curricula.find((curriculum) => curriculum.code === wanted);
+  return withCode(code) ?? withCode(official.get(code));
 }
 
 /**
  * The curricula the file has but this reader refused, so the screen can say so: by the code when it
- * is one the student knows, else by the degree and the term. An old version of a degree that has
- * one with a number would be left out anyway, so it is no refusal.
+ * is one the student knows, else by the degree and the term. One that another version replaces would
+ * be left out anyway, so it is no refusal.
  */
-export function refusedIn(data: unknown): string[] {
+export function refusedIn(
+  data: unknown,
+  official: OfficialCodes = OFFICIAL_CODES,
+): string[] {
   const items = itemsOf(data);
-  const numbered = numberedDegrees(
+  const isReplaced = replacedIn(
     items.flatMap(({ curriculum }) => curriculum ?? []),
+    official,
   );
   return items.flatMap(({ entry, curriculum }) => {
     if (typeof entry?.code !== "string" || curriculum) return [];
@@ -218,7 +234,8 @@ export function refusedIn(data: unknown): string[] {
     if (isNumberedCode(code)) return [code];
     const degree =
       typeof entry.degree === "string" ? titleCase(entry.degree) : "";
-    if (isOldCode(code) && numbered.has(degree)) return [];
+    const here = codeOfRefused(code, effectiveFrom) ?? "";
+    if (isReplaced(here, degree, isOldCode(code))) return [];
     const term = identityOf(code, effectiveFrom)?.unnumbered?.term;
     return [[degree || "sem nome", term].filter(Boolean).join(" ")];
   });

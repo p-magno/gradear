@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- When a curriculum without a number gets the one of SIGAA, the links and the choices saved with its provisional code will open the official one. The list that says which is which, `src/curriculum/official-codes.ts`, starts empty, so nothing changes on the screen now (ADR 0066).
 - The 13 degrees that were missing from the field "Curso", such as Direito, Psicologia and Ciência da Computação, are there now. A curriculum without the number of SIGAA is named by its term, as in "2019.2 bacharelado", with the notice that it is not confirmed, and never gets "(atual)" (ADR 0066).
 - The record has a tone arm: it lands when "Tocar a grade" plays, goes in a little each day and rests at the end, and on a computer a click on it plays the week too. Two chalk arrows point to what the student has not used yet, from the week to "Disco" ("ouça a sua grade") and from there to the arm ("toque no braço e ouça"). Each one goes away for good after the first use, kept on the device only. "Tocar a grade" and the days of the week come right below the record (ADR 0068).
 - "Meu curso" writes "diurno" or "noturno" beside the code of the curriculum when an official document of UnB confirms it, and puts "(atual)" on the newest version of each shift: in Administração, "8117/1 diurno (atual)" and "8150/1 noturno (atual)". The version chosen by the name of the degree does not change (ADR 0065).
