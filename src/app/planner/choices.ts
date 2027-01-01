@@ -163,7 +163,7 @@ function readAlternative(value: string): string | null {
   return codes.every((code) => ALTERNATIVE.test(code)) ? codes.join("+") : null;
 }
 
-/** Only the form is checked here: the text counts when a loaded Curriculum has exactly this code. */
+/** Only the form is checked here: the text counts when `findCurriculum` finds a loaded one for it. */
 function readCurriculum(value: string): string | null {
   const [, degree, version] = CURRICULUM.exec(value) ?? [];
   if (degree) return `${degree}/${version}`;

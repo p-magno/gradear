@@ -1,3 +1,4 @@
+import { OFFICIAL_CODES, type OfficialCodes } from "./official-codes";
 import { type Curriculum } from "./read";
 
 /**
@@ -60,27 +61,56 @@ export function identityOf(
   };
 }
 
-/** The degrees that have at least one version with the number of SIGAA. */
-export function numberedDegrees(
-  curricula: readonly Curriculum[],
-): ReadonlySet<string> {
-  return new Set(
-    curricula
-      .filter(({ unnumbered }) => !unnumbered)
-      .map(({ degree }) => degree),
+/**
+ * The old versions that were on the site before any other of their degree had a number: links and
+ * choices saved with them must go on opening, so a numbered version does not take them out.
+ */
+const PUBLISHED_OLD: readonly string[] = [
+  "3417-antiga-2-2019.2",
+  "3476-antiga-2-2017.1",
+  "8311-antiga-2-2016.1",
+];
+
+/** The code here of an item nobody could read: one of those three is known even without its term. */
+export function codeOfRefused(
+  code: string,
+  effectiveFrom: unknown,
+): string | undefined {
+  const [, degree, version] = OLD.exec(code) ?? [];
+  return (
+    identityOf(code, effectiveFrom)?.code ??
+    PUBLISHED_OLD.find((published) =>
+      published.startsWith(`${degree}-antiga-${version}-`),
+    )
   );
 }
 
 /**
- * An old version only enters a degree with no version that has the number of SIGAA: where there is
- * one, the old one was replaced and would only be one more to pick by mistake (ADR 0066).
+ * Tells which versions without a number another one replaces, among the curricula that were read
+ * (ADR 0066): the one whose official code is there, and an old version, other than the three above,
+ * of a degree that has any with the number of SIGAA.
  */
+export function replacedIn(
+  curricula: readonly Curriculum[],
+  official: OfficialCodes,
+) {
+  const numbered = curricula.filter(({ unnumbered }) => !unnumbered);
+  const codes = new Set(numbered.map(({ code }) => code));
+  const degrees = new Set(numbered.map(({ degree }) => degree));
+  return (code: string, degree: string, old: boolean): boolean =>
+    codes.has(official.get(code) ?? "") ||
+    (old && degrees.has(degree) && !PUBLISHED_OLD.includes(code));
+}
+
+/** Leaves out what would only be one more to pick by mistake, or the same curriculum twice. */
 export function withoutReplacedVersions(
   curricula: readonly Curriculum[],
+  official: OfficialCodes = OFFICIAL_CODES,
 ): Curriculum[] {
-  const numbered = numberedDegrees(curricula);
+  const isReplaced = replacedIn(curricula, official);
   return curricula.filter(
-    ({ degree, unnumbered }) => !unnumbered?.old || !numbered.has(degree),
+    ({ code, degree, unnumbered }) =>
+      !unnumbered || !isReplaced(code, degree, unnumbered.old),
   );
 }
 
