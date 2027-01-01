@@ -35,7 +35,20 @@ const course = (code: string, meetingTimes: string, campus: string) => ({
   ],
 });
 
-/** The public file of today: the list of 2022 for the two courses, which nobody offers. */
+const ALL_THREE = ["FAR0004", "FAR0172", "FAR0177"];
+
+/** What was read on SIGAA, over the list of 2022 that still takes one course alone. */
+const checked = (code: string, own: string) => ({
+  code,
+  name: `NOME ${code}`,
+  unit: "UNIDADE",
+  hours: 60,
+  equivalents: [ALL_THREE, [own]],
+  expression: "",
+  checkedAt: "2026-12-29",
+});
+
+/** The public file as the build writes it, with both layers of the catalogue. */
 function published() {
   const offering = sampleOf("offering");
   offering.courses = [
@@ -55,7 +68,21 @@ function published() {
     component("FAR0177", [["FCE0256"]]),
     component("FCE0001", []),
   ];
-  return { sample: true, ...publishCatalog(offering, file), reviews: [] };
+  const verified = {
+    schemaVersion: 1,
+    university: "unb",
+    source: {
+      title: "Consulta pública de componentes curriculares (SIGAA)",
+      publisher: "Universidade de Brasília",
+      url: "https://sigaa.unb.br/sigaa/public/componentes/busca_componentes.jsf",
+    },
+    components: [checked("FCE0256", "FCE0932"), checked("FCE0370", "FCE0936")],
+  };
+  return {
+    sample: true,
+    ...publishCatalog(offering, file, verified),
+    reviews: [],
+  };
 }
 
 function spawn(): Worker {

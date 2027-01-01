@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readCatalog } from "../../../src/adapters/unb/catalog";
 import { publishCatalog } from "../../../scripts/publish-catalog.mts";
 
 const source = {
@@ -377,4 +378,32 @@ describe("publishCatalog", () => {
       withoutVerified,
     );
   });
+});
+
+describe("the equivalences checked on SIGAA, from the data to the site", () => {
+  const ALL_THREE = ["FAR0004", "FAR0172", "FAR0177"];
+
+  // The two courses the site wrote by hand for a few days (ADR 0036).
+  it.each([
+    ["FCE0256", "FAR0177", "FCE0932"],
+    ["FCE0370", "FAR0004", "FCE0936"],
+  ])(
+    "%s takes what the data checked, and no longer %s alone, offered or only cited",
+    (code, old, own) => {
+      const open = file(component(code, { equivalents: [[old]] }));
+      const checked = verifiedFile(
+        verifiedComponent(code, {
+          equivalents: [ALL_THREE, [own]],
+          checkedAt: "2026-12-29",
+        }),
+      );
+      for (const codes of [[code], []]) {
+        const published = publishCatalog(offering(...codes), open, checked);
+        expect(readCatalog(published).courses.get(code)).toMatchObject({
+          equivalents: [ALL_THREE, [own]],
+          equivalencesCheckedAt: "2026-12-29",
+        });
+      }
+    },
+  );
 });
