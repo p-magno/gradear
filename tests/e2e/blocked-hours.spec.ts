@@ -166,22 +166,28 @@ test.describe("the arrow in chalk on the calendar", () => {
   });
 });
 
-test.describe("free hours on the chosen schedule", () => {
-  test.use({ ...PHONE, viewport: { width: 390, height: 844 } });
+for (const width of [320, 390]) {
+  test.describe(`free hours on the chosen schedule at ${width}px`, () => {
+    test.use({ ...PHONE, viewport: { width, height: 844 } });
 
-  test("leaves space beside the mark", async ({ page }) => {
-    await page.goto(`/#${LIST}&s=pronta&${CHOSEN}`);
-    await button(page, "Quarta 16:00").tap();
-    await button(page, "Não posso").tap();
-    const marked = button(page, "Quarta 16:00, não posso");
-    await page.evaluate(() => document.fonts.ready);
-    const margin = await marked.evaluate((square) => {
-      const word = document.createRange();
-      word.selectNodeContents(square);
-      const text = word.getBoundingClientRect();
-      const room = square.getBoundingClientRect();
-      return Math.min(text.left - room.left, room.right - text.right);
+    test("centers the mark with room on both sides", async ({ page }) => {
+      await page.goto(`/#${LIST}&s=pronta&${CHOSEN}`);
+      await button(page, "Quarta 16:00").tap();
+      await button(page, "Não posso").tap();
+      const marked = button(page, "Quarta 16:00, não posso");
+      await page.evaluate(() => document.fonts.ready);
+      for (const font of ["", "Verdana, sans-serif"]) {
+        const [left, right] = await marked.evaluate((square, family) => {
+          square.style.fontFamily = family;
+          const word = document.createRange();
+          word.selectNodeContents(square);
+          const text = word.getBoundingClientRect();
+          const room = square.getBoundingClientRect();
+          return [text.left - room.left, room.right - text.right];
+        }, font);
+        expect(Math.min(left, right)).toBeGreaterThanOrEqual(4);
+        expect(Math.abs(left - right)).toBeLessThan(1);
+      }
     });
-    expect(margin).toBeGreaterThanOrEqual(4);
   });
-});
+}
