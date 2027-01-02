@@ -97,6 +97,7 @@ describe("CourseIcon", () => {
     ["IFD0031", "TERMODINÂMICA E FÍSICA ESTATÍSTICA", "Física"],
     ["MUS0102", "HARMONIA SUPERIOR 1", "Música"],
     ["IDA0001", "PRÁTICAS MUSICAIS DA CULTURA 4", "Música"],
+    ["MTC0149", "FUNDAMENTOS DA LINGUAGEM MUSICAL NA EDUCAÇÃO", "Música"],
     ["FGA0146", "QUALQUER NOME", "Estruturas 1"],
   ])("draws %s %s as %s", (code, name, drawing) => {
     expect(drawingOf(code, name)?.name).toBe(drawing);
@@ -106,10 +107,17 @@ describe("CourseIcon", () => {
     ["ADM0001", "PROJETO DE PESQUISA EM ADMINISTRAÇÃO", "Pesquisa"],
     ["CIC0001", "METODOLOGIA CIENTÍFICA", "Pesquisa"],
     ["DAN0001", "MÉTODOS E TÉCNICAS EM ANTROPOLOGIA SOCIAL", "Pesquisa"],
+    ["MUS0003", "INTRODUÇÃO À PESQUISA EM MÚSICA", "Pesquisa"],
     ["FDD0001", "ESTÁGIO 1", "Estágio"],
     ["HIS0001", "LABORATÓRIO DE ENSINO DE HISTÓRIA (ESTÁGIO)", "Estágio"],
+    ["MUS0262", "ESTÁGIO SUPERVISIONADO EM MÚSICA 1", "Estágio"],
     ["ENM0001", "PROJETO DE GRADUAÇÃO 1", "Conclusão de curso"],
     ["CEN0001", "DIPLOMAÇÃO EM INTERPRETAÇÃO TEATRAL", "Conclusão de curso"],
+    [
+      "IDA0436",
+      "SEMINÁRIO PRESENCIAL DE CONCLUSÃO DE CURSO",
+      "Conclusão de curso",
+    ],
     ["ENE0001", "LABORATÓRIO DE REDES", "Laboratório"],
     ["IQD0001", "QUÍMICA ORGÂNICA EXPERIMENTAL", "Laboratório"],
     ["HIS0002", "TÓPICOS ESPECIAIS EM HISTÓRIA MEDIEVAL", "Seminário"],
@@ -117,9 +125,11 @@ describe("CourseIcon", () => {
     ["MUS0001", "PRÁTICA DE ORQUESTRA 1", "Câmara"],
     ["MUS0002", "LABORATÓRIO ORQUESTRAL 1", "Câmara"],
     ["MUS0003", "CANTO CORAL 2", "Câmara"],
+    ["MUS0129", "MÚSICA DE CÂMARA 1", "Câmara"],
     ["MTC0001", "DIDÁTICA FUNDAMENTAL", "Ensino"],
     ["IFD0001", "METODOLOGIA DO ENSINO DE FÍSICA", "Ensino"],
-    ["TEL0001", "LABORATÓRIO 3 ENSINO DE LITERATURA", "Ensino"],
+    ["ICB0040", "LABORATÓRIO DE ENSINO DE CIÊNCIAS", "Ensino"],
+    ["LIP0120", "ABORDAGENS, MÉTODOS E TÉCNICAS DO ENSINO DE PBSL", "Ensino"],
     ["FAV0001", "PRODUÇÃO DE AVES E SUÍNOS", "Criação animal"],
     ["PRO0001", "PROJETO DE URBANISMO 1", "Urbanismo"],
     ["ICH0001", "GEOGRAFIA DAS CIDADES", "Urbanismo"],
@@ -138,20 +148,38 @@ describe("CourseIcon", () => {
     ["DAP0001", "PRÉ-PROJETO EXPERIMENTAL", "Cinema"],
     ["ECL0001", "DELINEAMENTO EXPERIMENTAL", "Ambiente"],
     ["LIP0001", "LABORATÓRIO DE GRAMÁTICA", "Linguística"],
+    ["CCA0174", "LABORATÓRIO CONTÁBIL", "Contabilidade"],
+    ["ECO0006", "LABORATÓRIO DE ECONOMETRIA", "Economia"],
+    ["FCE0784", "LABORATÓRIO DE ATIVIDADES 1: PRÁTICAS EXPRESSIVAS", "Saúde"],
+    ["DAP0128", "LABORATÓRIO EM PUBLICIDADE E PROPAGANDA", "Cinema"],
     ["CEN0002", "INTERPRETAÇÃO TEATRAL 1", "Teatro"],
     ["DAP0002", "MARKETING EM PUBLICIDADE E PROPAGANDA", "Cinema"],
     ["ENE0002", "ELETRICIDADE BÁSICA", "Circuitos"],
     ["MUS0006", "INSTRUMENTAÇÃO E ORQUESTRAÇÃO 1", "Música"],
-    // Sanitation of a town is not town planning.
+    // Sanitation, biology, or the degree name alone is not town planning.
     ["ENC0002", "SISTEMAS DE DRENAGEM URBANA", "Estruturas"],
     ["ENC0003", "RESÍDUOS SÓLIDOS URBANOS", "Estruturas"],
+    ["ENC0007", "TRATAMENTO DE ÁGUAS RESIDUÁRIAS URBANAS", "Estruturas"],
+    ["ZOO0005", "BIODIVERSIDADE URBANA", "Zoologia"],
+    [
+      "PRO0062",
+      "INVENÇÕES E PATENTES EM ARQUITETURA E URBANISMO",
+      "Arquitetura",
+    ],
+    [
+      "TAU0007",
+      "ARQUITERURA E URBANISMO DA SOCIEDADE INDUSTRIAL",
+      "Arquitetura",
+    ],
+    // Theory courses in law are not legal practice.
+    ["FDD0017", "TEORIA GERAL DO PROCESSO 1", "Direito"],
+    ["FDD0165", "TEORIA GERAL DO DIREITO PENAL", "Direito"],
     // Themes that only count in their own units.
     ["ADM0002", "GESTÃO DE CONJUNTOS", "Administração"],
     ["DIN0001", "ANIMAÇÃO COM ANIMAIS", "Interação"],
     ["ENC0001", "PROCESSOS CONSTRUTIVOS", "Estruturas"],
     // Picked by code or by name before: the theme does not take over.
     ["FGA0146", "ESTÁGIO EM PESQUISA", "Estruturas 1"],
-    ["MUS0007", "MÚSICA DE CÂMARA 1", "Música"],
     ["EST0001", "PESQUISA EM ESTATÍSTICA", "Estatística"],
     ["FMD0018", "PESQUISA EM CLÍNICA MÉDICA", "Clínica"],
     ["ENF0003", "ESTÁGIO EM ENFERMAGEM", "Enfermagem"],
@@ -166,9 +194,10 @@ describe("CourseIcon", () => {
 
   it("has every drawing the units and the rules ask for, and uses all of them", () => {
     // Only the tables: the code below them holds no drawing name, and a mutation run rewrites it.
-    const [source] = readFileSync("src/app/icons/subjects.ts", "utf8").split(
-      "const plain",
-    );
+    const [source, code] = readFileSync(
+      "src/app/icons/subjects.ts",
+      "utf8",
+    ).split("const plain");
     const asked = new Set(
       [...source.matchAll(/"(\p{Lu}\p{Ll}[^"]+)"/gu)].map(([, name]) => name),
     );
@@ -177,6 +206,7 @@ describe("CourseIcon", () => {
     expect(
       ATLAS.filter(({ codes, name }) => !codes.length && !asked.has(name)),
     ).toEqual([]);
+    expect(ATLAS.filter(({ name }) => code.includes(`"${name}"`))).toEqual([]);
   });
 
   it("reads the name of the course from the offer", () => {
