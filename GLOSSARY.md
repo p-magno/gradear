@@ -79,8 +79,12 @@ A set of **Sections**, at most one per **Pending course**, that breaks no **Hard
 _Avoid_: timetable, grade, combination
 
 **Hard constraint**:
-A rule whose violation makes a **Schedule** impossible: a time clash, a **Campus travel conflict**, credits outside the allowed range, an unmet prerequisite, or a **Course** already passed.
+A rule whose violation makes a **Schedule** impossible: a time clash, a **Campus travel conflict**, credits outside the allowed range, an unmet prerequisite, a **Course** already passed, or a class at a **Blocked hour**.
 _Avoid_: filter
+
+**Blocked hour**:
+An hour of the week the **Student** marks as impossible (UI: *não posso*). The **Sections** with class at it leave the search, except a pinned one. The mark stays on the device. An hour to avoid (UI: *evitar*) is a **Criterion**.
+_Avoid_: unavailable slot, busy hour
 
 **Campus travel conflict**:
 Two consecutive **Meeting times** on different **Campuses** without enough time to travel between them.

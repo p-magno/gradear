@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import { KNOWN_CAMPUSES } from "../../adapters/unb/campus";
 import { NO_CONTEXT } from "../../criteria/criteria";
+import { blocksIn } from "../../engine/week-mask";
 import type { Plan } from "../../planner/plan";
 import { twinsOf } from "../../planner/same-times";
 import { CampusPanel } from "../entry/campus-panel";
@@ -27,6 +28,8 @@ import { Compare } from "./compare";
 import { CoursePicker } from "./course-picker";
 import { ExportButtons } from "./export-buttons";
 import { campusName, plural } from "../../text/format";
+import { MarkedWeek } from "./marked-week";
+import { PinnedNotice } from "./pinned-notice";
 import { Priorities } from "./priorities";
 import { ScheduleList, scheduleKey } from "./schedule-list";
 import { BrandMark } from "./brand-mark";
@@ -35,7 +38,6 @@ import { SectionDetails } from "./section-details";
 import { TranscriptPanel } from "./transcript-panel";
 import { useTerm } from "./use-term";
 import { TOO_MANY_WEEKS, WayOut } from "./way-out";
-import { Week } from "./week";
 import { KEPT, WorkspaceProvider, useWorkspace } from "./workspace";
 
 export function Planner({ spawn }: { spawn?: () => Worker }) {
@@ -106,10 +108,17 @@ function Notices({ wayOut = true }: { wayOut?: boolean }) {
     missing,
     stranded,
     crowded,
+    emptied,
+    onlyFull,
+    panel,
+    open,
+    conflict,
     elsewhere,
     chooseCampuses,
   } = useWorkspace();
   const { campuses } = choices;
+  /** The notice under the calendar already says how to get out of it. */
+  const toldBelow = panel === "week" && !!open && blocksIn(conflict) > 0;
   return (
     <>
       <LostSavedNotice />
@@ -130,6 +139,24 @@ function Notices({ wayOut = true }: { wayOut?: boolean }) {
           pense em outra disciplina para o lugar.
         </p>
       )}
+      {onlyFull.length > 0 && (
+        <p className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid">
+          Nos horários em que você pode, só há turma lotada:{" "}
+          {onlyFull.map(({ code }) => code).join(", ")}. Continuam na busca, mas
+          pense em outra disciplina ou libere um horário.
+        </p>
+      )}
+      {emptied.some((w) => !w.required) && (
+        <p className="mt-3 rounded-card bg-mid-soft p-3 text-sm text-mid">
+          Sem turma nos horários em que você pode:{" "}
+          {emptied
+            .filter((w) => !w.required)
+            .map(({ code }) => code)
+            .join(", ")}
+          . Essas disciplinas ficam fora das grades.
+        </p>
+      )}
+      <PinnedNotice />
       {stranded.length > 0 && (
         <div
           role="alert"
@@ -171,6 +198,7 @@ function Notices({ wayOut = true }: { wayOut?: boolean }) {
         </p>
       )}
       {wayOut &&
+        !toldBelow &&
         request &&
         !searching &&
         plan?.complete &&
@@ -207,6 +235,8 @@ function Panels() {
     names,
     looks,
     request,
+    unblocked,
+    avoid,
     plan,
     searching,
     failed,
@@ -225,7 +255,7 @@ function Panels() {
     degree,
     locked,
   } = useWorkspace();
-  const { wanted, avoid, tiers, shift, pinned, favourites, campuses } = choices;
+  const { wanted, tiers, shift, pinned, favourites, campuses } = choices;
   const { professors } = choices;
   const Own = OWN_PANELS[panel];
   const titles: Partial<Record<Panel, string>> = {
@@ -477,12 +507,7 @@ function Panels() {
           >
             <AvoidedNotice names={avoidedIn(open.picks, professors)} />
             <div className="rounded-card border border-line p-2 md:p-4">
-              <Week
-                picks={open.picks}
-                names={names}
-                looks={looks}
-                avoid={avoid}
-                onAvoid={(next) => choose({ avoid: next })}
+              <MarkedWeek
                 record={
                   <ScoreRecord
                     picks={open.picks}
@@ -513,7 +538,7 @@ function Panels() {
                 twins={(section) =>
                   twinsOf(
                     section,
-                    request?.candidates.flatMap((c) => c.sections) ?? [],
+                    unblocked?.candidates.flatMap((c) => c.sections) ?? [],
                   )
                 }
                 onPin={(course, id) =>
@@ -571,14 +596,16 @@ function FavouriteButton({
   );
 }
 
-function summary({ found, complete }: Plan, shown: number): string {
+function summary({ found, complete, freeing }: Plan, shown: number): string {
   if (!complete) {
     return found === 0
       ? TOO_MANY_WEEKS
       : `${plural(found, "grade vista", "grades vistas")}, e pode haver mais. Estas são as ${shown} melhores até aqui.`;
   }
   if (found === 0) {
-    return "Nenhuma grade possível com todas as obrigatórias.";
+    return freeing?.releases.length
+      ? "Nenhuma grade possível nos horários em que você pode."
+      : "Nenhuma grade possível com todas as obrigatórias.";
   }
   const possible = plural(found, "grade possível", "grades possíveis");
   return found > shown

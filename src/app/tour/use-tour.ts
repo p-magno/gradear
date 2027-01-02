@@ -16,7 +16,7 @@ export function useTour() {
     maxCredits,
     reviews,
     reviewsPublished,
-    request,
+    unblocked,
     choices,
     choose,
     chooseWanted,
@@ -72,7 +72,7 @@ export function useTour() {
   function move(step: number) {
     if (!now || !STEPS[step]) return;
     setTour({ ...now, step });
-    if (STEPS[step].deck) openOnDeck(offerOf(offering, request?.candidates));
+    if (STEPS[step].deck) openOnDeck(offerOf(offering, unblocked?.candidates));
     go(STEPS[step].panel);
   }
   /**

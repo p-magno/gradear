@@ -9,7 +9,9 @@ import {
 import { type ProfessorChoices, avoidedIn } from "../../planner/professors";
 import { AvoidedNotice } from "../professors/avoided-notice";
 import type { Reviews } from "../../adapters/unb/reviews";
+import { EMPTY_WEEK, type WeekMask } from "../../engine/week-mask";
 import { Dialog } from "../dialog";
+import { BlockedNotice } from "../planner/blocked-notice";
 import { Compare } from "../planner/compare";
 import { MiniWeek } from "../planner/mini-week";
 import {
@@ -31,6 +33,7 @@ export function KeptWeeks({
   looks,
   reviews,
   professors = {},
+  blocked = EMPTY_WEEK,
   onDrop,
   onPick,
   onClose,
@@ -43,6 +46,8 @@ export function KeptWeeks({
   /** Only when the ratings may be shown (ADR 0028). */
   reviews?: Reviews;
   professors?: ProfessorChoices;
+  /** The hours marked "Não posso": a kept week with a class there stays, and says it. */
+  blocked?: WeekMask;
   onDrop: (key: string) => void;
   onPick: (key: string) => void;
   onClose: () => void;
@@ -99,6 +104,7 @@ export function KeptWeeks({
                       {describeFreeDays(week.picks)}
                     </p>
                     <AvoidedNotice names={avoidedIn(week.picks, professors)} />
+                    <BlockedNotice picks={week.picks} blocked={blocked} />
                     <ul>
                       {week.picks.map((s) => (
                         <li key={s.course}>

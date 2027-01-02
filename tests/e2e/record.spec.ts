@@ -315,6 +315,10 @@ test("the first arrow covers nothing of the title, the tabs and the kept weeks",
 test("each arrow leaves once what it points to is used, and a reload does not bring it back", async ({
   page,
 }) => {
+  // The arrow of the calendar waits for these two, and has its own test.
+  await page.addInitScript(() =>
+    localStorage.setItem("gradear.hint.hour", "used"),
+  );
   await pick(page);
   await expect(chalk(page)).toHaveCount(1);
   await tab(page, "Disco").click();

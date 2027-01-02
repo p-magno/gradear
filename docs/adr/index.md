@@ -36,3 +36,4 @@ and follows the numbering of the files in `docs/adr/`.
 - [0066. Name a curriculum without a number by its term](0066-name-a-curriculum-without-a-number-by-its-term.md)
 - [0067. The credit limit of the curriculum](0067-the-credit-limit-of-the-curriculum.md)
 - [0068. A tone arm on the record, and chalk arrows that point to it](0068-a-tone-arm-and-chalk-arrows-to-the-record.md)
+- [0069. Hours the student cannot take](0069-hours-the-student-cannot-take.md)

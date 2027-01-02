@@ -17,7 +17,7 @@ export interface Clash {
 }
 
 /** More options than this are a list to read, not a choice. */
-const MOST = 6;
+export const MOST = 6;
 
 /** Required Courses that, once optional, let Schedules appear: never more of them than needed. */
 export interface Drop {
@@ -46,23 +46,26 @@ export interface WayOut {
   readonly deadEnd: DeadEnd;
 }
 
-interface Asked {
+export interface Asked {
   readonly credits: CreditRange;
   readonly required: readonly string[];
   readonly travelMinutes: TravelMinutes;
 }
 
-const fulfilledBy = ({ code, fulfils }: Candidate) => fulfils ?? [code];
+export const fulfilledBy = ({ code, fulfils }: Candidate) => fulfils ?? [code];
 
 /** The candidates that count as this Course, itself or an Alternative. */
-function waysTo(course: string, candidates: readonly Candidate[]): Candidate[] {
+export function waysTo(
+  course: string,
+  candidates: readonly Candidate[],
+): Candidate[] {
   return candidates.filter(
     (c) => c.sections.length > 0 && fulfilledBy(c).includes(course),
   );
 }
 
 /** Whether some Schedule exists, or null when the time ended before the answer. */
-function fits(
+export function fits(
   candidates: readonly Candidate[],
   asked: Asked,
   outOfTime: () => boolean,

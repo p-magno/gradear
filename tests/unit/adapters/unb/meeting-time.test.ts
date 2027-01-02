@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
+import {
+  meetingsOf,
+  parseMeetingTimes,
+} from "../../../../src/adapters/unb/meeting-time";
 import { clashes, weekOf } from "../../../../src/engine/week-mask";
 
 describe("parseMeetingTimes", () => {
@@ -81,5 +84,16 @@ describe("parseMeetingTimes", () => {
   });
   it("names the part it could not read", () => {
     expect(() => parseMeetingTimes("24T23 2T7")).toThrow('"2T7"');
+  });
+});
+
+describe("meetingsOf", () => {
+  it("gives the hours of the blocks marked on a week", () => {
+    const { meetings, week } = parseMeetingTimes("24M12 7N4");
+    expect(meetingsOf(week)).toEqual(meetings);
+  });
+  it("is nothing for an empty week, and leaves out a block no day has", () => {
+    expect(meetingsOf([0, 0, 0, 0, 0, 0])).toEqual([]);
+    expect(meetingsOf([1 << 15, 0, 0, 0, 0, 0])).toEqual([]);
   });
 });

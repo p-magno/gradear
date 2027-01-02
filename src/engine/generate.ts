@@ -23,6 +23,8 @@ export interface Rules {
   readonly required: readonly string[];
   /** How many Schedules to return, the best ones first. */
   readonly keep: number;
+  /** Whether to go on from these Sections; always, when absent. Read the list, never store it. */
+  readonly worth?: (picks: readonly Section[]) => boolean;
 }
 
 export interface Schedule {
@@ -73,7 +75,7 @@ function bitsOf(
  */
 export function generateSchedules(
   candidates: readonly Candidate[],
-  { credits: range, travelMinutes, required, keep }: Rules,
+  { credits: range, travelMinutes, required, keep, worth }: Rules,
   score: (picks: readonly Section[]) => number | null,
   outOfTime: () => boolean = () => false,
 ): Generated {
@@ -119,7 +121,9 @@ export function generateSchedules(
     for (const section of twice ? [] : course.sections) {
       if (!picks.every((p) => compatible(p, section, travelMinutes))) continue;
       picks.push(section);
-      visit(index + 1, credits + course.credits, covered | masks[index]);
+      if (!worth || worth(picks)) {
+        visit(index + 1, credits + course.credits, covered | masks[index]);
+      }
       picks.pop();
     }
     visit(index + 1, credits, covered);

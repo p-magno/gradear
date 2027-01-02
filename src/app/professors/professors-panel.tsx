@@ -164,9 +164,11 @@ function Course({ code, sections }: Pick<Candidate, "code" | "sections">) {
       </h3>
       {!choose && (
         <p className="text-sm text-ink-muted">
-          {everyone.length === 0
-            ? "Docente a definir."
-            : `Só ${personName(everyone[0])}: nada a escolher.`}
+          {sections.length === 0
+            ? "Sem turma nos horários em que você pode."
+            : everyone.length === 0
+              ? "Docente a definir."
+              : `Só ${personName(everyone[0])}: nada a escolher.`}
         </p>
       )}
       {choose && told.length > 0 && list(told)}

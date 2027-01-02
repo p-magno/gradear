@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   type WeekMask,
   EMPTY_WEEK,
+  blocksIn,
   clashes,
+  intersect,
+  subtract,
+  unite,
   weekOf,
 } from "../../../src/engine/week-mask";
 
@@ -63,5 +67,28 @@ describe("clashes", () => {
   it("sees a clash on the last day of the week", () => {
     const saturday = weekOf([{ day: 5, block: 14 }]);
     expect(clashes(saturday, saturday)).toBe(true);
+  });
+});
+
+describe("two weeks together", () => {
+  const morning = weekOf([
+    { day: 0, block: 0 },
+    { day: 0, block: 1 },
+    { day: 3, block: 4 },
+  ]);
+  const other = weekOf([
+    { day: 0, block: 1 },
+    { day: 5, block: 14 },
+  ]);
+
+  it("unites, intersects and subtracts block by block", () => {
+    expect(unite(morning, other)).toEqual([0b11, 0, 0, 0b10000, 0, 1 << 14]);
+    expect(intersect(morning, other)).toEqual([0b10, 0, 0, 0, 0, 0]);
+    expect(subtract(morning, other)).toEqual([0b1, 0, 0, 0b10000, 0, 0]);
+  });
+  it("counts the blocks taken", () => {
+    expect(blocksIn(EMPTY_WEEK)).toBe(0);
+    expect(blocksIn(morning)).toBe(3);
+    expect(blocksIn(unite(morning, other))).toBe(4);
   });
 });

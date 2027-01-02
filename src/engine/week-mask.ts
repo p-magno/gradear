@@ -42,3 +42,36 @@ export function weekOf(blocks: Iterable<WeekBlock>): WeekMask {
 export function clashes(a: WeekMask, b: WeekMask): boolean {
   return a.some((taken, day) => (taken & b[day]) !== 0);
 }
+
+function perDay(
+  a: WeekMask,
+  b: WeekMask,
+  join: (a: number, b: number) => number,
+): WeekMask {
+  return a.map((taken, day) => join(taken, b[day])) as unknown as WeekMask;
+}
+
+/** The blocks in either week. */
+export function unite(a: WeekMask, b: WeekMask): WeekMask {
+  return perDay(a, b, (x, y) => x | y);
+}
+
+/** The blocks in both weeks. */
+export function intersect(a: WeekMask, b: WeekMask): WeekMask {
+  return perDay(a, b, (x, y) => x & y);
+}
+
+/** The blocks of the first week that the second one does not have. */
+export function subtract(a: WeekMask, b: WeekMask): WeekMask {
+  return perDay(a, b, (x, y) => x & ~y);
+}
+
+/** How many blocks of the week are taken. */
+export function blocksIn(week: WeekMask): number {
+  let blocks = 0;
+  for (const taken of week) {
+    // Each step turns off the lowest bit still on.
+    for (let left = taken; left !== 0; left &= left - 1) blocks += 1;
+  }
+  return blocks;
+}

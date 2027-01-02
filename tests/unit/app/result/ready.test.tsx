@@ -5,6 +5,7 @@ import { parseMeetingTimes } from "../../../../src/adapters/unb/meeting-time";
 import {
   HEAR_THE_SCHEDULE,
   TOUCH_THE_ARM,
+  TOUCH_THE_HOUR,
 } from "../../../../src/app/chalk/phrases";
 import { Ready } from "../../../../src/app/result/ready";
 import { EMPTY_WEEK } from "../../../../src/engine/week-mask";
@@ -51,6 +52,11 @@ function setup(open: unknown) {
     title: { current: null },
     names: new Map([["A", "Cálculo"]]),
     request: null,
+    avoid: EMPTY_WEEK,
+    blocked: EMPTY_WEEK,
+    conflict: EMPTY_WEEK,
+    removed: 0,
+    mark: vi.fn(),
     offering: { term: "2027.1" },
     choices: {
       avoid: EMPTY_WEEK,
@@ -131,11 +137,24 @@ describe("the chalk arrows of the chosen schedule", () => {
     render(<Ready />);
   };
 
-  it("point to the record from the week, and then to the arm, never both", () => {
+  it("point to the record, then to the arm, and then to an hour, never two", () => {
     visit();
     expect(arrows()).toEqual([HEAR_THE_SCHEDULE.outline]);
     press("Disco");
     expect(arrows()).toEqual([TOUCH_THE_ARM.outline]);
+    press("Semana");
+    expect(arrows()).toEqual([TOUCH_THE_HOUR.outline]);
+    press("Segunda 10:00");
+    expect(arrows()).toEqual([]);
+  });
+
+  it("leave the calendar for good once an hour was touched, with no mark needed", () => {
+    visit();
+    press("Terça 10:00");
+    expect(workspace.current.mark).not.toHaveBeenCalled();
+    visit();
+    expect(arrows()).toEqual([HEAR_THE_SCHEDULE.outline]);
+    press("Disco");
     press("Semana");
     expect(arrows()).toEqual([]);
   });
@@ -144,7 +163,7 @@ describe("the chalk arrows of the chosen schedule", () => {
     visit();
     press("Disco");
     visit();
-    expect(arrows()).toEqual([]);
+    expect(arrows()).toEqual([TOUCH_THE_HOUR.outline]);
     press("Disco");
     expect(arrows()).toEqual([TOUCH_THE_ARM.outline]);
     press("Braço do disco: tocar");

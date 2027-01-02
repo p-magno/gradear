@@ -72,6 +72,8 @@ function Switcher({
 export function Guide() {
   const {
     request,
+    unblocked,
+    blocked,
     choices,
     choose,
     go,
@@ -89,7 +91,8 @@ export function Guide() {
   const { professors } = choices;
   const { keys: keptKeys, keep, drop } = useKept(offering.term);
   const [showKept, setShowKept] = useState(false);
-  const offer = offerOf(offering, request?.candidates);
+  // Before the hours marked "Não posso": a mark is not a new offer, and keeps the answers.
+  const offer = offerOf(offering, unblocked?.candidates);
   const [session, update, changed] = useSession(offer);
   const { screen, mode, want, avoid, trail, deck } = session;
   const third = screen === "third";
@@ -115,6 +118,8 @@ export function Guide() {
             ),
             keep: KEPT,
             guide: { must: mask },
+            // The hours to free are told for the whole list, and not for each answer.
+            blocked: null,
           }
         : null,
     [request, third, trail, mask],
@@ -451,6 +456,7 @@ export function Guide() {
           looks={looks}
           reviews={reviewsPublished ? reviews : undefined}
           professors={professors}
+          blocked={blocked}
           onDrop={drop}
           onPick={(id) => {
             setShowKept(false);
