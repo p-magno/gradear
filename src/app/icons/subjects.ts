@@ -101,11 +101,28 @@ const HEALTH: readonly Rule[] = [
   [/enferma/, "Enfermagem"],
   [/farmac|medicament|toxicolog/, "Farmácia"],
   [/nutri|aliment|bromatolog/, "Nutrição"],
-  [/psicolog|saude mental/, "Psicologia"],
+  [/odontolog|denta|estomatolog|periodont|endodont|ortodont/, "Odontologia"],
+  [/psicolog|psiquiatr|saude mental|neurolog|neurocienc/, "Psicologia"],
   [/genetic|molecular/, "Genética"],
+  [/parasit|imunolog|infectolog|doencas infecciosas/, "Parasitologia"],
+  [/patolog|citolog|histolog|hematolog|analises clinicas/, "Patologia"],
+  [/microbiolog|biolog/, "Biologia"],
+  [/anatom|morfofuncional|morfolog|fisiolog|embriolog|cinesiolog/, "Anatomia"],
   [
-    /microbiolog|parasit|imunolog|hematolog|biolog|citolog|histolog|patolog/,
-    "Biologia",
+    /radiolog|imagenolog|diagnostico por imagem|ultrassonograf|eletrocardiogram|\becg\b/,
+    "Diagnóstico",
+  ],
+  [
+    /cirurg|operatori|emergenc|urgenc|trauma|anestesiolog|terapia intensiva|\buti\b|primeiros socorros/,
+    "Cirurgia",
+  ],
+  [
+    /atencao primaria|saude publica|saude coletiva|saude da familia|epidemiolog|vigilancia|preventiva|\bsus\b|sanitari|politicas de saude/,
+    "Saúde pública",
+  ],
+  [
+    /clinica|semiolog|propedeutic|pediatr|ginecolog|obstetric|cardiolog|pneumolog|gastroenterolog|nefrolog|endocrinolog|dermatolog|oftalmolog|otorrinolaringolog|geriatr|ambulatori|internato/,
+    "Clínica",
   ],
   [/quimic/, "Química"],
   [/direito|bioetica/, "Direito"],
@@ -114,9 +131,18 @@ const HEALTH: readonly Rule[] = [
 
 /** Units that hold courses of many areas: the first words found decide. */
 const MIXED: Readonly<Record<string, readonly Rule[]>> = {
+  CEL: HEALTH,
+  CFS: HEALTH,
+  DSC: HEALTH,
+  ENF: HEALTH,
+  FAR: HEALTH,
   FCE: HEALTH,
   FCS: HEALTH,
   FCTS: HEALTH,
+  FMD: HEALTH,
+  ICB: HEALTH,
+  NUT: HEALTH,
+  ODT: HEALTH,
   FUP: [
     [/educa|ensino|pedagog|didatic|escola|aprendizagem/, "Educação"],
     [/matematic|geometria|algebra|aritmetic/, "Cálculo"],

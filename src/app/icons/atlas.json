@@ -922,6 +922,137 @@
     ]
   },
   {
+    "name": "Anatomia",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      ".....wE",
+      ".....Ee",
+      ".....wE",
+      ".ww..Ee..rr",
+      "wrrr.EE.rrrs",
+      "wrrrE..Errrs",
+      "rrrrr..rrrrs",
+      "rrrrr..rrrrs",
+      "rrrrr..rrrrs",
+      "rrrrs..rrrrs",
+      "rrrs....rrss",
+      ".ss......ss"
+    ]
+  },
+  {
+    "name": "Patologia",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "...wwwwww",
+      "..wEEEEEEe",
+      ".wEEEEEEEEe",
+      "wEErrEEEEEee",
+      "wEErsEELLgEe",
+      "wEEEEEELLgEe",
+      "wEEEEEEEEEee",
+      "wEEttEEErsEe",
+      "wEEtdEEEEEee",
+      ".eEEEEEEEEe",
+      "..eEEEEEEe",
+      "...eeeeee"
+    ]
+  },
+  {
+    "name": "Parasitologia",
+    "tile": 9,
+    "codes": [],
+    "pixels": [
+      ".....LL",
+      ".L...gg...L",
+      "..g.LLLL.g",
+      "...LLLLgg",
+      "..LLwyyLgg",
+      "LgLLyyyogglg",
+      "LgLLyooogglg",
+      "..LLgggggl",
+      "...ggggll",
+      "..l.llll.l",
+      ".l...ll...l",
+      ".....ll"
+    ]
+  },
+  {
+    "name": "Saúde pública",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "..wwwwwww",
+      ".wtttttttd",
+      "wtttttttttd",
+      ".ddddddddd",
+      ".wEEErEEEe",
+      ".wEErrsEEe",
+      ".wEEEsEEEe",
+      ".wEEEEEEEe",
+      ".wEEtttEEe",
+      ".wEEtwdEEe",
+      ".wEEtddEEe",
+      ".eeetddeee"
+    ]
+  },
+  {
+    "name": "Clínica",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".ww...ww",
+      "wE.....Ee",
+      "wE.....Ee",
+      ".Ee...eE",
+      "..Ee.eE",
+      "...ttd...wy",
+      "...ttd..wyyo",
+      "...ttd..yyoo",
+      "...ttd...oo",
+      "...ttd...td",
+      "....ttddtd",
+      ".....dddd"
+    ]
+  },
+  {
+    "name": "Cirurgia",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "...wwwww",
+      "..wE...Ee",
+      ".wyEEEEEyw",
+      "wEEEEEEEEEe",
+      "wEEEErEEEEe",
+      "wEEEErEEEEe",
+      "wEErrrrsEEe",
+      "wEEEEsEEEEe",
+      "wEEEEsEEEEe",
+      "wEEEEEEEEEe",
+      ".eeeeeeeee"
+    ]
+  },
+  {
+    "name": "Diagnóstico",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwwww",
+      "wEEEEEEEErEe",
+      "wEkkkkkkkkEe",
+      "wEkkkLkkkkEe",
+      "wEkkkLkkkkEe",
+      "wEkkLkLkkkEe",
+      "wELLkkLgggEe",
+      "wEkkkkLkkkEe",
+      "wEkkkkkkkkEe",
+      "wEEEEEEEEEEe",
+      ".eeeeeeeeee"
+    ]
+  },
+  {
     "name": "Enfermagem",
     "tile": 3,
     "codes": [],
