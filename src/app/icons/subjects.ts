@@ -101,7 +101,7 @@ const HEALTH: readonly Rule[] = [
   [/enferma/, "Enfermagem"],
   [/farmac|medicament|toxicolog/, "Farmácia"],
   [/nutri|aliment|bromatolog/, "Nutrição"],
-  [/odontolog|denta|estomatolog|periodont|endodont|ortodont/, "Odontologia"],
+  [/odontolog|\bdenta|estomatolog|periodont|endodont|ortodont/, "Odontologia"],
   [/psicolog|psiquiatr|saude mental|neurolog|neurocienc/, "Psicologia"],
   [/genetic|molecular/, "Genética"],
   [/parasit|imunolog|infectolog|doencas infecciosas/, "Parasitologia"],
