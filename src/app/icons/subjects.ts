@@ -79,7 +79,10 @@ const UNITS: Readonly<Record<string, string>> = {
   ZOO: "Zoologia",
 };
 
-type Rule = readonly [words: RegExp, drawing: string];
+type Scope =
+  { readonly only: readonly string[] } | { readonly except: readonly string[] };
+
+type Rule = readonly [words: RegExp, drawing: string, scope?: Scope];
 
 /** What the name says better than the unit, in any unit. */
 const ANYWHERE: readonly Rule[] = [
@@ -88,7 +91,7 @@ const ANYWHERE: readonly Rule[] = [
   [/estatistic|probabilidade/, "Estatística"],
   [/inteligencia artificial|aprendizado de maquina/, "Inteligência"],
   [/bancos? de dados/, "Banco de dados"],
-  [/\bmusic/, "Música"],
+  [/\bmusic/, "Música", { except: ["MUS"] }],
   [/\blibras\b|lingua de sinais/, "Línguas"],
 ];
 
@@ -172,13 +175,83 @@ const MIXED: Readonly<Record<string, readonly Rule[]>> = {
   ],
 };
 
+/**
+ * What many units teach alike, such as an internship. Only for a course that would get the drawing
+ * of its unit, and the first theme found decides. A theme may narrow or exclude units.
+ */
+const THEMES: readonly Rule[] = [
+  [/estagi/, "Estágio"],
+  [
+    /conclusao de curso|trabalho de conclusao|monografia|projeto final|projeto de gradua|trabalho final|dissertac|projeto de curso|trabalho de curso|diplomacao/,
+    "Conclusão de curso",
+  ],
+  [
+    /camara|conjunto|orquestra(l)?\b|\bbanda\b|\bcoral\b|\bcoro\b|ensamble/,
+    "Câmara",
+    { only: ["MUS"] },
+  ],
+  [
+    /violino|\bviola\b|violoncelo|contrabaixo|violao|\bharpa\b|\bcordas\b/,
+    "Cordas",
+    { only: ["MUS"] },
+  ],
+  [
+    /traducao|tradutor|interpretacao (simultanea|consecutiva|de conferencia)/,
+    "Tradução",
+  ],
+  [
+    /pesquisa(?! operacional)|metodologia (cientifica|do trabalho|das ciencias|da historia|da geografia)|metodos? e tecnicas (?!do ensino)|iniciacao cientifica/,
+    "Pesquisa",
+  ],
+  [/licenciatura|\bensino\b|didatic|pedagog/, "Ensino"],
+  [
+    /(?:^(?!.*(projeto|delineamento) experimental).*experimental)|laboratorio(?! de atividades| em publicidade)/,
+    "Laboratório",
+    {
+      except: [
+        "CCA",
+        "CEN",
+        "ECO",
+        "IDA",
+        "LET",
+        "LIP",
+        "MUS",
+        "SOL",
+        "TEL",
+        "VIS",
+      ],
+    },
+  ],
+  [/seminario|topicos? (especi|avanc|em )/, "Seminário"],
+  [
+    /animal|animais|ruminant|\baves\b|suin|equin|bovin|veterinar|zootec/,
+    "Criação animal",
+    { only: ["FAV", "FUP"] },
+  ],
+  [
+    /^(?!.*(aguas|residuos|drenagem|arquite[rt]ura e urbanismo)).*(\burban|\bcidades?\b|habitacao)/,
+    "Urbanismo",
+    { except: ["ZOO"] },
+  ],
+  [/pratica|processual|criminal/, "Prática jurídica", { only: ["FDD"] }],
+];
+
 const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+const matches = ([words, , scope]: Rule, unit: string, text: string) =>
+  words.test(text) &&
+  (!scope ||
+    ("only" in scope
+      ? scope.only.includes(unit)
+      : !scope.except.includes(unit)));
 
 /** The name of the drawing for a course the atlas does not list by its code. */
 export function subjectOf(code: string, name = ""): string | undefined {
   const unit = /^[A-Z]+/.exec(code)?.[0] ?? "";
   const text = plain(name);
   const rules = [...ANYWHERE, ...(MIXED[unit] ?? [])];
-  return rules.find(([words]) => words.test(text))?.[1] ?? UNITS[unit];
+  const named = rules.find((rule) => matches(rule, unit, text))?.[1];
+  if (named || !UNITS[unit]) return named;
+  return THEMES.find((rule) => matches(rule, unit, text))?.[1] ?? UNITS[unit];
 }
