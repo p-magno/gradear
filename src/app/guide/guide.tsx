@@ -35,7 +35,7 @@ import { NoneLeft } from "./none-left";
 import { Question } from "./question";
 import { type Deck, type Mode, NO_DECK, offerOf, useSession } from "./session";
 import { ByTime } from "./third";
-import { StepTitle, primary } from "./ui";
+import { Icon, StepTitle, primary, quiet } from "./ui";
 
 /** How many of the best Schedules the path keeps to show and to compare. */
 const KEPT = 300;
@@ -457,7 +457,28 @@ export function Guide() {
           onCourses={() => go("courses")}
         />
       )}
-      {(screen === "want" || screen === "avoid") && (
+      {(screen === "want" || screen === "avoid") && failed && (
+        <div className="action-bar flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-label="Voltar"
+            className={quiet}
+            onClick={() =>
+              update({ screen: screen === "want" ? "start" : "want" })
+            }
+          >
+            <Icon name="left" />
+          </button>
+          <button
+            type="button"
+            className={primary}
+            onClick={() => go("courses")}
+          >
+            Escolher disciplinas
+          </button>
+        </div>
+      )}
+      {(screen === "want" || screen === "avoid") && !failed && (
         <Question
           first={screen === "want"}
           want={want}
