@@ -188,7 +188,16 @@ export function Guide() {
       title.current?.focus({ preventScroll: true });
       toTop();
     }
-  }, [screen, isMarking, title, failed]);
+  }, [screen, isMarking, title]);
+  const wasFailed = useRef(failed);
+  useEffect(() => {
+    const started = failed && !wasFailed.current;
+    wasFailed.current = failed;
+    if (started && !isMarking && (screen === "want" || screen === "avoid")) {
+      title.current?.focus({ preventScroll: true });
+      toTop();
+    }
+  }, [failed, isMarking, screen, title]);
 
   const codes = useMemo(
     () => request?.candidates.map(({ code }) => code) ?? [],

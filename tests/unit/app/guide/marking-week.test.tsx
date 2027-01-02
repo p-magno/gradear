@@ -321,11 +321,16 @@ describe("the same week in the deck", () => {
   it("shows a failed search inside the week and counts again after clearing", async () => {
     stopSearch("failure");
     await open(both, PATH);
-    await press(ASK, "Segunda 08:00");
+    await press(ASK);
+    button("Segunda 08:00").focus();
+    await press("Segunda 08:00");
+    expect(document.activeElement).toBe(button("Segunda 08:00, não posso"));
     expect(button(/^Pronto/).textContent).toBe("Pronto");
     expect(said()).not.toContain("contando");
     expect(screen.getByRole("alert").textContent).toContain("A busca falhou.");
-    await press("Limpar");
+    button("Segunda 08:00, não posso").focus();
+    await press("Segunda 08:00, não posso");
+    expect(document.activeElement).toBe(button("Segunda 08:00"));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(button(/^Pronto/).textContent).toBe("Pronto · 5 grades");
   });
