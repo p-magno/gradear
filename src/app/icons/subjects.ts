@@ -206,7 +206,7 @@ const THEMES: readonly (readonly [
   ],
   [/licenciatura|\bensino\b|didatic|pedagog/, "Ensino"],
   [
-    /^(?!.*(projeto|delineamento) experimental).*experimental|laboratorio(?! de atividades| em publicidade)/,
+    /(?:^(?!.*(projeto|delineamento) experimental).*experimental)|laboratorio(?! de atividades| em publicidade)/,
     "Laboratório",
   ],
   [/seminario|topicos? (especi|avanc|em )|estudos orientados/, "Seminário"],
