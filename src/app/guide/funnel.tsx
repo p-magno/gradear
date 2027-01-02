@@ -93,7 +93,7 @@ export function Funnel({
                 i === stage ? "rounded-md bg-accent-soft px-1.5" : ""
               }`}
             >
-              {i <= stage && counts[i] !== null
+              {i <= stage && counts[i] !== null && (complete || counts[i] !== 0)
                 ? `${i === 0 && !complete ? "+" : ""}${counts[i]?.toLocaleString("pt-BR")}`
                 : i === 4
                   ? "1"

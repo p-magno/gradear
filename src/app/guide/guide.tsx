@@ -35,7 +35,7 @@ import { NoneLeft } from "./none-left";
 import { Question } from "./question";
 import { type Deck, type Mode, NO_DECK, offerOf, useSession } from "./session";
 import { ByTime } from "./third";
-import { Icon, StepTitle, primary, quiet } from "./ui";
+import { Icon, StepTitle, link, primary, quiet } from "./ui";
 
 /** How many of the best Schedules the path keeps to show and to compare. */
 const KEPT = 300;
@@ -135,6 +135,7 @@ export function Guide() {
   const narrow = usePlan(narrowRequest, spawn);
   const active = trail.length > 0 ? narrow : base;
   const searching = active.searching || base.searching;
+  const failed = base.failed || active.failed;
   /** There are schedules, but none with the answers in the hours left by "Não posso" (ADR 0069). */
   const stuck =
     third &&
@@ -187,7 +188,7 @@ export function Guide() {
       title.current?.focus({ preventScroll: true });
       toTop();
     }
-  }, [screen, isMarking, title]);
+  }, [screen, isMarking, title, failed]);
 
   const codes = useMemo(
     () => request?.candidates.map(({ code }) => code) ?? [],
@@ -227,7 +228,6 @@ export function Guide() {
   const wayOut = none && !base.searching && base.plan && (
     <WayOut plan={base.plan} />
   );
-  const failed = base.failed || active.failed;
   const failure = failed && (
     <p
       role="alert"
@@ -458,25 +458,41 @@ export function Guide() {
         />
       )}
       {(screen === "want" || screen === "avoid") && failed && (
-        <div className="action-bar flex flex-wrap items-center gap-2">
+        <section aria-label={`Pergunta ${screen === "want" ? 1 : 2} de 3`}>
+          <StepTitle>
+            {screen === "want"
+              ? "O que não pode faltar na sua semana?"
+              : "O que estraga a sua semana?"}
+          </StepTitle>
           <button
             type="button"
-            aria-label="Voltar"
-            className={quiet}
-            onClick={() =>
-              update({ screen: screen === "want" ? "start" : "want" })
-            }
+            className={link}
+            onClick={() => go("schedules")}
           >
-            <Icon name="left" />
+            <Icon name="list" />
+            Ver a lista completa de grades
           </button>
-          <button
-            type="button"
-            className={primary}
-            onClick={() => go("courses")}
-          >
-            Escolher disciplinas
-          </button>
-        </div>
+          <div className="action-bar flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-label="Voltar"
+              className={quiet}
+              onClick={() => {
+                weigh("none");
+                update({ screen: screen === "want" ? "start" : "want" });
+              }}
+            >
+              <Icon name="left" />
+            </button>
+            <button
+              type="button"
+              className={primary}
+              onClick={() => go("courses")}
+            >
+              Escolher disciplinas
+            </button>
+          </div>
+        </section>
       )}
       {(screen === "want" || screen === "avoid") && !failed && (
         <Question

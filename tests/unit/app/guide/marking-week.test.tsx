@@ -647,3 +647,55 @@ describe("unfinished searches in the questions", () => {
     expect(button("Voltar à pergunta 2")).toHaveProperty("disabled", false);
   });
 });
+
+describe("regressions after interrupted searches", () => {
+  it("retries after going back from a single failure and retains answers without their weights", async () => {
+    let interrupt = false,
+      failedOnce = false;
+    const create = planner.createPlanner;
+    vi.spyOn(planner, "createPlanner").mockImplementation((spawn, on) => {
+      const search = create(spawn, on);
+      return {
+        ...search,
+        run(request) {
+          if (request.guide && interrupt && !failedOnce) {
+            failedOnce = true;
+            on.onError();
+          } else search.run(request);
+        },
+      };
+    });
+    await open(both, PATH);
+    await press(/Começar/, /^Sexta livre/);
+    interrupt = true;
+    await press(/Continuar/);
+    await press("Voltar");
+    expect(button(/^Sexta livre/).getAttribute("aria-pressed")).toBe("true");
+    expect(location.hash).not.toContain("freeDays.S");
+  });
+
+  it("keeps the question title, focus and list link after failure", async () => {
+    let interrupt = false;
+    const create = planner.createPlanner;
+    vi.spyOn(planner, "createPlanner").mockImplementation((spawn, on) => {
+      const search = create(spawn, on);
+      return {
+        ...search,
+        run(request) {
+          if (request.guide && interrupt) on.onError();
+          else search.run(request);
+        },
+      };
+    });
+    await open(both, PATH);
+    await press(/Começar/);
+    interrupt = true;
+    await press(/Continuar/);
+    const title = screen.getByRole("heading", {
+      name: "O que estraga a sua semana?",
+    });
+    expect(document.activeElement).toBe(title);
+    expect(title.id).toBe("panel-title");
+    expect(button("Ver a lista completa de grades")).toBeTruthy();
+  });
+});

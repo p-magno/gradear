@@ -110,6 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In the guided path, interrupted searches no longer rule out unseen schedules or leave questions counting after a failure, and going back retries while keeping answers.
+
 - A professor with no rating and no sentence to read no longer shows "há relatos" or "há comentários": the step of the professors and the compare screen tell how many reviews there are, as in "1 avaliação, ainda sem nota" (#274).
 - The build accepts only regular files and folders from the data package and stops with a clear error on anything else (#269).
 - The questionnaire refuses a result whose status is approved and whose mention does not approve (#268).

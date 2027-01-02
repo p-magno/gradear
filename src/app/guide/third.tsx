@@ -233,13 +233,13 @@ export function ByTime({
           {counts.left === 0 ? "Nenhuma grade combina" : "Uma semana possível"}
         </StepTitle>
         {counts.left === 0 && none}
-        <p className="text-sm text-ink-muted">
-          {counts.left === 0 && !canUndo
-            ? null
-            : counts.left === 0
+        {(counts.left !== 0 || canUndo) && (
+          <p className="text-sm text-ink-muted">
+            {counts.left === 0
               ? `${none ? "Ou desfaça" : "Desfaça"} a última escolha ou volte à pergunta 2.`
               : "Todas as que restam têm os mesmos horários."}
-        </p>
+          </p>
+        )}
         {over && (
           <>
             {arrived && <Arrive onArrive={() => onFinish(scheduleKey(over))} />}
