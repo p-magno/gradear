@@ -102,6 +102,29 @@ describe("CourseIcon", () => {
     ["MUS0102", "HARMONIA SUPERIOR 1", "Partitura"],
     ["IDA0001", "PRÁTICAS MUSICAIS DA CULTURA 4", "Música"],
     ["MTC0149", "FUNDAMENTOS DA LINGUAGEM MUSICAL NA EDUCAÇÃO", "Música"],
+    ["POL0017", "POLÍTICA BRASILEIRA 1", "Política"],
+    ["IRI0170", "O BRASIL E O MULTILATERALISMO", "Diplomacia"],
+    ["HIS0100", "HISTÓRIA DO BRASIL 1", "História do Brasil"],
+    ["CCA0179", "CONTABILIDADE EMPRESARIAL", "Contabilidade"],
+    [
+      "FDD0004",
+      "INSTITUIÇÕES DE DIREITO PÚBLICO E PRIVADO",
+      "Teoria do Direito",
+    ],
+    ["FDD0019", "TEORIA GERAL DO DIREITO PÚBLICO", "Direito público"],
+    [
+      "IQD0003",
+      "INTRODUÇÃO À COMPUTAÇÃO APLICADA AOS PROCESSOS QUÍMICOS",
+      "Programação",
+    ],
+    ["ECO0021", "HISTÓRIA ECONÔMICA GERAL", "História"],
+    ["ECO0025", "HISTORIA DO PENSAMENTO ECONOMICO", "História"],
+    ["ECO0023", "FORMAÇÃO ECONÔMICA DO BRASIL", "Economia do Brasil"],
+    [
+      "FCE0819",
+      "TERAPIA OCUPACIONAL EM CONTEXTOS HOSPITALARES E CUIDADOS PALIATIVOS",
+      "Movimento",
+    ],
     ["FGA0146", "QUALQUER NOME", "Estruturas 1"],
   ])("draws %s %s as %s", (code, name, drawing) => {
     expect(drawingOf(code, name)?.name).toBe(drawing);

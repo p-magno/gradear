@@ -147,7 +147,7 @@ const HEALTH: readonly Rule[] = [
     { only: ["NUT"] },
   ],
   [
-    /^(?!.*(cirurg|saude coletiva|epidemiolog|estagi)).*(cuidado|saude bucal coletiva|assistencia farmaceutic|atencao farmaceutic|sistematizacao da assistencia|promocao da saude|educacao em saude|atencao a saude|saude familiar|saude do trabalhador|relacao medico-paciente|praticas de saude|praticas integradas em saude|terapias comunitarias|saude indigena)/,
+    /^(?!.*(cirurg|saude coletiva|epidemiolog|estagi|terapia ocupacional)).*(cuidado|saude bucal coletiva|assistencia farmaceutic|atencao farmaceutic|sistematizacao da assistencia|promocao da saude|educacao em saude|atencao a saude|saude familiar|saude do trabalhador|relacao medico-paciente|praticas de saude|praticas integradas em saude|terapias comunitarias|saude indigena)/,
     "Cuidado em saúde",
     { only: ["ENF", "FCE", "DSC", "FMD", "ODT", "FAR", "NUT"] },
   ],
@@ -370,7 +370,7 @@ const THEMES: readonly Rule[] = [
   [/\balgebra\b|teoria dos numeros/, "Álgebra", { only: ["MAT", "FUP"] }],
   [/geometria|topologia/, "Geometria", { only: ["MAT", "PRO", "FUP"] }],
   [
-    /operacoes|logistic|qualidade(?! da agua)|\bproducao(?! vegetal| de cerveja)|fabricacao|manufatura|processos (quimicos|eletroliticos)|pesquisa operacional|organizacao industrial|reatores quimicos|engenharia do (produto|trabalho)|ergonomia|desenvolvimento de produto/,
+    /operacoes|logistic|qualidade(?! da agua)|\bproducao(?! vegetal| de cerveja)|fabricacao|manufatura|(?<!computacao aplicada aos )processos (quimicos|eletroliticos)|pesquisa operacional|organizacao industrial|reatores quimicos|engenharia do (produto|trabalho)|ergonomia|desenvolvimento de produto/,
     "Operações",
     { only: ["EPR", "ENC", "ENM", "IQD", "EST", "FAV", "FUP"] },
   ],
@@ -562,7 +562,7 @@ const THEMES: readonly Rule[] = [
   [
     /\bbrasil|amazonia|historia regional/,
     "História do Brasil",
-    { only: ["HIS", "MUS", "VIS", "POL", "SOL", "IRI"] },
+    { only: ["HIS", "MUS", "VIS", "SOL"] },
   ],
   [
     /multilateral|negociacoes internacionais|organizacoes internacionais|migrac|refugio|globalizac|conferencias internacionais|atlantico sul|latino-american|estudos comparados sobre as americas|nas americas|intercultural/,
@@ -668,7 +668,12 @@ const THEMES: readonly Rule[] = [
   [
     /comercial|empresarial|industrial|patentes|propriedade intelectual/,
     "Direito empresarial",
-    { only: ["FDD", "CCA", "CEL"] },
+    { only: ["FDD", "CEL"] },
+  ],
+  [
+    /filosofia do direito|sociologia juridica|historia do direito|etica e direito|experiencia juridica|teoria geral do processo|exame de proficiencia|instituicoes de direito/,
+    "Teoria do Direito",
+    { only: ["FDD"] },
   ],
   [
     /constitucion|direito publico|administrativ|teoria geral do estado|direito ambiental/,
@@ -681,11 +686,6 @@ const THEMES: readonly Rule[] = [
     { only: ["FDD", "ODT"] },
   ],
   [
-    /filosofia do direito|sociologia juridica|historia do direito|etica e direito|experiencia juridica|teoria geral do processo|exame de proficiencia|instituicoes de direito/,
-    "Teoria do Direito",
-    { only: ["FDD"] },
-  ],
-  [
     /financ|orcament|investiment|atuaria|politica fiscal|monetaria|teoria do lucro|economia da saude/,
     "Finanças",
     { only: ["ADM", "CCA", "ECO", "GPP", "FCE", "DSC"] },
@@ -695,9 +695,10 @@ const THEMES: readonly Rule[] = [
     "Auditoria",
     { only: ["CCA", "ADM"] },
   ],
+  [/brasil|contabilidade nacional/, "Economia do Brasil", { only: ["ECO"] }],
   [
-    /brasil|historia econom|formacao econom|historia do pensamento|evolucao das ideias econom|contabilidade nacional|economia politica/,
-    "Economia do Brasil",
+    /historia econom|historia do pensamento|evolucao das ideias/,
+    "História",
     { only: ["ECO"] },
   ],
   [
