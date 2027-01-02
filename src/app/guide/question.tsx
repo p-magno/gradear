@@ -91,7 +91,7 @@ export function Question({
     const count =
       on || !tally ? total : countWith(tally, maskOf([...settled, ...next]));
     const full = next.length > MOST;
-    const none = !on && count === 0;
+    const none = complete && !on && count === 0;
     const counting = !on && !tally;
     const blocked = full || none || counting;
     return (
@@ -138,7 +138,9 @@ export function Question({
         </span>
         <span className="text-right">
           <b className="block text-base tabular-nums md:text-xl">
-            {blocked ? "–" : count?.toLocaleString("pt-BR")}
+            {blocked || (!complete && count === 0)
+              ? "–"
+              : count?.toLocaleString("pt-BR")}
           </b>
           <small className="block text-[11px] text-ink-muted md:text-xs">
             {on ? "restam" : "ficariam"}
@@ -196,7 +198,7 @@ export function Question({
           <li key={id}>{option(id)}</li>
         ))}
       </ul>
-      {total === 0 && (
+      {complete && total === 0 && (
         <p role="alert" className="text-sm text-bad">
           Nenhuma grade tem tudo isso junto. Desmarque uma opção para continuar.
         </p>
@@ -217,12 +219,14 @@ export function Question({
         <b role="status" className="tabular-nums">
           {total === null
             ? "Contando…"
-            : `${atLeast}${plural(total, "grade", "grades")}`}
+            : !complete && total === 0
+              ? "nenhuma apareceu a tempo"
+              : `${atLeast}${plural(total, "grade", "grades")}`}
         </b>
         <button
           type="button"
           onClick={onNext}
-          disabled={!total}
+          disabled={total === null || (complete && total === 0)}
           className={primary}
         >
           {first ? "Continuar" : "Ver finalistas"}

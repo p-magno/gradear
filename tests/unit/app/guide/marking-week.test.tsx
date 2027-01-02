@@ -321,11 +321,16 @@ describe("the same week in the deck", () => {
   it("shows a failed search inside the week and counts again after clearing", async () => {
     stopSearch("failure");
     await open(both, PATH);
-    await press(ASK, "Segunda 08:00");
+    await press(ASK);
+    button("Segunda 08:00").focus();
+    await press("Segunda 08:00");
+    expect(document.activeElement).toBe(button("Segunda 08:00, não posso"));
     expect(button(/^Pronto/).textContent).toBe("Pronto");
     expect(said()).not.toContain("contando");
     expect(screen.getByRole("alert").textContent).toContain("A busca falhou.");
-    await press("Limpar");
+    button("Segunda 08:00, não posso").focus();
+    await press("Segunda 08:00, não posso");
+    expect(document.activeElement).toBe(button("Segunda 08:00"));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(button(/^Pronto/).textContent).toBe("Pronto · 5 grades");
   });
@@ -518,5 +523,184 @@ describe("the question by time, with a choice the marks left without a section",
     expect(button("Desfazer")).toHaveProperty("disabled", false);
     await press("Liberar ter 08:00–08:55");
     expect(heading("Nenhuma grade combina")).toBeNull();
+  });
+});
+
+describe("unfinished searches in the questions", () => {
+  function answerWith(result: "partial" | "zero" | "failure" | "complete") {
+    let interrupted = false;
+    const create = planner.createPlanner;
+    vi.spyOn(planner, "createPlanner").mockImplementation((spawn, on) => {
+      const search = create(spawn, on);
+      return {
+        ...search,
+        run(request) {
+          if (request.guide && interrupted) {
+            if (result === "failure") on.onError();
+            else
+              on.onPlan({
+                found: result === "partial" ? 9 : 0,
+                complete: result === "complete",
+                schedules: [],
+                drops: [],
+                guide: {
+                  left: 0,
+                  tally: result === "partial" ? [9] : [],
+                  sections: {},
+                },
+                ...(result === "complete"
+                  ? {
+                      deadEnd: {
+                        clashes: [],
+                        tooManyCredits: false,
+                        together: false,
+                        searched: true,
+                        more: false,
+                      },
+                    }
+                  : {}),
+              });
+          } else search.run(request);
+        },
+      };
+    });
+    return () => {
+      interrupted = true;
+    };
+  }
+
+  it.each(["partial", "zero"] as const)(
+    "does not rule out unseen schedules after %s",
+    async (result) => {
+      const interrupt = answerWith(result);
+      await open(both, PATH);
+      await press(/Começar/, /Continuar/);
+      interrupt();
+      await press(/Ver finalistas/, "Voltar à pergunta 2");
+      expect(said()).not.toContain(
+        "Nenhuma grade combina com o que você marcou",
+      );
+      expect(said()).not.toContain("Nenhuma grade tem tudo isso junto");
+      expect(said()).not.toContain("pelo menos 0 grades");
+      expect(button(/Ir à UnB por uma disciplina só/)).toHaveProperty(
+        "disabled",
+        false,
+      );
+      expect(button(/Ver finalistas/)).toHaveProperty("disabled", false);
+    },
+  );
+
+  it("ends the waiting state after a failure and offers a way back", async () => {
+    const interrupt = answerWith("failure");
+    await open(both, PATH);
+    await press(/Começar/, /Continuar/);
+    interrupt();
+    await press(/Ver finalistas/, "Voltar à pergunta 2");
+    expect(said()).toContain("A busca falhou");
+    expect(said()).not.toContain("Embaralhando as grades…");
+    expect(said()).not.toContain("Contando…");
+    expect(button("Voltar")).toHaveProperty("disabled", false);
+  });
+
+  it("keeps the complete zero result blocking options and continuing", async () => {
+    const interrupt = answerWith("complete");
+    await open(both, PATH);
+    await press(/Começar/, /Continuar/);
+    interrupt();
+    await press(/Ver finalistas/, "Voltar à pergunta 2");
+    expect(said()).toContain("Nenhuma grade combina com o que você marcou");
+    expect(said()).toContain("Nenhuma grade tem tudo isso junto");
+    expect(button(/Ir à UnB por uma disciplina só/)).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(button(/Ver finalistas/)).toHaveProperty("disabled", true);
+    expect(button("Voltar")).toHaveProperty("disabled", false);
+  });
+
+  it("does not suggest undo in by-time when there is no choice to undo", async () => {
+    const create = planner.createPlanner;
+    vi.spyOn(planner, "createPlanner").mockImplementation((spawn, on) => {
+      const search = create(spawn, on);
+      return {
+        ...search,
+        run(request) {
+          if (request.guide && request.blocked)
+            on.onPlan({
+              found: 0,
+              complete: true,
+              schedules: [],
+              drops: [],
+              guide: { left: 0, tally: [], sections: {} },
+              deadEnd: {
+                clashes: [],
+                tooManyCredits: false,
+                together: false,
+                searched: true,
+                more: false,
+              },
+            });
+          else search.run(request);
+        },
+      };
+    });
+    await open(both, PATH);
+    await toDeck();
+    await press(DECK_ASK, "Segunda 08:00", /^Pronto/, "Por horário");
+    expect(button("Desfazer")).toHaveProperty("disabled", true);
+    expect(said()).not.toContain("desfaça a última escolha");
+    expect(button("Voltar à pergunta 2")).toHaveProperty("disabled", false);
+  });
+});
+
+describe("regressions after interrupted searches", () => {
+  it("retries after going back from a single failure and retains answers without their weights", async () => {
+    let interrupt = false,
+      failedOnce = false;
+    const create = planner.createPlanner;
+    vi.spyOn(planner, "createPlanner").mockImplementation((spawn, on) => {
+      const search = create(spawn, on);
+      return {
+        ...search,
+        run(request) {
+          if (request.guide && interrupt && !failedOnce) {
+            failedOnce = true;
+            on.onError();
+          } else search.run(request);
+        },
+      };
+    });
+    await open(both, PATH);
+    await press(/Começar/, /^Sexta livre/);
+    interrupt = true;
+    await press(/Continuar/);
+    await press("Voltar");
+    expect(button(/^Sexta livre/).getAttribute("aria-pressed")).toBe("true");
+    expect(location.hash).not.toContain("freeDays.S");
+  });
+
+  it("keeps the question title, focus and list link after failure", async () => {
+    let interrupt = false;
+    const create = planner.createPlanner;
+    vi.spyOn(planner, "createPlanner").mockImplementation((spawn, on) => {
+      const search = create(spawn, on);
+      return {
+        ...search,
+        run(request) {
+          if (request.guide && interrupt) on.onError();
+          else search.run(request);
+        },
+      };
+    });
+    await open(both, PATH);
+    await press(/Começar/);
+    interrupt = true;
+    await press(/Continuar/);
+    const title = screen.getByRole("heading", {
+      name: "O que estraga a sua semana?",
+    });
+    expect(document.activeElement).toBe(title);
+    expect(title.id).toBe("panel-title");
+    expect(button("Ver a lista completa de grades")).toBeTruthy();
   });
 });
