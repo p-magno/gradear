@@ -79,7 +79,10 @@ const UNITS: Readonly<Record<string, string>> = {
   ZOO: "Zoologia",
 };
 
-type Rule = readonly [words: RegExp, drawing: string];
+type Scope =
+  { readonly only: readonly string[] } | { readonly except: readonly string[] };
+
+type Rule = readonly [words: RegExp, drawing: string, scope?: Scope];
 
 /** What the name says better than the unit, in any unit. */
 const ANYWHERE: readonly Rule[] = [
@@ -88,7 +91,7 @@ const ANYWHERE: readonly Rule[] = [
   [/estatistic|probabilidade/, "Estatística"],
   [/inteligencia artificial|aprendizado de maquina/, "Inteligência"],
   [/bancos? de dados/, "Banco de dados"],
-  [/\bmusic/, "Música"],
+  [/\bmusic/, "Música", { except: ["MUS"] }],
   [/\blibras\b|lingua de sinais/, "Línguas"],
 ];
 
@@ -174,27 +177,23 @@ const MIXED: Readonly<Record<string, readonly Rule[]>> = {
 
 /**
  * What many units teach alike, such as an internship. Only for a course that would get the drawing
- * of its unit, and the first theme found decides. A theme with units counts only in them.
+ * of its unit, and the first theme found decides. A theme may narrow or exclude units.
  */
-const THEMES: readonly (readonly [
-  words: RegExp,
-  drawing: string,
-  units?: readonly string[],
-])[] = [
-  [/estagi|internato/, "Estágio"],
+const THEMES: readonly Rule[] = [
+  [/estagi/, "Estágio"],
   [
-    /trabalho de conclusao|monografia|projeto final|projeto de gradua|trabalho final|dissertac|projeto de curso|trabalho de curso|diplomacao/,
+    /conclusao de curso|trabalho de conclusao|monografia|projeto final|projeto de gradua|trabalho final|dissertac|projeto de curso|trabalho de curso|diplomacao/,
     "Conclusão de curso",
   ],
   [
     /camara|conjunto|orquestra(l)?\b|\bbanda\b|\bcoral\b|\bcoro\b|ensamble/,
     "Câmara",
-    ["MUS"],
+    { only: ["MUS"] },
   ],
   [
     /violino|\bviola\b|violoncelo|contrabaixo|violao|\bharpa\b|\bcordas\b/,
     "Cordas",
-    ["MUS"],
+    { only: ["MUS"] },
   ],
   [
     /traducao|tradutor|interpretacao (simultanea|consecutiva|de conferencia)/,
@@ -208,38 +207,51 @@ const THEMES: readonly (readonly [
   [
     /(?:^(?!.*(projeto|delineamento) experimental).*experimental)|laboratorio(?! de atividades| em publicidade)/,
     "Laboratório",
+    {
+      except: [
+        "CCA",
+        "CEN",
+        "ECO",
+        "IDA",
+        "LET",
+        "LIP",
+        "MUS",
+        "SOL",
+        "TEL",
+        "VIS",
+      ],
+    },
   ],
-  [/seminario|topicos? (especi|avanc|em )|estudos orientados/, "Seminário"],
+  [/seminario|topicos? (especi|avanc|em )/, "Seminário"],
   [
     /animal|animais|ruminant|\baves\b|suin|equin|bovin|veterinar|zootec/,
     "Criação animal",
-    ["FAV", "FUP"],
+    { only: ["FAV", "FUP"] },
   ],
   [
-    /^(?!.*(aguas|residuos|drenagem)).*(\burban|\bcidades?\b|habitacao)/,
+    /^(?!.*(aguas|residuos|drenagem|arquite[rt]ura e urbanismo)).*(\burban|\bcidades?\b|habitacao)/,
     "Urbanismo",
+    { except: ["ZOO"] },
   ],
-  [/pratica|processual|processo|penal|criminal/, "Prática jurídica", ["FDD"]],
+  [/pratica|processual|criminal/, "Prática jurídica", { only: ["FDD"] }],
 ];
-
-/** Units of letters and arts, where a "laboratório" is a workshop and not a bench. */
-const NO_BENCH = ["CEN", "IDA", "LET", "LIP", "MUS", "SOL", "TEL", "VIS"];
 
 const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+const matches = ([words, , scope]: Rule, unit: string, text: string) =>
+  words.test(text) &&
+  (!scope ||
+    ("only" in scope
+      ? scope.only.includes(unit)
+      : !scope.except.includes(unit)));
 
 /** The name of the drawing for a course the atlas does not list by its code. */
 export function subjectOf(code: string, name = ""): string | undefined {
   const unit = /^[A-Z]+/.exec(code)?.[0] ?? "";
   const text = plain(name);
   const rules = [...ANYWHERE, ...(MIXED[unit] ?? [])];
-  const named = rules.find(([words]) => words.test(text))?.[1];
+  const named = rules.find((rule) => matches(rule, unit, text))?.[1];
   if (named || !UNITS[unit]) return named;
-  const theme = THEMES.find(
-    ([words, drawing, units]) =>
-      words.test(text) &&
-      (units?.includes(unit) ?? true) &&
-      !(drawing === "Laboratório" && NO_BENCH.includes(unit)),
-  );
-  return theme?.[1] ?? UNITS[unit];
+  return THEMES.find((rule) => matches(rule, unit, text))?.[1] ?? UNITS[unit];
 }
