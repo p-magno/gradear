@@ -363,7 +363,7 @@ const THEMES: readonly Rule[] = [
     { only: ["IQD", "IGD"] },
   ],
   [
-    /^analise (\d|real|matem)|variavel complexa|equacoes diferenciais|metodos matematicos da fisica|fundamentos matematicos da fisica|fisica matematica/,
+    /(?:^analise (?:\d|real|matem))|variavel complexa|equacoes diferenciais|metodos matematicos da fisica|fundamentos matematicos da fisica|fisica matematica/,
     "Sinais e análise",
     { only: ["MAT", "IFD", "IGD"] },
   ],
@@ -449,7 +449,7 @@ const THEMES: readonly Rule[] = [
     { only: ["ENC", "ENM", "FAV", "IGD", "PRO"] },
   ],
   [
-    /^mecanica(?! quantica)|mecanica dos solidos|estatica aplicada|dinamica aplicada/,
+    /(?:^mecanica(?! quantica))|mecanica dos solidos|estatica aplicada|dinamica aplicada/,
     "Mecânica",
     { only: ["IFD", "ENC"] },
   ],
