@@ -1722,21 +1722,22 @@
   },
   {
     "name": "Estágio",
-    "tile": 8,
+    "tile": 0,
     "codes": [],
     "pixels": [
-      "r.........r",
-      ".r.......r",
-      "..r.....r",
-      "...r...r",
-      "....r.r",
-      ".....y",
-      ".wwwwwwwww",
-      ".whhhwwwww",
-      ".wEEEwkkww",
-      ".wwEwwwwww",
-      ".tttttkkww",
-      ".eeeeeeeee"
+      "....yy",
+      "...yooy",
+      "rrrrrrrrrr",
+      "rrssssssrr",
+      "wwwwwwwwww",
+      "wttwwhhhww",
+      "wtdwwwwwww",
+      "wttwwhhhww",
+      "wwwwwwwwww",
+      "wEEeeeeeEw",
+      "wwwwwwwwww",
+      "wEEeeeEEEw",
+      "EEEEEEEEEE"
     ]
   },
   {
@@ -1760,17 +1761,18 @@
     "tile": 6,
     "codes": [],
     "pixels": [
-      ".e...wwwwww",
-      ".e....wEEw",
-      ".e....wEEw",
-      ".eooooyEEyoo",
-      ".e....wLLw",
-      ".e....wLLw",
-      ".e....wLgw",
-      ".e....wggw",
-      ".e.....gg",
-      "eeeee",
-      "hhhhhhh"
+      "........L",
+      "",
+      ".....www",
+      "......wEEw",
+      ".....wEEw",
+      "....wEEw",
+      "...wLLw",
+      "..wLwLw",
+      ".wLLgw",
+      "wLggw",
+      "wggw",
+      ".ww"
     ]
   },
   {
@@ -1793,20 +1795,23 @@
   },
   {
     "name": "Câmara",
-    "tile": 5,
+    "tile": 6,
     "codes": [],
     "pixels": [
-      "wwwww..wwwww",
-      "wkkkw..wkkkw",
-      "wwwww..wwwww",
-      "wkkww..wkkww",
-      "wwwww..wwwww",
-      "hhhhh..hhhhh",
-      "..e......e",
-      "..e......e",
-      "..e......e",
-      ".e.e....e.e",
-      "e...e..e...e"
+      ".wwwwwwwwwwww",
+      "wEEEEEEEEEEEEe",
+      "wEErrrrrrrrEEe",
+      "wEErEEEEEerEEe",
+      "wEErEEEEEerEEe",
+      "wErrEEEErrEEEe",
+      "wErrEEEErrEEEe",
+      "hhhhhhhhhhhhhh",
+      "oooooooooooooo",
+      "......oo",
+      "......oo",
+      ".....oooo",
+      "...ooo..ooo",
+      "..hh......hh"
     ]
   },
   {
@@ -1906,18 +1911,1418 @@
     "tile": 3,
     "codes": [],
     "pixels": [
-      "..........ee",
-      ".........ee",
-      "........kk",
-      "....yy.kk",
-      "...yooykk",
-      "...yookooh.w",
-      "....okooh.w",
-      ".yyoekoh.w",
-      "yooekooh.w",
-      "yoekooooh",
-      "yoooooohh",
-      ".oooohh"
+      "....yhh",
+      ".....hhy",
+      ".....hh",
+      "....ehhe",
+      "..yyohhoyy",
+      ".yooohhoooy",
+      ".yooekkeooy",
+      "..yookkooy",
+      ".yooekkeooy",
+      "yooowwwwwooy",
+      "yoookhhkoooo",
+      "yooooEEooooh",
+      ".ooooEEoooh",
+      "..hhhhhhhh"
+    ]
+  },
+  {
+    "name": "Turismo",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "...eeeeee",
+      "...e....e",
+      "eeooooooooee",
+      "eoEooooooEoe",
+      "ooEoooyyoEoo",
+      "ooEoooyyoEoo",
+      "ooEooorroEoo",
+      "ooEooooooEoo",
+      "ooEooooooEoo",
+      "eoEooooooEoe",
+      "eehhhhhhhhhe"
+    ]
+  },
+  {
+    "name": "Bioética",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwww",
+      "wEEEEEEEEw",
+      "wEEEEELLww",
+      "wEEEELLgEw",
+      "wEEELLggEw",
+      "wEELLgglEw",
+      ".wELgglEw",
+      ".wEglEEw",
+      "..wEEew",
+      "...wee",
+      "....e"
+    ]
+  },
+  {
+    "name": "Cerrado",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "...yyyyyy",
+      ".yyyywyyyyy",
+      "yyywwyyyyyoo",
+      "yyyyyyyyyooo",
+      ".yyyooyyooo",
+      "...h..oo",
+      "....hh",
+      ".....hh",
+      "....hh",
+      "...hhh",
+      "ssssssssssss",
+      ".eeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Calor e ondas",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "...wwww",
+      "..wEEww",
+      "..wEEw..ww",
+      "..wErw",
+      "..wErw..ww",
+      "..wErw",
+      "..wEsw..ww",
+      ".wwssww",
+      "wrrssssw",
+      "wrrssssw",
+      ".wssssw",
+      "..wwww"
+    ]
+  },
+  {
+    "name": "Solo",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "..LL....LL",
+      "..LLg..gLL",
+      "....gggl",
+      ".....gl",
+      "gggggggggggg",
+      "hhhhhhhhhhhh",
+      "hohhhhhhhohh",
+      "oooooooooooo",
+      "ooeooooooeeo",
+      "eeeeeeeeeeee",
+      "eEeeeeeeeeEe"
+    ]
+  },
+  {
+    "name": "Óptica",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      ".....w",
+      "....wtw",
+      "...wtttw",
+      "..wtwwttwrrr",
+      "wwwtttttwyyy",
+      "..wtttttwLLL",
+      ".wttttttwttt",
+      ".wttddddw",
+      "wddddddddw",
+      "wwwwwwwwww"
+    ]
+  },
+  {
+    "name": "Orgânica",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "....ww",
+      "..ww..ww",
+      "ww..yy..ww",
+      "w..y..y..w",
+      "w.y....y.w",
+      "w.y....y.w",
+      "w..y..y..w",
+      "w..y..y..w",
+      "ww..yy..ww",
+      "..ww..ww",
+      "....ww"
+    ]
+  },
+  {
+    "name": "Topografia",
+    "tile": 9,
+    "codes": [],
+    "pixels": [
+      "...yyyyyy",
+      ".ttwyyyyyyo",
+      ".ttwyyyyyyo",
+      "...oooooo",
+      "....eeee",
+      "...ee..ee",
+      "..ee.ee.ee",
+      "..e..ee..e",
+      ".e...ee...e",
+      ".e...ee...e",
+      "e....ee....e"
+    ]
+  },
+  {
+    "name": "Plantas",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".LLL....LLL",
+      "LLLgL..LgLLL",
+      "Lgggg..ggggL",
+      ".gggl..lggg",
+      "....gllg",
+      ".....ll",
+      ".oooooooooo",
+      "..oeeeeeeo",
+      "..oohhhhoo",
+      "...ohhhho",
+      "...hhhhhh"
+    ]
+  },
+  {
+    "name": "Operações",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "..eeeeeeee",
+      "..eEEwwEEe",
+      "..eEEwwEEe",
+      "..eEEEEEEe",
+      "..eooooooE",
+      "..oooooooo",
+      "",
+      "hhhhhhhhhhhh",
+      "hwEhhwEhhwEh",
+      "hEEhhEEhhEEh",
+      "hhhhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Água",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "..wwwwww",
+      "....ee",
+      "wwwwwwwwww",
+      "wEEEEEEEEww",
+      "eeeeeeeeeEw",
+      "........eEw",
+      "........wtw",
+      ".......wttd",
+      "......wtttd",
+      "......wttdd",
+      ".......ddd"
+    ]
+  },
+  {
+    "name": "Projeto de arquitetura",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwwwwww",
+      "wEEEdEEEEEw",
+      "wEEEdEEEEEw",
+      "wEdddeEEyEw",
+      "wEEEEEEyyEw",
+      "wEdEEeyyyEw",
+      "wEdEEyyyyEw",
+      "wEdEyyyyyEw",
+      "wEdeyyoyyEw",
+      "wEEyyyyyyEw",
+      "wwwwwwwwwww"
+    ]
+  },
+  {
+    "name": "Álgebra",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "wwww......wwww",
+      "ww..........ww",
+      "ww..yy..tt..ww",
+      "ww..yy..tt..ww",
+      "ww..........ww",
+      "ww..........ww",
+      "ww..........ww",
+      "ww..rr..LL..ww",
+      "ww..rr..LL..ww",
+      "ww..........ww",
+      "wwww......wwww"
+    ]
+  },
+  {
+    "name": "Geometria",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".....yy",
+      "....yyyy",
+      "....yooy",
+      "...yy..yy",
+      "...y....y",
+      "..yy....yy",
+      "..y......y",
+      ".ww......ww",
+      "tw........wt",
+      ".ttt....ttt",
+      "...tttttt"
+    ]
+  },
+  {
+    "name": "Transportes",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "....hhhh",
+      "...ghyyhg",
+      "...ghhhhg",
+      "..gghyyhgg",
+      "..gghyyhgg",
+      ".ggghhhhggg",
+      ".gghhyyhhgg",
+      "ggghhyyhhggg",
+      "gghhhhhhhhgg",
+      "ghhhhyyhhhhg",
+      "ghhhhyyhhhhg"
+    ]
+  },
+  {
+    "name": "Analítica",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwwwwww",
+      ".eeeeeeeeee",
+      ".....ee",
+      ".....ee",
+      ".wwwwwwwwww",
+      "wEEEEEEEEEEw",
+      "wEddddddddEw",
+      "wEdLLdLLddEw",
+      "wEddddddddEw",
+      "wEEEEEEEEEEw",
+      "eeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Sinais e análise",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "ww",
+      "ww....yyy",
+      "ww...yttty",
+      "ww..yttttty",
+      "ww..ydddddy",
+      "ww.yttttttty",
+      "ww.ydddddddy",
+      "wwytttttttty",
+      "wwyddddddddy",
+      "wwwwwwwwwwww",
+      "wwwwwwwwwwww"
+    ]
+  },
+  {
+    "name": "Astronomia",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      ".........y",
+      "........yyy",
+      ".....ww..y",
+      "....wEEw",
+      "..wwEEw",
+      ".wEEww",
+      "wEEw",
+      ".ww.ee",
+      "...e..e",
+      "..e....e",
+      ".e......e"
+    ]
+  },
+  {
+    "name": "Minerais",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      ".....yy",
+      "....ywwy",
+      "..r.ywwy.t",
+      ".rwr.yy.twt",
+      ".rwr.yy.twt",
+      ".rrs.yo.ttd",
+      ".rrs.yo.ttd",
+      "hhrrhyohtthh",
+      "hhhhhhhhhhhh",
+      "hheehhhheehh",
+      ".hhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Clima",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".......yyy",
+      "......yyyyy",
+      "...wwwwyyyy",
+      ".wwwwwwwwyy",
+      "wEEEEEEEEw",
+      "wEEEEEEEEw",
+      ".wwwwwwww",
+      "",
+      ".tt..tt..tt",
+      ".td..td..td"
+    ]
+  },
+  {
+    "name": "Agronegócio",
+    "tile": 9,
+    "codes": [],
+    "pixels": [
+      ".....ww",
+      "...wwrrww",
+      ".wwrrrrrrww",
+      "wrrrrrrrrrrw",
+      ".srrssssrrs",
+      ".srwyyyywrs",
+      ".srwywwywrs",
+      ".srwwyywwrs",
+      ".srwywwywrs",
+      ".srwyyyywrs",
+      ".ssssssssss"
+    ]
+  },
+  {
+    "name": "Madeira",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      "........LL",
+      ".......LLg",
+      "..hhhhhhg",
+      ".heEEEEehhh",
+      "heEooooEehhh",
+      "heEoEEoEehhh",
+      "heEoEhoEehhh",
+      "heEooooEehhh",
+      ".heEEEEehhh",
+      "..hhhhhhhh"
+    ]
+  },
+  {
+    "name": "Sopros",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "...........ww",
+      ".....w.w.w.wy",
+      ".....y.y.y.yy",
+      "ww...y.y.y.yyy",
+      "wyyyyyyyyyyyyy",
+      "wyyyyyyyyyyyyy",
+      "eooooooooooyyy",
+      "...oo....o.yy",
+      "...oooooooooy",
+      "....hhhhhh.oo"
+    ]
+  },
+  {
+    "name": "Escrita",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "wwwwwwww",
+      "wEEEEEEe....tt",
+      "wEkkkkEe...ttd",
+      "wEEEEEEe..ttd",
+      "wEkkkkEe.ttd",
+      "wEEEEEEeyyd",
+      "wEkkkEEyyd",
+      "wEEEEEyyd",
+      "wEkkkEee",
+      "wEEEEee",
+      "wEEEEe",
+      "wEkkkkEe",
+      "eeeeeeee"
+    ]
+  },
+  {
+    "name": "Literatura",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      ".rrrrrrrrrr",
+      "rrwwwwwwwwrs",
+      "rrwyyyyywwrs",
+      "rrrrrrrrrrrs",
+      "rrsrrrrrrrss",
+      "rrsryyyyrrss",
+      "rrsrrrrrrrss",
+      "rrsrrrrrrrss",
+      "rrsrrrrrrrss",
+      "rrssssssssss",
+      "rwwwwwwwwwws",
+      "rEEEEEyyEEEs",
+      ".eeeeeyyeee",
+      "......yy"
+    ]
+  },
+  {
+    "name": "Roteiro e som",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "...wwwwwwww",
+      "..wttttttttd",
+      ".wtdd....ddtd",
+      ".tt........tt",
+      ".tt........tt",
+      "rrr........rrr",
+      "rrw...yy...wrr",
+      "rrw..y..y..wrr",
+      "rrw.y.yy.y.wrr",
+      "rss...yy...ssr",
+      "rss........ssr",
+      ".ss........ss"
+    ]
+  },
+  {
+    "name": "Canto",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      ".wwwwww",
+      "wEEEEEEe",
+      "wkkkkkke",
+      "wEEEEEEe",
+      "wkkkkkke",
+      "wEEEEEEe",
+      "wkkkkkke",
+      ".yyyyyy",
+      "yy....yy",
+      "yyyyyyyy",
+      "...oo",
+      "...oo",
+      ".oooooo",
+      "hhhhhhhh"
+    ]
+  },
+  {
+    "name": "Fotografia",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      "....wwwwww",
+      ".yy.wEEEEe",
+      "hhhhhhhhhhhhhh",
+      "hwwhhhhhhhhhhh",
+      "hhhhhddddhhhhh",
+      "hhhhdttttdhhhh",
+      "hhhhdtwwtdhhhh",
+      "hhhhdttttdhhhh",
+      "hhhhhddddhhhhh",
+      "hhhhhhhhhhhhhh",
+      "oooooooooooooo"
+    ]
+  },
+  {
+    "name": "Museu",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "...tttttt",
+      "..twwwwwwt",
+      ".twt....twt",
+      ".tw..yy..wt",
+      ".tw.yyyy.wt",
+      ".tw..yy..wt",
+      ".tw.yyyy.wt",
+      ".tttttttttt",
+      "wwwwwwwwwwww",
+      "eeeeeeeeeeee",
+      "..wEEEEEEe",
+      "..wEEEEEEe",
+      ".wwwwwwwwww",
+      "eeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Teclado",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "hhhhhhhhhhhhhh",
+      "hwwkkwwkkwwkhh",
+      "hwwkkwwkkwwkhh",
+      "hwwkkwwkkwwkhh",
+      "hwwkkwwkkwwkhh",
+      "hwwkkwwkkwwkhh",
+      "hwwEwwwEwwwEhh",
+      "hwwEwwwEwwwEhh",
+      "hwwEwwwEwwwEhh",
+      "heeEeeeEeeeEhh",
+      "hhhhhhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Partitura",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwwwwww",
+      "wEEEEEEEEEEe",
+      "wEeeerrrrEEe",
+      "wEEEErEErEEe",
+      "wEeeerEerEEe",
+      "wEEEErEErEEe",
+      "wEerrrEerEEe",
+      "wEerrEerrEEe",
+      "wEeeeeerrEEe",
+      "wEEEEEEEEEEe",
+      "wEeeeeeeeeEe",
+      "wEEEEEEEEEEe",
+      "eeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Conversação",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwwwwww",
+      "wEEEEEEEEEEEEe",
+      "wEErrEEEErrEEe",
+      "wEErrEEEErrEEe",
+      "wEEErEEEEErEEe",
+      "wEErEEEEErEEEe",
+      "wEEEEEEEEEEEEe",
+      "wEEEEEEEEEEEEe",
+      ".eeeewwwwwwww",
+      "....wEEe",
+      "...wEe",
+      "..ee"
+    ]
+  },
+  {
+    "name": "Biblioteca",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      ".rrr.ttt.yyy",
+      ".rwr.twt.ywy",
+      ".rrr.ttt.yyy.g",
+      ".rEr.tEt.yEygg",
+      ".rrr.ttt.yyyLg",
+      ".rrr.ttt.yyygg",
+      ".rwr.twt.ywygg",
+      ".rss.tdd.yoogl",
+      ".rss.tdd.yoogl",
+      ".sss.ddd.oooll",
+      "oooooooooooooo",
+      "hhhhhhhhhhhhhh",
+      ".hh........hh"
+    ]
+  },
+  {
+    "name": "Percussão",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "yy..........yy",
+      ".ee........ee",
+      "..ee......ee",
+      "...ee....ee",
+      ".wwwwwwwwwwww",
+      ".wEEEEEEEEEEe",
+      ".yyyyyyyyyyyy",
+      ".rryyrrrryyrr",
+      ".rrryyrrryyrr",
+      ".rsrryyyryrsr",
+      ".rssrryyrrssr",
+      ".yyyyyyyyyyyy",
+      "..oooooooooo"
+    ]
+  },
+  {
+    "name": "Gramática",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".....yyyy",
+      "....ywwwwy",
+      ".....yyyy",
+      "......ww",
+      "...wwwwwwww",
+      "...w......w",
+      ".tttt....rrrr",
+      ".twwt....rwwr",
+      ".tttt....rrrr",
+      "..ww......ww",
+      "wwwwww..wwwwww",
+      "w....w..w....w",
+      "gL..gL..yE..yE",
+      "gg..gg..yy..yy"
+    ]
+  },
+  {
+    "name": "Palco",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "yyyyyyyyyyyyyy",
+      "rrrs..ww..srrr",
+      "rrrs.wEEw.srrr",
+      "rrs..wEEw..srr",
+      "rrs.wEEEEw.srr",
+      "rs..wEEEEw..sr",
+      "rs.wEEEEEEw.sr",
+      "r..wEEEEEEw..r",
+      "r.wEEEEEEEEw.r",
+      "r.wEEEEEEEEw.r",
+      "oooooooooooooo",
+      "hohohohohohoho",
+      "hhhhhhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Ateliê",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      ".....oo",
+      ".oooooooooo",
+      ".owwwwwwwwo",
+      ".owtttttEwo",
+      ".owttttyywo",
+      ".owttgggrwo",
+      ".owgggggrwo",
+      ".owlllllrwo",
+      "oooooooooooo",
+      "..hh.oo.hh",
+      ".hh..oo..hh",
+      ".h...oo...h",
+      "hh...oo...hh",
+      "h....hh....h"
+    ]
+  },
+  {
+    "name": "Design gráfico",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "ttttttt",
+      "twwwwwt...rr",
+      "twtttttt.rrrr",
+      "twtttttt.rwwr",
+      "twtttttt.rrrr",
+      "ttttttt...rr",
+      "",
+      ".....yy",
+      "....yyyy....ww",
+      "...yywwyy...wE",
+      "..yyyyyyyy..wE",
+      ".yyyyyyyyyy.wE",
+      "ooooooooooooee"
+    ]
+  },
+  {
+    "name": "Lógica",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "..rrrr..tttt",
+      ".rrrrryyttttt",
+      "rrrrryyyyttytt",
+      "rrrrrywwyytttt",
+      "rrrrrywwyytttt",
+      "rrrrryyyyttytt",
+      "rrrrryyyyttytt",
+      "rrrrrywwyytttt",
+      "rrrrrywwyytttt",
+      ".ssssryyttddd",
+      "..ssss..dddd"
+    ]
+  },
+  {
+    "name": "Ética",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "....yyyy",
+      "..yyyyyyyy",
+      ".yywwwwwwyy",
+      "yywwwwwrrwyy",
+      "yywwwwrrrwyy",
+      "yywwwrrywwyy",
+      "yywwrrwEwwyy",
+      "yywwEEwwwwyy",
+      "yywEEEwwwwyy",
+      ".yywwwwwwyy",
+      "..yyooooyy",
+      "....oooo"
+    ]
+  },
+  {
+    "name": "História antiga",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwwwwww",
+      "wwEEwwwwwwEEww",
+      "wEkkEwwwwEkkEw",
+      ".eeeeEEEEeeee",
+      "...wEewEewEe",
+      "...wEewEewEe",
+      "...wEewEewEe",
+      "...wEewEewEe",
+      "...wEewEewEe",
+      "...wEewEewEe",
+      "..wwwwwwwwww",
+      ".wEEEEEEEEEEe",
+      "eeeeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "História do Brasil",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "....ggg",
+      "..ggLLLggg",
+      ".gLLLLLLLLgg",
+      "gLLLLyyLLLLgg",
+      "gLLLyyyyLLLLg",
+      ".ggLyyyyLLLgg",
+      "..ggLyyLLLgg",
+      "...gLLLLLLg",
+      "....gLLLLg",
+      "....gLLLg",
+      ".....gLLg",
+      ".....gll",
+      "......ll"
+    ]
+  },
+  {
+    "name": "Diplomacia",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwwwwww",
+      "wEEEEEEEEEEEEe",
+      "wEkkkkkEEEEEe",
+      "wEEEEEEEEEEEe",
+      "wEkkkkkkkEEEe",
+      "wEEEEEEEEEEEe",
+      "wEkkkkEErrEEe",
+      "wEEEEEErrrrEe",
+      "wEEEEEEryyrEe",
+      "wEEEEEErrrrEe",
+      ".eeeeee.yy.ee",
+      ".......y..y",
+      "......yy..yy"
+    ]
+  },
+  {
+    "name": "Políticas sociais",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "..rrr....rrr",
+      ".rrrrr..rrrrr",
+      "rrwwrrrrrrrrrr",
+      "rrwrrrrrrrrrrs",
+      "rrrrrrrrrrrrss",
+      ".rrrrrrrrrrss",
+      "..rrrrrrrrss",
+      "...rrrrrrss",
+      "...wrrrrssw",
+      "..wwErrssEww",
+      ".wwEEssssEEww",
+      ".eeeee..eeeee"
+    ]
+  },
+  {
+    "name": "Culturas",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "......yy",
+      "..y...yy...y",
+      "...y.yyyy.y",
+      "....yyttyy",
+      "..yyttwwttyy",
+      "yyyytrwwrtyyyy",
+      "yyyytrwwrtyyyy",
+      "..yyttwwttyy",
+      "....yyttyy",
+      "...y.yyyy.y",
+      "..y...yy...y",
+      "......yy"
+    ]
+  },
+  {
+    "name": "Extensão",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "tt........yy",
+      "ttt..ww..yyy",
+      "tttwEEEEwyyo",
+      "ttwEEeeEEwyo",
+      ".wEEewwEEew",
+      "..wEeeeeEw",
+      "...wEEEEw",
+      "....wEEw"
+    ]
+  },
+  {
+    "name": "Finanças",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      ".........LLLL",
+      "..........LLL",
+      ".........LL.L",
+      "........LL",
+      ".wyyo..LL",
+      "wyyyyoLL",
+      "yyyyoo",
+      "wyyyyo..wyyo",
+      "yyyyoo.wyyyyo",
+      "wyyyyo.yyyyoo",
+      "yyyyoo.wyyyyo",
+      "oooyoo.yyyyoo",
+      ".oooo...oooo"
+    ]
+  },
+  {
+    "name": "Direito público",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "......ww",
+      "....wwEEww",
+      "..wwEEEEEEww",
+      ".wEEEEEEEEEEw",
+      ".eeeeeeeeeeee",
+      "..ww..ww..ww",
+      "..wE..wE..wE",
+      "..wE..wE..wE",
+      "..wE..wE..wE",
+      "..wE..wE..wE",
+      "..we..we..we",
+      ".wwwwwwwwwwww",
+      "eeeeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Economia do Brasil",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "...LLgg",
+      ".LLLggggg",
+      "LLLLgggggg",
+      "LLgggggggggg",
+      ".gggggggggg",
+      "..ggg..wyyo",
+      "...gg.wyyyyo",
+      "...gg.yywyyo",
+      "....g.yyyyoo",
+      "...gg..oooo",
+      "....g"
+    ]
+  },
+  {
+    "name": "Infância",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "...wwwwww",
+      "...wyyyyo",
+      "...yyyyoo",
+      "...yyyyoo",
+      "...oooooo",
+      "wwwww..wwwww",
+      "wrrrs..wtttd",
+      "rrrss..tttdd",
+      "rrrss..tttdd",
+      "rrrss..tttdd",
+      "sssss..ddddd"
+    ]
+  },
+  {
+    "name": "Pessoas",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "..ww....EE",
+      ".wEEw..EEee",
+      ".wEEw..EEee",
+      "..EE....ee",
+      ".wwww..yyyy",
+      "wttttwyyoooy",
+      "wttttwyyoooy",
+      "wtttddyyoooh",
+      "wtttddyyoooh",
+      "ddddddoooooh"
+    ]
+  },
+  {
+    "name": "Direito privado",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwww",
+      "wEEEEEEEw",
+      "wEhhhhhEw",
+      "wEEEEEEEw",
+      "wEhhhhhEw",
+      "wEEEEEEEw",
+      "wEhhhEEEw",
+      "wEEEEEEEw.yy",
+      "wErrrEEEwyyo",
+      "wErsrEEwyyo",
+      "wEEEEwwyyo",
+      "wEEEEEhho",
+      "eeeeeeeee"
+    ]
+  },
+  {
+    "name": "Marketing",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "..........tt",
+      "...rrrr..ttt",
+      ".rrwwwwrrtyt",
+      "rwwrrrrwyt",
+      "rwrrwwwyt",
+      "rwrwwrytwwr",
+      "rwrwwyywwwr",
+      "rwrwwrrrwwr",
+      "rwrrwwwwwrr",
+      ".rwwrrrrwwr",
+      "..sswwwwss",
+      "...ssssss"
+    ]
+  },
+  {
+    "name": "Auditoria",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "wwwwwwwww",
+      "wEEEEEEEw",
+      "wEhhhhhEw",
+      "wEEEEEEEw",
+      "wEhhhEEEw",
+      "wEEEEEELLw",
+      "wEhhEELLLw",
+      "wEELLwLLgw",
+      "wEELLLLggw",
+      "wEEELLggEw",
+      "wEEEEggEEw",
+      "wEErrrrEEw",
+      "eeesssseee"
+    ]
+  },
+  {
+    "name": "Gestão pública",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "....ww..ww",
+      "....wE..wE",
+      "....wE..wE",
+      "....wE..wE",
+      "..wwwE..wE",
+      ".wEEwE..wEw.w",
+      "wEEEwE..wEwEw",
+      "wEEEwE..wE.w",
+      "wwwwwwwwwwwwww",
+      "EEEEEEEEEEEEEE",
+      "eehhheeeehhhee",
+      "eeeeeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Estratégia",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "....wwyy",
+      "...wwEEyy",
+      "..wwEkwEyo",
+      ".wwEEEEyyo",
+      ".wEEEEEyyo",
+      "....wEEyyo",
+      "...wwEEyyo",
+      "...wEEEyo",
+      "..wwEEEEo",
+      "..wEEEEEe",
+      ".wwwwwwwww",
+      "eeeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Econometria",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "w",
+      "w.rr......tt",
+      "w..rr....tt",
+      "w...rr..tt",
+      "w....rryt",
+      "w.....yy",
+      "w....ttyr",
+      "w...tt..rr",
+      "w..tt....rr",
+      "w.tt......rr",
+      "w",
+      "wwwwwwwwwwww"
+    ]
+  },
+  {
+    "name": "Treinamento físico",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "..ww......ww",
+      ".wEEw....wEEw",
+      "wEeeEwwwwEeeEw",
+      "wEeeEyyyyEeeEw",
+      "wEeeEooooEeeEw",
+      "wEeeEhhhhEeeEw",
+      ".weew....weew",
+      "..hh......hh"
+    ]
+  },
+  {
+    "name": "Corpo e dança",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "....ww",
+      "...wyyw...LL",
+      "....yy...LL",
+      "..wwwwwwLL",
+      ".wEEwwEEw",
+      "...wEEw",
+      "...wEEw",
+      "..wEwwEw",
+      ".wEw..wEw",
+      "wEw....wEw",
+      "ee......ee"
+    ]
+  },
+  {
+    "name": "Microbiologia",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "....wwwwww",
+      "..wwttttttww",
+      ".wttLLtttrrtw",
+      ".wtLLLtttrrtw",
+      "wtttLLtttttttw",
+      "wtttttyyyttttw",
+      "wtttrryyyttttw",
+      "wtttrrtttLLttw",
+      ".wttttttLLLtw",
+      ".wddttttLLddw",
+      "..wwddddddww",
+      "....dddddd"
+    ]
+  },
+  {
+    "name": "Biotecnologia",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "...wwwwwwww",
+      ".wwttttttttww",
+      "wttLLttttttttw",
+      "wttttwyyottttw",
+      "wtttwyyyyotttw",
+      "wtttwyyryotttw",
+      "wttttwyyottttw",
+      "wttttttttLLttw",
+      "wddttttttLLddw",
+      ".wwddddddddww",
+      "...dddddddd"
+    ]
+  },
+  {
+    "name": "Farmacotécnica",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "........oo",
+      "..LL...ooy",
+      ".LLgg.ooy",
+      "..gg.ooy",
+      "....ooy",
+      "wwwwwwwwwwww",
+      "wEEEEEEEEEEw",
+      "wEEEEEEEEEEw",
+      ".wEEEEEEEEw",
+      ".wEEEEEEEEw",
+      "..wEEEEEEw",
+      "...eeeeee",
+      "..eeeeeeee"
+    ]
+  },
+  {
+    "name": "Prótese",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      ".www..www",
+      "wEEEwwEEEw",
+      "wEEEEEEEEw",
+      "wEEEEEEEEw",
+      ".wEEEEEEw",
+      "..eeeeee",
+      "...yyyy",
+      "..oooooo",
+      "...yyyy",
+      "..oooooo",
+      "...yyyy",
+      "...oooo",
+      "....hh"
+    ]
+  },
+  {
+    "name": "Dietética",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "w.w..wwww..ww",
+      "w.w.wEEEEw.ww",
+      "www.wELLrw.ww",
+      ".w..wLLrrw.ww",
+      ".w..wEyyyw.we",
+      ".w..wEyyyw..e",
+      ".e..wEEEEw..e",
+      ".e...wwww...e",
+      ".e..........e",
+      ".e..........e"
+    ]
+  },
+  {
+    "name": "Cuidado em saúde",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "..rrr....rrr",
+      ".rwwwr..rrrrr",
+      "rrwrrrrrrrrrrr",
+      "rrrrrrwwrrrrrr",
+      "rrrrrrwwrrrrrr",
+      "rrrrwwwwwwrrrr",
+      ".rrrwwwwwwrrr",
+      "..sssswwssss",
+      "...ssswwsss",
+      "....ssssss",
+      ".....ssss",
+      "......ss"
+    ]
+  },
+  {
+    "name": "Evolução",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      "...wwwwwww",
+      "..wEEEEEEEw",
+      ".wEEeeeeeEEw",
+      ".wEewwwwwEeEw",
+      "wEEewEEeewEEw",
+      "wEEewEhhewEEw",
+      "wEEeweeEewEEw",
+      ".wEEeeeeeEEw",
+      ".wEEEEEEEEEw",
+      "..wEEEEEEEw",
+      "...eeeeeee",
+      "....hhhhh"
+    ]
+  },
+  {
+    "name": "Currículo e escola",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      ".........LL",
+      "........gg",
+      "wwwwww.rrrr",
+      "wEEEEwrwrrr",
+      "wEhhEwrrrrr",
+      "wEEEEwrrrrs",
+      "wEhhEwrrrss",
+      "wEEEEw.sss",
+      "wEhhEEEEEw",
+      "wEEEEEEEEw",
+      "wEhhhhhEEw",
+      "eeeeeeeeee"
+    ]
+  },
+  {
+    "name": "Psicoterapia",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      "rr",
+      "rrr.yy",
+      "rrryyyo",
+      "rrrryoo",
+      "rrrrrrrrrrr",
+      "rrrrrrrrrrrr",
+      "ssssssssssss",
+      "ssssssssssss",
+      ".hh......hh",
+      ".hh......hh"
+    ]
+  },
+  {
+    "name": "Desenvolvimento humano",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      ".........yy",
+      "........ywwy",
+      ".........yy",
+      "........tttt",
+      "........tddd",
+      "....tttttttt",
+      "....tddddddd",
+      "tttttttttttt",
+      "tddddddddddd",
+      "dddddddddddd"
+    ]
+  },
+  {
+    "name": "Direito penal",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      ".....yyyy",
+      "....yo..oy",
+      ".wwww....wwww",
+      "wEEEEw..wEEEEw",
+      "wE..Ew..wE..Ew",
+      "wE..Ew..wE..Ew",
+      "wE..Ew..wE..Ew",
+      "wEEEEw..wEEEEw",
+      ".eeee....eeee"
+    ]
+  },
+  {
+    "name": "Direito do trabalho",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      ".....wwww",
+      "...yywyywyy",
+      "..yyywyywyyy",
+      ".yyyywyywyyyy",
+      ".yyyyyyyyyyyy",
+      ".yyyyyyyyyyyy",
+      "oooooooooooooo",
+      "woooooooooooow",
+      ".hhhhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Direito tributário",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "w.ww.ww.w",
+      "wwwwwwwww",
+      "wEEEEEEEw",
+      "wErrEEErw",
+      "wErrEErw",
+      "wEEEErwEw",
+      "wEEErwEEw",
+      "wEErwErrw",
+      "wErwEErrw",
+      "wEEEEEEEw",
+      "wEhhhhhEw",
+      "eeeeeeeee",
+      "e.ee.ee.e"
+    ]
+  },
+  {
+    "name": "Direito empresarial",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "...oooooo",
+      "...o....o",
+      "oooooooooooo",
+      "ohhhhhhhhhho",
+      "ohhhhyyhhhho",
+      "ohhhhyyhhhho",
+      "ohhhhhhhhhho",
+      "ohhhhhhhhhho",
+      "ohhhhhhhhhho",
+      "ohhhhhhhhhho",
+      "hhhhhhhhhhhh"
+    ]
+  },
+  {
+    "name": "Direito internacional",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "....tttttt",
+      "..ttLLtttttt",
+      ".ttLLLLttLLtt",
+      ".tLLggtttgggt",
+      "ttLggttttggttt",
+      "tttttttttttttt",
+      "tttttLLgtttttt",
+      ".ttttLggttttd",
+      ".dddttgtttddd",
+      "..dddddddddd",
+      "....dddddd",
+      "..wwyyyyyyww",
+      "..wEEEEEEEEw"
+    ]
+  },
+  {
+    "name": "Teoria do Direito",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      ".wwwwwwwwwww",
+      "wEEEEEEEEEEEw",
+      "weeeeeeeeeeew",
+      "..wEEEEEEEw",
+      "..wEhhhhhEw",
+      "..wEEEEEEEw",
+      "..wEhhhhhEw",
+      "..wrrrrrrrw",
+      "..wEErsrEEw",
+      "..wEEEsEEEw",
+      ".wwwwwwwwwww",
+      "wEEEEEEEEEEEw",
+      "eeeeeeeeeeeee"
     ]
   }
 ]
