@@ -106,7 +106,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Já cursadas, matriz e docentes que teve | `localStorage`, `gradear.transcript` | Nunca | Parada 1 |
 | Lista, pesos, campus, turmas fixadas, tela | Endereço, depois do `#` | Só se a pessoa compartilhar o link | Paradas 2 a 4 |
-| Horários marcados com "Não posso" | `localStorage`, `gradear.blocked` | Nunca, nem no link | Parada 4 e "Semana" |
+| Horários marcados com "Não posso" | `localStorage`, `gradear.blocked` | Nunca, nem no link | Paradas 3 e 4 e "Semana" |
 | Respostas e posição no baralho | `sessionStorage`, por oferta | Nunca | Parada 3 |
 | Semanas guardadas | `localStorage`, por período | Nunca | Paradas 3 e 4 |
 | Turmas como foram vistas por último | `localStorage`, `gradear.seen`, por período | Nunca | Cada visita; o que não foi lido espera o aluno |

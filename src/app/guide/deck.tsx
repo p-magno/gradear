@@ -5,8 +5,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { EMPTY_WEEK, type WeekMask } from "../../engine/week-mask";
 import type { PlannedSchedule } from "../../planner/plan";
 import { listOf, plural } from "../../text/format";
+import { BlockedNotice } from "../planner/blocked-notice";
 import { scheduleKey } from "../planner/schedule-list";
 import { AvoidedNotice } from "../professors/avoided-notice";
 import type { Deck as DeckState } from "./session";
@@ -38,6 +40,10 @@ const TABS = [
   ["said", "Docentes"],
   ["weights", "Pesos e nota"],
 ] as const;
+const WAITS = {
+  weights: "Reordenando o baralho com as suas prioridades…",
+  hours: "Refazendo o baralho com os seus horários…",
+} as const;
 const FAR = 64;
 const DAYS = ["seg", "ter", "qua", "qui", "sex"];
 
@@ -71,6 +77,9 @@ export function DeckView({
   told,
   avoided,
   preference,
+  blocked = EMPTY_WEEK,
+  cannot,
+  none,
   busy,
   dealing,
   complete,
@@ -105,9 +114,15 @@ export function DeckView({
   avoided: (picks: PlannedSchedule["picks"]) => readonly string[];
   /** The way to the step that chooses the Professors. */
   preference: ReactNode;
+  /** The hours marked "Não posso": a kept week with a class there gets a notice. */
+  blocked?: WeekMask;
+  /** The line that opens the week to mark them, right below the card. */
+  cannot?: ReactNode;
+  /** Why the deck has no card at all and how to go on, when it is because of those hours. */
+  none?: ReactNode;
   busy: boolean;
-  /** A new weight is being applied: the old cards stay, and cannot be judged. */
-  dealing: boolean;
+  /** What is being applied, a new weight or new hours: the old cards stay, and cannot be judged. */
+  dealing: "weights" | "hours" | null;
   complete: boolean;
   tiers: Readonly<Record<CriterionId, Tier>>;
   context: Context;
@@ -168,7 +183,7 @@ export function DeckView({
     </>
   );
 
-  if (busy) {
+  if (busy || (dealing && !card)) {
     return (
       <section className="relative space-y-3" aria-busy>
         {head}
@@ -189,25 +204,30 @@ export function DeckView({
     );
   }
   if (!card) {
+    let title = "Você descartou todas as cartas.";
+    let text = "Você pode desfazer a última decisão ou recomeçar o baralho.";
+    if (none) {
+      title = "O baralho ficou sem cartas.";
+      text = kept.length ? "As semanas que você guardou continuam aqui." : "";
+    } else if (kept.length) {
+      title = "Qual você quer levar?";
+      text = "Escolha uma das semanas que guardou.";
+    }
     return (
       <section className="relative space-y-3">
         {head}
         {away}
-        <StepTitle>
-          {kept.length
-            ? "Qual você quer levar?"
-            : "Você descartou todas as cartas."}
-        </StepTitle>
-        <p className="text-sm text-ink-muted">
-          {kept.length
-            ? "Escolha uma das semanas que guardou."
-            : "Você pode desfazer a última decisão ou recomeçar o baralho."}
-        </p>
+        <StepTitle>{title}</StepTitle>
+        {none}
+        {text && <p className="text-sm text-ink-muted">{text}</p>}
+        {cannot}
         <div className="flex flex-wrap items-center gap-2">
           {undo}
-          <button type="button" onClick={onRestart} className={quiet}>
-            Recomeçar
-          </button>
+          {!none && (
+            <button type="button" onClick={onRestart} className={quiet}>
+              Recomeçar
+            </button>
+          )}
           {kept.length > 0 && (
             <button type="button" onClick={onShowKept} className={quiet}>
               Ver, comparar ou tirar
@@ -216,7 +236,7 @@ export function DeckView({
         </div>
         <ul className="space-y-2">
           {kept.map((s) => (
-            <li key={scheduleKey(s)}>
+            <li key={scheduleKey(s)} className="space-y-1 text-sm">
               <button
                 type="button"
                 onClick={() => onFinish(scheduleKey(s))}
@@ -234,6 +254,7 @@ export function DeckView({
                   <small className="text-ink-muted">{stats(s)}</small>
                 </span>
               </button>
+              <BlockedNotice picks={s.picks} blocked={blocked} />
             </li>
           ))}
         </ul>
@@ -351,7 +372,7 @@ export function DeckView({
   }
 
   return (
-    <section className="relative space-y-3" aria-busy={dealing}>
+    <section className="relative space-y-3" aria-busy={!!dealing}>
       {head}
       {away}
       <div className="flex items-baseline justify-between gap-2">
@@ -362,7 +383,7 @@ export function DeckView({
       </div>
       <p className="text-sm text-ink-muted" role="status">
         {dealing ? (
-          "Reordenando o baralho com as suas prioridades…"
+          WAITS[dealing]
         ) : previous ? (
           `Mudou · ${changes.join(", ") || "só a ordem"}.`
         ) : (
@@ -380,61 +401,67 @@ export function DeckView({
           ` Mostrando as ${pool.length} melhores de ${found.toLocaleString("pt-BR")}.`}
       </p>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <div
-          ref={table}
-          role="group"
-          tabIndex={0}
-          aria-label="Baralho de semanas"
-          data-tour="deck"
-          onKeyDown={key}
-          onPointerDown={(e) => {
-            // A button on the card is pressed, not dragged.
-            if (dealing || (e.target as Element).closest("button, dialog"))
-              return;
-            start.current = {
-              x: e.clientX,
-              y: e.clientY,
-              card: scheduleKey(card),
-            };
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            const from = start.current;
-            if (from) setDrag({ x: e.clientX - from.x, y: e.clientY - from.y });
-          }}
-          onPointerUp={release}
-          onPointerCancel={() => {
-            start.current = null;
-            setDrag(null);
-          }}
-          className={`relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 ${TABLE}`}
-        >
-          {behind.map((next, i) => (
-            <div
-              key={scheduleKey(next)}
-              aria-hidden
-              inert
-              data-testid="behind"
-              className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 xl:max-[85rem]:inset-x-12 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
-                i === 0
-                  ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6 xl:translate-x-14 xl:rotate-4 xl:max-[85rem]:translate-x-8"
-                  : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6 xl:-translate-x-14 xl:-rotate-4 xl:max-[85rem]:-translate-x-8"
-              }`}
-            >
-              <p
-                className={`mb-2 hidden flex-col text-xs font-bold lg:flex ${i === 0 ? "items-end" : "items-start"}`}
+        <div className="min-w-0 space-y-3">
+          <div
+            ref={table}
+            role="group"
+            tabIndex={0}
+            aria-label="Baralho de semanas"
+            data-tour="deck"
+            onKeyDown={key}
+            onPointerDown={(e) => {
+              // A button on the card is pressed, not dragged.
+              if (dealing || (e.target as Element).closest("button, dialog"))
+                return;
+              start.current = {
+                x: e.clientX,
+                y: e.clientY,
+                card: scheduleKey(card),
+              };
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              const from = start.current;
+              if (from)
+                setDrag({ x: e.clientX - from.x, y: e.clientY - from.y });
+            }}
+            onPointerUp={release}
+            onPointerCancel={() => {
+              start.current = null;
+              setDrag(null);
+            }}
+            className={`relative isolate touch-pan-y select-none rounded-card md:mx-8 lg:mx-0 ${TABLE}`}
+          >
+            {behind.map((next, i) => (
+              <div
+                key={scheduleKey(next)}
+                aria-hidden
+                inert
+                data-testid="behind"
+                className={`absolute inset-x-0 inset-y-2 overflow-hidden rounded-card border border-line bg-surface p-2 opacity-70 md:p-4 lg:inset-x-22 lg:inset-y-5 xl:max-[85rem]:inset-x-12 lg:border-line-strong lg:p-2 lg:opacity-100 lg:shadow-(--shadow-lift) ${
+                  i === 0
+                    ? "-z-10 rotate-2 md:rotate-4 lg:translate-x-20 lg:rotate-6 xl:translate-x-14 xl:rotate-4 xl:max-[85rem]:translate-x-8"
+                    : "-z-20 -rotate-2 md:-rotate-4 lg:-translate-x-20 lg:-rotate-6 xl:-translate-x-14 xl:-rotate-4 xl:max-[85rem]:-translate-x-8"
+                }`}
               >
-                <span>#{index + 2 + i}</span>
-                <span className="text-ink-muted">
-                  nota {Math.round(next.score)}
-                </span>
-              </p>
-              <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
+                <p
+                  className={`mb-2 hidden flex-col text-xs font-bold lg:flex ${i === 0 ? "items-end" : "items-start"}`}
+                >
+                  <span>#{index + 2 + i}</span>
+                  <span className="text-ink-muted">
+                    nota {Math.round(next.score)}
+                  </span>
+                </p>
+                <MiniWeek picks={next.picks} colorOf={colorOf} label="" />
+              </div>
+            ))}
+            <div className={CARD} style={placed(drag?.x ?? 0)}>
+              {face}
             </div>
-          ))}
-          <div className={CARD} style={placed(drag?.x ?? 0)}>
-            {face}
           </div>
+          {cannot && (
+            <div className="relative z-1 md:mx-8 lg:mx-0">{cannot}</div>
+          )}
         </div>
         <aside
           ref={about}
@@ -466,7 +493,7 @@ export function DeckView({
             <DeckPriorities
               tiers={tiers}
               context={context}
-              dealing={dealing}
+              dealing={!!dealing}
               parts={card.parts}
               score={card.score}
               onTiers={onTiers}
@@ -481,7 +508,7 @@ export function DeckView({
         </button>
         <button
           type="button"
-          disabled={dealing}
+          disabled={!!dealing}
           onClick={() => onFinish(scheduleKey(card))}
           className={link}
         >
@@ -499,7 +526,7 @@ export function DeckView({
         <button
           type="button"
           onClick={() => judge(-1)}
-          disabled={dealing}
+          disabled={!!dealing}
           className={quiet}
         >
           <span className="max-sm:hidden">
@@ -510,7 +537,7 @@ export function DeckView({
         <button
           type="button"
           onClick={() => judge(1)}
-          disabled={dealing}
+          disabled={!!dealing}
           className={primary}
         >
           <Icon name="heart" />

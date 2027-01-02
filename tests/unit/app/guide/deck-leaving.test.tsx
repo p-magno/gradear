@@ -79,7 +79,7 @@ function Path({ from }: { from: Deck }) {
         avoided={() => []}
         preference={null}
         busy={false}
-        dealing={dealing}
+        dealing={dealing ? "weights" : null}
         complete
         tiers={TIERS}
         context={NO_CONTEXT}

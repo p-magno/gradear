@@ -9,6 +9,7 @@ import type { Candidate } from "../../../src/engine/generate";
 import { EMPTY_WEEK } from "../../../src/engine/week-mask";
 import {
   conflictOf,
+  hoursToFree,
   inSearch,
   withoutBlocked,
 } from "../../../src/planner/blocked";
@@ -441,5 +442,31 @@ describe("the search with the marks", () => {
       blocked: null,
     };
     expect(plan(request, travelMinutes).freeing).toBeUndefined();
+  });
+});
+
+describe("the hours to free for these schedules to fit", () => {
+  const [a, b, c] = ["24M12", "3M1", "2M1 3M1"].map(
+    (times) => course("AAA0001", [times]).sections,
+  );
+  const marked = at("23M12");
+
+  it("are the smallest sets, the fewest hours first", () => {
+    expect(hoursToFree([c, a, b], marked, {}).map(hours)).toEqual([
+      "ter 08:00–08:55",
+      "seg 08:00–09:50",
+    ]);
+  });
+  it("do not count a schedule that already fits, nor a pinned section", () => {
+    const free = course("AAA0001", ["6M1"]).sections;
+    expect(hoursToFree([free], marked, {})).toEqual([]);
+    expect(hoursToFree([a], marked, { AAA0001: "01" })).toEqual([]);
+  });
+  it("are six at most", () => {
+    const week = at("234567M12");
+    const each = ["2M1", "3M1", "4M1", "5M1", "6M1", "7M1", "2M2"].map(
+      (times) => course("AAA0001", [times]).sections,
+    );
+    expect(hoursToFree(each, week, {})).toHaveLength(6);
   });
 });
