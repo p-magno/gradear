@@ -14,6 +14,7 @@ import { ChalkArrow } from "../chalk/arrow";
 import { markUsed } from "../chalk/hints";
 import { TOUCH_THE_HOUR } from "../chalk/phrases";
 import { CourseIcon } from "../icons/course-icon";
+import { FREE_TONES, HourGrid } from "./hour-grid";
 import {
   type DrawnClass,
   EVENING,
@@ -30,10 +31,6 @@ const LONG_NAME = 20;
 const LAST_DAY = DAY_NAMES.length - 1;
 const HOUR_HINT = "hour";
 
-const FREE_TONES: Record<Mark, string> = {
-  avoid: "border border-dashed border-mid bg-mid-soft font-medium text-mid",
-  blocked: "border-2 border-bad bg-bad-soft px-0.5 font-semibold text-bad",
-};
 const CLASS_TONES: Record<Mark, string> = {
   avoid: "border-2 border-dashed border-mid",
   blocked: "border-2 border-bad bg-(image:--stripes)",
@@ -265,34 +262,11 @@ export function Calendar({
         direction="down"
         className="max-[23.25rem]:hidden"
       />
-      <div
+      <HourGrid
         ref={grid}
-        className="@container grid gap-0.5 max-[350px]:gap-x-px text-xs [--axis:1.8rem] md:gap-1 md:[--axis:2.6rem]"
-        style={
-          {
-            gridTemplateColumns: "var(--axis) repeat(6, minmax(0, 1fr))",
-            gridTemplateRows: `1.75rem repeat(${blocks.length}, 2.75rem)`,
-            "--stripes": STRIPES,
-          } as CSSProperties
-        }
+        blocks={blocks}
+        style={{ "--stripes": STRIPES } as CSSProperties}
       >
-        <div />
-        {DAY_NAMES.map((day) => (
-          <div key={day} className="grid place-items-center font-bold">
-            <abbr title={day} className="no-underline">
-              {day.slice(0, 3)}
-            </abbr>
-          </div>
-        ))}
-        {blocks.map(({ starts }, block) => (
-          <div
-            key={starts}
-            className="px-0.5 pt-1 text-right text-[11px] text-ink-muted tabular-nums md:text-xs"
-            style={{ gridColumn: 1, gridRow: block + 2 }}
-          >
-            {starts.replace(/^0/, "")}
-          </div>
-        ))}
         {classes.map((drawn) => (
           <ClassBlock
             key={`${drawn.section.course}-${drawn.day}-${drawn.first}`}
@@ -365,7 +339,7 @@ export function Calendar({
             );
           }),
         )}
-      </div>
+      </HourGrid>
       {open && (
         <SlotBar
           ref={bar}

@@ -119,6 +119,8 @@ export function ByTime({
   question,
   candidates,
   counts,
+  none,
+  failed,
   schedules,
   short,
   busy,
@@ -136,6 +138,9 @@ export function ByTime({
   question: Question | null;
   candidates: readonly Candidate[];
   counts: GuideCounts;
+  /** Why no schedule is left and how to go on, when it is because of the hours marked "Não posso". */
+  none?: ReactNode;
+  failed: boolean;
   schedules: readonly PlannedSchedule[];
   short: ReadonlyMap<string, string>;
   busy: boolean;
@@ -210,6 +215,16 @@ export function ByTime({
       </section>
     );
   }
+  if (counts.left === 0 && (failed || !complete)) {
+    return (
+      <section className="space-y-3">
+        {head}
+        <StepTitle>Por horário</StepTitle>
+        {none}
+        {nav}
+      </section>
+    );
+  }
   if (!question) {
     return (
       <section className="space-y-3">
@@ -217,9 +232,10 @@ export function ByTime({
         <StepTitle>
           {counts.left === 0 ? "Nenhuma grade combina" : "Uma semana possível"}
         </StepTitle>
+        {counts.left === 0 && none}
         <p className="text-sm text-ink-muted">
           {counts.left === 0
-            ? "Desfaça a última escolha ou volte à pergunta 2."
+            ? `${none ? "Ou desfaça" : "Desfaça"} a última escolha ou volte à pergunta 2.`
             : "Todas as que restam têm os mesmos horários."}
         </p>
         {over && (

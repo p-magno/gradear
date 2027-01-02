@@ -8,8 +8,11 @@ import { Icon, Kicker, Ring, StepTitle, link, primary, quiet } from "./ui";
 export function Intro({
   term,
   total,
+  failed,
   complete,
   wayOut,
+  marked,
+  cannot,
   best,
   colorOf,
   onStart,
@@ -18,9 +21,14 @@ export function Intro({
 }: {
   term: string;
   total: number | null;
+  failed: boolean;
   complete: boolean;
   /** What to do when no week fits; it takes the place of what would lead nowhere. */
   wayOut: ReactNode;
+  /** Whether some hour is marked "Não posso". */
+  marked: boolean;
+  /** The line that opens the week to mark them. */
+  cannot: ReactNode;
   best: { picks: readonly Section[]; score: number } | null;
   colorOf: (course: string) => string;
   onStart: () => void;
@@ -38,11 +46,13 @@ export function Intro({
         </StepTitle>
         {wayOut || (
           <>
-            <p className="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">
-              {total === null
-                ? "Embaralhando as grades…"
-                : `Há ${complete ? "" : "pelo menos "}${plural(total, "grade", "grades")} sem choque de horário. Responda a três perguntas e leve os códigos das turmas para o SIGAA.`}
-            </p>
+            {!failed && (
+              <p className="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">
+                {total === null
+                  ? "Embaralhando as grades…"
+                  : `Há ${complete ? "" : "pelo menos "}${plural(total, "grade", "grades")} sem choque ${marked ? "e nos horários em que você pode" : "de horário"}. Responda a três perguntas e leve os códigos das turmas para o SIGAA.`}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -59,6 +69,8 @@ export function Intro({
             </div>
           </>
         )}
+        {/* Without a schedule it stays only for who marked an hour, which may be why. */}
+        {(marked || !wayOut) && cannot}
         <button type="button" onClick={onCourses} className={quiet}>
           <Icon name="list" />
           Mudar as disciplinas

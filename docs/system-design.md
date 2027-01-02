@@ -105,7 +105,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | Passed courses, curriculum and past professors | `localStorage`, `gradear.transcript` | Never | Stop 1 |
 | List, weights, campus, pinned sections, screen | The address, after the `#` | Only if the student shares the link | Stops 2 to 4 |
-| Hours marked "Não posso" | `localStorage`, `gradear.blocked` | Never, not even in the link | Stop 4 and "Semana" |
+| Hours marked "Não posso" | `localStorage`, `gradear.blocked` | Never, not even in the link | Stops 3 and 4 and "Semana" |
 | Answers and place in the deck | `sessionStorage`, by offering | Never | Stop 3 |
 | Kept weeks | `localStorage`, by term | Never | Stops 3 and 4 |
 | Sections as last seen | `localStorage`, `gradear.seen`, by term | Never | Each visit; what is unread waits for the student |

@@ -120,6 +120,31 @@ function smallestOf(weeks: readonly WeekMask[]): WeekMask[] {
   return least;
 }
 
+/** The same, but for the pinned Sections: they stay in, and no hour has to be freed for them. */
+const hoursOf = (
+  picks: readonly Section[],
+  blocked: WeekMask,
+  pinned: Pinned,
+): WeekMask =>
+  conflictOf(
+    picks.filter((pick) => !isPinned(pick, pinned)),
+    blocked,
+  );
+
+/**
+ * The marked hours to free for any of these Schedules, found without the marks, to fit: the
+ * smallest sets, the fewest hours first. For when Schedules are left, but none with the answers
+ * of the guided path.
+ */
+export function hoursToFree(
+  schedules: readonly (readonly Section[])[],
+  blocked: WeekMask,
+  pinned: Pinned,
+): WeekMask[] {
+  const weeks = schedules.map((picks) => hoursOf(picks, blocked, pinned));
+  return smallestOf(weeks.filter((week) => blocksIn(week) > 0)).slice(0, MOST);
+}
+
 /**
  * The smallest sets of hours that let the required Courses in together, the fewest hours first, up
  * to one more than the options to give. It goes by the number of hours: what needs more of them
@@ -128,7 +153,7 @@ function smallestOf(weeks: readonly WeekMask[]): WeekMask[] {
 function hoursFor(
   candidates: readonly Candidate[],
   asked: Asked,
-  hoursOf: (picks: readonly Section[]) => WeekMask,
+  marked: (picks: readonly Section[]) => WeekMask,
   stillFits: (picks: readonly Section[], week: WeekMask) => boolean,
   outOfTime: () => boolean,
 ): { sets: WeekMask[]; seen: boolean } {
@@ -157,7 +182,7 @@ function hoursFor(
         sections.map((section) =>
           section.period
             ? 0
-            : blocksIn(hoursOf([section])) / counts.get(code)!.length,
+            : blocksIn(marked([section])) / counts.get(code)!.length,
         ),
       );
       return [course, Math.min(...costs)] as const;
@@ -171,7 +196,7 @@ function hoursFor(
     let next = Infinity;
     const worth = (picks: readonly Section[]) => {
       if (sets.length > MOST) return false;
-      const hours = hoursOf(picks);
+      const hours = marked(picks);
       // Freeing even more hours cannot bring a displaced full section back.
       if (!stillFits(picks, hours)) return false;
       if (covered(hours)) return false;
@@ -187,7 +212,7 @@ function hoursFor(
       { ...rules, worth },
       (picks) => {
         // Skipping an optional course does not call worth again.
-        const hours = hoursOf(picks);
+        const hours = marked(picks);
         if (!covered(hours)) sets.push(hours);
         return null;
       },
@@ -215,18 +240,14 @@ export function freeingOf(
 ): Freeing {
   const { required, credits } = asked;
   const left = inSearch(candidates, blocked, pinned);
-  const hoursOf = (picks: readonly Section[]) =>
-    conflictOf(
-      picks.filter((pick) => !isPinned(pick, pinned)),
-      blocked,
-    );
+  const marked = (picks: readonly Section[]) => hoursOf(picks, blocked, pinned);
   // A full section remains eligible only while every free alternative is blocked.
   const free = new Map(
     candidates.map(({ code, sections }) => [
       code,
       sections
         .filter((section) => !isFull(section))
-        .map((section) => hoursOf([section])),
+        .map((section) => marked([section])),
     ]),
   );
   const stillFits = (picks: readonly Section[], week: WeekMask) =>
@@ -240,11 +261,11 @@ export function freeingOf(
     smallestOf(
       candidates
         .filter((c) => withinCredits(c.credits, credits))
-        .flatMap(({ sections }) => sections.map((one) => hoursOf([one]))),
+        .flatMap(({ sections }) => sections.map((one) => marked([one]))),
     );
   const { sets, seen } =
     required.length > 0 || candidates.some((c) => c.credits < credits.min)
-      ? hoursFor(candidates, asked, hoursOf, stillFits, outOfTime)
+      ? hoursFor(candidates, asked, marked, stillFits, outOfTime)
       : { sets: alone(), seen: true };
 
   const releases = sets.slice(0, MOST).flatMap((week): Release[] => {
@@ -265,7 +286,7 @@ export function freeingOf(
     if (waysTo(course, left).length > 0) return [];
     const sections = waysTo(course, candidates).flatMap((c) => c.sections);
     if (sections.length === 0) return [];
-    const weeks = smallestOf(sections.map((section) => hoursOf([section])));
+    const weeks = smallestOf(sections.map((section) => marked([section])));
     return [{ course, weeks: weeks.slice(0, MOST) }];
   });
 

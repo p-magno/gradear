@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CRITERIA } from "../../criteria/criteria";
+import { blocksIn } from "../../engine/week-mask";
 import {
   toggleAnswer,
   applyAnswers,
@@ -16,19 +17,23 @@ import { listOf } from "../../text/format";
 import { shortNames } from "../../text/short-name";
 import { KeptWeeks } from "../kept/kept-weeks";
 import { useKept } from "../kept/use-kept";
+import { hoursToFree } from "../../planner/blocked";
 import { avoidedIn } from "../../planner/professors";
 import { ProfessorsLink } from "../professors/professors-link";
 import { play } from "../sound/play";
 import { WeekNotes, countTold } from "../ratings/week-notes";
 import { toTop } from "../planner/to-top";
 import { usePlan } from "../planner/use-plan";
-import { WayOut } from "../planner/way-out";
+import { TOO_MANY_WEEKS, WayOut } from "../planner/way-out";
 import { useWorkspace } from "../planner/workspace";
+import { CannotLine } from "./cannot-line";
 import { DeckView } from "./deck";
 import { Funnel } from "./funnel";
 import { Intro } from "./intro";
+import { MarkingWeek } from "./marking-week";
+import { NoneLeft } from "./none-left";
 import { Question } from "./question";
-import { type Mode, NO_DECK, offerOf, useSession } from "./session";
+import { type Deck, type Mode, NO_DECK, offerOf, useSession } from "./session";
 import { ByTime } from "./third";
 import { StepTitle, primary } from "./ui";
 
@@ -73,7 +78,10 @@ export function Guide() {
   const {
     request,
     unblocked,
+    avoid: unwanted,
     blocked,
+    removed,
+    mark,
     choices,
     choose,
     go,
@@ -126,19 +134,60 @@ export function Guide() {
   );
   const narrow = usePlan(narrowRequest, spawn);
   const active = trail.length > 0 ? narrow : base;
+  const searching = active.searching || base.searching;
+  /** There are schedules, but none with the answers in the hours left by "Não posso" (ADR 0069). */
+  const stuck =
+    third &&
+    removed > 0 &&
+    !searching &&
+    (base.plan?.found ?? 0) > 0 &&
+    active.plan?.guide?.left === 0;
+  /** The same search without the marks: what has the answers, and then which hours keep it out. */
+  const stuckRequest = useMemo(
+    () =>
+      unblocked && stuck
+        ? {
+            ...unblocked,
+            candidates: restrict(unblocked.candidates, trail),
+            required: requiredAfter(
+              unblocked.required,
+              trail,
+              unblocked.candidates,
+            ),
+            keep: KEPT,
+            guide: { must: mask },
+          }
+        : null,
+    [unblocked, stuck, trail, mask],
+  );
+  const without = usePlan(stuckRequest, spawn);
 
   /** An answer, not an undo nor a return, may end the path by itself. */
   const [justAnswered, setJustAnswered] = useState(false);
-  /** The student moved a weight in the deck: the old cards stay until the new order comes. */
-  const [reweighed, setReweighed] = useState(false);
+  /** The student moved a weight or marked an hour in the deck: the old cards stay until the new ones come. */
+  const [redealt, setRedealt] = useState<"weights" | "hours" | null>(null);
+  /** While the week to mark "Não posso" is open: what there was, in case nothing changes. */
+  const deckInputs = () =>
+    JSON.stringify([choices.wanted, choices.pinned, unwanted, blocked]);
+  const [marking, setMarking] = useState<{
+    readonly offer: string;
+    readonly inputs: string;
+    readonly deck: Deck;
+  } | null>(null);
+  const isMarking = marking !== null;
+  const opener = useRef<HTMLButtonElement>(null);
   const first = useRef(true);
+  const wasMarking = useRef(false);
   useEffect(() => {
+    const closed = wasMarking.current && !isMarking;
+    wasMarking.current = isMarking;
     if (first.current) first.current = false;
+    else if (closed && opener.current) opener.current.focus();
     else {
       title.current?.focus({ preventScroll: true });
       toTop();
     }
-  }, [screen, title]);
+  }, [screen, isMarking, title]);
 
   const codes = useMemo(
     () => request?.candidates.map(({ code }) => code) ?? [],
@@ -178,14 +227,28 @@ export function Guide() {
   const wayOut = none && !base.searching && base.plan && (
     <WayOut plan={base.plan} />
   );
+  const failed = base.failed || active.failed;
+  const failure = failed && (
+    <p
+      role="alert"
+      className="rounded-card border border-bad bg-bad-soft p-4 text-bad"
+    >
+      A busca falhou. Tire uma disciplina e tente de novo.
+    </p>
+  );
   const baseTiers = baseOf(session.base, choices.tiers, want, avoid);
   const answered = applyAnswers(baseTiers, want, avoid);
   const moved = changedCriteria(baseTiers, answered);
   /** What the search found for the answers so far; nothing while it runs again. */
-  const dealing =
-    mode === "deck" && reweighed && (active.searching || base.searching);
+  const dealing = mode === "deck" && searching ? redealt : null;
   const pool =
     active.searching && !dealing ? [] : (active.plan?.schedules ?? []);
+  const deckNotice =
+    third &&
+    mode === "deck" &&
+    !searching &&
+    pool.length === 0 &&
+    (failure || (!complete && wayOut));
   const key = (picks: readonly { course: string; id: string }[]) =>
     picks.map(({ course, id }) => `${course}-${id}`).join("+");
   /** A new weight may take a kept week out of the best ones: it is put together again. */
@@ -234,12 +297,100 @@ export function Guide() {
     <Switcher
       mode={mode}
       onMode={(next) => {
-        setReweighed(false);
+        setRedealt(null);
         update({ mode: next });
       }}
     />
   );
   const preference = <ProfessorsLink />;
+  const marked = blocksIn(blocked) > 0;
+  const cannot = (
+    <CannotLine
+      ref={opener}
+      onOpen={() => setMarking({ offer, inputs: deckInputs(), deck })}
+    >
+      {third ? (
+        <>
+          Não pode em algum destes horários? <b>Marque</b>
+        </>
+      ) : (
+        <>
+          Trabalho, estágio ou outro compromisso?{" "}
+          <b className="block">Marque quando você não pode</b>
+        </>
+      )}
+    </CannotLine>
+  );
+  let noneLeft: ReactNode = null;
+  if (stuck) {
+    noneLeft = (
+      <NoneLeft
+        answered={trail.length > 0 ? "escolhas" : "respostas"}
+        complete={active.plan?.complete ?? true}
+        weeks={hoursToFree(
+          (without.searching ? [] : (without.plan?.schedules ?? [])).map(
+            ({ picks }) => picks,
+          ),
+          blocked,
+          choices.pinned,
+        )}
+      />
+    );
+  } else if (
+    !wayOut &&
+    active.plan?.complete === false &&
+    active.plan.guide?.left === 0
+  ) {
+    noneLeft = (
+      <p role="status" className="text-sm text-ink-muted">
+        {TOO_MANY_WEEKS}
+      </p>
+    );
+  } else if (wayOut && complete && marked) {
+    // What to do is right above: it is the same for the whole path.
+    noneLeft = (
+      <p className="text-sm text-ink-muted">
+        Nenhuma grade cabe nos horários em que você pode. O que liberar está
+        logo acima.
+      </p>
+    );
+  }
+
+  if (marking) {
+    const counted = third ? active.plan : base.plan;
+    return (
+      <MarkingWeek
+        avoid={unwanted}
+        blocked={blocked}
+        count={
+          failure
+            ? null
+            : {
+                found: searching
+                  ? null
+                  : ((third ? counted?.guide?.left : counted?.found) ?? null),
+                complete: counted?.complete ?? true,
+              }
+        }
+        help={failure || wayOut || (stuck && noneLeft)}
+        onMark={(at, as) => {
+          mark(at, as);
+          if (!third) return;
+          // Other cards, like after a new weight: the answers and the kept weeks stay.
+          setRedealt("hours");
+          update({ deck: NO_DECK });
+        }}
+        onDone={() => {
+          if (marking.offer === offer) {
+            update({
+              deck: marking.inputs === deckInputs() ? marking.deck : NO_DECK,
+            });
+          }
+          setMarking(null);
+        }}
+      />
+    );
+  }
   const guideCounts = active.plan?.guide;
   const question =
     third && guideCounts && !active.searching
@@ -249,7 +400,7 @@ export function Guide() {
   return (
     <div className="space-y-4">
       {wayOut ? (
-        screen !== "start" && wayOut
+        screen !== "start" && !deckNotice && wayOut
       ) : (
         <Funnel
           counts={counts}
@@ -278,21 +429,17 @@ export function Guide() {
             {listOf(moved.map((id) => CRITERIA[id].label.toLowerCase()))}.
           </p>
         )}
-      {base.failed && (
-        <p
-          role="alert"
-          className="rounded-card border border-bad bg-bad-soft p-4 text-bad"
-        >
-          A busca falhou. Tire uma disciplina e tente de novo.
-        </p>
-      )}
+      {!deckNotice && failure}
       {third && mode === "time" && preference}
       {screen === "start" && (
         <Intro
           term={offering.term}
           total={all}
+          failed={failed}
           complete={complete}
           wayOut={wayOut}
+          marked={marked}
+          cannot={cannot}
           best={pool[0] ?? null}
           colorOf={colorOf}
           onStart={() => {
@@ -343,9 +490,18 @@ export function Guide() {
           question={question}
           candidates={candidates}
           counts={guideCounts ?? NO_COUNTS}
+          failed={failed}
+          none={
+            (noneLeft || marked) && (
+              <>
+                {noneLeft}
+                {marked && cannot}
+              </>
+            )
+          }
           schedules={active.plan?.schedules ?? []}
           short={short}
-          busy={active.searching || base.searching}
+          busy={searching}
           complete={active.plan?.complete ?? true}
           canUndo={trail.length > 0}
           switcher={switcher}
@@ -371,13 +527,16 @@ export function Guide() {
         <DeckView
           pool={pool}
           found={active.plan?.guide?.left ?? pool.length}
-          busy={(active.searching || base.searching) && !dealing}
+          blocked={blocked}
+          cannot={cannot}
+          none={deckNotice || noneLeft}
+          busy={searching && !dealing}
           dealing={dealing}
           complete={active.plan?.complete ?? true}
           tiers={choices.tiers}
           context={request.context}
           onTiers={(tiers) => {
-            setReweighed(true);
+            setRedealt("weights");
             choose({ tiers });
             update({ deck: NO_DECK });
           }}
@@ -440,7 +599,7 @@ export function Guide() {
           onShowKept={() => setShowKept(true)}
           onRestart={() => update({ deck: NO_DECK })}
           onBack={() => {
-            setReweighed(false);
+            setRedealt(null);
             weigh("want");
             update({ screen: "avoid" });
           }}
