@@ -1700,5 +1700,224 @@
       "kEEo",
       "kke"
     ]
+  },
+  {
+    "name": "Pesquisa",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "wwwwwwww",
+      "wEEEEEEe",
+      "wkkkkkEe",
+      "wEEEEEEe",
+      "wkkkEyyyy",
+      "wEEEyyttyy",
+      "wkkEytwttyo",
+      "wEEEyttttyo",
+      "wEEEyyttyyo",
+      "eeeeeyyyyhh",
+      ".....ooo.hhh",
+      "..........hh"
+    ]
+  },
+  {
+    "name": "Estágio",
+    "tile": 8,
+    "codes": [],
+    "pixels": [
+      "r.........r",
+      ".r.......r",
+      "..r.....r",
+      "...r...r",
+      "....r.r",
+      ".....y",
+      ".wwwwwwwww",
+      ".whhhwwwww",
+      ".wEEEwkkww",
+      ".wwEwwwwww",
+      ".tttttkkww",
+      ".eeeeeeeee"
+    ]
+  },
+  {
+    "name": "Conclusão de curso",
+    "tile": 1,
+    "codes": [],
+    "pixels": [
+      ".....tt",
+      "...tttttt",
+      "tttttyyttttt",
+      "...tttttt..y",
+      ".....tt....y",
+      "...dd..dd..y",
+      "...dddddd..y",
+      "....dddd..yy",
+      ".........yoy"
+    ]
+  },
+  {
+    "name": "Laboratório",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      ".e...wwwwww",
+      ".e....wEEw",
+      ".e....wEEw",
+      ".eooooyEEyoo",
+      ".e....wLLw",
+      ".e....wLLw",
+      ".e....wLgw",
+      ".e....wggw",
+      ".e.....gg",
+      "eeeee",
+      "hhhhhhh"
+    ]
+  },
+  {
+    "name": "Seminário",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      "..wwwwwwww",
+      "..wkkwkkkw",
+      "..wwwwwwww",
+      ".....ww",
+      ".....w",
+      "",
+      "yyyyy..ttttt",
+      "ykkky..tkkkt",
+      "yyyyy..ttttt",
+      "...yy..tt",
+      "....y..t"
+    ]
+  },
+  {
+    "name": "Câmara",
+    "tile": 5,
+    "codes": [],
+    "pixels": [
+      "wwwww..wwwww",
+      "wkkkw..wkkkw",
+      "wwwww..wwwww",
+      "wkkww..wkkww",
+      "wwwww..wwwww",
+      "hhhhh..hhhhh",
+      "..e......e",
+      "..e......e",
+      "..e......e",
+      ".e.e....e.e",
+      "e...e..e...e"
+    ]
+  },
+  {
+    "name": "Ensino",
+    "tile": 2,
+    "codes": [],
+    "pixels": [
+      "oooooooooooo",
+      "ollllllllllo",
+      "olwwwwwllllo",
+      "ollllllllllo",
+      "olwwwwwwwllo",
+      "ollllllllllo",
+      "olwwwllllllo",
+      "ollllllllllo",
+      "ohhhhhwwyyho",
+      "..h......h",
+      ".h........h"
+    ]
+  },
+  {
+    "name": "Criação animal",
+    "tile": 4,
+    "codes": [],
+    "pixels": [
+      "...ww..ww",
+      "...wE..wE",
+      "ww.ee..ee.ww",
+      "wE........wE",
+      "ee..wwww..ee",
+      "...wwEEEe",
+      "..wwEEEEEe",
+      ".wEEEEEEEEe",
+      ".wEEEEEEEEe",
+      ".eEEeeeeEEe",
+      "..ee....ee"
+    ]
+  },
+  {
+    "name": "Urbanismo",
+    "tile": 6,
+    "codes": [],
+    "pixels": [
+      "gggEgggEttEy",
+      "gLgErrrEtEyy",
+      "gggErrrttEyy",
+      "EEEEEEEttEEE",
+      "rrrrrEttEggg",
+      "rwrrrEttEgLg",
+      "rrrrEttEEggg",
+      "EEEEttEEEEEE",
+      "yyEttEgggErr",
+      "yEttEygLgErr",
+      "ttEyyEgggErr"
+    ]
+  },
+  {
+    "name": "Prática jurídica",
+    "tile": 7,
+    "codes": [],
+    "pixels": [
+      ".....yy",
+      "....yooo",
+      "...hoooo",
+      "..yhhoo",
+      ".yooohh",
+      "yoooo.ee",
+      "yooo...ee",
+      ".oo.....ee",
+      ".........ee",
+      "..........ee",
+      "wwwwwww",
+      "eeeeeee"
+    ]
+  },
+  {
+    "name": "Tradução",
+    "tile": 0,
+    "codes": [],
+    "pixels": [
+      "wwwww",
+      "wkkkw.yyyy",
+      "wwwww....y",
+      "wkkww..yyyyy",
+      "wwwww...yyy",
+      ".........y",
+      "..y",
+      ".yyy...EEEEE",
+      "yyyyy..EkkkE",
+      "..y....EEEEE",
+      "..y....EkkEE",
+      "..yyyy.EEEEE"
+    ]
+  },
+  {
+    "name": "Cordas",
+    "tile": 3,
+    "codes": [],
+    "pixels": [
+      "..........ee",
+      ".........ee",
+      "........kk",
+      "....yy.kk",
+      "...yooykk",
+      "...yookooh.w",
+      "....okooh.w",
+      ".yyoekoh.w",
+      "yooekooh.w",
+      "yoekooooh",
+      "yoooooohh",
+      ".oooohh"
+    ]
   }
 ]

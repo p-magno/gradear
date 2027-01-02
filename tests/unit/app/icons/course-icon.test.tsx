@@ -68,7 +68,7 @@ describe("CourseIcon", () => {
     ["FMD0017", "Diagnóstico por Imagem", "Diagnóstico"],
     ["DSC0001", "Saúde Coletiva 1", "Saúde pública"],
     ["DSC0002", "Epidemiologia", "Saúde pública"],
-    ["DSC0003", "Estágio Supervisionado", "Saúde"],
+    ["DSC0003", "Estágio Supervisionado", "Estágio"],
     ["DSC0004", "Atividade Física e Sedentarismo", "Saúde"],
     ["ENF0001", "Enfermagem em Saúde Coletiva", "Enfermagem"],
     ["ENF0002", "Anatomia Humana", "Anatomia"],
@@ -100,6 +100,68 @@ describe("CourseIcon", () => {
     ["FGA0146", "QUALQUER NOME", "Estruturas 1"],
   ])("draws %s %s as %s", (code, name, drawing) => {
     expect(drawingOf(code, name)?.name).toBe(drawing);
+  });
+
+  it.each([
+    ["ADM0001", "PROJETO DE PESQUISA EM ADMINISTRAÇÃO", "Pesquisa"],
+    ["CIC0001", "METODOLOGIA CIENTÍFICA", "Pesquisa"],
+    ["DAN0001", "MÉTODOS E TÉCNICAS EM ANTROPOLOGIA SOCIAL", "Pesquisa"],
+    ["FDD0001", "ESTÁGIO 1", "Estágio"],
+    ["HIS0001", "LABORATÓRIO DE ENSINO DE HISTÓRIA (ESTÁGIO)", "Estágio"],
+    ["ENM0001", "PROJETO DE GRADUAÇÃO 1", "Conclusão de curso"],
+    ["CEN0001", "DIPLOMAÇÃO EM INTERPRETAÇÃO TEATRAL", "Conclusão de curso"],
+    ["ENE0001", "LABORATÓRIO DE REDES", "Laboratório"],
+    ["IQD0001", "QUÍMICA ORGÂNICA EXPERIMENTAL", "Laboratório"],
+    ["HIS0002", "TÓPICOS ESPECIAIS EM HISTÓRIA MEDIEVAL", "Seminário"],
+    ["FCI0001", "SEMINÁRIO EM MUSEOLOGIA 1", "Seminário"],
+    ["MUS0001", "PRÁTICA DE ORQUESTRA 1", "Câmara"],
+    ["MUS0002", "LABORATÓRIO ORQUESTRAL 1", "Câmara"],
+    ["MUS0003", "CANTO CORAL 2", "Câmara"],
+    ["MTC0001", "DIDÁTICA FUNDAMENTAL", "Ensino"],
+    ["IFD0001", "METODOLOGIA DO ENSINO DE FÍSICA", "Ensino"],
+    ["TEL0001", "LABORATÓRIO 3 ENSINO DE LITERATURA", "Ensino"],
+    ["FAV0001", "PRODUÇÃO DE AVES E SUÍNOS", "Criação animal"],
+    ["PRO0001", "PROJETO DE URBANISMO 1", "Urbanismo"],
+    ["ICH0001", "GEOGRAFIA DAS CIDADES", "Urbanismo"],
+    ["FDD0002", "DIREITO PROCESSUAL CIVIL 1", "Prática jurídica"],
+    ["LET0001", "TEORIA DA TRADUÇÃO 1", "Tradução"],
+    ["MUS0004", "VIOLONCELO 1", "Cordas"],
+    ["MUS0005", "INSTRUMENTO PRINCIPAL VIOLÃO 1", "Cordas"],
+  ])("gives %s %s the theme %s in place of its unit", (code, name, drawing) => {
+    expect(drawingOf(code, name)?.name).toBe(drawing);
+  });
+
+  it.each([
+    // Words that only look like the theme.
+    ["EPR0001", "PESQUISA OPERACIONAL EM ENGENHARIA 1", "Projetos"],
+    ["FEF0002", "METODOLOGIA DAS LUTAS", "Esporte"],
+    ["DAP0001", "PRÉ-PROJETO EXPERIMENTAL", "Cinema"],
+    ["ECL0001", "DELINEAMENTO EXPERIMENTAL", "Ambiente"],
+    ["LIP0001", "LABORATÓRIO DE GRAMÁTICA", "Linguística"],
+    ["CEN0002", "INTERPRETAÇÃO TEATRAL 1", "Teatro"],
+    ["DAP0002", "MARKETING EM PUBLICIDADE E PROPAGANDA", "Cinema"],
+    ["ENE0002", "ELETRICIDADE BÁSICA", "Circuitos"],
+    ["MUS0006", "INSTRUMENTAÇÃO E ORQUESTRAÇÃO 1", "Música"],
+    // Sanitation of a town is not town planning.
+    ["ENC0002", "SISTEMAS DE DRENAGEM URBANA", "Estruturas"],
+    ["ENC0003", "RESÍDUOS SÓLIDOS URBANOS", "Estruturas"],
+    // Themes that only count in their own units.
+    ["ADM0002", "GESTÃO DE CONJUNTOS", "Administração"],
+    ["DIN0001", "ANIMAÇÃO COM ANIMAIS", "Interação"],
+    ["ENC0001", "PROCESSOS CONSTRUTIVOS", "Estruturas"],
+    // Picked by code or by name before: the theme does not take over.
+    ["FGA0146", "ESTÁGIO EM PESQUISA", "Estruturas 1"],
+    ["MUS0007", "MÚSICA DE CÂMARA 1", "Música"],
+    ["EST0001", "PESQUISA EM ESTATÍSTICA", "Estatística"],
+    ["FMD0018", "PESQUISA EM CLÍNICA MÉDICA", "Clínica"],
+    ["ENF0003", "ESTÁGIO EM ENFERMAGEM", "Enfermagem"],
+    ["FUP0006", "ENSINO DE CIÊNCIAS", "Educação"],
+  ])("keeps %s %s as %s", (code, name, drawing) => {
+    expect(drawingOf(code, name)?.name).toBe(drawing);
+  });
+
+  it("gives no theme to a unit with no drawing", () => {
+    expect(drawingOf("XYZ0001", "ESTÁGIO SUPERVISIONADO")).toBeUndefined();
   });
 
   it("has every drawing the units and the rules ask for, and uses all of them", () => {

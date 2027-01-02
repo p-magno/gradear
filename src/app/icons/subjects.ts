@@ -172,6 +172,59 @@ const MIXED: Readonly<Record<string, readonly Rule[]>> = {
   ],
 };
 
+/**
+ * What many units teach alike, such as an internship. Only for a course that would get the drawing
+ * of its unit, and the first theme found decides. A theme with units counts only in them.
+ */
+const THEMES: readonly (readonly [
+  words: RegExp,
+  drawing: string,
+  units?: readonly string[],
+])[] = [
+  [/estagi|internato/, "Estágio"],
+  [
+    /trabalho de conclusao|monografia|projeto final|projeto de gradua|trabalho final|dissertac|projeto de curso|trabalho de curso|diplomacao/,
+    "Conclusão de curso",
+  ],
+  [
+    /camara|conjunto|orquestra(l)?\b|\bbanda\b|\bcoral\b|\bcoro\b|ensamble/,
+    "Câmara",
+    ["MUS"],
+  ],
+  [
+    /violino|\bviola\b|violoncelo|contrabaixo|violao|\bharpa\b|\bcordas\b/,
+    "Cordas",
+    ["MUS"],
+  ],
+  [
+    /traducao|tradutor|interpretacao (simultanea|consecutiva|de conferencia)/,
+    "Tradução",
+  ],
+  [
+    /pesquisa(?! operacional)|metodologia (cientifica|do trabalho|das ciencias|da historia|da geografia)|metodos? e tecnicas (?!do ensino)|iniciacao cientifica/,
+    "Pesquisa",
+  ],
+  [/licenciatura|\bensino\b|didatic|pedagog/, "Ensino"],
+  [
+    /^(?!.*(projeto|delineamento) experimental).*experimental|laboratorio(?! de atividades| em publicidade)/,
+    "Laboratório",
+  ],
+  [/seminario|topicos? (especi|avanc|em )|estudos orientados/, "Seminário"],
+  [
+    /animal|animais|ruminant|\baves\b|suin|equin|bovin|veterinar|zootec/,
+    "Criação animal",
+    ["FAV", "FUP"],
+  ],
+  [
+    /^(?!.*(aguas|residuos|drenagem)).*(\burban|\bcidades?\b|habitacao)/,
+    "Urbanismo",
+  ],
+  [/pratica|processual|processo|penal|criminal/, "Prática jurídica", ["FDD"]],
+];
+
+/** Units of letters and arts, where a "laboratório" is a workshop and not a bench. */
+const NO_BENCH = ["CEN", "IDA", "LET", "LIP", "MUS", "SOL", "TEL", "VIS"];
+
 const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -180,5 +233,13 @@ export function subjectOf(code: string, name = ""): string | undefined {
   const unit = /^[A-Z]+/.exec(code)?.[0] ?? "";
   const text = plain(name);
   const rules = [...ANYWHERE, ...(MIXED[unit] ?? [])];
-  return rules.find(([words]) => words.test(text))?.[1] ?? UNITS[unit];
+  const named = rules.find(([words]) => words.test(text))?.[1];
+  if (named || !UNITS[unit]) return named;
+  const theme = THEMES.find(
+    ([words, drawing, units]) =>
+      words.test(text) &&
+      (units?.includes(unit) ?? true) &&
+      !(drawing === "Laboratório" && NO_BENCH.includes(unit)),
+  );
+  return theme?.[1] ?? UNITS[unit];
 }
